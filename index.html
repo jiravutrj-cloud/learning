@@ -35,7 +35,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './hero-peach-engine.js?v=202735',
+              './hero-peach-engine.js?v=202736',
               './keynote-launch.js?v=202718'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -1239,127 +1239,11 @@
                     loc.origin !== 'null' &&
                     !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
 
-                let onPreviewResize = null;
-
-                // Sandbox & emergency fallback preview renderer (NEVER runs before real-host WebGPU/WebGL2 tries!)
+                // Sandbox-only lightweight preview renderer (NEVER touches canvas on real host so WebGPU/WebGL2 claims it cleanly!)
                 const startSandboxPreview = () => {
-                    if (disposed || ctrl) return;
+                    if (disposed || ctrl || isRealHost) return;
                     const ctx = cv.getContext('2d');
                     if (!ctx) return;
-
-                    // Pre-bake ornate floating Thai Crystal Palace ("วิมานแก้วลอยฟ้า") on billowing clouds
-                    const palaceSprite = (() => {
-                        const P = 768;
-                        const pc = document.createElement('canvas');
-                        pc.width = P; pc.height = P;
-                        const g = pc.getContext('2d');
-                        if (!g) return pc;
-                        let s = 517460;
-                        const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-                        const cx = P * 0.5, baseY = P * 0.705;
-
-                        const cloud = (px, py, rx, ry, a) => {
-                            g.save(); g.translate(px, py + ry * 0.16); g.scale(1, ry / Math.max(1, rx));
-                            const gs = g.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
-                            gs.addColorStop(0, `rgba(38,48,74,${(a * 0.82).toFixed(2)})`);
-                            gs.addColorStop(1, 'rgba(38,48,74,0)');
-                            g.fillStyle = gs; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
-                            g.save(); g.translate(px - rx * 0.05, py - ry * 0.14); g.scale(1, (ry * 0.85) / Math.max(1, rx * 0.92));
-                            const gt = g.createRadialGradient(-rx * 0.12, -rx * 0.22, rx * 0.05, 0, 0, rx * 0.92);
-                            gt.addColorStop(0, `rgba(242,248,255,${(a * 0.92).toFixed(2)})`);
-                            gt.addColorStop(0.5, `rgba(176,196,224,${(a * 0.52).toFixed(2)})`);
-                            gt.addColorStop(1, 'rgba(110,134,170,0)');
-                            g.fillStyle = gt; g.beginPath(); g.arc(0, 0, rx * 0.92, 0, Math.PI * 2); g.fill(); g.restore();
-                        };
-
-                        const spire = (x, by, hw, h, tiers, b = 1) => {
-                            const ty = by - h;
-                            const gl = g.createLinearGradient(x - hw, by, x, ty);
-                            gl.addColorStop(0, `rgba(130,168,204,${(0.92 * b).toFixed(2)})`);
-                            gl.addColorStop(0.5, `rgba(226,242,255,${(0.96 * b).toFixed(2)})`);
-                            gl.addColorStop(1, '#ffffff');
-                            g.fillStyle = gl;
-                            g.beginPath(); g.moveTo(x, ty); g.quadraticCurveTo(x - hw * 0.35, by - h * 0.35, x - hw, by); g.lineTo(x, by + hw * 0.14); g.closePath(); g.fill();
-                            const gr = g.createLinearGradient(x, ty, x + hw, by);
-                            gr.addColorStop(0, '#f4faff'); gr.addColorStop(0.5, `rgba(118,150,188,${(0.94 * b).toFixed(2)})`); gr.addColorStop(1, `rgba(38,56,88,${(0.96 * b).toFixed(2)})`);
-                            g.fillStyle = gr;
-                            g.beginPath(); g.moveTo(x, ty); g.lineTo(x, by + hw * 0.14); g.lineTo(x + hw, by); g.quadraticCurveTo(x + hw * 0.35, by - h * 0.35, x, ty); g.closePath(); g.fill();
-                            for (let ti = 1; ti <= tiers; ti++) {
-                                const u = ti / (tiers + 1), y2 = ty + h * u, tw = hw * Math.pow(u, 1.1) * 1.22, fl = Math.max(2, tw * 0.26);
-                                g.strokeStyle = `rgba(255,255,255,${(0.84 * b).toFixed(2)})`; g.lineWidth = Math.max(1, hw * 0.05);
-                                g.beginPath(); g.moveTo(x - tw, y2 + fl * 0.2); g.lineTo(x, y2 - fl * 0.55); g.lineTo(x + tw, y2 + fl * 0.2); g.stroke();
-                            }
-                            g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(1.2, hw * 0.05);
-                            g.beginPath(); g.moveTo(x, ty - h * 0.16); g.lineTo(x, by); g.stroke();
-                        };
-
-                        const gable = (x, py, hw, dh, layers) => {
-                            for (let l = 0; l < layers; l++) {
-                                const y0 = py + l * dh * 0.17, w0 = hw * (1 - l * 0.09), h0 = dh * (1 - l * 0.09);
-                                g.fillStyle = l % 2 === 0 ? 'rgba(64,92,130,0.90)' : 'rgba(26,42,72,0.95)';
-                                g.beginPath(); g.moveTo(x, y0); g.lineTo(x + w0, y0 + h0); g.lineTo(x - w0, y0 + h0); g.closePath(); g.fill();
-                                g.strokeStyle = '#eef7ff'; g.lineWidth = Math.max(2, 4.2 - l * 0.5);
-                                g.beginPath(); g.moveTo(x - w0 - 5, y0 + h0 + 3); g.lineTo(x, y0); g.lineTo(x + w0 + 5, y0 + h0 + 3); g.stroke();
-                            }
-                            g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, py - dh * 0.3); g.lineTo(x, py + 3); g.stroke();
-                        };
-
-                        // Celestial glow & back clouds
-                        const bh = g.createRadialGradient(cx, P * 0.46, 20, cx, P * 0.46, P * 0.44);
-                        bh.addColorStop(0, 'rgba(225,244,255,0.44)'); bh.addColorStop(0.55, 'rgba(155,198,240,0.16)'); bh.addColorStop(1, 'rgba(0,0,0,0)');
-                        g.fillStyle = bh; g.beginPath(); g.arc(cx, P * 0.46, P * 0.44, 0, Math.PI * 2); g.fill();
-                        for (let i = 0; i < 16; i++) {
-                            const u = i / 15;
-                            cloud(P * (0.10 + u * 0.80), baseY + 6 + Math.abs(u - 0.5) * 24, 40 + r() * 34, 18 + r() * 14, 0.45);
-                        }
-
-                        // Floating crystal terrace
-                        const pg = g.createLinearGradient(cx, baseY - 10, cx, P * 0.88);
-                        pg.addColorStop(0, 'rgba(210,232,250,0.90)'); pg.addColorStop(0.65, 'rgba(102,138,178,0.80)'); pg.addColorStop(1, 'rgba(48,72,110,0.12)');
-                        g.fillStyle = pg;
-                        g.beginPath(); g.moveTo(cx - 215, baseY - 8); g.lineTo(cx + 215, baseY - 8); g.lineTo(cx + 340, P * 0.875); g.lineTo(cx - 340, P * 0.875); g.closePath(); g.fill();
-
-                        // Symmetrical crystal spires & central palace
-                        [-232, 232].forEach(ox => spire(cx + ox, baseY + 8, 18, 165, 7, 0.84));
-                        [-190, 190].forEach(ox => spire(cx + ox, baseY, 23, 210, 8, 0.88));
-                        [-152, 152].forEach(ox => spire(cx + ox, baseY - 8, 25, 250, 9, 0.92));
-                        [-118, 118].forEach(ox => spire(cx + ox, baseY - 14, 28, 285, 10, 0.95));
-                        [-70, 70].forEach(ox => spire(cx + ox, baseY - 18, 33, 308, 12, 1.0));
-                        g.fillStyle = '#5a7ba8'; g.fillRect(cx - 105, baseY - 220, 210, 220);
-                        spire(cx, baseY - 120, 64, 300, 14, 1.0);
-                        gable(cx, baseY - 292, 66, 81, 4);
-                        gable(cx, baseY - 212, 81, 94, 5);
-                        gable(cx, baseY - 138, 67, 76, 4);
-
-                        // Golden sanctuary portal & reflection
-                        const db = g.createRadialGradient(cx, baseY - 36, 5, cx, baseY - 36, 88);
-                        db.addColorStop(0, 'rgba(255,254,242,1)'); db.addColorStop(0.35, 'rgba(255,222,148,0.82)'); db.addColorStop(1, 'rgba(245,158,11,0)');
-                        g.fillStyle = db; g.beginPath(); g.arc(cx, baseY - 36, 88, 0, Math.PI * 2); g.fill();
-                        g.fillStyle = '#fffef2';
-                        g.beginPath(); g.moveTo(cx - 18, baseY); g.lineTo(cx - 18, baseY - 56); g.quadraticCurveTo(cx, baseY - 82, cx + 18, baseY - 56); g.lineTo(cx + 18, baseY); g.closePath(); g.fill();
-                        const wr = g.createLinearGradient(cx, baseY, cx, P * 0.875);
-                        wr.addColorStop(0, 'rgba(255,240,188,0.88)'); wr.addColorStop(0.65, 'rgba(253,196,120,0.28)'); wr.addColorStop(1, 'rgba(253,186,116,0)');
-                        g.fillStyle = wr; g.beginPath(); g.moveTo(cx - 18, baseY); g.lineTo(cx + 18, baseY); g.lineTo(cx + 48, P * 0.875); g.lineTo(cx - 48, P * 0.875); g.closePath(); g.fill();
-
-                        // Foreground courtyard stupas
-                        [-108, 108].forEach(ox => spire(cx + ox, baseY + 42, 27, 138, 9, 0.98));
-                        [-170, 170].forEach(ox => spire(cx + ox, baseY + 56, 24, 118, 8, 0.95));
-                        [-142, 142].forEach(ox => spire(cx + ox, baseY + 84, 26, 106, 8, 0.96));
-                        [-235, 235].forEach(ox => spire(cx + ox, baseY + 50, 21, 112, 7, 0.90));
-
-                        // Thick billowing cloud sea cradling the floating palace base
-                        for (let i = 0; i < 34; i++) {
-                            const u = i / 33;
-                            const dip = 1 - Math.min(1, Math.abs(u - 0.5) * 2.2);
-                            cloud(P * (0.08 + u * 0.84) + (r() - 0.5) * 32, baseY + 76 + dip * 48 + (r() - 0.5) * 24, 42 + r() * 44, 22 + r() * 18, 0.68 + r() * 0.24);
-                        }
-                        g.save(); g.globalCompositeOperation = 'destination-in';
-                        const m = g.createRadialGradient(cx, P * 0.5, P * 0.36, cx, P * 0.5, P * 0.495);
-                        m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.80, 'rgba(0,0,0,0.92)'); m.addColorStop(1, 'rgba(0,0,0,0)');
-                        g.fillStyle = m; g.fillRect(0, 0, P, P); g.restore();
-                        return pc;
-                    })();
-
                     const resize = () => {
                         const r = st.getBoundingClientRect();
                         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1368,12 +1252,10 @@
                         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                     };
                     resize();
-                    onPreviewResize = resize;
-                    window.addEventListener('resize', resize);
-                    const petals = Array.from({ length: 48 }, (_, i) => ({
-                        x: (0.28 + (i * 0.037) % 0.56), y: (0.20 + (i * 0.043) % 0.55),
+                    const petals = Array.from({ length: 56 }, (_, i) => ({
+                        x: (0.24 + (i * 0.037) % 0.58), y: (0.16 + (i * 0.043) % 0.55),
                         vx: -(0.028 + (i % 5) * 0.008), vy: 0.018 + (i % 4) * 0.006,
-                        r: 3.2 + (i % 4) * 1.1, ph: i * 1.1
+                        r: 3.4 + (i % 4) * 1.1, ph: i * 1.1
                     }));
                     let last = performance.now();
                     let bloom = 0.25;
@@ -1383,13 +1265,12 @@
                         const dt = Math.min(0.05, Math.max(0.001, (now - last) * 0.001));
                         last = now;
                         const t = now * 0.001;
-                        bloom = Math.min(1, bloom + dt * 0.08);
+                        bloom = Math.min(1, bloom + dt * 0.09);
                         const W = st.clientWidth || window.innerWidth;
                         const H = st.clientHeight || window.innerHeight;
-                        const aspect = W / Math.max(1, H);
                         const horizon = H * 0.57;
 
-                        // Moody Rose-Twilight Sky
+                        // Moody Rose-Twilight Sky (Clean Horizon — No Crystal Palace, No Cranes)
                         const sky = ctx.createLinearGradient(0, 0, 0, horizon);
                         sky.addColorStop(0, '#07060f'); sky.addColorStop(0.55, '#251726'); sky.addColorStop(1, '#4a2937');
                         ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon);
@@ -1400,72 +1281,49 @@
                         ctx.fillStyle = sea; ctx.fillRect(0, horizon, W, H - horizon);
 
                         // Crescent Moon on Upper Left
-                        const mx = W * 0.18, my = H * 0.17, mr = Math.min(W, H) * 0.048;
+                        const mx = W * 0.19, my = H * 0.18, mr = Math.min(W, H) * 0.048;
                         const mg = ctx.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 3.4);
                         mg.addColorStop(0, 'rgba(240,248,255,0.85)'); mg.addColorStop(0.4, 'rgba(180,210,248,0.22)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
                         ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 3.4, 0, Math.PI * 2); ctx.fill();
                         ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
                         ctx.fillStyle = '#18101c'; ctx.beginPath(); ctx.arc(mx - mr * 0.34, my - mr * 0.16, mr * 0.90, 0, Math.PI * 2); ctx.fill();
 
-                        // Floating Thai Crystal Celestial Palace ("วิมานแก้วลอยฟ้า") High Above the Clouds!
-                        const aspBlend = Math.max(0, Math.min(1, (aspect - 0.55) / 0.90));
-                        const palH = Math.max(0.29, Math.min(0.49, aspect * 0.42)) * H;
-                        const palCenterX = (0.66 + aspBlend * 0.12) * W;
-                        const palTopY = (0.055 - aspBlend * 0.043 + Math.sin(t * 0.52) * 0.0045) * H;
-                        ctx.drawImage(palaceSprite, palCenterX - palH * 0.5, palTopY, palH, palH);
-
-                        // 3 Brilliant 4-Point Anamorphic Starlight Flares on the Crystal Spires
-                        const drawFlare = (fx, fy, rad, pulse) => {
-                            const rLen = rad * pulse;
-                            const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, rLen * 0.45);
-                            fg.addColorStop(0, 'rgba(255,255,255,1)'); fg.addColorStop(0.4, 'rgba(210,236,255,0.55)'); fg.addColorStop(1, 'rgba(160,210,255,0)');
-                            ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, rLen * 0.45, 0, Math.PI * 2); ctx.fill();
-                            ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 1.6;
-                            ctx.beginPath();
-                            ctx.moveTo(fx - rLen * 1.35, fy); ctx.lineTo(fx + rLen * 1.35, fy);
-                            ctx.moveTo(fx, fy - rLen * 0.95); ctx.lineTo(fx, fy + rLen * 0.95);
-                            ctx.stroke();
-                        };
-                        drawFlare(palCenterX, palTopY + palH * 0.085, palH * 0.12, 0.88 + 0.20 * Math.sin(t * 2.0));
-                        drawFlare(palCenterX - palH * 0.092, palTopY + palH * 0.215, palH * 0.07, 0.82 + 0.22 * Math.sin(t * 2.4 + 1.4));
-                        drawFlare(palCenterX + palH * 0.092, palTopY + palH * 0.215, palH * 0.07, 0.82 + 0.22 * Math.sin(t * 2.2 + 2.8));
-
-                        // Broad Centered-Left Seaward Basalt Promontory
-                        const rCx = W * 0.46;
-                        const topW = W * (W < 640 ? 0.56 : 0.40);
-                        const botW = W * (W < 640 ? 1.20 : 0.88);
-                        const tipY = H * 0.635;
-                        const cg = ctx.createLinearGradient(rCx, tipY, rCx, H);
+                        // Broad Centered Seaward Basalt Promontory
+                        const topW = W * (W < 640 ? 0.58 : 0.40);
+                        const botW = W * (W < 640 ? 1.24 : 0.88);
+                        const tipY = H * 0.630;
+                        const cg = ctx.createLinearGradient(W * 0.5, tipY, W * 0.5, H);
                         cg.addColorStop(0, '#2a1d28'); cg.addColorStop(0.42, '#140e18'); cg.addColorStop(1, '#06050a');
                         ctx.fillStyle = cg;
                         ctx.beginPath();
-                        ctx.moveTo(rCx - topW * 0.5, tipY);
-                        ctx.quadraticCurveTo(rCx, tipY - 10, rCx + topW * 0.5, tipY);
-                        ctx.lineTo(rCx + botW * 0.5, H);
-                        ctx.lineTo(rCx - botW * 0.5, H);
+                        ctx.moveTo(W * 0.5 - topW * 0.5, tipY);
+                        ctx.quadraticCurveTo(W * 0.5, tipY - 10, W * 0.5 + topW * 0.5, tipY);
+                        ctx.lineTo(W * 0.5 + botW * 0.5, H);
+                        ctx.lineTo(W * 0.5 - botW * 0.5, H);
                         ctx.closePath();
                         ctx.fill();
 
-                        // Monumental Grand Peach Tree + Curving Roots Anchored Solidly on Broad Promontory
-                        const rx = rCx, ry = H * 0.712, S = Math.min(W * 0.64, H * 0.62);
+                        // Monumental 9-Bough Peach Tree + 8 Curving Roots Anchored Solidly on Broad Promontory
+                        const rx = W * 0.50, ry = H * 0.715, S = Math.min(W * 0.62, H * 0.56);
                         ctx.strokeStyle = '#1e1123'; ctx.lineCap = 'round';
-                        ctx.lineWidth = Math.max(4.5, S * 0.025);
-                        [[-0.28, 0.14], [-0.15, 0.21], [-0.03, 0.23], [0.10, 0.22], [0.22, 0.18], [0.31, 0.13]].forEach(([kx, ky]) => {
+                        ctx.lineWidth = Math.max(4, S * 0.024);
+                        [[-0.28, 0.14], [-0.18, 0.19], [-0.08, 0.22], [0.02, 0.23], [0.11, 0.21], [0.20, 0.18], [0.29, 0.14]].forEach(([kx, ky]) => {
                             ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + kx * S * 0.55, ry + ky * S * 0.35, rx + kx * S, ry + ky * S); ctx.stroke();
                         });
                         ctx.lineWidth = Math.max(9, S * 0.058);
                         ctx.beginPath(); ctx.moveTo(rx + S * 0.02, ry); ctx.quadraticCurveTo(rx - S * 0.03, ry - S * 0.22, rx - S * 0.06, ry - S * 0.44); ctx.stroke();
-                        const boughs = [[-0.64, -0.28], [-0.56, -0.52], [-0.36, -0.70], [-0.08, -0.82], [0.24, -0.74], [0.54, -0.56], [0.64, -0.32]];
+
+                        const boughs = [[-0.64, -0.28], [-0.56, -0.50], [-0.38, -0.68], [-0.16, -0.78], [0.02, -0.82], [0.22, -0.76], [0.42, -0.64], [0.56, -0.46], [0.62, -0.26]];
                         ctx.lineWidth = Math.max(4, S * 0.024);
                         boughs.forEach(([bx, by], idx) => {
                             ctx.strokeStyle = '#24142b';
                             ctx.beginPath(); ctx.moveTo(rx - S * 0.05, ry - S * 0.36); ctx.lineTo(rx + bx * S, ry + by * S); ctx.stroke();
-                            const vis = Math.max(0, Math.min(1, bloom * 1.25 - idx * 0.06));
+                            const vis = Math.max(0, Math.min(1, bloom * 1.25 - idx * 0.05));
                             if (vis > 0.02) {
-                                const rad = S * 0.25 * (0.45 + 0.55 * vis);
+                                const rad = S * 0.24 * (0.45 + 0.55 * vis);
                                 const cg2 = ctx.createRadialGradient(rx + bx * S, ry + by * S, 4, rx + bx * S, ry + by * S, rad);
-                                cg2.addColorStop(0, `rgba(255,244,250,${(0.94 * vis).toFixed(2)})`);
-                                cg2.addColorStop(0.5, `rgba(244,114,182,${(0.58 * vis).toFixed(2)})`);
+                                cg2.addColorStop(0, `rgba(255,244,250,${(0.92 * vis).toFixed(2)})`);
+                                cg2.addColorStop(0.5, `rgba(244,114,182,${(0.56 * vis).toFixed(2)})`);
                                 cg2.addColorStop(1, 'rgba(244,114,182,0)');
                                 ctx.fillStyle = cg2; ctx.beginPath(); ctx.arc(rx + bx * S, ry + by * S, rad, 0, Math.PI * 2); ctx.fill();
                             }
@@ -1475,7 +1333,7 @@
                         petals.forEach(p => {
                             p.x += (p.vx + Math.sin(t * 1.4 + p.ph) * 0.009) * dt;
                             p.y += (p.vy + Math.cos(t * 1.1 + p.ph) * 0.005) * dt;
-                            if (p.x < -0.05 || p.y > 1.04) { p.x = 0.34 + Math.random() * 0.38; p.y = 0.24 + Math.random() * 0.30; }
+                            if (p.x < -0.05 || p.y > 1.04) { p.x = 0.28 + Math.random() * 0.44; p.y = 0.20 + Math.random() * 0.34; }
                             ctx.save(); ctx.translate(p.x * W, p.y * H); ctx.rotate(t * 1.8 + p.ph);
                             ctx.fillStyle = 'rgba(255,220,238,0.88)';
                             ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
@@ -1507,13 +1365,9 @@
                         let tries = 0;
                         pollTimer = setInterval(() => {
                             tries += 1;
-                            if (tryMount()) {
+                            if (tryMount() || tries >= 60) {
                                 clearInterval(pollTimer);
                                 pollTimer = null;
-                            } else if (tries >= 35) {
-                                clearInterval(pollTimer);
-                                pollTimer = null;
-                                startSandboxPreview();
                             }
                         }, 80);
                     }
@@ -1523,7 +1377,6 @@
                     disposed = true;
                     if (pollTimer) clearInterval(pollTimer);
                     if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
-                    if (onPreviewResize) window.removeEventListener('resize', onPreviewResize);
                     if (ctrl && typeof ctrl.destroy === 'function') ctrl.destroy();
                 };
             }, []);
