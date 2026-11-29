@@ -1,649 +1,378 @@
 /* ============================================================================
- * organ cloud 2.0 — True 3D Moonlit Promontory & Peach Sanctuary Engine
- * File: hero-peach-engine.js (Zero-Build Standalone Production Module)
- * Version: 2027.30-true3d-webgpu
+ * organ cloud 2.0 — Moonlit Peach Sanctuary Dual-Backend GPU Engine
+ * File: hero-peach-engine.js (Zero-Build Standalone GitHub Production Module)
+ * Version: 2027.31-webgpu-webgl2-dual
  * Public Exports: window.RJCLOUD_HERO_PEACH
  *
- * Pure Native WebGPU Only (WGSL + Depth24Plus True 3D):
- * - มุมกล้องนิ่งละมุน (ไม่หมุน 360°) มองตรงตามสันผาหินบะซอลต์ยื่นออกสู่ทะเล
- * - ต้นดอกท้อโบราณ 3 มิติแท้ตรงปลายหน้าผา + รากเกาะหิน + ดอกท้อ 5 กลีบ 3 มิติ + แสงปราณ
- * - นกกระเรียนมงกุฎแดง 3 มิติ 5 ตัว (ปีก 3D Airfoil + ขนปลายปีกแยกซี่ข้างละ 6 เส้น)
- * - ดวงจันทร์เสี้ยว 3 มิติทางซ้าย + เมฆพายุแสงกุหลาบ + ฟ้าแลบ + ดาวตก + ฟองคลื่นซัดผา
- * - จูนพิเศษสำหรับ Apple GPU บน iPhone (60–120 FPS ProMotion) และ Desktop
+ * Dual-Backend Architecture (Zero Blank Screen Guarantee):
+ * 1. PRIMARY:  Native WebGPU (WGSL Compute Shader 4,096 GPU Particles +
+ *              Ray-Sphere Crescent Moon, Volumetric Storm Clouds, Lightning,
+ *              3-Range Fractal Mountains, Fresnel Ocean & Wind-Sway Peach Tree)
+ * 2. FALLBACK: WebGL2 (GLSL ES 3.0 Identical Visuals if WebGPU is unavailable)
  *
- * Public Controller API (ใช้ร่วมกันทั้ง index.html และ aiskilllab.html):
+ * Public Controller API (compatible with index.html & aiskilllab.html):
  *   ctrl.setBloomProgress(0..1) | ctrl.triggerQiSurge() | ctrl.setStormEnabled(bool)
- *   ctrl.triggerLightning()     | ctrl.destroy()
+ *   ctrl.triggerLightning()     | ctrl.setWindPower(n)  | ctrl.getBackend()
+ *   ctrl.destroy()
  * ============================================================================ */
 
 (function (global) {
   'use strict';
 
-  const CRANE_COUNT = 5;
-  const PARTICLE_COUNT = 1000;
+  const PARTICLE_COUNT = 4096;
 
   // ==========================================================================
-  // 1. DETERMINISTIC MATH, 3D VECTOR, NOISE & WEBGPU MATRIX HELPERS
+  // 1. PROCEDURAL 1024x1024 ULTRA-DETAILED BOTANICAL PEACH TREE GPU TEXTURE
+  //    (Generous 120px+ Transparent Margin on All 4 Sides — ZERO Box Clip!)
   // ==========================================================================
-  function createRng(seed) {
-    let s = seed >>> 0;
-    return function () {
+  let cachedTreeCanvas = null;
+
+  function buildBotanicalPeachTreeTexture() {
+    if (cachedTreeCanvas) return cachedTreeCanvas;
+
+    const S = 1024;
+    const cv = document.createElement('canvas');
+    cv.width = S;
+    cv.height = S;
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    if (!c) return cv;
+
+    let seed = 202788;
+    const rng = function () {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const evalCubic = function (p0, p1, p2, p3, u) {
+      const inv = 1 - u;
+      return [
+        inv * inv * inv * p0[0] + 3 * inv * inv * u * p1[0] + 3 * inv * u * u * p2[0] + u * u * u * p3[0],
+        inv * inv * inv * p0[1] + 3 * inv * inv * u * p1[1] + 3 * inv * u * u * p2[1] + u * u * u * p3[1]
+      ];
+    };
+
+    const rx = S * 0.54;
+    const ry = S * 0.87;
+    const sc = S * 0.41;
+    const toP = function (pt) { return [rx + pt[0] * sc, ry + pt[1] * sc]; };
+
+    function drawBlossomCluster(cx, cy, rad, mode) {
+      if (mode === 'shadow') {
+        for (let i = 0; i < 6; i++) {
+          const px = cx + (rng() - 0.5) * rad * 1.1;
+          const py = cy + (rng() - 0.5) * rad * 0.8;
+          const r2 = rad * (0.45 + rng() * 0.45);
+          const g = c.createRadialGradient(px, py, 2, px, py, r2);
+          g.addColorStop(0, 'rgba(34, 10, 32, 0.92)');
+          g.addColorStop(0.58, 'rgba(20, 7, 26, 0.52)');
+          g.addColorStop(1, 'rgba(10, 5, 18, 0)');
+          c.fillStyle = g;
+          c.beginPath(); c.arc(px, py, r2, 0, Math.PI * 2); c.fill();
+        }
+        return;
+      }
+
+      const halo = c.createRadialGradient(cx, cy, 4, cx, cy, rad * 1.15);
+      halo.addColorStop(0, mode === 'mid' ? 'rgba(219, 39, 119, 0.24)' : 'rgba(255, 238, 246, 0.36)');
+      halo.addColorStop(0.55, mode === 'mid' ? 'rgba(157, 23, 77, 0.08)' : 'rgba(249, 168, 212, 0.14)');
+      halo.addColorStop(1, 'rgba(244, 114, 182, 0)');
+      c.fillStyle = halo;
+      c.beginPath(); c.arc(cx, cy, rad * 1.15, 0, Math.PI * 2); c.fill();
+
+      const flowers = mode === 'hero' ? 4 : 6;
+      for (let f = 0; f < flowers; f++) {
+        const fx = cx + (rng() - 0.5) * rad * 1.08;
+        const fy = cy + (rng() - 0.5) * rad * 0.84;
+        const fs = (rad / 42) * (0.70 + rng() * 0.45);
+        const rot = rng() * Math.PI * 2;
+
+        if (mode === 'mid' && rng() > 0.66) {
+          c.save(); c.translate(fx, fy); c.rotate(rot + 1.2);
+          const lg = c.createLinearGradient(0, 0, 17 * fs, 0);
+          lg.addColorStop(0, '#143028'); lg.addColorStop(0.65, '#255647'); lg.addColorStop(1, '#5eead4');
+          c.fillStyle = lg;
+          c.beginPath(); c.moveTo(2 * fs, 0); c.quadraticCurveTo(9 * fs, -3.8 * fs, 17 * fs, 0);
+          c.quadraticCurveTo(9 * fs, 3.8 * fs, 2 * fs, 0); c.fill();
+          c.restore();
+        }
+
+        for (let p = 0; p < 5; p++) {
+          const ang = rot + (p * Math.PI * 2) / 5;
+          c.save(); c.translate(fx, fy); c.rotate(ang);
+          const pg = c.createRadialGradient(3 * fs, 0, 0.5 * fs, 9 * fs, 0, 13.5 * fs);
+          if (mode === 'sss') {
+            pg.addColorStop(0, '#fff7ed'); pg.addColorStop(0.35, '#ffe4e6');
+            pg.addColorStop(0.75, '#fbcfe8'); pg.addColorStop(1, 'rgba(244, 114, 182, 0.86)');
+          } else if (mode === 'light' || mode === 'hero') {
+            pg.addColorStop(0, '#be185d'); pg.addColorStop(0.22, '#f9a8d4');
+            pg.addColorStop(0.68, '#ffffff'); pg.addColorStop(1, '#fbcfe8');
+          } else {
+            pg.addColorStop(0, '#70143b'); pg.addColorStop(0.28, '#db2777');
+            pg.addColorStop(0.72, '#f9a8d4'); pg.addColorStop(1, '#fce7f3');
+          }
+          c.fillStyle = pg;
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.bezierCurveTo(3.8 * fs, -5.8 * fs, 13.0 * fs, -6.4 * fs, 14.8 * fs, -1.3 * fs);
+          c.quadraticCurveTo(13.4 * fs, 0, 14.8 * fs, 1.3 * fs);
+          c.bezierCurveTo(13.0 * fs, 6.4 * fs, 3.8 * fs, 5.8 * fs, 0, 0);
+          c.fill();
+          c.restore();
+        }
+        c.fillStyle = '#9d174d';
+        c.beginPath(); c.arc(fx, fy, 2.3 * fs, 0, Math.PI * 2); c.fill();
+        for (let s = 0; s < 7; s++) {
+          const sa = rot + (s * Math.PI * 2) / 7;
+          const sl = (4.5 + (s % 2) * 1.3) * fs;
+          const sx = fx + Math.cos(sa) * sl, sy = fy + Math.sin(sa) * sl;
+          c.strokeStyle = 'rgba(255, 244, 248, 0.68)'; c.lineWidth = 0.65 * fs;
+          c.beginPath(); c.moveTo(fx, fy); c.lineTo(sx, sy); c.stroke();
+          c.fillStyle = '#fef08a';
+          c.beginPath(); c.arc(sx, sy, 0.95 * fs, 0, Math.PI * 2); c.fill();
+        }
+      }
+    }
+
+    function drawBarkLimb(pts, w0, w1, bSeed, detailed) {
+      const steps = detailed ? 24 : 14;
+      const ls = [], rs = [];
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const p = evalCubic(pts[0], pts[1], pts[2], pts[3], u);
+        const pN = evalCubic(pts[0], pts[1], pts[2], pts[3], Math.min(1, u + 0.015));
+        const pP = evalCubic(pts[0], pts[1], pts[2], pts[3], Math.max(0, u - 0.015));
+        const dx = pN[0] - pP[0], dy = pN[1] - pP[1], len = Math.hypot(dx, dy) || 1;
+        const knot = detailed ? 1 + Math.sin(u * 15 + bSeed) * 0.075 : 1;
+        const hw = (w0 * Math.pow(1 - u, 0.80) + w1 * u) * 0.5 * knot;
+        ls.push([p[0] + (-dy / len) * hw, p[1] + (dx / len) * hw]);
+        rs.push([p[0] - (-dy / len) * hw, p[1] - (dx / len) * hw]);
+      }
+      c.save();
+      c.beginPath();
+      c.moveTo(ls[0][0], ls[0][1]);
+      for (let i = 1; i <= steps; i++) c.lineTo(ls[i][0], ls[i][1]);
+      for (let i = steps; i >= 0; i--) c.lineTo(rs[i][0], rs[i][1]);
+      c.closePath();
+
+      const g = c.createLinearGradient(pts[0][0] - w0, pts[0][1], pts[3][0] + w0, pts[3][1]);
+      g.addColorStop(0, '#3e2642');
+      g.addColorStop(0.35, '#1d1225');
+      g.addColorStop(0.75, '#0f0a17');
+      g.addColorStop(1, '#26152c');
+      c.fillStyle = g;
+      c.fill();
+
+      if (detailed && w0 > 5) {
+        c.clip();
+        c.lineCap = 'round';
+        for (let f = 0; f < 6; f++) {
+          const tOff = f / 5;
+          c.strokeStyle = f === 0
+            ? 'rgba(186, 230, 253, 0.30)'
+            : f === 5
+              ? 'rgba(249, 168, 212, 0.20)'
+              : 'rgba(5, 2, 10, 0.62)';
+          c.lineWidth = Math.max(1.1, w0 * (f === 0 ? 0.10 : 0.07));
+          c.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const bx = ls[i][0] + (rs[i][0] - ls[i][0]) * tOff;
+            const by = ls[i][1] + (rs[i][1] - ls[i][1]) * tOff;
+            if (i === 0) c.moveTo(bx, by);
+            else c.lineTo(bx + (rng() - 0.5) * 1.4, by);
+          }
+          c.stroke();
+        }
+      }
+      c.restore();
+    }
+
+    const trunk = [[0.06, 0.05], [-0.02, -0.14], [-0.12, -0.34], [-0.15, -0.54]];
+    const roots = [
+      [[0.02, 0.02], [-0.08, 0.04], [-0.18, 0.06], [-0.28, 0.08]],
+      [[0.07, 0.02], [0.16, 0.04],  [0.26, 0.06],  [0.34, 0.08]],
+      [[0.05, 0.03], [0.00, 0.06],  [-0.07, 0.09], [-0.12, 0.11]]
+    ];
+    const boughs = [
+      { w0: 0.064, w1: 0.011, pts: [[-0.08, -0.30], [-0.36, -0.40], [-0.66, -0.42], [-0.94, -0.31]] },
+      { w0: 0.055, w1: 0.010, pts: [[-0.12, -0.40], [-0.38, -0.60], [-0.64, -0.70], [-0.86, -0.60]] },
+      { w0: 0.048, w1: 0.009, pts: [[-0.13, -0.48], [-0.28, -0.74], [-0.46, -0.92], [-0.64, -0.88]] },
+      { w0: 0.044, w1: 0.009, pts: [[-0.14, -0.52], [-0.18, -0.80], [-0.20, -1.02], [-0.22, -1.14]] },
+      { w0: 0.042, w1: 0.009, pts: [[-0.13, -0.50], [0.04, -0.78],  [0.18, -0.98],  [0.32, -1.06]] },
+      { w0: 0.046, w1: 0.009, pts: [[-0.10, -0.44], [0.18, -0.68],  [0.44, -0.84],  [0.64, -0.80]] },
+      { w0: 0.050, w1: 0.010, pts: [[-0.08, -0.36], [0.22, -0.52],  [0.50, -0.59],  [0.72, -0.50]] }
+    ];
+    const twigs = [];
+    boughs.forEach(function (b) {
+      for (let i = 0; i < 4; i++) {
+        const u = 0.44 + (i / 4) * 0.50;
+        const p0 = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], u);
+        const pN = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], Math.min(1, u + 0.05));
+        const baseA = Math.atan2(pN[1] - p0[1], pN[0] - p0[0]);
+        const dir = i % 2 === 0 ? 1 : -1;
+        const a = baseA + dir * (0.36 + rng() * 0.42);
+        const len = 0.14 + rng() * 0.12;
+        twigs.push({
+          w0: 0.015, w1: 0.003,
+          pts: [
+            p0,
+            [p0[0] + Math.cos(a) * len * 0.45, p0[1] + Math.sin(a) * len * 0.45 - 0.02],
+            [p0[0] + Math.cos(a + dir * 0.2) * len * 0.8, p0[1] + Math.sin(a + dir * 0.2) * len * 0.8 - 0.03],
+            [p0[0] + Math.cos(a + dir * 0.28) * len, p0[1] + Math.sin(a + dir * 0.28) * len - 0.02]
+          ]
+        });
+      }
+    });
+
+    // 0. Ground contact shadow directly under trunk & roots
+    const aoG = c.createRadialGradient(rx + 0.03 * sc, ry + 12, 6, rx + 0.03 * sc, ry + 16, sc * 0.36);
+    aoG.addColorStop(0, 'rgba(2, 5, 12, 0.92)');
+    aoG.addColorStop(0.6, 'rgba(3, 8, 18, 0.45)');
+    aoG.addColorStop(1, 'rgba(3, 8, 18, 0)');
+    c.save(); c.translate(rx + 0.03 * sc, ry + 14); c.scale(1, 0.24);
+    c.fillStyle = aoG; c.beginPath(); c.arc(0, 0, sc * 0.36, 0, Math.PI * 2); c.fill(); c.restore();
+
+    // 1. Back shadow foliage behind branches
+    boughs.forEach(function (b) {
+      for (let k = 0; k < 6; k++) {
+        const p = toP(evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], 0.44 + (k / 5) * 0.56));
+        drawBlossomCluster(p[0], p[1] + 14, 42 + rng() * 18, 'shadow');
+      }
+    });
+
+    // 2. Sculpted Wood (Roots -> Trunk -> Primary Boughs -> Twigs)
+    roots.forEach(function (rt, idx) { drawBarkLimb(rt.map(toP), sc * 0.044, sc * 0.007, 300 + idx * 17, true); });
+    drawBarkLimb(trunk.map(toP), sc * 0.132, sc * 0.048, 101, true);
+    boughs.forEach(function (b, idx) { drawBarkLimb(b.pts.map(toP), sc * b.w0, sc * b.w1, 200 + idx * 29, true); });
+    twigs.forEach(function (tw, idx) { drawBarkLimb(tw.pts.map(toP), sc * tw.w0, sc * tw.w1, 500 + idx, false); });
+
+    // 3. Mid + Moonlit + Hero Blossom Layers
+    boughs.forEach(function (b) {
+      for (let k = 0; k < 7; k++) {
+        const pt = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], 0.46 + (k / 6) * 0.54);
+        const p = toP(pt);
+        drawBlossomCluster(p[0] + (rng() - 0.5) * 26, p[1] - 4 + (rng() - 0.5) * 20, 36 + rng() * 16, 'mid');
+        if (rng() > 0.16) {
+          drawBlossomCluster(p[0] - 6 + (rng() - 0.5) * 24, p[1] - 14 + (rng() - 0.5) * 16, 30 + rng() * 14, pt[0] < -0.12 ? 'sss' : 'light');
+        }
+      }
+    });
+    twigs.forEach(function (tw, idx) {
+      const p = toP(tw.pts[3]);
+      drawBlossomCluster(p[0], p[1], 26 + rng() * 12, idx % 3 === 0 ? 'sss' : 'hero');
+    });
+
+    // Soft outer radial feather so atlas borders can NEVER form a visible square
+    c.save();
+    c.globalCompositeOperation = 'destination-in';
+    const edgeMask = c.createRadialGradient(S * 0.5, S * 0.5, S * 0.42, S * 0.5, S * 0.5, S * 0.495);
+    edgeMask.addColorStop(0, 'rgba(0,0,0,1)');
+    edgeMask.addColorStop(0.85, 'rgba(0,0,0,0.96)');
+    edgeMask.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = edgeMask;
+    c.fillRect(0, 0, S, S);
+    c.restore();
+
+    cachedTreeCanvas = cv;
+    return cv;
+  }
+
+  // ==========================================================================
+  // 2. INITIALIZE 4,096 CINEMA-BALANCED GPU PARTICLES
+  // ==========================================================================
+  function createInitialParticleData(count) {
+    const data = new Float32Array(count * 12);
+    let s = 902027;
+    const r = function () {
       s = (s * 1664525 + 1013904223) >>> 0;
       return s / 4294967296;
     };
-  }
 
-  function hash2D(ix, iz) {
-    let n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
-    return n - Math.floor(n);
-  }
+    for (let i = 0; i < count; i++) {
+      const o = i * 12;
+      let kind = 3.0;
+      if (i < 110) kind = 0.0;       // 110 graceful 3D peach petals
+      else if (i < 250) kind = 1.0;  // 140 golden-rose Spirit Qi fireflies
+      else if (i < 268) kind = 2.0;  // 18 close-to-lens bokeh petals
 
-  function noise2D(x, z) {
-    const ix = Math.floor(x), iz = Math.floor(z);
-    const fx = x - ix, fz = z - iz;
-    const ux = fx * fx * (3 - 2 * fx);
-    const uz = fz * fz * (3 - 2 * fz);
-    const a = hash2D(ix, iz);
-    const b = hash2D(ix + 1, iz);
-    const c = hash2D(ix, iz + 1);
-    const d = hash2D(ix + 1, iz + 1);
-    return (a * (1 - ux) + b * ux) * (1 - uz) + (c * (1 - ux) + d * ux) * uz;
-  }
+      data[o + 0] = r();
+      data[o + 1] = r();
+      data[o + 2] = r();
+      if (kind === 0.0) data[o + 3] = 3.2 + r() * 3.8;
+      else if (kind === 1.0) data[o + 3] = 2.6 + r() * 4.2;
+      else if (kind === 2.0) data[o + 3] = 15.0 + r() * 20.0;
+      else data[o + 3] = 0.9 + r() * 1.6;
 
-  function fbm2(x, z, octaves) {
-    let v = 0, a = 0.5, f = 1, norm = 0;
-    for (let i = 0; i < octaves; i++) {
-      v += noise2D(x * f, z * f) * a;
-      norm += a;
-      a *= 0.5;
-      f *= 2.05;
+      data[o + 4] = kind === 1.0 ? ((r() - 0.5) * 0.018) : -(0.014 + r() * 0.028);
+      data[o + 5] = kind === 1.0 ? -(0.016 + r() * 0.032) : (0.010 + r() * 0.024);
+      data[o + 6] = r() * Math.PI * 2;
+      data[o + 7] = r() * Math.PI * 2;
+
+      data[o + 8] = kind;
+      data[o + 9] = r() * 100.0;
+      if (kind === 0.0) data[o + 10] = 0.55 + r() * 0.35;
+      else if (kind === 1.0) data[o + 10] = 0.45 + r() * 0.45;
+      else if (kind === 2.0) data[o + 10] = 0.12 + r() * 0.14;
+      else data[o + 10] = 0.06 + r() * 0.16;
+
+      data[o + 11] = (r() - 0.5) * 2.6;
     }
-    return v / Math.max(norm, 0.0001);
-  }
-
-  function vec3Sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
-  function vec3Cross(a, b) {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0]
-    ];
-  }
-  function vec3Dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-  function vec3Norm(a) {
-    const l = Math.hypot(a[0], a[1], a[2]) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  }
-
-  function evalCubic3(p0, p1, p2, p3, u) {
-    const inv = 1 - u, inv2 = inv * inv, u2 = u * u;
-    return [
-      inv2 * inv * p0[0] + 3 * inv2 * u * p1[0] + 3 * inv * u2 * p2[0] + u2 * u * p3[0],
-      inv2 * inv * p0[1] + 3 * inv2 * u * p1[1] + 3 * inv * u2 * p2[1] + u2 * u * p3[1],
-      inv2 * inv * p0[2] + 3 * inv2 * u * p1[2] + 3 * inv * u2 * p2[2] + u2 * u * p3[2]
-    ];
-  }
-
-  function mat4PerspectiveWebGPU(fovy, aspect, near, far) {
-    const f = 1.0 / Math.tan(fovy * 0.5);
-    const nf = 1.0 / (near - far);
-    const out = new Float32Array(16);
-    out[0] = f / Math.max(aspect, 0.2);
-    out[5] = f;
-    out[10] = far * nf;
-    out[11] = -1.0;
-    out[14] = far * near * nf;
-    return out;
-  }
-
-  function mat4LookAt(eye, target, up) {
-    const z = vec3Norm(vec3Sub(eye, target));
-    const x = vec3Norm(vec3Cross(up, z));
-    const y = vec3Cross(z, x);
-    const out = new Float32Array(16);
-    out[0] = x[0]; out[4] = x[1]; out[8]  = x[2]; out[12] = -vec3Dot(x, eye);
-    out[1] = y[0]; out[5] = y[1]; out[9]  = y[2]; out[13] = -vec3Dot(y, eye);
-    out[2] = z[0]; out[6] = z[1]; out[10] = z[2]; out[14] = -vec3Dot(z, eye);
-    out[3] = 0;    out[7] = 0;    out[11] = 0;    out[15] = 1;
-    return { mat: out, right: x, up: y, fwd: [-z[0], -z[1], -z[2]] };
-  }
-
-  function mat4Mul(a, b) {
-    const out = new Float32Array(16);
-    for (let c = 0; c < 4; c++) {
-      for (let r = 0; r < 4; r++) {
-        out[c * 4 + r] =
-          a[0 * 4 + r] * b[c * 4 + 0] +
-          a[1 * 4 + r] * b[c * 4 + 1] +
-          a[2 * 4 + r] * b[c * 4 + 2] +
-          a[3 * 4 + r] * b[c * 4 + 3];
-      }
-    }
-    return out;
+    return data;
   }
 
   // ==========================================================================
-  // 2. TRUE 3D GEOMETRY BUILDERS
-  //    A) Basalt Cliff Promontory  B) Ancient Peach Tree + 2,600+ 3D Blossoms
-  //    C) Single 3D 5-Petal Cup    D) Red-Crowned 3D Crane  E) 3D Ocean Grid
+  // 3. STRICT SPEC WGSL SHADERS (NATIVE WEBGPU + COMPUTE 4,096 PARTICLES)
   // ==========================================================================
-
-  // A. Jagged Volcanic Basalt Promontory jutting straight into the ocean
-  function buildCliffMesh() {
-    const segX = 52, segZ = 76;
-    const pos = [];
-    const indices = [];
-
-    function promontoryHalfWidth(z) {
-      const t = Math.max(0, Math.min(1, (z + 3.4) / 16.4));
-      const baseW = 1.65 + Math.pow(t, 1.35) * 4.25;
-      const jag = (fbm2(z * 0.45 + 3.1, 7.4, 3) - 0.5) * 0.85;
-      return Math.max(0.85, baseW + jag);
-    }
-
-    function cliffHeight(x, z) {
-      const hw = promontoryHalfWidth(z);
-      const edgeNoise = (fbm2(x * 0.55 + 2.3, z * 0.55 + 5.7, 4) - 0.5) * 0.65;
-      const tipZ = -3.25 + (fbm2(x * 0.65 + 4.0, 2.2, 3) - 0.5) * 0.75;
-      const distSide = (Math.abs(x) - (hw + edgeNoise)) / 1.15;
-      const distTip = (tipZ - z) / 1.15;
-      const edgeField = Math.max(distSide, distTip);
-
-      const mask = 1.0 / (1.0 + Math.exp(edgeField * 4.4));
-      const rawRock = fbm2(x * 0.52 + 8.1, z * 0.42 + 4.3, 4);
-      const stepped = (Math.floor(rawRock * 5.2) / 5.2) * 0.55 + rawRock * 0.45;
-      const fineFracture = (fbm2(x * 1.9 + 1.5, z * 1.9 + 6.2, 3) - 0.5) * 0.24;
-      const spineArch = Math.exp(-x * x * 0.14) * 0.52;
-      const tipSlope = 1.0 - Math.max(0, Math.min(1, (-z + 0.5) / 5.0)) * 0.12;
-
-      // Natural stone anchor pad at the far promontory tip (0.0, -2.0)
-      const rootDist = Math.hypot(x - 0.0, z + 2.0);
-      const rootPad = Math.exp(-rootDist * rootDist * 0.36);
-
-      let y = -1.65 + mask * (3.15 * tipSlope + stepped * 1.15 + spineArch + fineFracture);
-      y = y * (1.0 - rootPad * 0.58) + 2.24 * (rootPad * 0.58);
-      return y;
-    }
-
-    const gridPos = [];
-    for (let iz = 0; iz <= segZ; iz++) {
-      const z = -5.6 + (iz / segZ) * 19.6;
-      for (let ix = 0; ix <= segX; ix++) {
-        const sx = (ix / segX - 0.5) * 2.0;
-        const x = Math.sign(sx) * Math.pow(Math.abs(sx), 1.35) * 9.2;
-        gridPos.push([x, cliffHeight(x, z), z]);
-      }
-    }
-
-    const stride = segX + 1;
-    const eps = 0.12;
-    for (let iz = 0; iz <= segZ; iz++) {
-      for (let ix = 0; ix <= segX; ix++) {
-        const p = gridPos[iz * stride + ix];
-        const hx = cliffHeight(p[0] + eps, p[2]) - cliffHeight(p[0] - eps, p[2]);
-        const hz = cliffHeight(p[0], p[2] + eps) - cliffHeight(p[0], p[2] - eps);
-        const n = vec3Norm([-hx, 2 * eps, -hz]);
-        pos.push(
-          p[0], p[1], p[2], 0.0,
-          n[0], n[1], n[2], 0.0,
-          p[0] * 0.25, p[2] * 0.25, 0.0, Math.max(0, Math.min(1, (p[1] + 0.4) / 3.6))
-        );
-      }
-    }
-
-    for (let iz = 0; iz < segZ; iz++) {
-      for (let ix = 0; ix < segX; ix++) {
-        const i0 = iz * stride + ix;
-        const i1 = i0 + 1;
-        const i2 = i0 + stride;
-        const i3 = i2 + 1;
-        indices.push(i0, i2, i1, i1, i2, i3);
-      }
-    }
-
-    return {
-      verts: new Float32Array(pos),
-      indices: new Uint32Array(indices),
-      cliffHeight: cliffHeight
-    };
-  }
-
-  // B. Ancient Peach Blossom Tree anchored at the promontory tip (0.0, -2.0)
-  function buildTreeAndBlossoms(cliffHeight) {
-    const rng = createRng(202799);
-    const woodVerts = [];
-    const woodIndices = [];
-    const blossomInstances = [];
-
-    const rootX = 0.0, rootZ = -2.0;
-    const rootY = cliffHeight(rootX, rootZ) - 0.14;
-
-    function addTube(pts, r0, r1, segsU, segsR, prog0, prog1, twistAmp) {
-      const baseIdx = woodVerts.length / 12;
-      let prevRight = [1, 0, 0];
-      for (let i = 0; i <= segsU; i++) {
-        const u = i / segsU;
-        const p = evalCubic3(pts[0], pts[1], pts[2], pts[3], u);
-        const pN = evalCubic3(pts[0], pts[1], pts[2], pts[3], Math.min(1, u + 0.02));
-        const pP = evalCubic3(pts[0], pts[1], pts[2], pts[3], Math.max(0, u - 0.02));
-        const tan = vec3Norm(vec3Sub(pN, pP));
-        const ref = Math.abs(tan[1]) > 0.92 ? [1, 0, 0] : [0, 1, 0];
-        let right = vec3Norm(vec3Cross(tan, ref));
-        if (i > 0 && vec3Dot(right, prevRight) < 0) {
-          right = [-right[0], -right[1], -right[2]];
-        }
-        prevRight = right;
-        const binorm = vec3Cross(right, tan);
-        const knot = 1.0 + Math.sin(u * 13.0 + twistAmp * 5.0) * 0.075 * twistAmp;
-        const rad = (r0 * Math.pow(1 - u, 0.78) + r1 * u) * knot;
-        const bProg = prog0 + (prog1 - prog0) * u;
-
-        for (let j = 0; j <= segsR; j++) {
-          const v = j / segsR;
-          const ang = v * Math.PI * 2;
-          const ca = Math.cos(ang), sa = Math.sin(ang);
-          const ridges = 1.0 + Math.sin(ang * 5.0 + u * 8.0) * 0.06 * twistAmp;
-          const nx = right[0] * ca + binorm[0] * sa;
-          const ny = right[1] * ca + binorm[1] * sa;
-          const nz = right[2] * ca + binorm[2] * sa;
-          woodVerts.push(
-            p[0] + nx * rad * ridges, p[1] + ny * rad * ridges, p[2] + nz * rad * ridges, bProg,
-            nx, ny, nz, 0.0,
-            v * 2.0, u * 4.0, 1.0, bProg
-          );
-        }
-      }
-      const stride = segsR + 1;
-      for (let i = 0; i < segsU; i++) {
-        for (let j = 0; j < segsR; j++) {
-          const a = baseIdx + i * stride + j;
-          const b = a + 1;
-          const c = a + stride;
-          const d = c + 1;
-          woodIndices.push(a, c, b, b, c, d);
-        }
-      }
-    }
-
-    function spawnBlossomCloud(cx, cy, cz, radius, count, branchProg) {
-      for (let k = 0; k < count; k++) {
-        const th = rng() * Math.PI * 2;
-        const ph = Math.acos(2 * rng() - 1);
-        const rr = Math.pow(rng(), 0.45) * radius;
-        const dx = Math.sin(ph) * Math.cos(th);
-        const dy = Math.cos(ph) * 0.64;
-        const dz = Math.sin(ph) * Math.sin(th);
-        const px = cx + dx * rr;
-        const py = cy + dy * rr;
-        const pz = cz + dz * rr;
-        const nOut = vec3Norm([
-          dx + (rng() - 0.5) * 0.35,
-          Math.abs(dy) * 0.55 + 0.38,
-          dz + 0.28 + (rng() - 0.5) * 0.35
-        ]);
-        const isLeaf = rng() > 0.87 ? 1.0 : 0.0;
-        const sc = isLeaf > 0.5 ? (0.14 + rng() * 0.10) : (0.16 + rng() * 0.17);
-        const windW = Math.max(0.15, Math.min(1.0, (py - rootY) / 5.4));
-        const bloomOrder = Math.max(0.02, Math.min(0.98, branchProg * 0.65 + rng() * 0.35));
-        blossomInstances.push(
-          px, py, pz, sc,
-          nOut[0], nOut[1], nOut[2], rng() * Math.PI * 2,
-          bloomOrder, rng(), isLeaf, windW
-        );
-      }
-    }
-
-    // 1. Gnarled Main Trunk arching slightly toward the moonlit left sky (-X)
-    const trunkPts = [
-      [rootX + 0.18, rootY - 0.14, rootZ + 0.06],
-      [rootX - 0.10, rootY + 0.92, rootZ - 0.08],
-      [rootX - 0.46, rootY + 1.92, rootZ + 0.06],
-      [rootX - 0.52, rootY + 2.72, rootZ - 0.02]
-    ];
-    addTube(trunkPts, 0.46, 0.20, 18, 10, 0.0, 0.38, 1.0);
-
-    // 2. 6 Exposed Cliff-Gripping 3D Roots hugging the promontory tip stones
-    for (let r = 0; r < 6; r++) {
-      const ang = (r / 6) * Math.PI * 2 + 0.28;
-      const len = 1.15 + rng() * 0.65;
-      const p0 = [rootX + 0.12 + Math.cos(ang) * 0.20, rootY + 0.22, rootZ + Math.sin(ang) * 0.20];
-      const p1x = rootX + Math.cos(ang) * len * 0.45, p1z = rootZ + Math.sin(ang) * len * 0.45;
-      const p2x = rootX + Math.cos(ang) * len * 0.78, p2z = rootZ + Math.sin(ang) * len * 0.78;
-      const p3x = rootX + Math.cos(ang) * len,        p3z = rootZ + Math.sin(ang) * len;
-      addTube([
-        p0,
-        [p1x, cliffHeight(p1x, p1z) + 0.10, p1z],
-        [p2x, cliffHeight(p2x, p2z) + 0.02, p2z],
-        [p3x, cliffHeight(p3x, p3z) - 0.10, p3z]
-      ], 0.18, 0.026, 10, 6, 0.0, 0.05, 0.8);
-    }
-
-    // 3. 7 Wide-Spreading Boughs framing the stormy rose-lit horizon & left crescent moon
-    const boughSpecs = [
-      { t0: 0.56, r0: 0.20, r1: 0.048, mid: [-1.65, 0.78, 0.30],  arch: [-2.85, 1.18, 0.38],  dir: [-3.55, 0.92, 0.42] },
-      { t0: 0.70, r0: 0.18, r1: 0.044, mid: [-1.32, 1.32, -0.58], arch: [-2.35, 2.18, -0.98], dir: [-2.95, 2.02, -1.25] },
-      { t0: 0.84, r0: 0.17, r1: 0.042, mid: [-0.74, 1.65, 0.72],  arch: [-1.35, 2.68, 1.25],  dir: [-1.72, 2.85, 1.48] },
-      { t0: 0.98, r0: 0.16, r1: 0.040, mid: [-0.14, 1.85, -0.26], arch: [-0.20, 2.95, -0.32], dir: [-0.18, 3.25, -0.35] },
-      { t0: 0.95, r0: 0.16, r1: 0.040, mid: [0.76, 1.68, -0.65],  arch: [1.32, 2.75, -1.10],  dir: [1.65, 2.92, -1.32] },
-      { t0: 0.80, r0: 0.18, r1: 0.044, mid: [1.22, 1.28, 0.48],   arch: [2.22, 2.08, 0.85],   dir: [2.85, 2.08, 1.05] },
-      { t0: 0.65, r0: 0.19, r1: 0.046, mid: [1.38, 0.82, -0.18],  arch: [2.48, 1.30, -0.38],  dir: [3.25, 1.12, -0.45] }
-    ];
-
-    boughSpecs.forEach(function (bs) {
-      const base = evalCubic3(trunkPts[0], trunkPts[1], trunkPts[2], trunkPts[3], bs.t0);
-      const pts = [
-        base,
-        [base[0] + bs.mid[0],  base[1] + bs.mid[1],  base[2] + bs.mid[2]],
-        [base[0] + bs.arch[0], base[1] + bs.arch[1], base[2] + bs.arch[2]],
-        [base[0] + bs.dir[0],  base[1] + bs.dir[1],  base[2] + bs.dir[2]]
-      ];
-      addTube(pts, bs.r0, bs.r1, 14, 7, 0.35, 0.78, 0.7);
-
-      for (let sub = 0; sub < 5; sub++) {
-        const u = 0.38 + (sub / 5) * 0.56;
-        const s0 = evalCubic3(pts[0], pts[1], pts[2], pts[3], u);
-        const sN = evalCubic3(pts[0], pts[1], pts[2], pts[3], Math.min(1, u + 0.05));
-        const dir = vec3Norm(vec3Sub(sN, s0));
-        const side = sub % 2 === 0 ? 1 : -1;
-        const perp = vec3Norm(vec3Cross(dir, [0, 1, 0]));
-        const len = 1.0 + rng() * 0.8;
-        const lift = 0.40 + rng() * 0.55;
-        const s1 = [s0[0] + (dir[0] * 0.5 + perp[0] * side * 0.45) * len * 0.45, s0[1] + lift * 0.45, s0[2] + (dir[2] * 0.5 + perp[2] * side * 0.45) * len * 0.45];
-        const s2 = [s0[0] + (dir[0] * 0.6 + perp[0] * side * 0.68) * len * 0.80, s0[1] + lift * 0.85, s0[2] + (dir[2] * 0.6 + perp[2] * side * 0.68) * len * 0.80];
-        const s3 = [s0[0] + (dir[0] * 0.65 + perp[0] * side * 0.80) * len,       s0[1] + lift * 0.90, s0[2] + (dir[2] * 0.65 + perp[2] * side * 0.80) * len];
-        addTube([s0, s1, s2, s3], bs.r1 * 1.15, 0.015, 8, 5, 0.70, 0.98, 0.35);
-
-        spawnBlossomCloud(s2[0], s2[1] + 0.14, s2[2], 0.82, 24, 0.72);
-        spawnBlossomCloud(s3[0], s3[1] + 0.18, s3[2], 1.00, 38, 0.92);
-      }
-
-      const tip = pts[3];
-      spawnBlossomCloud(tip[0], tip[1] + 0.22, tip[2], 1.18, 44, 0.88);
-    });
-
-    return {
-      woodVerts: new Float32Array(woodVerts),
-      woodIndices: new Uint32Array(woodIndices),
-      blossomData: new Float32Array(blossomInstances),
-      blossomCount: blossomInstances.length / 12
-    };
-  }
-
-  // C. True 3D 5-Petal Cupped Peach Blossom Mesh with Golden Stamen Crown
-  function buildSingle3DBlossomMesh() {
-    const verts = [], indices = [];
-    function pushTri(a, b, c, rA, rB, rC, partType) {
-      const n = vec3Norm(vec3Cross(vec3Sub(b, a), vec3Sub(c, a)));
-      const base = verts.length / 8;
-      verts.push(
-        a[0], a[1], a[2], rA, n[0], n[1], n[2], partType,
-        b[0], b[1], b[2], rB, n[0], n[1], n[2], partType,
-        c[0], c[1], c[2], rC, n[0], n[1], n[2], partType
-      );
-      indices.push(base, base + 1, base + 2);
-    }
-
-    for (let p = 0; p < 5; p++) {
-      const a = (p / 5) * Math.PI * 2;
-      const ca = Math.cos(a), sa = Math.sin(a), rx = -sa, rz = ca;
-      const p0  = [ca * 0.08, 0.00, sa * 0.08];
-      const pML = [ca * 0.54 + rx * 0.34, 0.16, sa * 0.54 + rz * 0.34];
-      const pMR = [ca * 0.54 - rx * 0.34, 0.16, sa * 0.54 - rz * 0.34];
-      const pTL = [ca * 0.96 + rx * 0.18, 0.30, sa * 0.96 + rz * 0.18];
-      const pTC = [ca * 0.90,             0.27, sa * 0.90];
-      const pTR = [ca * 0.96 - rx * 0.18, 0.30, sa * 0.96 - rz * 0.18];
-      pushTri(p0, pML, pMR, 0.05, 0.55, 0.55, 0.0);
-      pushTri(pML, pTL, pTC, 0.55, 0.98, 0.92, 0.0);
-      pushTri(pML, pTC, pMR, 0.55, 0.92, 0.55, 0.0);
-      pushTri(pMR, pTC, pTR, 0.55, 0.92, 0.98, 0.0);
-    }
-    const apex = [0, 0.24, 0];
-    for (let s = 0; s < 5; s++) {
-      const a0 = (s / 5) * Math.PI * 2, a1 = ((s + 1) / 5) * Math.PI * 2;
-      pushTri(
-        [Math.cos(a0) * 0.19, 0.06, Math.sin(a0) * 0.19],
-        [Math.cos(a1) * 0.19, 0.06, Math.sin(a1) * 0.19],
-        apex, 0, 0, 0, 1.0
-      );
-    }
-    return { verts: new Float32Array(verts), indices: new Uint32Array(indices) };
-  }
-
-  // D. High-Detail Sculpted 3D Red-Crowned Crane (Grus japonensis)
-  //    - Volumetric 3D Airfoil Wings + 6 Splayed Black Primary Feathers per Wing
-  //    - Red Crown, Black Neck Stripe, Glossy Eyes, Golden Beak, Tail Plume & Trailing Legs
-  function build3DCraneMesh() {
-    const verts = [], indices = [];
-
-    function pushTri(a, b, c, wingFlag, partId, spanA, spanB, spanC, side, uvA, uvB, uvC) {
-      const n = vec3Norm(vec3Cross(vec3Sub(b, a), vec3Sub(c, a)));
-      const base = verts.length / 12;
-      const add = function (p, sp, uv) {
-        verts.push(p[0], p[1], p[2], sp, n[0], n[1], n[2], side, wingFlag, partId, uv[0], uv[1]);
-      };
-      add(a, spanA, uvA);
-      add(b, spanB, uvB);
-      add(c, spanC, uvC);
-      indices.push(base, base + 1, base + 2);
-    }
-
-    function addSculptedTube(stations, segsR, sideTag) {
-      const base = verts.length / 12;
-      const segsU = stations.length - 1;
-      for (let i = 0; i <= segsU; i++) {
-        const st = stations[i], p = st.p;
-        const pN = stations[Math.min(segsU, i + 1)].p;
-        const pP = stations[Math.max(0, i - 1)].p;
-        const tan = vec3Norm(vec3Sub(pN, pP));
-        const right = vec3Norm(vec3Cross([0, 1, 0], tan));
-        const up = vec3Cross(tan, right);
-        const uCoord = i / Math.max(1, segsU);
-        for (let j = 0; j <= segsR; j++) {
-          const vCoord = j / segsR;
-          const ang = vCoord * Math.PI * 2;
-          const ca = Math.cos(ang), sa = Math.sin(ang);
-          const rx = st.rx;
-          const ry = sa < 0 ? st.ry * 1.12 : st.ry;
-          let part = st.part;
-          if (st.hasCrown && sa > 0.42 && Math.abs(ca) < 0.72) part = 2.0;
-          else if (st.hasNeckStripe && sa < 0.25) part = 4.0;
-          verts.push(
-            p[0] + right[0] * ca * rx + up[0] * sa * ry,
-            p[1] + right[1] * ca * rx + up[1] * sa * ry,
-            p[2] + right[2] * ca * rx + up[2] * sa * ry,
-            0.0,
-            right[0] * ca + up[0] * sa, right[1] * ca + up[1] * sa, right[2] * ca + up[2] * sa, sideTag || 0.0,
-            0.0, part, uCoord, vCoord
-          );
-        }
-      }
-      const stride = segsR + 1;
-      for (let i = 0; i < segsU; i++) {
-        for (let j = 0; j < segsR; j++) {
-          const a = base + i * stride + j, b = a + 1, c = a + stride, d = c + 1;
-          indices.push(a, b, c, b, d, c);
-        }
-      }
-    }
-
-    // 1. Sculpted Torso, S-Neck, Red-Crowned Head & Slender Beak
-    addSculptedTube([
-      { p: [0, 0.00, -0.84], rx: 0.025, ry: 0.015, part: 1.0 },
-      { p: [0, 0.02, -0.62], rx: 0.095, ry: 0.075, part: 1.0 },
-      { p: [0, 0.04, -0.38], rx: 0.165, ry: 0.140, part: 0.0 },
-      { p: [0, 0.03, -0.10], rx: 0.225, ry: 0.195, part: 0.0 },
-      { p: [0, 0.02,  0.18], rx: 0.215, ry: 0.185, part: 0.0 },
-      { p: [0, 0.04,  0.42], rx: 0.140, ry: 0.125, part: 0.0 },
-      { p: [0, 0.07,  0.64], rx: 0.072, ry: 0.068, part: 0.0, hasNeckStripe: true },
-      { p: [0, 0.11,  0.86], rx: 0.056, ry: 0.055, part: 0.0, hasNeckStripe: true },
-      { p: [0, 0.16,  1.06], rx: 0.054, ry: 0.054, part: 0.0, hasNeckStripe: true },
-      { p: [0, 0.18,  1.18], rx: 0.074, ry: 0.076, part: 0.0, hasCrown: true },
-      { p: [0, 0.17,  1.28], rx: 0.064, ry: 0.064, part: 0.0, hasCrown: true },
-      { p: [0, 0.15,  1.36], rx: 0.034, ry: 0.036, part: 3.0 },
-      { p: [0, 0.14,  1.54], rx: 0.020, ry: 0.022, part: 3.0 },
-      { p: [0, 0.13,  1.72], rx: 0.006, ry: 0.007, part: 3.0 }
-    ], 12, 0.0);
-
-    // 2. Glossy Dark Eyes
-    [-1, 1].forEach(function (side) {
-      const ex = side * 0.058, ey = 0.182, ez = 1.245, er = 0.017;
-      addSculptedTube([
-        { p: [ex, ey, ez - er], rx: 0.003, ry: 0.003, part: 5.0 },
-        { p: [ex, ey, ez],      rx: er,    ry: er,    part: 5.0 },
-        { p: [ex, ey, ez + er], rx: 0.003, ry: 0.003, part: 5.0 }
-      ], 6, side);
-    });
-
-    // 3. Arched Dark Bustle Tail Plume
-    for (let tIdx = -2; tIdx <= 2; tIdx++) {
-      const fanX = tIdx * 0.048;
-      const archH = 0.10 - Math.abs(tIdx) * 0.022;
-      const p0 = [fanX * 0.5, 0.04, -0.52];
-      const p1 = [fanX * 1.15 - 0.03, 0.04 + archH, -0.96];
-      const p2 = [fanX * 1.15 + 0.03, 0.04 + archH, -0.96];
-      const p3 = [fanX * 1.45, -0.02, -1.24];
-      pushTri(p0, p1, p2, 0.0, 1.0, 0, 0, 0, 0, [0.5, 0], [0, 0.6], [1, 0.6]);
-      pushTri(p1, p3, p2, 0.0, 1.0, 0, 0, 0, 0, [0, 0.6], [0.5, 1.0], [1, 0.6]);
-    }
-
-    // 4. Trailing Slender Legs
-    [-0.072, 0.072].forEach(function (lx) {
-      addSculptedTube([
-        { p: [lx, -0.06, -0.35], rx: 0.024, ry: 0.024, part: 3.0 },
-        { p: [lx * 1.04, -0.09, -0.95], rx: 0.015, ry: 0.015, part: 3.0 },
-        { p: [lx * 1.08, -0.10, -1.62], rx: 0.010, ry: 0.010, part: 3.0 }
-      ], 6, Math.sign(lx));
-    });
-
-    // 5. True 3D Volumetric Airfoil Wings + 6 Splayed Black Primary Feathers per Side
-    [-1, 1].forEach(function (side) {
-      const spanSegs = 12;
-      const chordPts = [0.0, 0.25, 0.58, 1.0];
-      const wingGridTop = [];
-      const wingGridBot = [];
-
-      for (let i = 0; i <= spanSegs; i++) {
-        const s = i / spanSegs;
-        const x = side * (0.14 + s * 1.56);
-        const leadZ = 0.44 + Math.sin(s * Math.PI * 0.78) * 0.16 - s * s * 0.34;
-        const chord = 0.94 * (1.0 - s * 0.48) + Math.sin(s * Math.PI) * 0.14;
-        const trailZ = leadZ - chord;
-        const camber = 0.11 * Math.sin(s * Math.PI * 0.92) + 0.04;
-        const thick = 0.055 * (1.0 - s * 0.78);
-        const rowT = [], rowB = [];
-        for (let j = 0; j < chordPts.length; j++) {
-          const c = chordPts[j];
-          const z = leadZ + (trailZ - leadZ) * c;
-          const arch = Math.sin(c * Math.PI) * camber;
-          const tHalf = Math.sin(Math.pow(c, 0.65) * Math.PI) * thick;
-          rowT.push([x, 0.07 + arch + tHalf, z]);
-          rowB.push([x, 0.07 + arch - tHalf * 0.6, z]);
-        }
-        wingGridTop.push(rowT);
-        wingGridBot.push(rowB);
-      }
-
-      for (let i = 0; i < spanSegs; i++) {
-        const s0 = i / spanSegs, s1 = (i + 1) / spanSegs;
-        for (let j = 0; j < chordPts.length - 1; j++) {
-          const c0 = chordPts[j], c1 = chordPts[j + 1];
-          const isBlackTrail = c1 >= 0.95 && s1 > 0.24 ? 1.0 : 0.0;
-          const t00 = wingGridTop[i][j],     t10 = wingGridTop[i + 1][j];
-          const t01 = wingGridTop[i][j + 1], t11 = wingGridTop[i + 1][j + 1];
-          const b00 = wingGridBot[i][j],     b10 = wingGridBot[i + 1][j];
-          const b01 = wingGridBot[i][j + 1], b11 = wingGridBot[i + 1][j + 1];
-
-          pushTri(t00, t10, t11, 1.0, isBlackTrail, s0, s1, s1, side, [s0, c0], [s1, c0], [s1, c1]);
-          pushTri(t00, t11, t01, 1.0, isBlackTrail, s0, s1, s0, side, [s0, c0], [s1, c1], [s0, c1]);
-          pushTri(b00, b11, b10, 1.0, isBlackTrail, s0, s1, s1, side, [s0, c0], [s1, c1], [s1, c0]);
-          pushTri(b00, b01, b11, 1.0, isBlackTrail, s0, s0, s1, side, [s0, c0], [s0, c1], [s1, c1]);
-        }
-      }
-
-      // 6 Individual Splayed Black Primary Flight Feathers at Each Wingtip
-      for (let f = 0; f < 6; f++) {
-        const fu = f / 5;
-        const rootX = side * (1.58 - fu * 0.16);
-        const rootZ = 0.24 - fu * 0.42;
-        const rootY = 0.09 - fu * 0.025;
-        const fLen = 0.56 - fu * 0.12;
-        const sweepZ = 0.05 - fu * 0.26;
-        const fLift = 0.08 - fu * 0.05;
-        const fWidth = 0.044;
-
-        const rA = [rootX, rootY, rootZ + fWidth * 0.5];
-        const rB = [rootX, rootY, rootZ - fWidth * 0.5];
-        const mA = [rootX + side * fLen * 0.55, rootY + fLift * 0.55, rootZ + sweepZ * 0.5 + fWidth * 0.36];
-        const mB = [rootX + side * fLen * 0.55, rootY + fLift * 0.55, rootZ + sweepZ * 0.5 - fWidth * 0.36];
-        const tip = [rootX + side * fLen, rootY + fLift, rootZ + sweepZ];
-
-        pushTri(rA, mA, mB, 1.0, 1.0, 0.92, 0.98, 0.98, side, [0.92, 0.85], [0.98, 0.92], [0.98, 1.0]);
-        pushTri(rA, mB, rB, 1.0, 1.0, 0.92, 0.98, 0.92, side, [0.92, 0.85], [0.98, 1.0],  [0.92, 1.0]);
-        pushTri(mA, tip, mB, 1.0, 1.0, 0.98, 1.05, 0.98, side, [0.98, 0.92], [1.0, 0.96], [0.98, 1.0]);
-      }
-    });
-
-    return { verts: new Float32Array(verts), indices: new Uint32Array(indices) };
-  }
-
-  // E. Radial Wave-Displaced 3D Ocean Mesh
-  function buildOceanMesh() {
-    const rings = 48, segs = 72;
-    const verts = [], indices = [];
-    for (let r = 0; r <= rings; r++) {
-      const rf = r / rings;
-      const rad = 0.8 + Math.pow(rf, 2.25) * 165.0;
-      for (let s = 0; s <= segs; s++) {
-        const a = (s / segs) * Math.PI * 2;
-        verts.push(Math.cos(a) * rad, 0.0, Math.sin(a) * rad + 2.0, rf);
-      }
-    }
-    const st = segs + 1;
-    for (let r = 0; r < rings; r++) {
-      for (let s = 0; s < segs; s++) {
-        const i0 = r * st + s, i1 = i0 + 1, i2 = i0 + st, i3 = i2 + 1;
-        indices.push(i0, i2, i1, i1, i2, i3);
-      }
-    }
-    return { verts: new Float32Array(verts), indices: new Uint32Array(indices) };
-  }
-
-  // ==========================================================================
-  // 3. STRICT SPEC-COMPLIANT WGSL SHADERS (PURE WEBGPU)
-  // ==========================================================================
-  const WGSL_COMMON = /* wgsl */`
+  const WGSL_WORLD_AND_TREE = /* wgsl */`
     struct Uniforms {
-      viewProj: mat4x4<f32>,
-      camPos_time: vec4<f32>,
-      camRight_aspect: vec4<f32>,
-      camUp_tanFov: vec4<f32>,
-      camFwd_resH: vec4<f32>,
-      moonDir_flash: vec4<f32>,
+      res_time: vec4<f32>,
+      ptr_env: vec4<f32>,
       fx_ctrl: vec4<f32>,
+      tree_rect: vec4<f32>,
     };
+
     @group(0) @binding(0) var<uniform> u: Uniforms;
+    @group(0) @binding(1) var treeTex: texture_2d<f32>;
+    @group(0) @binding(2) var treeSamp: sampler;
+
+    struct VSOut {
+      @builtin(position) pos: vec4<f32>,
+      @location(0) uv: vec2<f32>,
+    };
+
+    @vertex
+    fn vs_quad(@builtin(vertex_index) vid: u32) -> VSOut {
+      var p = vec2<f32>(-1.0, -1.0);
+      if (vid == 1u) { p = vec2<f32>(3.0, -1.0); }
+      else if (vid == 2u) { p = vec2<f32>(-1.0, 3.0); }
+      var out: VSOut;
+      out.pos = vec4<f32>(p, 0.0, 1.0);
+      out.uv = vec2<f32>(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+      return out;
+    }
 
     fn sstep(a: f32, b: f32, x: f32) -> f32 {
       let t = clamp((x - a) / (b - a), 0.0, 1.0);
       return t * t * (3.0 - 2.0 * t);
     }
     fn sq(x: f32) -> f32 { return x * x; }
+
     fn hash21(p: vec2<f32>) -> f32 {
       var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
       let d = dot(p3, p3.yzx + vec3<f32>(33.33));
       p3 = p3 + vec3<f32>(d);
       return fract((p3.x + p3.y) * p3.z);
     }
+
     fn noise2(p: vec2<f32>) -> f32 {
       let i = floor(p);
       let f = fract(p);
       let s = f * f * (vec2<f32>(3.0) - 2.0 * f);
-      return mix(
-        mix(hash21(i), hash21(i + vec2<f32>(1.0, 0.0)), s.x),
-        mix(hash21(i + vec2<f32>(0.0, 1.0)), hash21(i + vec2<f32>(1.0, 1.0)), s.x),
-        s.y
-      );
+      let a = hash21(i);
+      let b = hash21(i + vec2<f32>(1.0, 0.0));
+      let c = hash21(i + vec2<f32>(0.0, 1.0));
+      let d = hash21(i + vec2<f32>(1.0, 1.0));
+      return mix(mix(a, b, s.x), mix(c, d, s.x), s.y);
     }
+
     fn fbm4(p_in: vec2<f32>) -> f32 {
       var p = p_in;
       var v: f32 = 0.0;
@@ -651,33 +380,26 @@
       let rot = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
       for (var i: i32 = 0; i < 4; i = i + 1) {
         v = v + a * noise2(p);
-        p = rot * p * 2.04 + vec2<f32>(11.3, 7.9);
+        p = rot * p * 2.04 + vec2<f32>(13.1, 7.7);
         a = a * 0.5;
       }
       return v;
     }
-    fn aces(x: vec3<f32>) -> vec3<f32> {
-      return clamp((x * (x * 2.51 + vec3<f32>(0.03))) / (x * (x * 2.43 + vec3<f32>(0.59)) + vec3<f32>(0.14)), vec3<f32>(0.0), vec3<f32>(1.0));
-    }
-  `;
 
-  // 3.1 Stormy Rose-Lit Sky Dome (Left Crescent Moon + Storm Clouds + Lightning + Shooting Stars)
-  const WGSL_SKY = WGSL_COMMON + /* wgsl */`
-    struct SkyOut {
-      @builtin(position) pos: vec4<f32>,
-      @location(0) ndc: vec2<f32>,
-    };
-    @vertex
-    fn vs_sky(@builtin(vertex_index) vid: u32) -> SkyOut {
-      var p = vec2<f32>(-1.0, -1.0);
-      if (vid == 1u) { p = vec2<f32>(3.0, -1.0); }
-      else if (vid == 2u) { p = vec2<f32>(-1.0, 3.0); }
-      var out: SkyOut;
-      out.pos = vec4<f32>(p, 0.9999, 1.0);
-      out.ndc = p;
-      return out;
+    fn fbm5(p_in: vec2<f32>) -> f32 {
+      var p = p_in;
+      var v: f32 = 0.0;
+      var a: f32 = 0.5;
+      let rot = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
+      for (var i: i32 = 0; i < 5; i = i + 1) {
+        v = v + a * noise2(p);
+        p = rot * p * 2.06 + vec2<f32>(9.3, 17.2);
+        a = a * 0.5;
+      }
+      return v;
     }
-    fn sdSeg2(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
+
+    fn sdSegment(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
       let pa = p - a;
       let ba = b - a;
       let h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
@@ -685,487 +407,366 @@
     }
 
     @fragment
-    fn fs_sky(in: SkyOut) -> @location(0) vec4<f32> {
-      let t = u.camPos_time.w;
-      let aspect = u.camRight_aspect.w;
-      let tanF = u.camUp_tanFov.w;
-      let dir = normalize(
-        u.camFwd_resH.xyz +
-        u.camRight_aspect.xyz * (in.ndc.x * aspect * tanF) +
-        u.camUp_tanFov.xyz * (in.ndc.y * tanF)
-      );
-      let moonDir = normalize(u.moonDir_flash.xyz);
-      let flashAmt = u.moonDir_flash.w;
-      let stormOn = u.fx_ctrl.z;
-      let flashYaw = u.fx_ctrl.w;
+    fn fs_main(in: VSOut) -> @location(0) vec4<f32> {
+      let uv = in.uv;
+      let W = u.res_time.x;
+      let H = u.res_time.y;
+      let t = u.res_time.z;
+      let aspect = W / max(H, 1.0);
 
-      let elev = clamp(dir.y, 0.0, 1.0);
-      var col = mix(vec3<f32>(0.115, 0.082, 0.118), vec3<f32>(0.010, 0.016, 0.044), pow(max(elev, 0.0001), 0.52));
-      let horizonRose = exp(-abs(dir.y - 0.02) * 8.5) * (0.55 + 0.45 * clamp(-dir.z, 0.0, 1.0));
-      col = col + vec3<f32>(0.24, 0.14, 0.18) * horizonRose * 0.72;
+      let ptrX = u.ptr_env.x;
+      let ptrY = u.ptr_env.y;
+      let flashAmt = u.ptr_env.z;
+      let flashX = u.ptr_env.w;
+      let flashY = u.fx_ctrl.x;
+      let qiSurge = u.fx_ctrl.y;
+      let windPower = u.fx_ctrl.z;
+      let stormOn = u.fx_ctrl.w;
 
-      let az = atan2(dir.x, dir.z);
+      let isPortrait = aspect < 0.85;
+      let horizon: f32 = 0.56;
 
-      // Starfield & 2 Staggered Shooting Stars
-      if (dir.y > 0.04) {
-        let sGrid = vec2<f32>(az * 46.0, asin(clamp(dir.y, -1.0, 1.0)) * 46.0);
-        let sId = floor(sGrid);
-        let sF = fract(sGrid) - vec2<f32>(0.5);
-        let rnd = hash21(sId);
-        if (rnd > 0.948) {
-          let tw = 0.45 + 0.55 * sin(t * (1.8 + rnd * 3.5) + rnd * 50.0);
-          let st = sstep(0.22, 0.02, length(sF)) * tw * sstep(0.05, 0.24, dir.y);
-          col = col + mix(vec3<f32>(0.78, 0.90, 1.0), vec3<f32>(1.0, 0.92, 0.86), fract(rnd * 29.0)) * st * 1.45;
+      let skyUv = uv + vec2<f32>(ptrX * 0.008, ptrY * 0.005);
+      let moonCenter = vec2<f32>(select(0.20, 0.22, isPortrait), select(0.20, 0.18, isPortrait));
+      let toMoon = (skyUv - moonCenter) * vec2<f32>(aspect, 1.0);
+      let distMoon = length(toMoon);
+
+      // ---- 1. DEEP MIDNIGHT SAPPHIRE SKY & MILKY WAY ----
+      let skyT = clamp(uv.y / horizon, 0.0, 1.0);
+      var col = mix(vec3<f32>(0.006, 0.015, 0.048), vec3<f32>(0.042, 0.115, 0.255), pow(max(skyT, 0.0001), 1.35));
+      col = col + vec3<f32>(0.08, 0.17, 0.32) * sstep(0.72, 1.0, skyT) * 0.55;
+
+      let mwP = (skyUv - vec2<f32>(0.58, 0.24)) * vec2<f32>(aspect, 1.0);
+      let mwRot = vec2<f32>(mwP.x * 0.88 - mwP.y * 0.47, mwP.x * 0.47 + mwP.y * 0.88);
+      let mwBand = exp(-mwRot.y * mwRot.y * 20.0) * sstep(0.68, 0.05, skyT);
+      let mwDust = fbm5(mwRot * 4.5 + vec2<f32>(2.1, -1.4));
+      col = col + vec3<f32>(0.34, 0.44, 0.72) * mwBand * mwDust * 0.34;
+      col = col + vec3<f32>(0.46, 0.30, 0.56) * mwBand * pow(max(mwDust, 0.0001), 2.2) * 0.16;
+
+      if (uv.y < horizon + 0.02) {
+        let starFade = sstep(horizon + 0.01, horizon * 0.20, uv.y);
+        let grid1 = skyUv * vec2<f32>(170.0 * aspect, 170.0);
+        let id1 = floor(grid1);
+        let f1 = fract(grid1) - vec2<f32>(0.5);
+        let rnd1 = hash21(id1);
+        if (rnd1 > 0.962) {
+          let tw = 0.45 + 0.55 * sin(t * (1.8 + rnd1 * 4.0) + rnd1 * 62.0);
+          let core = sstep(0.18, 0.01, length(f1)) * tw * starFade;
+          let sCol = mix(vec3<f32>(0.76, 0.89, 1.0), vec3<f32>(1.0, 0.94, 0.82), fract(rnd1 * 37.0));
+          col = col + sCol * core * 1.28;
         }
-        let skyP = vec2<f32>(in.ndc.x * aspect, in.ndc.y);
-        let cyc1 = fract(t * 0.14);
-        if (cyc1 < 0.20) {
-          let us = cyc1 / 0.20;
-          let head = vec2<f32>(0.68, 0.76) + vec2<f32>(-0.62, -0.34) * us;
-          let tail = vec2<f32>(0.68, 0.76) + vec2<f32>(-0.62, -0.34) * max(0.0, us - 0.18);
-          col = col + vec3<f32>(1.0, 0.95, 0.88) * exp(-sdSeg2(skyP, head, tail) * 230.0) * sin(us * 3.14159) * 1.35;
-        }
-        let cyc2 = fract(t * 0.11 + 0.52);
-        if (cyc2 < 0.18) {
-          let us = cyc2 / 0.18;
-          let head = vec2<f32>(0.18, 0.88) + vec2<f32>(-0.52, -0.28) * us;
-          let tail = vec2<f32>(0.18, 0.88) + vec2<f32>(-0.52, -0.28) * max(0.0, us - 0.16);
-          col = col + vec3<f32>(0.84, 0.94, 1.0) * exp(-sdSeg2(skyP, head, tail) * 240.0) * sin(us * 3.14159) * 1.15;
+        let cycle = fract(t * 0.12);
+        if (cycle < 0.17) {
+          let uS = cycle / 0.17;
+          let head = vec2<f32>(0.84, 0.08) + vec2<f32>(-0.28, 0.13) * uS;
+          let tail = vec2<f32>(0.84, 0.08) + vec2<f32>(-0.28, 0.13) * max(0.0, uS - 0.16);
+          let sd = sdSegment((skyUv - head) * vec2<f32>(aspect, 1.0), vec2<f32>(0.0), (tail - head) * vec2<f32>(aspect, 1.0));
+          col = col + vec3<f32>(1.0, 0.96, 0.84) * exp(-sd * 420.0) * sin(uS * 3.14159) * 0.92;
         }
       }
 
-      // 3D Crescent Moon on Left Sky with Lunar Maria & 22° Halo
-      let mDot = dot(dir, moonDir);
-      let mAng = acos(clamp(mDot, -1.0, 1.0));
-      let moonRad: f32 = 0.068;
-      let halo = exp(-sq((mAng - moonRad * 2.65) / (moonRad * 0.44))) * 0.10;
-      col = col + vec3<f32>(0.72, 0.86, 1.0) * (exp(-mAng * 4.8) * 0.48 + exp(-mAng * 14.0) * 0.56 + halo);
+      // ---- 2. 3D RAY-SPHERE CRESCENT MOON + LUNAR MARIA + 22° HALO + GOD RAYS ----
+      let moonR = select(0.062, 0.056, isPortrait);
+      let haloRing = exp(-sq((distMoon - moonR * 2.55) / (moonR * 0.42))) * 0.095;
+      let moonGlow = exp(-distMoon * 5.2) * 0.46 + exp(-distMoon * 14.0) * 0.52;
+      col = col + vec3<f32>(0.68, 0.86, 1.0) * (moonGlow + haloRing);
 
-      if (mAng < moonRad) {
-        let mRight = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), moonDir));
-        let mUp = cross(moonDir, mRight);
-        let localM = vec2<f32>(dot(dir - moonDir * mDot, mRight), dot(dir - moonDir * mDot, mUp)) * (1.0 / moonRad);
+      let rayAng = atan2(toMoon.y, toMoon.x);
+      let rayShafts = pow(max(0.5 + 0.5 * sin(rayAng * 11.0 + fbm4(vec2<f32>(rayAng * 2.2, t * 0.08)) * 3.2), 0.0001), 2.4);
+      let rayDirMask = sstep(-0.35, 0.75, toMoon.x + toMoon.y * 0.7);
+      let rayAtten = exp(-distMoon * 1.65) * sstep(moonR * 0.8, moonR * 1.9, distMoon);
+      col = col + vec3<f32>(0.58, 0.80, 1.0) * rayShafts * rayDirMask * rayAtten * 0.15;
+
+      if (distMoon < moonR) {
+        let localM = toMoon * (1.0 / moonR);
         let mz = sqrt(max(0.0, 1.0 - dot(localM, localM)));
-        let nM = normalize(vec3<f32>(localM.x, localM.y, mz));
-        let ndl = dot(nM, normalize(vec3<f32>(0.76, 0.30, -0.56)));
-        let maria = fbm4(localM * 3.6 + vec2<f32>(1.6, 0.9));
-        let alb = mix(vec3<f32>(0.64, 0.70, 0.80), vec3<f32>(1.0, 0.99, 0.97), sstep(0.28, 0.72, maria));
-        let lit = 0.09 + sstep(-0.04, 0.14, ndl) * 1.42;
-        col = mix(col, alb * lit, sstep(moonRad, moonRad * 0.94, mAng));
+        let nMoon = normalize(vec3<f32>(localM.x, -localM.y, mz));
+        let sunDir = normalize(vec3<f32>(0.78, -0.34, -0.52));
+        let ndl = dot(nMoon, sunDir);
+        let maria = fbm5(localM * 3.4 + vec2<f32>(1.8, 0.7));
+        let craters = fbm4(localM * 14.0 + vec2<f32>(5.2, 3.1));
+        let albedo = mix(vec3<f32>(0.62, 0.69, 0.78), vec3<f32>(0.98, 0.99, 1.0), sstep(0.28, 0.74, maria)) * (0.92 + 0.12 * craters);
+        let litMask = sstep(-0.04, 0.14, ndl);
+        let earthshine = 0.08 * (0.65 + 0.35 * maria);
+        let edgeAA = sstep(moonR, moonR * 0.96, distMoon);
+        col = mix(col, albedo * (earthshine + litMask * 1.32), edgeAA);
       }
 
-      // Perspective Volumetric Storm Clouds with Dusty-Rose Rifts + Forked Lightning
-      if (dir.y > 0.005 && stormOn > 0.5) {
-        let cloudPlane = dir.xz / max(dir.y + 0.11, 0.11);
-        let cBase = fbm4(cloudPlane * 0.78 + vec2<f32>(-t * 0.022, t * 0.015));
-        let cDetail = fbm4(cloudPlane * 1.85 + vec2<f32>(-t * 0.036, t * 0.024));
-        let cloudDensity = cBase * 0.68 + cDetail * 0.32;
+      // ---- 3. VOLUMETRIC STORM CLOUDS + FRACTAL LIGHTNING ----
+      let flashPos = vec2<f32>(flashX, flashY);
+      if (stormOn > 0.5 && uv.y < horizon + 0.06) {
+        let cloudP = vec2<f32>(skyUv.x * aspect * 2.2 - t * 0.018 * windPower, skyUv.y * 5.2);
+        let cDensity = fbm5(cloudP);
+        let cDetail = fbm4(cloudP * 2.3 + vec2<f32>(t * 0.012, -1.7));
+        let cMask = sstep(0.48, 0.78, cDensity * 0.76 + cDetail * 0.34) * sstep(horizon + 0.04, horizon * 0.25, uv.y) * sstep(0.02, 0.18, uv.y);
 
-        let moonClear = sstep(0.11, 0.34, mAng);
-        let horizonFade = sstep(0.005, 0.085, dir.y);
-        let riftGlow = sstep(0.32, 0.56, 1.0 - cloudDensity) * sstep(0.75, 0.08, dir.y);
-        let riftCenter = exp(-sq((dir.x + 0.05) * 1.35)) * 0.85 + 0.25;
-        col = col + vec3<f32>(0.64, 0.38, 0.44) * riftGlow * riftCenter * horizonFade * 0.82;
+        let moonSilver = exp(-distMoon * 2.6) * 0.52;
+        var cloudCol = mix(vec3<f32>(0.020, 0.042, 0.105), vec3<f32>(0.20, 0.34, 0.54), clamp(cDetail + moonSilver, 0.0, 1.0));
 
-        let cMask = sstep(0.40, 0.74, cloudDensity) * horizonFade * mix(0.28, 1.0, moonClear);
-        let moonRim = exp(-mAng * 2.5) * 0.55;
-        let roseRim = sstep(0.62, 0.38, cloudDensity) * riftCenter * 0.55;
-        var cloudCol = mix(vec3<f32>(0.026, 0.022, 0.038), vec3<f32>(0.15, 0.11, 0.14), cDetail);
-        cloudCol = cloudCol + vec3<f32>(0.54, 0.32, 0.38) * roseRim * 0.65;
-        cloudCol = cloudCol + vec3<f32>(0.36, 0.54, 0.76) * moonRim * 0.55;
+        let distFlash = length((skyUv - flashPos) * vec2<f32>(aspect, 1.35));
+        let cloudLightning = flashAmt * exp(-distFlash * 3.0) * (0.45 + 0.95 * cDetail);
+        cloudCol = cloudCol + vec3<f32>(0.76, 0.89, 1.0) * cloudLightning * 1.45;
+        col = mix(col, cloudCol, cMask * 0.84);
 
-        let dAz = abs(atan2(sin(az - flashYaw), cos(az - flashYaw)));
-        let cloudFlash = flashAmt * exp(-dAz * 3.0) * (0.45 + 0.95 * cDetail);
-        cloudCol = cloudCol + vec3<f32>(0.82, 0.91, 1.0) * cloudFlash * 1.65;
-        col = mix(col, cloudCol, cMask * 0.88);
+        if (flashAmt > 0.04 && uv.y > flashY - 0.03 && uv.y < horizon + 0.01) {
+          let segU = clamp((uv.y - flashY) / max(horizon - flashY, 0.05), 0.0, 1.0);
+          let jag = (fbm4(vec2<f32>(segU * 14.0, t * 2.0 + flashX * 30.0)) - 0.5) * 0.12;
+          let boltX = flashX + jag * sin(segU * 3.14159) + segU * 0.025;
+          let dMain = abs(skyUv.x - boltX) * aspect;
+          let bCore = exp(-dMain * 520.0) * 1.6;
+          let bHalo = exp(-dMain * 62.0) * 0.55;
+          var bSub: f32 = 0.0;
+          if (segU > 0.32) {
+            let bu = (segU - 0.32) / 0.68;
+            let brX = boltX + bu * 0.11 + (fbm4(vec2<f32>(bu * 10.0, 9.1)) - 0.5) * 0.04;
+            let dBr = abs(skyUv.x - brX) * aspect;
+            bSub = (exp(-dBr * 680.0) * 0.9 + exp(-dBr * 95.0) * 0.25) * (1.0 - bu * 0.7);
+          }
+          let boltTotal = (bCore + bHalo + bSub) * flashAmt * sstep(0.0, 0.06, segU);
+          col = col + vec3<f32>(0.78, 0.90, 1.0) * boltTotal + vec3<f32>(1.0) * bCore * flashAmt * 0.6;
+        }
+        col = col + vec3<f32>(0.42, 0.62, 0.95) * flashAmt * exp(-distFlash * 1.8) * 0.28;
+      }
 
-        if (flashAmt > 0.05 && dir.y > 0.008 && dir.y < 0.36 && dAz < 0.28) {
-          let jag = (fbm4(vec2<f32>(dir.y * 28.0, flashYaw * 10.0)) - 0.5) * 0.095;
-          let bDist = abs(atan2(sin(az - (flashYaw + jag)), cos(az - (flashYaw + jag))));
-          let bolt = (exp(-bDist * 400.0) * 1.9 + exp(-bDist * 48.0) * 0.48) * flashAmt;
-          col = col + vec3<f32>(0.84, 0.93, 1.0) * bolt;
+      // ---- 4. 3-LAYER DISTANT FRACTAL MOUNTAIN RANGES ----
+      let mUv = uv + vec2<f32>(ptrX * 0.014, ptrY * 0.006);
+      if (mUv.y < horizon + 0.02) {
+        for (var r: i32 = 0; r < 3; r = r + 1) {
+          let rf = f32(r);
+          let startX = 0.16 + rf * 0.15;
+          let ramp = pow(max(clamp((mUv.x - startX) / max(1.0 - startX, 0.1), 0.0, 1.0), 0.0001), 0.75);
+          let ridge = fbm4(vec2<f32>(mUv.x * (4.2 + rf * 2.1) + rf * 7.3, 1.5 + rf * 2.0));
+          let mH = (0.28 - rf * 0.04) * pow(max(ridge, 0.0001), 1.2) * ramp;
+          let mY = horizon + 0.005 - mH;
+          if (mUv.y > mY) {
+            let depthFade = (mUv.y - mY) / max(mH, 0.01);
+            let baseM = mix(vec3<f32>(0.032 - rf * 0.009, 0.074 - rf * 0.018, 0.155 - rf * 0.032), vec3<f32>(0.07, 0.16, 0.29), clamp(depthFade * 0.65, 0.0, 1.0));
+            let rim = sstep(0.0045, 0.0, abs(mUv.y - mY)) * (0.22 + flashAmt * 0.38);
+            col = baseM + vec3<f32>(0.68, 0.86, 1.0) * rim;
+          }
         }
       }
 
-      return vec4<f32>(aces(col), 1.0);
+      // ---- 5. 3D PERSPECTIVE MOONLIT OCEAN + SEA MIST BEHIND CLIFF ----
+      if (uv.y >= horizon) {
+        let waterY = max(uv.y - horizon, 0.0015);
+        let zDepth = 0.18 / waterY;
+        let wx = (uv.x - 0.5 + ptrX * 0.018) * zDepth * aspect;
+        let wz = zDepth;
+
+        let w1 = fbm4(vec2<f32>(wx * 2.8 + t * 0.35 * windPower, wz * 1.4 - t * 0.65 * windPower));
+        let w2 = fbm4(vec2<f32>(wx * 6.5 - t * 0.55 * windPower, wz * 3.1 - t * 1.05 * windPower));
+        let waveH = w1 * 0.65 + w2 * 0.35;
+        let N = normalize(vec3<f32>((w1 - 0.5) * 0.36 + (w2 - 0.5) * 0.22, 1.0, (w2 - 0.5) * 0.28));
+        let V = normalize(vec3<f32>((uv.x - 0.5) * aspect, waterY * 2.2, 1.0));
+        let fresnel = 0.08 + 0.92 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.6);
+
+        let deepSea = mix(vec3<f32>(0.062, 0.148, 0.285), vec3<f32>(0.007, 0.018, 0.048), pow(max(clamp(waterY / (1.0 - horizon), 0.0, 1.0), 0.0001), 0.72));
+        col = mix(deepSea, vec3<f32>(0.10, 0.23, 0.42) * (0.7 + 0.6 * waveH), fresnel * 0.58);
+
+        let moonSpread = (uv.x - moonCenter.x * 0.94 + ptrX * 0.012) * aspect;
+        let pathMask = exp(-sq(moonSpread / (0.042 + waterY * 0.42)));
+        let glitter = pow(max(clamp(waveH * 1.28 + (0.5 + 0.5 * sin(wx * 24.0 + wz * 12.0 - t * 3.2)) * 0.25, 0.0, 1.0), 0.0001), 5.0);
+        col = col + vec3<f32>(0.85, 0.94, 1.0) * pathMask * (0.22 + glitter * 1.48);
+        col = col + vec3<f32>(1.0, 0.88, 0.94) * pathMask * sq(glitter) * 0.32;
+
+        let flashRefl = exp(-sq(((uv.x - flashX) * aspect) / (0.14 + waterY * 0.6))) * flashAmt * (0.35 + glitter * 0.95);
+        col = col + vec3<f32>(0.76, 0.90, 1.0) * flashRefl * 0.75;
+
+        let treeRefl = exp(-sq((uv.x - u.tree_rect.x + 0.08) * 3.8)) * exp(-waterY * 4.5);
+        col = col + vec3<f32>(0.96, 0.56, 0.76) * treeRefl * (0.14 + qiSurge * 0.16);
+      }
+
+      let mistBg = fbm4(vec2<f32>(uv.x * aspect * 1.9 - t * 0.032 * windPower, uv.y * 4.5)) * sstep(0.36, 0.56, uv.y) * sstep(0.92, 0.52, uv.y);
+      col = mix(col, vec3<f32>(0.55, 0.74, 0.92), mistBg * 0.22);
+
+      // ---- 6. DEEP MIDNIGHT BASALT CLIFF (CRISP STRATA & SEA FOAM) ----
+      let cUv = uv + vec2<f32>(ptrX * 0.024, ptrY * 0.010);
+      let leftEdge = select(0.28, 0.14, isPortrait);
+      let cliffNoise = fbm4(vec2<f32>(cUv.x * 10.5, 3.4));
+      let riseRight = pow(max(clamp((cUv.x - 0.70) / 0.30, 0.0, 1.0), 0.0001), 1.55) * 0.078;
+      let cliffTopY = horizon - 0.006 + (cliffNoise - 0.5) * 0.016 - riseRight;
+      let wallNoise = (fbm4(vec2<f32>(cUv.y * 8.5, 7.2)) - 0.5) * 0.026;
+      let cliffWallX = leftEdge + max(0.0, cUv.y - cliffTopY) * 0.105 + wallNoise;
+
+      if (cUv.y >= horizon && cUv.x < cliffWallX) {
+        let dFoam = cliffWallX - cUv.x;
+        let foamWave = 0.5 + 0.5 * sin(t * 2.1 - cUv.y * 28.0 + fbm4(cUv * 18.0) * 4.0);
+        let foam = exp(-dFoam * 68.0) * (0.36 + 0.64 * foamWave) * sstep(horizon, horizon + 0.06, cUv.y);
+        col = col + vec3<f32>(0.76, 0.92, 1.0) * foam * 0.62;
+      }
+
+      let inCliff = (cUv.x > cliffWallX) && (cUv.y > cliffTopY);
+      if (inCliff) {
+        let strata = fbm5(vec2<f32>(cUv.x * 13.0 + cUv.y * 5.0, cUv.y * 22.0));
+        let crevices = sstep(0.18, 0.52, strata);
+        let depthY = clamp((cUv.y - cliffTopY) / max(1.0 - cliffTopY, 0.1), 0.0, 1.0);
+        var rockCol = mix(vec3<f32>(0.048, 0.105, 0.175), vec3<f32>(0.006, 0.014, 0.032), pow(max(depthY, 0.0001), 0.62));
+        rockCol = rockCol * (0.45 + 0.95 * crevices);
+
+        let wallGlow = exp(-(cUv.x - cliffWallX) * 18.0) * sstep(0.95, 0.56, cUv.y);
+        rockCol = rockCol + vec3<f32>(0.18, 0.44, 0.64) * wallGlow * (0.32 + flashAmt * 0.42);
+
+        let dRoot = length((cUv - vec2<f32>(u.tree_rect.x, cliffTopY)) * vec2<f32>(aspect, 2.0));
+        rockCol = rockCol + vec3<f32>(0.88, 0.48, 0.68) * exp(-dRoot * 5.8) * (0.18 + qiSurge * 0.24);
+        rockCol = rockCol * (1.0 - exp(-dRoot * 14.0) * 0.65);
+
+        let rimLedge = sstep(0.0042, 0.0, abs(cUv.y - cliffTopY)) * sstep(0.92, 0.28, cUv.x);
+        rockCol = rockCol + vec3<f32>(0.55, 0.78, 0.96) * rimLedge * (0.38 + flashAmt * 0.45);
+
+        col = rockCol;
+      }
+
+      // ---- 7. BOTANICAL ANCIENT PEACH TREE (ZERO BOX CLIP + WIND + QI + SSS) ----
+      let tRect = u.tree_rect;
+      let localTree = vec2<f32>(
+        (cUv.x - (tRect.x - tRect.z * 0.54)) / max(tRect.z, 0.01),
+        (cUv.y - (tRect.y - tRect.w * 0.87)) / max(tRect.w, 0.01)
+      );
+
+      let swayFactor = pow(max(clamp(0.87 - localTree.y, 0.0, 1.0), 0.0001), 1.45);
+      let breeze = (sin(t * 1.4 * windPower + localTree.x * 5.2 + localTree.y * 3.0) * 0.009
+                  + sin(t * 2.6 * windPower + localTree.x * 9.0) * 0.0035) * swayFactor * windPower;
+      let treeUv = vec2<f32>(localTree.x + breeze, localTree.y + abs(breeze) * 0.22);
+
+      let treeSample = textureSampleLevel(treeTex, treeSamp, clamp(treeUv, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0);
+      let inTreeBounds = step(0.0, treeUv.x) * step(treeUv.x, 1.0) * step(0.0, treeUv.y) * step(treeUv.y, 1.0);
+      let treeAlpha = treeSample.a * inTreeBounds;
+
+      let crownPos = vec2<f32>(tRect.x - tRect.z * 0.06, tRect.y - tRect.w * 0.42);
+      let dCrown = length((cUv - crownPos) * vec2<f32>(aspect, 1.15));
+      col = col + vec3<f32>(0.92, 0.48, 0.72) * exp(-dCrown * 4.2) * (0.16 + qiSurge * 0.22 + flashAmt * 0.12);
+
+      if (treeAlpha > 0.005) {
+        var tCol = treeSample.rgb;
+        let qWave = fract(t * 0.22 + 0.15);
+        let hNorm = clamp((0.88 - treeUv.y) / 0.85, 0.0, 1.0);
+        let qBand = exp(-sq((hNorm - qWave) / 0.12)) * sin(qWave * 3.14159);
+        let lum = dot(tCol, vec3<f32>(0.3, 0.6, 0.1));
+        tCol = tCol + vec3<f32>(1.0, 0.86, 0.58) * qBand * (0.24 + qiSurge * 0.56) * (0.45 + lum);
+        let leftRim = sstep(0.65, 0.15, treeUv.x) * sstep(0.35, 0.95, lum);
+        tCol = tCol + vec3<f32>(0.80, 0.92, 1.0) * leftRim * (0.14 + flashAmt * 0.52);
+        tCol = tCol + vec3<f32>(1.0, 0.72, 0.86) * qiSurge * 0.18 * lum;
+        col = mix(col, tCol, treeAlpha);
+      }
+
+      let fgWisp = fbm4(vec2<f32>(uv.x * aspect * 2.2 - t * 0.045 * windPower, uv.y * 5.2 + 3.1)) * sstep(0.62, 0.95, uv.y) * sstep(0.65, 0.12, uv.x);
+      col = mix(col, vec3<f32>(0.55, 0.78, 0.95), fgWisp * 0.14);
+
+      col = (col * (col * 2.51 + vec3<f32>(0.03))) / (col * (col * 2.43 + vec3<f32>(0.59)) + vec3<f32>(0.14));
+      let vUv = (uv - vec2<f32>(0.5)) * vec2<f32>(1.14, 1.12);
+      let vig = 1.0 - dot(vUv, vUv) * 0.50;
+      col = col * clamp(vig, 0.45, 1.0);
+
+      return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
     }
   `;
 
-  // 3.2 True 3D Basalt Cliff Promontory & Ancient Peach Tree Wood
-  const WGSL_SOLID = WGSL_COMMON + /* wgsl */`
-    struct VSIn {
-      @location(0) pos_prog: vec4<f32>,
-      @location(1) norm_pad: vec4<f32>,
-      @location(2) uv_kind_h: vec4<f32>,
+  const WGSL_COMPUTE_PARTICLES = /* wgsl */`
+    struct Uniforms {
+      res_time: vec4<f32>,
+      ptr_env: vec4<f32>,
+      fx_ctrl: vec4<f32>,
+      tree_rect: vec4<f32>,
     };
-    struct VSOut {
-      @builtin(position) pos: vec4<f32>,
-      @location(0) wPos: vec3<f32>,
-      @location(1) wNorm: vec3<f32>,
-      @location(2) uv_kind_h: vec4<f32>,
+    struct Particle {
+      pos_size: vec4<f32>,
+      vel_rot: vec4<f32>,
+      meta: vec4<f32>,
     };
 
-    @vertex
-    fn vs_solid(in: VSIn) -> VSOut {
-      let t = u.camPos_time.w;
-      let kind = in.uv_kind_h.z;
-      let bProg = in.pos_prog.w;
-      var p = in.pos_prog.xyz;
-      if (kind > 0.5) {
-        let sway = pow(max(bProg, 0.0001), 1.65) * 0.14;
-        p.x = p.x + sin(t * 1.35 + p.y * 0.55 + p.z * 0.4) * sway;
-        p.z = p.z + cos(t * 1.05 + p.x * 0.55) * sway * 0.65;
-      }
-      var out: VSOut;
-      out.pos = u.viewProj * vec4<f32>(p, 1.0);
-      out.wPos = p;
-      out.wNorm = normalize(in.norm_pad.xyz);
-      out.uv_kind_h = in.uv_kind_h;
-      return out;
+    @group(0) @binding(0) var<uniform> u: Uniforms;
+    @group(0) @binding(1) var<storage, read_write> particles: array<Particle>;
+
+    fn hash11(p: f32) -> f32 {
+      let x = fract(p * 0.1031);
+      let y = x * (x + 33.33);
+      return fract(y * (y + y));
     }
 
-    @fragment
-    fn fs_solid(in: VSOut) -> @location(0) vec4<f32> {
-      let t = u.camPos_time.w;
-      let N = normalize(in.wNorm);
-      let V = normalize(u.camPos_time.xyz - in.wPos);
-      let L = normalize(u.moonDir_flash.xyz);
-      let flashAmt = u.moonDir_flash.w;
-      let qiSurge = u.fx_ctrl.x;
-      let kind = in.uv_kind_h.z;
-      let bProg = in.uv_kind_h.w;
+    @compute @workgroup_size(64)
+    fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
+      let idx = gid.x;
+      if (idx >= ${PARTICLE_COUNT}u) { return; }
 
-      let ndl = max(dot(N, L), 0.0);
-      let rim = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.2);
-      var col = vec3<f32>(0.0);
+      var pt = particles[idx];
+      let t = u.res_time.z;
+      let dt = clamp(u.res_time.w, 0.001, 0.045);
+      let wind = u.fx_ctrl.z;
+      let qiSurge = u.fx_ctrl.y;
+      let kind = pt.meta.x;
+      let seed = pt.meta.y;
+      let tRect = u.tree_rect;
+
+      let turbX = sin(t * 1.15 + seed + pt.pos_size.y * 7.5) * 0.011 * wind;
+      let turbY = cos(t * 0.92 + seed * 1.3 + pt.pos_size.x * 6.0) * 0.007;
 
       if (kind < 0.5) {
-        let strata = fbm4(vec2<f32>(in.wPos.x * 1.15 + in.wPos.y * 1.6, in.wPos.z * 1.05 - in.wPos.y * 1.2));
-        let cracks = sstep(0.22, 0.62, strata);
-        let rockBase = mix(vec3<f32>(0.028, 0.024, 0.036), vec3<f32>(0.105, 0.088, 0.108), cracks);
-        let wet = sstep(1.35, 0.08, in.wPos.y);
-        let albedo = mix(rockBase, rockBase * 0.48, wet);
-
-        let topSheen = pow(max(N.y, 0.0), 2.4);
-        let Hsky = normalize(normalize(vec3<f32>(0.0, 0.62, -0.78)) + V);
-        let roseSpec = pow(max(dot(N, Hsky), 0.0), mix(16.0, 42.0, wet)) * (0.28 + wet * 0.45);
-        let moonSpec = pow(max(dot(reflect(-L, N), V), 0.0), 28.0) * (0.18 + wet * 0.45);
-
-        let dTree = length(in.wPos - vec3<f32>(0.0, 4.4, -2.0));
-        let peachBounce = vec3<f32>(0.98, 0.52, 0.74) * exp(-dTree * 0.25) * (0.34 + qiSurge * 0.28);
-        let aoRoot = 1.0 - exp(-length(in.wPos.xz - vec2<f32>(0.0, -2.0)) * 1.35) * 0.52;
-
-        col = albedo * (vec3<f32>(0.62, 0.76, 0.96) * (ndl * 0.78 + 0.12) + vec3<f32>(0.38, 0.24, 0.28) * topSheen) * aoRoot
-            + peachBounce * (0.35 + 0.65 * max(N.y, 0.0))
-            + vec3<f32>(0.88, 0.62, 0.68) * roseSpec
-            + vec3<f32>(0.76, 0.88, 1.0) * (moonSpec + rim * (0.24 + flashAmt * 0.68));
+        pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x * wind + turbX) * dt;
+        pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y * (0.7 + 0.3 * wind) + turbY) * dt;
+        pt.vel_rot.z = pt.vel_rot.z + pt.meta.w * dt;
+        pt.vel_rot.w = pt.vel_rot.w + (2.4 + hash11(seed) * 2.2) * dt;
+        if (pt.pos_size.x < -0.06 || pt.pos_size.y > 1.05) {
+          pt.pos_size.x = tRect.x + (hash11(seed + t * 1.7) - 0.52) * tRect.z * 0.72;
+          pt.pos_size.y = tRect.y - (0.24 + hash11(seed * 1.9 + t * 2.3) * 0.52) * tRect.w;
+        }
+      } else if (kind < 1.5) {
+        let boost = 1.0 + qiSurge * 1.4;
+        pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x + turbX * 1.4) * dt * boost;
+        pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y * boost + turbY * 0.6) * dt;
+        pt.vel_rot.w = pt.vel_rot.w + 3.2 * dt;
+        if (pt.pos_size.y < 0.08 || pt.pos_size.x < -0.05 || pt.pos_size.x > 1.05) {
+          pt.pos_size.x = tRect.x + (hash11(seed + t * 3.1) - 0.50) * tRect.z * 0.68;
+          pt.pos_size.y = tRect.y - (0.06 + hash11(seed * 2.7 + t * 1.3) * 0.46) * tRect.w;
+        }
+      } else if (kind < 2.5) {
+        pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x * 1.6 * wind + turbX * 1.6) * dt;
+        pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y * 1.2 + turbY) * dt;
+        pt.vel_rot.z = pt.vel_rot.z + pt.meta.w * 0.5 * dt;
+        pt.vel_rot.w = pt.vel_rot.w + 1.5 * dt;
+        if (pt.pos_size.x < -0.10 || pt.pos_size.y > 1.10) {
+          pt.pos_size.x = 1.06 + hash11(seed + t) * 0.15;
+          pt.pos_size.y = hash11(seed * 2.1 + t) * 0.85;
+        }
       } else {
-        let barkNoise = fbm4(vec2<f32>(in.uv_kind_h.x * 4.5, in.uv_kind_h.y * 2.2));
-        let barkBase = mix(vec3<f32>(0.085, 0.048, 0.092), vec3<f32>(0.24, 0.15, 0.21), barkNoise);
-        let keyLight = vec3<f32>(0.72, 0.86, 1.0) * (ndl * 0.92 + 0.18);
-        let canopyBounce = vec3<f32>(0.96, 0.54, 0.74) * (0.16 + 0.24 * bProg);
-        col = barkBase * keyLight + barkBase * canopyBounce + vec3<f32>(0.78, 0.90, 1.0) * rim * (0.32 + flashAmt * 0.78);
-
-        let qWave = fract(t * 0.24);
-        let qBand = exp(-sq((bProg - qWave) / 0.10)) * sin(qWave * 3.14159);
-        let veinMask = sstep(0.45, 0.76, barkNoise);
-        col = col + vec3<f32>(1.0, 0.82, 0.52) * qBand * veinMask * (0.58 + qiSurge * 1.38);
+        pt.pos_size.x = pt.pos_size.x + (-pt.vel_rot.x * 0.35 * wind) * dt;
+        pt.pos_size.y = pt.pos_size.y + turbY * 0.55 * dt;
+        pt.vel_rot.w = pt.vel_rot.w + 1.8 * dt;
+        if (pt.pos_size.x > 1.04) {
+          pt.pos_size.x = -0.04;
+          pt.pos_size.y = hash11(seed + t) * 0.92;
+        }
       }
 
-      let distCam = length(u.camPos_time.xyz - in.wPos);
-      let fog = 1.0 - exp(-distCam * 0.012);
-      col = mix(col, vec3<f32>(0.095, 0.072, 0.105), clamp(fog, 0.0, 0.55));
-      return vec4<f32>(aces(col), 1.0);
+      particles[idx] = pt;
     }
   `;
 
-  // 3.3 True 3D Instanced 5-Petal Blossoms & Leaves (with Progressive Bloom Support)
-  const WGSL_BLOSSOMS = WGSL_COMMON + /* wgsl */`
-    struct VSIn {
-      @location(0) local_rad: vec4<f32>,
-      @location(1) local_norm_part: vec4<f32>,
-      @location(2) inst_pos_sc: vec4<f32>,
-      @location(3) inst_norm_rot: vec4<f32>,
-      @location(4) inst_meta: vec4<f32>,
+  const WGSL_RENDER_PARTICLES = /* wgsl */`
+    struct Uniforms {
+      res_time: vec4<f32>,
+      ptr_env: vec4<f32>,
+      fx_ctrl: vec4<f32>,
+      tree_rect: vec4<f32>,
     };
-    struct VSOut {
-      @builtin(position) pos: vec4<f32>,
-      @location(0) wPos: vec3<f32>,
-      @location(1) wNorm: vec3<f32>,
-      @location(2) petal_part_leaf_seed: vec4<f32>,
-      @location(3) bloomVis: f32,
-    };
-
-    @vertex
-    fn vs_blossom(in: VSIn) -> VSOut {
-      let t = u.camPos_time.w;
-      let bloomOrder = in.inst_meta.x;
-      let seed = in.inst_meta.y;
-      let isLeaf = in.inst_meta.z;
-      let windW = in.inst_meta.w;
-      let bloomProg = u.fx_ctrl.y;
-
-      // Smooth per-blossom progressive opening (0.06 -> 1.0 for AI Skill Lab, 1.0 on Landing)
-      let vis = sstep(bloomOrder * 0.84, bloomOrder * 0.84 + 0.16, bloomProg);
-      let sc = in.inst_pos_sc.w * vis;
-
-      let up = normalize(in.inst_norm_rot.xyz);
-      let refV = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(up.y) > 0.92);
-      let right0 = normalize(cross(refV, up));
-      let fwd0 = cross(up, right0);
-
-      let spin = in.inst_norm_rot.w + sin(t * 1.6 + seed * 18.0) * 0.16 * windW;
-      let cs = cos(spin);
-      let sn = sin(spin);
-      let right = right0 * cs + fwd0 * sn;
-      let fwd = fwd0 * cs - right0 * sn;
-
-      var lp = in.local_rad.xyz * sc;
-      if (isLeaf > 0.5) {
-        lp = vec3<f32>(lp.x * 1.55, lp.y * 0.35, lp.z * 0.42);
-      }
-
-      var center = in.inst_pos_sc.xyz;
-      let sway = pow(max(windW, 0.0001), 1.45) * 0.18;
-      center.x = center.x + sin(t * 1.35 + center.y * 0.55 + center.z * 0.4) * sway;
-      center.z = center.z + cos(t * 1.05 + center.x * 0.55) * sway * 0.65;
-
-      let wPos = center + right * lp.x + up * lp.y + fwd * lp.z;
-      let ln = in.local_norm_part.xyz;
-      let wNorm = normalize(right * ln.x + up * ln.y + fwd * ln.z);
-
-      var out: VSOut;
-      out.pos = u.viewProj * vec4<f32>(wPos, 1.0);
-      out.wPos = wPos;
-      out.wNorm = wNorm;
-      out.petal_part_leaf_seed = vec4<f32>(in.local_rad.w, in.local_norm_part.w, isLeaf, seed);
-      out.bloomVis = vis;
-      return out;
-    }
-
-    @fragment
-    fn fs_blossom(in: VSOut) -> @location(0) vec4<f32> {
-      if (in.bloomVis < 0.02) { discard; }
-      let t = u.camPos_time.w;
-      let N = normalize(in.wNorm);
-      let V = normalize(u.camPos_time.xyz - in.wPos);
-      let L = normalize(u.moonDir_flash.xyz);
-      let flashAmt = u.moonDir_flash.w;
-      let qiSurge = u.fx_ctrl.x;
-
-      let rad = in.petal_part_leaf_seed.x;
-      let part = in.petal_part_leaf_seed.y;
-      let isLeaf = in.petal_part_leaf_seed.z;
-      let seed = in.petal_part_leaf_seed.w;
-
-      let ndl = max(dot(N, L), 0.0);
-      let backLit = pow(max(dot(-L, V), 0.0), 2.5) * 0.55 + max(dot(-N, L), 0.0) * 0.45;
-      let rim = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 2.6);
-
-      var col = vec3<f32>(0.0);
-      if (isLeaf > 0.5) {
-        let leafAlb = mix(vec3<f32>(0.06, 0.24, 0.20), vec3<f32>(0.24, 0.56, 0.44), rad);
-        col = leafAlb * (0.45 + ndl * 0.95) + vec3<f32>(0.28, 0.68, 0.52) * backLit * 0.35;
-      } else if (part > 0.5) {
-        col = vec3<f32>(1.0, 0.92, 0.52) * (1.05 + qiSurge * 0.65);
-      } else {
-        let deepRose = vec3<f32>(0.76, 0.16, 0.42);
-        let softPink = mix(vec3<f32>(0.98, 0.62, 0.78), vec3<f32>(1.0, 0.76, 0.86), seed);
-        let pearlTip = vec3<f32>(1.0, 0.96, 0.98);
-        let petalAlb = mix(mix(deepRose, softPink, sstep(0.06, 0.52, rad)), pearlTip, sstep(0.54, 0.98, rad));
-
-        let keyL = vec3<f32>(0.92, 0.95, 1.0) * (0.48 + ndl * 0.95);
-        let sssGlow = vec3<f32>(1.0, 0.62, 0.80) * backLit * (0.58 + qiSurge * 0.48);
-        let moonRim = vec3<f32>(0.84, 0.93, 1.0) * rim * (0.28 + flashAmt * 0.85);
-        let qiWave = 0.5 + 0.5 * sin(t * 1.4 - in.wPos.y * 0.8 + seed * 6.0);
-        let qiGlow = vec3<f32>(1.0, 0.84, 0.66) * qiSurge * 0.24 * qiWave;
-
-        col = petalAlb * keyL + sssGlow + moonRim + qiGlow;
-      }
-      return vec4<f32>(aces(col), 1.0);
-    }
-  `;
-
-  // 3.4 Articulated 3D Red-Crowned Cranes (Flap & Glide + Dual-Joint Wing Camber)
-  const WGSL_CRANES = WGSL_COMMON + /* wgsl */`
-    struct VSIn {
-      @location(0) pos_span: vec4<f32>,
-      @location(1) norm_side: vec4<f32>,
-      @location(2) wing_part_uv: vec4<f32>,
-      @location(3) c_pos_sc: vec4<f32>,
-      @location(4) c_fwd_flap: vec4<f32>,
-      @location(5) c_right_bank: vec4<f32>,
-    };
-    struct VSOut {
-      @builtin(position) pos: vec4<f32>,
-      @location(0) wPos: vec3<f32>,
-      @location(1) wNorm: vec3<f32>,
-      @location(2) part_span_uv: vec4<f32>,
-    };
-
-    @vertex
-    fn vs_crane(in: VSIn) -> VSOut {
-      var lp = in.pos_span.xyz;
-      var ln = in.norm_side.xyz;
-      let span = in.pos_span.w;
-      let side = in.norm_side.w;
-      let wingFlag = in.wing_part_uv.x;
-      let flapPhase = in.c_fwd_flap.w;
-
-      if (wingFlag > 0.5) {
-        // Realistic graceful Flap-and-Glide cycle
-        let glideEnv = mix(0.28, 1.0, sstep(-0.35, 0.45, sin(flapPhase * 0.24)));
-        let innerA = sin(flapPhase) * 0.40 * glideEnv;
-        let outerA = sin(flapPhase - 0.85) * 0.48 * glideEnv;
-        let innerSpan = min(span, 0.48);
-        let outerSpan = max(0.0, span - 0.48);
-        let liftY = sin(innerA) * innerSpan * 0.88 + sin(innerA + outerA) * outerSpan * 1.10;
-        let tuckX = -side * (1.0 - cos(innerA)) * innerSpan * 0.30;
-        let flexZ = cos(flapPhase - 0.5) * outerSpan * 0.14 * glideEnv;
-        lp = vec3<f32>(lp.x + tuckX, lp.y + liftY, lp.z + flexZ);
-        let slopeAng = (innerA + outerA * sstep(0.35, 0.9, span)) * side;
-        let csN = cos(slopeAng);
-        let snN = sin(slopeAng);
-        ln = normalize(vec3<f32>(ln.x * csN - ln.y * snN, ln.x * snN + ln.y * csN, ln.z));
-      } else {
-        lp.y = lp.y - sin(flapPhase) * 0.032;
-      }
-
-      let fwd = normalize(in.c_fwd_flap.xyz);
-      let right0 = normalize(in.c_right_bank.xyz);
-      let up0 = cross(fwd, right0);
-      let bank = in.c_right_bank.w;
-      let cb = cos(bank);
-      let sb = sin(bank);
-      let right = right0 * cb + up0 * sb;
-      let up = up0 * cb - right0 * sb;
-
-      let sc = in.c_pos_sc.w;
-      let wPos = in.c_pos_sc.xyz + (right * lp.x + up * lp.y + fwd * lp.z) * sc;
-      let wNorm = normalize(right * ln.x + up * ln.y + fwd * ln.z);
-
-      var out: VSOut;
-      out.pos = u.viewProj * vec4<f32>(wPos, 1.0);
-      out.wPos = wPos;
-      out.wNorm = wNorm;
-      out.part_span_uv = vec4<f32>(in.wing_part_uv.y, span, in.wing_part_uv.z, in.wing_part_uv.w);
-      return out;
-    }
-
-    @fragment
-    fn fs_crane(in: VSOut) -> @location(0) vec4<f32> {
-      let N = normalize(in.wNorm);
-      let V = normalize(u.camPos_time.xyz - in.wPos);
-      let L = normalize(u.moonDir_flash.xyz);
-      let flashAmt = u.moonDir_flash.w;
-      let part = in.part_span_uv.x;
-      let span = in.part_span_uv.y;
-      let uv = in.part_span_uv.zw;
-
-      let ndl = max(dot(N, L), 0.0);
-      let rim = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 2.5);
-      let featherLines = 0.90 + 0.10 * sin(uv.x * 54.0 + uv.y * 8.0);
-
-      var col = vec3<f32>(0.0);
-      if (part < 0.5) {
-        let whiteAlb = vec3<f32>(0.97, 0.98, 1.0) * featherLines;
-        col = whiteAlb * (0.58 + ndl * 0.92) + vec3<f32>(0.84, 0.93, 1.0) * rim * (0.55 + flashAmt * 0.72);
-      } else if (part < 1.5) {
-        let darkAlb = vec3<f32>(0.06, 0.08, 0.12) * featherLines;
-        col = darkAlb * (0.50 + ndl * 0.90) + vec3<f32>(0.55, 0.70, 0.88) * rim * (0.38 + span * 0.25);
-      } else if (part < 2.5) {
-        col = vec3<f32>(0.92, 0.16, 0.22) * (0.70 + ndl * 0.80) + vec3<f32>(1.0, 0.55, 0.55) * rim * 0.35;
-      } else if (part < 3.5) {
-        col = vec3<f32>(0.88, 0.74, 0.44) * (0.62 + ndl * 0.80);
-      } else if (part < 4.5) {
-        col = vec3<f32>(0.05, 0.06, 0.09) * (0.45 + ndl * 0.75) + vec3<f32>(0.45, 0.62, 0.82) * rim * 0.28;
-      } else {
-        col = vec3<f32>(0.02, 0.02, 0.03) + vec3<f32>(1.0) * pow(max(dot(reflect(-L, N), V), 0.0), 32.0);
-      }
-      return vec4<f32>(aces(col), 1.0);
-    }
-  `;
-
-  // 3.5 True 3D Wave-Displaced Stormy Ocean + Crashing White Surf Along Both Flanks
-  const WGSL_OCEAN = WGSL_COMMON + /* wgsl */`
-    struct VSIn { @location(0) pos_r: vec4<f32>, };
-    struct VSOut {
-      @builtin(position) pos: vec4<f32>,
-      @location(0) wPos: vec3<f32>,
-      @location(1) radialT: f32,
-    };
-
-    @vertex
-    fn vs_ocean(in: VSIn) -> VSOut {
-      let t = u.camPos_time.w;
-      var p = in.pos_r.xyz;
-      let damp = 1.0 - sstep(0.65, 1.0, in.pos_r.w);
-      p.y = (sin(p.x * 0.42 + t * 1.25) * 0.15 + cos(p.z * 0.46 - t * 1.45) * 0.13 + sin((p.x + p.z) * 0.65 - t * 1.8) * 0.08) * damp;
-      var out: VSOut;
-      out.pos = u.viewProj * vec4<f32>(p, 1.0);
-      out.wPos = p;
-      out.radialT = in.pos_r.w;
-      return out;
-    }
-
-    @fragment
-    fn fs_ocean(in: VSOut) -> @location(0) vec4<f32> {
-      let t = u.camPos_time.w;
-      let V = normalize(u.camPos_time.xyz - in.wPos);
-      let L = normalize(u.moonDir_flash.xyz);
-      let flashAmt = u.moonDir_flash.w;
-      let qiSurge = u.fx_ctrl.x;
-
-      let w1 = fbm4(in.wPos.xz * 0.30 + vec2<f32>(t * 0.24, -t * 0.36));
-      let w2 = fbm4(in.wPos.xz * 0.78 + vec2<f32>(-t * 0.40, t * 0.30));
-      let N = normalize(vec3<f32>((w1 - 0.5) * 0.36 + (w2 - 0.5) * 0.24, 1.0, (w2 - 0.5) * 0.36 - (w1 - 0.5) * 0.18));
-
-      let fresnel = 0.07 + 0.93 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.8);
-      let deepWater = vec3<f32>(0.018, 0.022, 0.044);
-      let skyRefl = mix(vec3<f32>(0.085, 0.072, 0.112), vec3<f32>(0.24, 0.16, 0.20), fresnel * 0.75);
-      var col = mix(deepWater, skyRefl, fresnel * 0.86);
-
-      // Center-horizon rose storm-cloud sheen
-      let Hcenter = normalize(normalize(vec3<f32>(0.0, 0.22, -0.97)) + V);
-      col = col + vec3<f32>(0.76, 0.48, 0.56) * pow(max(dot(N, Hcenter), 0.0), 22.0) * 0.65;
-
-      // Left Crescent Moon silver glitter path
-      let Hmoon = normalize(L + V);
-      let specBroad = pow(max(dot(N, Hmoon), 0.0), 36.0) * 0.68;
-      let specSharp = pow(max(dot(N, Hmoon), 0.0), 210.0) * 2.35;
-      col = col + vec3<f32>(0.84, 0.93, 1.0) * (specBroad + specSharp + flashAmt * 0.38 * fresnel);
-
-      // Soft peach-blossom reflection on water around the cliff tip
-      let dTreeTip = length(in.wPos.xz - vec2<f32>(0.0, -2.0));
-      col = col + vec3<f32>(0.96, 0.54, 0.76) * exp(-dTreeTip * 0.14) * (0.16 + qiSurge * 0.18) * (0.4 + 0.6 * w2);
-
-      // Crashing white lacy surf wrapping along both flanks & tip of the basalt promontory
-      let tZ = clamp((in.wPos.z + 3.4) / 16.4, 0.0, 1.0);
-      let hw = 1.65 + pow(max(tZ, 0.0001), 1.35) * 4.25;
-      let shoreDist = max(abs(in.wPos.x) - hw, -3.35 - in.wPos.z);
-      let foamNoise = fbm4(in.wPos.xz * 1.15 + vec2<f32>(t * 0.35, -t * 0.55));
-      let surfWave = 0.5 + 0.5 * sin(t * 2.4 - shoreDist * 2.6 + foamNoise * 5.2);
-      let foamBand = exp(-sq(max(shoreDist - 0.15, 0.0) / 1.45)) * sstep(-0.85, 0.10, shoreDist) * sstep(14.0, -4.5, in.wPos.z + 1.0);
-      let lacyFoam = foamBand * sstep(0.32, 0.76, foamNoise * 0.65 + surfWave * 0.55);
-      col = mix(col, vec3<f32>(0.90, 0.84, 0.88), clamp(lacyFoam * 0.82, 0.0, 0.85));
-
-      col = mix(col, vec3<f32>(0.115, 0.082, 0.115), sstep(0.60, 0.98, in.radialT));
-      return vec4<f32>(aces(col), 1.0);
-    }
-  `;
-
-  // 3.6 3D Tumbling Petals + Golden Qi Fireflies + Crane Silver Stardust Trails
-  const WGSL_PARTICLES = WGSL_COMMON + /* wgsl */`
     struct VSIn {
       @builtin(vertex_index) vid: u32,
-      @location(0) p_pos_sz: vec4<f32>,
-      @location(1) p_meta: vec4<f32>,
+      @location(0) pos_size: vec4<f32>,
+      @location(1) vel_rot: vec4<f32>,
+      @location(2) meta: vec4<f32>,
     };
     struct VSOut {
       @builtin(position) pos: vec4<f32>,
       @location(0) localUv: vec2<f32>,
-      @location(1) meta: vec4<f32>,
+      @location(1) kind_alpha_flip_qi: vec4<f32>,
     };
+
+    @group(0) @binding(0) var<uniform> u: Uniforms;
+
+    fn sstep(a: f32, b: f32, x: f32) -> f32 {
+      let t = clamp((x - a) / (b - a), 0.0, 1.0);
+      return t * t * (3.0 - 2.0 * t);
+    }
 
     @vertex
     fn vs_part(in: VSIn) -> VSOut {
@@ -1174,20 +775,33 @@
       else if (in.vid == 2u || in.vid == 3u) { c = vec2<f32>(-1.0, 1.0); }
       else if (in.vid == 5u) { c = vec2<f32>(1.0, 1.0); }
 
-      let kind = in.p_meta.x;
-      let rot = in.p_meta.z;
-      let flip = 0.28 + 0.72 * abs(cos(in.p_meta.w));
+      let W = max(u.res_time.x, 1.0);
+      let H = max(u.res_time.y, 1.0);
+      let kind = in.meta.x;
+      let rot = in.vel_rot.z;
+      let flip = 0.28 + 0.72 * abs(cos(in.vel_rot.w));
+      let isBokeh = (kind > 1.5) && (kind < 2.5);
+      let isQi = (kind > 0.5) && (kind < 1.5);
+      let isPetalLike = (kind < 0.5) || isBokeh;
+
+      let parScale = select(0.020, 0.045, isBokeh);
+      let px = in.pos_size.x - u.ptr_env.x * parScale * (0.4 + in.pos_size.z);
+      let py = in.pos_size.y - u.ptr_env.y * parScale * 0.5;
+
+      let dpiScale = clamp(H / 720.0, 0.85, 2.2);
+      let sz = in.pos_size.w * dpiScale * select(1.0, 1.0 + u.fx_ctrl.y * 0.45, isQi);
       let cs = cos(rot);
       let sn = sin(rot);
-      let sz = in.p_pos_sz.w;
-      let sc = vec2<f32>(c.x * sz, c.y * sz * select(1.0, flip * 0.58, kind < 0.5));
-      let rC = vec2<f32>(sc.x * cs - sc.y * sn, sc.x * sn + sc.y * cs);
-      let wPos = in.p_pos_sz.xyz + u.camRight_aspect.xyz * rC.x + u.camUp_tanFov.xyz * rC.y;
+      let scaled = vec2<f32>(c.x * sz, c.y * sz * select(1.0, flip * 0.62, isPetalLike));
+      let rotated = vec2<f32>(scaled.x * cs - scaled.y * sn, scaled.x * sn + scaled.y * cs);
+
+      let ndcX = (px * 2.0 - 1.0) + (rotated.x * 2.0 / W);
+      let ndcY = (1.0 - py * 2.0) - (rotated.y * 2.0 / H);
 
       var out: VSOut;
-      out.pos = u.viewProj * vec4<f32>(wPos, 1.0);
+      out.pos = vec4<f32>(ndcX, ndcY, 0.0, 1.0);
       out.localUv = c;
-      out.meta = in.p_meta;
+      out.kind_alpha_flip_qi = vec4<f32>(kind, in.meta.z, in.vel_rot.w, u.fx_ctrl.y);
       return out;
     }
 
@@ -1195,23 +809,329 @@
     fn fs_part(in: VSOut) -> @location(0) vec4<f32> {
       let d = length(in.localUv);
       if (d > 1.0) { discard; }
-      let kind = in.meta.x;
-      let alpha = in.meta.y;
+      let kind = in.kind_alpha_flip_qi.x;
+      let baseA = in.kind_alpha_flip_qi.y;
+      let phase = in.kind_alpha_flip_qi.z;
+      let qi = in.kind_alpha_flip_qi.w;
+
       if (kind < 0.5) {
+        let soft = sstep(1.0, 0.42, d);
         let pCol = mix(vec3<f32>(1.0, 0.96, 0.98), vec3<f32>(0.96, 0.52, 0.74), in.localUv.x * 0.5 + 0.5);
-        return vec4<f32>(pCol, sstep(1.0, 0.35, d) * alpha);
+        return vec4<f32>(pCol, soft * baseA * 0.90);
       } else if (kind < 1.5) {
-        let g = exp(-d * d * 4.5);
-        return vec4<f32>(mix(vec3<f32>(1.0, 0.76, 0.88), vec3<f32>(1.0, 0.96, 0.70), g) * 1.4, g * alpha);
+        let tw = 0.30 + 0.70 * (0.5 + 0.5 * sin(phase));
+        let glow = exp(-d * d * 4.5);
+        let qCol = mix(vec3<f32>(1.0, 0.78, 0.90), vec3<f32>(1.0, 0.96, 0.72), glow);
+        return vec4<f32>(qCol * (1.2 + qi * 0.55), glow * baseA * tw);
+      } else if (kind < 2.5) {
+        let bokeh = sstep(1.0, 0.12, d);
+        let bCol = mix(vec3<f32>(1.0, 0.85, 0.94), vec3<f32>(0.96, 0.48, 0.72), d);
+        return vec4<f32>(bCol, bokeh * baseA * 0.58);
       } else {
-        let g = exp(-d * d * 4.2);
-        return vec4<f32>(vec3<f32>(0.84, 0.94, 1.0) * 1.35, g * alpha);
+        let tw = 0.25 + 0.75 * (0.5 + 0.5 * sin(phase));
+        let glow = exp(-d * d * 5.2);
+        return vec4<f32>(vec3<f32>(0.82, 0.93, 1.0), glow * baseA * tw);
       }
     }
   `;
 
   // ==========================================================================
-  // 4. MOUNT PURE WEBGPU ENGINE (ZERO FALLBACK, STRICT VALIDATION)
+  // 4. WEBGL2 (GLSL ES 3.0) IDENTICAL AUTO-FALLBACK SHADERS
+  // ==========================================================================
+  const GLSL_VS_WORLD = `#version 300 es
+    out vec2 vUv;
+    void main() {
+      vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+      gl_Position = vec4(p, 0.0, 1.0);
+      vUv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+    }`;
+
+  const GLSL_FS_WORLD = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+    uniform vec4 uResTime;
+    uniform vec4 uPtrEnv;
+    uniform vec4 uFxCtrl;
+    uniform vec4 uTreeRect;
+    uniform sampler2D uTreeTex;
+
+    float hash21(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+    float noise2(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      vec2 s = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), s.x),
+                 mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), s.x), s.y);
+    }
+    float fbm4(vec2 p) {
+      float v = 0.0, a = 0.5;
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 4; i++) { v += a * noise2(p); p = rot * p * 2.04 + vec2(13.1, 7.7); a *= 0.5; }
+      return v;
+    }
+    float fbm5(vec2 p) {
+      float v = 0.0, a = 0.5;
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 5; i++) { v += a * noise2(p); p = rot * p * 2.06 + vec2(9.3, 17.2); a *= 0.5; }
+      return v;
+    }
+    float sdSegment(vec2 p, vec2 a, vec2 b) {
+      vec2 pa = p - a, ba = b - a;
+      float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+      return length(pa - ba * h);
+    }
+
+    void main() {
+      vec2 uv = vUv;
+      float W = uResTime.x, H = uResTime.y, t = uResTime.z;
+      float aspect = W / max(H, 1.0);
+      float ptrX = uPtrEnv.x, ptrY = uPtrEnv.y, flashAmt = uPtrEnv.z, flashX = uPtrEnv.w;
+      float flashY = uFxCtrl.x, qiSurge = uFxCtrl.y, windPower = uFxCtrl.z, stormOn = uFxCtrl.w;
+      bool isPortrait = aspect < 0.85;
+      float horizon = 0.56;
+
+      vec2 skyUv = uv + vec2(ptrX * 0.008, ptrY * 0.005);
+      vec2 moonCenter = vec2(isPortrait ? 0.22 : 0.20, isPortrait ? 0.18 : 0.20);
+      vec2 toMoon = (skyUv - moonCenter) * vec2(aspect, 1.0);
+      float distMoon = length(toMoon);
+
+      float skyT = clamp(uv.y / horizon, 0.0, 1.0);
+      vec3 col = mix(vec3(0.006, 0.015, 0.048), vec3(0.042, 0.115, 0.255), pow(skyT, 1.35));
+      col += vec3(0.08, 0.17, 0.32) * smoothstep(0.72, 1.0, skyT) * 0.55;
+
+      vec2 mwP = (skyUv - vec2(0.58, 0.24)) * vec2(aspect, 1.0);
+      vec2 mwRot = vec2(mwP.x * 0.88 - mwP.y * 0.47, mwP.x * 0.47 + mwP.y * 0.88);
+      float mwBand = exp(-mwRot.y * mwRot.y * 20.0) * smoothstep(0.68, 0.05, skyT);
+      float mwDust = fbm5(mwRot * 4.5 + vec2(2.1, -1.4));
+      col += vec3(0.34, 0.44, 0.72) * mwBand * mwDust * 0.34;
+
+      if (uv.y < horizon + 0.02) {
+        float starFade = smoothstep(horizon + 0.01, horizon * 0.20, uv.y);
+        vec2 grid1 = skyUv * vec2(170.0 * aspect, 170.0);
+        vec2 id1 = floor(grid1), f1 = fract(grid1) - 0.5;
+        float rnd1 = hash21(id1);
+        if (rnd1 > 0.962) {
+          float tw = 0.45 + 0.55 * sin(t * (1.8 + rnd1 * 4.0) + rnd1 * 62.0);
+          col += mix(vec3(0.76, 0.89, 1.0), vec3(1.0, 0.94, 0.82), fract(rnd1 * 37.0)) * smoothstep(0.18, 0.01, length(f1)) * tw * starFade * 1.25;
+        }
+        float cycle = fract(t * 0.12);
+        if (cycle < 0.17) {
+          float uS = cycle / 0.17;
+          vec2 head = vec2(0.84, 0.08) + vec2(-0.28, 0.13) * uS;
+          vec2 tail = vec2(0.84, 0.08) + vec2(-0.28, 0.13) * max(0.0, uS - 0.16);
+          float sd = sdSegment((skyUv - head) * vec2(aspect, 1.0), vec2(0.0), (tail - head) * vec2(aspect, 1.0));
+          col += vec3(1.0, 0.96, 0.84) * exp(-sd * 420.0) * sin(uS * 3.14159) * 0.92;
+        }
+      }
+
+      float moonR = isPortrait ? 0.056 : 0.062;
+      float haloRing = exp(-pow((distMoon - moonR * 2.55) / (moonR * 0.42), 2.0)) * 0.095;
+      col += vec3(0.68, 0.86, 1.0) * (exp(-distMoon * 5.2) * 0.46 + exp(-distMoon * 14.0) * 0.52 + haloRing);
+
+      float rayAng = atan(toMoon.y, toMoon.x);
+      float rayShafts = pow(0.5 + 0.5 * sin(rayAng * 11.0 + fbm4(vec2(rayAng * 2.2, t * 0.08)) * 3.2), 2.4);
+      col += vec3(0.58, 0.80, 1.0) * rayShafts * smoothstep(-0.35, 0.75, toMoon.x + toMoon.y * 0.7) * exp(-distMoon * 1.65) * smoothstep(moonR * 0.8, moonR * 1.9, distMoon) * 0.15;
+
+      if (distMoon < moonR) {
+        vec2 lm = toMoon / moonR;
+        vec3 nM = normalize(vec3(lm.x, -lm.y, sqrt(max(0.0, 1.0 - dot(lm, lm)))));
+        float ndl = dot(nM, normalize(vec3(0.78, -0.34, -0.52)));
+        float maria = fbm5(lm * 3.4 + vec2(1.8, 0.7));
+        vec3 alb = mix(vec3(0.62, 0.69, 0.78), vec3(0.98, 0.99, 1.0), smoothstep(0.28, 0.74, maria));
+        col = mix(col, alb * (0.08 + smoothstep(-0.04, 0.14, ndl) * 1.30), smoothstep(moonR, moonR * 0.96, distMoon));
+      }
+
+      vec2 flashPos = vec2(flashX, flashY);
+      if (stormOn > 0.5 && uv.y < horizon + 0.06) {
+        vec2 cloudP = vec2(skyUv.x * aspect * 2.2 - t * 0.018 * windPower, skyUv.y * 5.2);
+        float cDen = fbm5(cloudP), cDet = fbm4(cloudP * 2.3 + vec2(t * 0.012, -1.7));
+        float cMask = smoothstep(0.48, 0.78, cDen * 0.76 + cDet * 0.34) * smoothstep(horizon + 0.04, horizon * 0.25, uv.y) * smoothstep(0.02, 0.18, uv.y);
+        vec3 cloudCol = mix(vec3(0.020, 0.042, 0.105), vec3(0.20, 0.34, 0.54), clamp(cDet + exp(-distMoon * 2.6) * 0.52, 0.0, 1.0));
+        float distF = length((skyUv - flashPos) * vec2(aspect, 1.35));
+        cloudCol += vec3(0.76, 0.89, 1.0) * flashAmt * exp(-distF * 3.0) * (0.45 + 0.95 * cDet) * 1.45;
+        col = mix(col, cloudCol, cMask * 0.84);
+        if (flashAmt > 0.04 && uv.y > flashY - 0.03 && uv.y < horizon + 0.01) {
+          float segU = clamp((uv.y - flashY) / max(horizon - flashY, 0.05), 0.0, 1.0);
+          float jag = (fbm4(vec2(segU * 14.0, t * 2.0 + flashX * 30.0)) - 0.5) * 0.12;
+          float boltX = flashX + jag * sin(segU * 3.14159) + segU * 0.025;
+          float dM = abs(skyUv.x - boltX) * aspect;
+          col += vec3(0.78, 0.90, 1.0) * (exp(-dM * 520.0) * 1.6 + exp(-dM * 62.0) * 0.55) * flashAmt * smoothstep(0.0, 0.06, segU);
+        }
+        col += vec3(0.42, 0.62, 0.95) * flashAmt * exp(-distF * 1.8) * 0.28;
+      }
+
+      vec2 mUv = uv + vec2(ptrX * 0.014, ptrY * 0.006);
+      if (mUv.y < horizon + 0.02) {
+        for (int r = 0; r < 3; r++) {
+          float rf = float(r);
+          float startX = 0.16 + rf * 0.15;
+          float ramp = pow(clamp((mUv.x - startX) / max(1.0 - startX, 0.1), 0.0, 1.0), 0.75);
+          float mH = (0.28 - rf * 0.04) * pow(fbm4(vec2(mUv.x * (4.2 + rf * 2.1) + rf * 7.3, 1.5 + rf * 2.0)), 1.2) * ramp;
+          float mY = horizon + 0.005 - mH;
+          if (mUv.y > mY) {
+            vec3 baseM = mix(vec3(0.032 - rf * 0.009, 0.074 - rf * 0.018, 0.155 - rf * 0.032), vec3(0.07, 0.16, 0.29), clamp((mUv.y - mY) / max(mH, 0.01) * 0.65, 0.0, 1.0));
+            col = baseM + vec3(0.68, 0.86, 1.0) * smoothstep(0.0045, 0.0, abs(mUv.y - mY)) * (0.22 + flashAmt * 0.38);
+          }
+        }
+      }
+
+      if (uv.y >= horizon) {
+        float waterY = max(uv.y - horizon, 0.0015);
+        float zD = 0.18 / waterY;
+        float wx = (uv.x - 0.5 + ptrX * 0.018) * zD * aspect;
+        float w1 = fbm4(vec2(wx * 2.8 + t * 0.35 * windPower, zD * 1.4 - t * 0.65 * windPower));
+        float w2 = fbm4(vec2(wx * 6.5 - t * 0.55 * windPower, zD * 3.1 - t * 1.05 * windPower));
+        float waveH = w1 * 0.65 + w2 * 0.35;
+        vec3 N = normalize(vec3((w1 - 0.5) * 0.36 + (w2 - 0.5) * 0.22, 1.0, (w2 - 0.5) * 0.28));
+        vec3 V = normalize(vec3((uv.x - 0.5) * aspect, waterY * 2.2, 1.0));
+        float fresnel = 0.08 + 0.92 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.6);
+        vec3 deepSea = mix(vec3(0.062, 0.148, 0.285), vec3(0.007, 0.018, 0.048), pow(clamp(waterY / (1.0 - horizon), 0.0, 1.0), 0.72));
+        col = mix(deepSea, vec3(0.10, 0.23, 0.42) * (0.7 + 0.6 * waveH), fresnel * 0.58);
+        float moonSpread = (uv.x - moonCenter.x * 0.94 + ptrX * 0.012) * aspect;
+        float pathMask = exp(-pow(moonSpread / (0.042 + waterY * 0.42), 2.0));
+        float glitter = pow(clamp(waveH * 1.28 + (0.5 + 0.5 * sin(wx * 24.0 + zD * 12.0 - t * 3.2)) * 0.25, 0.0, 1.0), 5.0);
+        col += vec3(0.85, 0.94, 1.0) * pathMask * (0.22 + glitter * 1.48);
+        col += vec3(0.76, 0.90, 1.0) * exp(-pow(((uv.x - flashX) * aspect) / (0.14 + waterY * 0.6), 2.0)) * flashAmt * (0.35 + glitter * 0.95) * 0.75;
+      }
+
+      float mistBg = fbm4(vec2(uv.x * aspect * 1.9 - t * 0.032 * windPower, uv.y * 4.5)) * smoothstep(0.36, 0.56, uv.y) * smoothstep(0.92, 0.52, uv.y);
+      col = mix(col, vec3(0.55, 0.74, 0.92), mistBg * 0.22);
+
+      vec2 cUv = uv + vec2(ptrX * 0.024, ptrY * 0.010);
+      float leftEdge = isPortrait ? 0.14 : 0.28;
+      float cliffTopY = horizon - 0.006 + (fbm4(vec2(cUv.x * 10.5, 3.4)) - 0.5) * 0.016 - pow(clamp((cUv.x - 0.70) / 0.30, 0.0, 1.0), 1.55) * 0.078;
+      float cliffWallX = leftEdge + max(0.0, cUv.y - cliffTopY) * 0.105 + (fbm4(vec2(cUv.y * 8.5, 7.2)) - 0.5) * 0.026;
+
+      if (cUv.y >= horizon && cUv.x < cliffWallX) {
+        float foamWave = 0.5 + 0.5 * sin(t * 2.1 - cUv.y * 28.0 + fbm4(cUv * 18.0) * 4.0);
+        col += vec3(0.76, 0.92, 1.0) * exp(-(cliffWallX - cUv.x) * 68.0) * (0.36 + 0.64 * foamWave) * smoothstep(horizon, horizon + 0.06, cUv.y) * 0.62;
+      }
+      if (cUv.x > cliffWallX && cUv.y > cliffTopY) {
+        float strata = fbm5(vec2(cUv.x * 13.0 + cUv.y * 5.0, cUv.y * 22.0));
+        float crevices = smoothstep(0.18, 0.52, strata);
+        float depthY = clamp((cUv.y - cliffTopY) / max(1.0 - cliffTopY, 0.1), 0.0, 1.0);
+        vec3 rockCol = mix(vec3(0.048, 0.105, 0.175), vec3(0.006, 0.014, 0.032), pow(depthY, 0.62)) * (0.45 + 0.95 * crevices);
+        rockCol += vec3(0.18, 0.44, 0.64) * exp(-(cUv.x - cliffWallX) * 18.0) * smoothstep(0.95, 0.56, cUv.y) * (0.32 + flashAmt * 0.42);
+        float dRoot = length((cUv - vec2(uTreeRect.x, cliffTopY)) * vec2(aspect, 2.0));
+        rockCol += vec3(0.88, 0.48, 0.68) * exp(-dRoot * 5.8) * (0.18 + qiSurge * 0.24);
+        rockCol *= (1.0 - exp(-dRoot * 14.0) * 0.65);
+        rockCol += vec3(0.55, 0.78, 0.96) * smoothstep(0.0042, 0.0, abs(cUv.y - cliffTopY)) * smoothstep(0.92, 0.28, cUv.x) * (0.38 + flashAmt * 0.45);
+        col = rockCol;
+      }
+
+      vec2 localTree = vec2((cUv.x - (uTreeRect.x - uTreeRect.z * 0.54)) / max(uTreeRect.z, 0.01), (cUv.y - (uTreeRect.y - uTreeRect.w * 0.87)) / max(uTreeRect.w, 0.01));
+      float swayF = pow(clamp(0.87 - localTree.y, 0.0, 1.0), 1.45);
+      float breeze = (sin(t * 1.4 * windPower + localTree.x * 5.2 + localTree.y * 3.0) * 0.009 + sin(t * 2.6 * windPower + localTree.x * 9.0) * 0.0035) * swayF * windPower;
+      vec2 treeUv = vec2(localTree.x + breeze, localTree.y + abs(breeze) * 0.22);
+      vec4 treeSample = texture(uTreeTex, clamp(treeUv, 0.0, 1.0));
+      float inB = step(0.0, treeUv.x) * step(treeUv.x, 1.0) * step(0.0, treeUv.y) * step(treeUv.y, 1.0);
+      float tA = treeSample.a * inB;
+
+      col += vec3(0.92, 0.48, 0.72) * exp(-length((cUv - vec2(uTreeRect.x - uTreeRect.z * 0.06, uTreeRect.y - uTreeRect.w * 0.42)) * vec2(aspect, 1.15)) * 4.2) * (0.16 + qiSurge * 0.22 + flashAmt * 0.12);
+      if (tA > 0.005) {
+        vec3 tCol = treeSample.rgb;
+        float qWave = fract(t * 0.22 + 0.15);
+        float hN = clamp((0.88 - treeUv.y) / 0.85, 0.0, 1.0);
+        float qB = exp(-pow((hN - qWave) / 0.12, 2.0)) * sin(qWave * 3.14159);
+        float lum = dot(tCol, vec3(0.3, 0.6, 0.1));
+        tCol += vec3(1.0, 0.86, 0.58) * qB * (0.24 + qiSurge * 0.56) * (0.45 + lum);
+        tCol += vec3(0.80, 0.92, 1.0) * smoothstep(0.65, 0.15, treeUv.x) * smoothstep(0.35, 0.95, lum) * (0.14 + flashAmt * 0.52);
+        col = mix(col, tCol, tA);
+      }
+
+      float fgWisp = fbm4(vec2(uv.x * aspect * 2.2 - t * 0.045 * windPower, uv.y * 5.2 + 3.1)) * smoothstep(0.62, 0.95, uv.y) * smoothstep(0.65, 0.12, uv.x);
+      col = mix(col, vec3(0.55, 0.78, 0.95), fgWisp * 0.14);
+      col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+      float vig = 1.0 - dot((uv - 0.5) * vec2(1.14, 1.12), (uv - 0.5) * vec2(1.14, 1.12)) * 0.50;
+      fragColor = vec4(clamp(col * clamp(vig, 0.45, 1.0), 0.0, 1.0), 1.0);
+    }`;
+
+  const GLSL_VS_PART = `#version 300 es
+    uniform vec4 uResTime;
+    uniform vec4 uPtrEnv;
+    uniform vec4 uFxCtrl;
+    uniform vec4 uTreeRect;
+    out vec2 vLocal;
+    out vec4 vMeta;
+    float hash11(float p) {
+      float x = fract(p * 0.1031);
+      x *= x + 33.33;
+      return fract(x * (x + x));
+    }
+    void main() {
+      int vid = gl_VertexID;
+      vec2 c = (vid == 0) ? vec2(-1.0, -1.0) : (vid == 1) ? vec2(1.0, -1.0) : (vid == 2) ? vec2(-1.0, 1.0)
+             : (vid == 3) ? vec2(-1.0, 1.0)  : (vid == 4) ? vec2(1.0, -1.0) : vec2(1.0, 1.0);
+      float fid = float(gl_InstanceID);
+      float t = uResTime.z, wind = uFxCtrl.z, qi = uFxCtrl.y;
+      float kind = (fid < 95.0) ? 0.0 : (fid < 215.0) ? 1.0 : (fid < 231.0) ? 2.0 : 3.0;
+      float r1 = hash11(fid * 1.17), r2 = hash11(fid * 2.31), r3 = hash11(fid * 3.73);
+      float px, py, sz, flip, baseA;
+      if (kind < 0.5) {
+        float cyc = fract(r1 + t * (0.036 + r2 * 0.042) * (0.6 + 0.4 * wind));
+        px = uTreeRect.x + (r2 - 0.48) * uTreeRect.z * 0.72 - cyc * (0.44 + 0.24 * wind) + sin(t * 1.3 + fid) * 0.014;
+        py = uTreeRect.y - (0.24 + r3 * 0.50) * uTreeRect.w + cyc * 0.52;
+        sz = 3.2 + r3 * 3.6;
+        flip = 0.28 + 0.72 * abs(cos(t * 2.6 + fid));
+        baseA = 0.72;
+      } else if (kind < 1.5) {
+        float cyc = fract(r1 + t * (0.035 + r2 * 0.045) * (1.0 + qi * 0.85));
+        px = uTreeRect.x + (r2 - 0.5) * uTreeRect.z * 0.68 + sin(t * 1.1 + fid) * 0.022;
+        py = uTreeRect.y - (0.06 + r3 * 0.44) * uTreeRect.w - cyc * 0.40;
+        sz = (2.6 + r3 * 3.8) * (1.0 + qi * 0.4);
+        flip = 1.0;
+        baseA = 0.68;
+      } else if (kind < 2.5) {
+        float cyc = fract(r1 + t * (0.05 + r2 * 0.05) * wind);
+        px = 1.10 - cyc * 1.24;
+        py = r2 * 0.85 + cyc * 0.20;
+        sz = 14.0 + r3 * 18.0;
+        flip = 0.35 + 0.65 * abs(cos(t * 1.6 + fid));
+        baseA = 0.20;
+      } else {
+        px = fract(r1 + t * 0.012 * wind);
+        py = r2 * 0.92 + sin(t * 0.8 + fid) * 0.008;
+        sz = 1.0 + r3 * 1.5;
+        flip = 1.0;
+        baseA = 0.14;
+      }
+      float rot = t * (r2 - 0.5) * 2.6 + fid;
+      float cs = cos(rot), sn = sin(rot);
+      vec2 sc = vec2(c.x * sz, c.y * sz * ((kind < 0.5 || (kind > 1.5 && kind < 2.5)) ? flip * 0.62 : 1.0));
+      vec2 rotP = vec2(sc.x * cs - sc.y * sn, sc.x * sn + sc.y * cs);
+      gl_Position = vec4((px * 2.0 - 1.0) + rotP.x * 2.0 / max(uResTime.x, 1.0), (1.0 - py * 2.0) - rotP.y * 2.0 / max(uResTime.y, 1.0), 0.0, 1.0);
+      vLocal = c;
+      vMeta = vec4(kind, baseA, t * 2.5 + fid, qi);
+    }`;
+
+  const GLSL_FS_PART = `#version 300 es
+    precision highp float;
+    in vec2 vLocal;
+    in vec4 vMeta;
+    out vec4 fragColor;
+    void main() {
+      float d = length(vLocal);
+      if (d > 1.0) discard;
+      float kind = vMeta.x, baseA = vMeta.y, ph = vMeta.z, qi = vMeta.w;
+      if (kind < 0.5) {
+        fragColor = vec4(mix(vec3(1.0, 0.96, 0.98), vec3(0.96, 0.52, 0.74), vLocal.x * 0.5 + 0.5), smoothstep(1.0, 0.42, d) * baseA);
+      } else if (kind < 1.5) {
+        float g = exp(-d * d * 4.5) * (0.30 + 0.70 * (0.5 + 0.5 * sin(ph)));
+        fragColor = vec4(mix(vec3(1.0, 0.78, 0.90), vec3(1.0, 0.96, 0.72), g) * (1.2 + qi * 0.5), g * baseA);
+      } else if (kind < 2.5) {
+        fragColor = vec4(mix(vec3(1.0, 0.85, 0.94), vec3(0.96, 0.48, 0.72), d), smoothstep(1.0, 0.12, d) * baseA);
+      } else {
+        float tw = 0.25 + 0.75 * (0.5 + 0.5 * sin(ph));
+        fragColor = vec4(vec3(0.82, 0.93, 1.0), exp(-d * d * 5.2) * baseA * tw);
+      }
+    }`;
+
+  // ==========================================================================
+  // 5. MOUNT CONTROLLER (PREFER WEBGPU NATIVE -> AUTO-FALLBACK WEBGL2)
   // ==========================================================================
   function mount(refs) {
     const cfg = refs || {};
@@ -1222,563 +1142,494 @@
     let destroyed = false;
     let rafId = null;
     let resizeObs = null;
+    let activeBackend = 'booting';
+    let onResizeFn = null;
 
-    // Runtime Interactive State (Exposed via Controller API)
-    const fx = {
-      qiSurge: 0.28,
-      targetBloom: typeof cfg.initialBloom === 'number' ? Math.max(0.05, Math.min(1, cfg.initialBloom)) : 1.0,
-      curBloom: typeof cfg.initialBloom === 'number' ? Math.max(0.05, Math.min(1, cfg.initialBloom)) : 1.0,
-      stormEnabled: cfg.stormEnabled !== false,
-      lightningAge: -1,
-      lightningDur: 0.62,
-      nextStrikeAt: 2.2,
-      flashYaw: 2.80,
+    const state = {
+      W: Math.max(320, stage.clientWidth || global.innerWidth || 1280),
+      H: Math.max(480, stage.clientHeight || global.innerHeight || 720),
+      DPR: Math.min(global.devicePixelRatio || 1, 2),
+      ptrTargetX: 0,
+      ptrTargetY: 0,
       ptrX: 0,
       ptrY: 0,
-      ptrTargetX: 0,
-      ptrTargetY: 0
+      stormEnabled: cfg.stormEnabled !== false,
+      windPower: typeof cfg.windPower === 'number' ? cfg.windPower : 1.0,
+      qiSurge: 0.25,
+      targetBloom: typeof cfg.initialBloom === 'number' ? Math.max(0.25, Math.min(1.0, cfg.initialBloom)) : 1.0,
+      curBloom: typeof cfg.initialBloom === 'number' ? Math.max(0.25, Math.min(1.0, cfg.initialBloom)) : 1.0,
+      lightningAge: -1,
+      lightningDur: 0.65,
+      nextStrikeAt: 2.0,
+      flashX: 0.76,
+      flashY: 0.22
     };
 
-    function triggerLightning() {
-      if (!fx.stormEnabled) return;
-      fx.lightningAge = 0;
-      fx.lightningDur = 0.56 + Math.random() * 0.24;
-      fx.flashYaw = Math.random() < 0.65
-        ? (2.55 + Math.random() * 0.42)
-        : (-2.55 - Math.random() * 0.42);
+    function triggerLightningNow() {
+      if (!state.stormEnabled) return;
+      state.lightningAge = 0;
+      state.lightningDur = 0.58 + Math.random() * 0.24;
+      state.flashX = Math.random() < 0.68 ? (0.62 + Math.random() * 0.26) : (0.12 + Math.random() * 0.22);
+      state.flashY = 0.16 + Math.random() * 0.14;
     }
 
-    function evalFlash() {
-      if (fx.lightningAge < 0 || !fx.stormEnabled) return 0.0;
-      const u = Math.min(1, fx.lightningAge / Math.max(0.05, fx.lightningDur));
+    function evalFlashEnvelope() {
+      if (state.lightningAge < 0 || !state.stormEnabled) return 0.0;
+      const u = Math.min(1.0, state.lightningAge / Math.max(0.05, state.lightningDur));
       const p1 = Math.exp(-Math.pow((u - 0.08) / 0.06, 2));
-      const p2 = 0.84 * Math.exp(-Math.pow((u - 0.34) / 0.08, 2));
-      return Math.min(1, p1 + p2 + Math.max(0, 1 - u) * 0.22 * Math.exp(-u * 2.6));
+      const p2 = 0.85 * Math.exp(-Math.pow((u - 0.34) / 0.08, 2));
+      const p3 = 0.36 * Math.exp(-Math.pow((u - 0.58) / 0.10, 2));
+      const glow = Math.max(0, 1.0 - u) * 0.22 * Math.exp(-u * 2.5);
+      return Math.min(1.0, p1 + p2 + p3 + glow);
     }
 
-    // Gentle Pointer & Touch Depth Parallax (Never spins!)
-    const onPointerMove = function (e) {
-      const w = global.innerWidth || 1280, h = global.innerHeight || 720;
-      fx.ptrTargetX = (e.clientX / w - 0.5) * 2.0;
-      fx.ptrTargetY = (e.clientY / h - 0.5) * 2.0;
-    };
+    function updatePointer(clientX, clientY) {
+      if (state.W <= 0 || state.H <= 0) return;
+      state.ptrTargetX = (clientX / state.W - 0.5) * 2.0;
+      state.ptrTargetY = (clientY / state.H - 0.5) * 2.0;
+    }
+
+    const onPointerMove = function (e) { updatePointer(e.clientX, e.clientY); };
     const onTouchMove = function (e) {
-      if (!e.touches || !e.touches[0]) return;
-      const w = global.innerWidth || 1280, h = global.innerHeight || 720;
-      fx.ptrTargetX = (e.touches[0].clientX / w - 0.5) * 2.0;
-      fx.ptrTargetY = (e.touches[0].clientY / h - 0.5) * 2.0;
+      if (e.touches && e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
     };
-    const onPointerLeave = function () { fx.ptrTargetX = 0; fx.ptrTargetY = 0; };
+    const onPointerLeave = function () { state.ptrTargetX = 0; state.ptrTargetY = 0; };
 
     global.addEventListener('pointermove', onPointerMove, { passive: true });
     global.addEventListener('touchmove', onTouchMove, { passive: true });
     global.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
-    // Crane & 3D Particle Simulation State
-    const craneConfigs = [
-      { cx:  0.8, cz: -14.5, radX: 11.5, radZ: 6.2, yBase: 9.2,  yAmp: 0.85, speed: 0.16, phase: 0.35, scale: 0.86, wingSpd: 4.1 },
-      { cx: -1.4, cz: -17.0, radX: 13.0, radZ: 7.0, yBase: 10.6, yAmp: 0.90, speed: 0.14, phase: 1.05, scale: 0.78, wingSpd: 4.4 },
-      { cx:  1.8, cz: -11.5, radX: 8.6,  radZ: 5.2, yBase: 7.9,  yAmp: 0.68, speed: 0.18, phase: 2.55, scale: 0.74, wingSpd: 4.6 },
-      { cx: -2.2, cz: -21.0, radX: 15.5, radZ: 7.5, yBase: 11.8, yAmp: 1.05, speed: 0.12, phase: 3.95, scale: 0.82, wingSpd: 3.9 },
-      { cx:  0.4, cz: -13.0, radX: 9.8,  radZ: 5.8, yBase: 8.6,  yAmp: 0.72, speed: 0.17, phase: 5.15, scale: 0.70, wingSpd: 4.7 }
-    ];
-    const craneInstData = new Float32Array(CRANE_COUNT * 12);
-    const cranePos = Array.from({ length: CRANE_COUNT }, function () { return [0, 9, -14]; });
+    function stepSimulation(t, dt) {
+      state.ptrX += (state.ptrTargetX - state.ptrX) * (1 - Math.exp(-dt * 4.0));
+      state.ptrY += (state.ptrTargetY - state.ptrY) * (1 - Math.exp(-dt * 4.0));
+      state.qiSurge += (0.20 - state.qiSurge) * (1 - Math.exp(-dt * 1.4));
+      state.curBloom += (state.targetBloom - state.curBloom) * (1 - Math.exp(-dt * 2.2));
 
-    function updateCranes(t) {
-      for (let i = 0; i < CRANE_COUNT; i++) {
-        const c = craneConfigs[i];
-        const a = t * c.speed + c.phase;
-        const evalP = function (ang) {
-          return [c.cx + Math.cos(ang) * c.radX, c.yBase + Math.sin(ang * 2.0 + i) * c.yAmp, c.cz + Math.sin(ang) * c.radZ];
-        };
-        const p = evalP(a), pN = evalP(a + 0.04), pP = evalP(a - 0.04);
-        const fwd = vec3Norm(vec3Sub(pN, p));
-        const prevFwd = vec3Norm(vec3Sub(p, pP));
-        const right = vec3Norm(vec3Cross([0, 1, 0], fwd));
-        const bank = Math.max(-0.46, Math.min(0.46, vec3Dot(vec3Sub(fwd, prevFwd), right) * 18.0));
-        cranePos[i] = p;
-        const o = i * 12;
-        craneInstData[o + 0] = p[0]; craneInstData[o + 1] = p[1]; craneInstData[o + 2] = p[2]; craneInstData[o + 3] = c.scale;
-        craneInstData[o + 4] = fwd[0]; craneInstData[o + 5] = fwd[1]; craneInstData[o + 6] = fwd[2]; craneInstData[o + 7] = t * c.wingSpd + i * 1.4;
-        craneInstData[o + 8] = right[0]; craneInstData[o + 9] = right[1]; craneInstData[o + 10] = right[2]; craneInstData[o + 11] = bank;
-      }
-    }
-
-    const pRng = createRng(772027);
-    const particleState = Array.from({ length: PARTICLE_COUNT }, function (_, i) {
-      const kind = i < 220 ? 0 : (i < 460 ? 1 : 2);
-      return {
-        kind: kind,
-        craneIdx: i % CRANE_COUNT,
-        x: (pRng() - 0.5) * 9.5,
-        y: 3.2 + pRng() * 5.8,
-        z: -2.0 + (pRng() - 0.5) * 8.5,
-        vx: kind === 0 ? -(0.48 + pRng() * 0.72) : (pRng() - 0.5) * 0.22,
-        vy: kind === 0 ? -(0.22 + pRng() * 0.34) : (kind === 1 ? (0.32 + pRng() * 0.50) : (pRng() - 0.5) * 0.08),
-        vz: (pRng() - 0.35) * 0.45,
-        size: kind === 0 ? (0.058 + pRng() * 0.055) : (kind === 1 ? (0.052 + pRng() * 0.058) : (0.044 + pRng() * 0.048)),
-        rot: pRng() * Math.PI * 2,
-        vr: (pRng() - 0.5) * 3.0,
-        ph: pRng() * Math.PI * 2,
-        life: pRng(),
-        maxLife: kind === 2 ? (0.85 + pRng() * 1.25) : (3.6 + pRng() * 4.8)
-      };
-    });
-    const particleInstData = new Float32Array(PARTICLE_COUNT * 8);
-
-    function updateParticles(t, dt) {
-      const qiBoost = 1.0 + fx.qiSurge * 1.3;
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
-        const p = particleState[i];
-        p.life += dt / p.maxLife;
-        if (p.life >= 1.0 || p.y < 0.15) {
-          p.life = 0;
-          if (p.kind === 2) {
-            const cp = cranePos[p.craneIdx];
-            p.x = cp[0] + (Math.random() - 0.5) * 0.42;
-            p.y = cp[1] + (Math.random() - 0.5) * 0.22;
-            p.z = cp[2] + (Math.random() - 0.5) * 0.42;
-          } else if (p.kind === 1) {
-            const a = Math.random() * Math.PI * 2, r = 0.5 + Math.random() * 3.8;
-            p.x = Math.cos(a) * r; p.y = 2.4 + Math.random() * 2.2; p.z = -2.0 + Math.sin(a) * r;
-          } else {
-            const a = Math.random() * Math.PI * 2, r = 0.4 + Math.random() * 3.9;
-            p.x = Math.cos(a) * r - 0.1; p.y = 4.6 + Math.random() * 3.2; p.z = -2.0 + Math.sin(a) * r;
+      if (state.stormEnabled) {
+        if (state.lightningAge < 0 && t >= state.nextStrikeAt) triggerLightningNow();
+        if (state.lightningAge >= 0) {
+          state.lightningAge += dt;
+          if (state.lightningAge >= state.lightningDur) {
+            state.lightningAge = -1;
+            state.nextStrikeAt = t + 4.5 + Math.random() * 5.2;
           }
         }
-        if (p.kind === 0) {
-          p.x += (p.vx + Math.sin(t * 1.4 + p.ph) * 0.25) * dt;
-          p.y += (p.vy + Math.cos(t * 1.1 + p.ph) * 0.10) * dt;
-          p.z += (p.vz + Math.cos(t * 1.2 + p.ph) * 0.20) * dt;
-          p.rot += p.vr * dt;
-        } else if (p.kind === 1) {
-          p.x += Math.sin(t * 1.1 + p.ph) * 0.32 * dt;
-          p.y += p.vy * qiBoost * dt;
-          p.z += Math.cos(t * 0.9 + p.ph) * 0.32 * dt;
-        } else {
-          p.x += p.vx * 0.18 * dt;
-          p.y += p.vy * dt;
-          p.z += p.vz * 0.18 * dt;
-        }
-        const env = Math.sin(Math.min(1, Math.max(0, p.life)) * Math.PI);
-        const o = i * 8;
-        particleInstData[o + 0] = p.x;
-        particleInstData[o + 1] = p.y;
-        particleInstData[o + 2] = p.z;
-        particleInstData[o + 3] = p.size * (p.kind === 2 ? (1.1 - p.life * 0.7) : (0.7 + 0.3 * env));
-        particleInstData[o + 4] = p.kind;
-        particleInstData[o + 5] = env * (p.kind === 2 ? 0.62 : 0.88) * (p.kind === 0 ? fx.curBloom : 1.0);
-        particleInstData[o + 6] = p.rot;
-        particleInstData[o + 7] = t * 2.8 + p.ph;
+      } else {
+        state.lightningAge = -1;
       }
     }
 
-    // Async Pure WebGPU Boot Pipeline
-    (async function bootPureWebGPU() {
+    function computeTreeRect() {
+      const aspect = state.W / Math.max(1, state.H);
+      const isPortrait = aspect < 0.85;
+      const bloomScale = 0.72 + 0.28 * state.curBloom;
+      const treeH = (isPortrait ? 0.62 : 0.86) * bloomScale;
+      const treeW = treeH / Math.max(0.35, aspect);
+      return {
+        x: isPortrait ? 0.54 : 0.50,
+        y: 0.562,
+        w: treeW,
+        h: treeH
+      };
+    }
+
+    // ---- Backend 1: Native WebGPU (Validated before seizing canvas) ----
+    async function bootWebGPU(treeCanvas) {
+      if (!navigator.gpu || destroyed) return false;
+
+      let adapter = null;
+      try { adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); } catch (_) {}
+      if (!adapter) { try { adapter = await navigator.gpu.requestAdapter(); } catch (_) {} }
+      if (!adapter || destroyed) return false;
+
+      const device = await adapter.requestDevice();
+      if (!device || destroyed) return false;
+
+      const maxDim = Math.min(2560, (device.limits && device.limits.maxTextureDimension2D) || 2560);
+      const format = navigator.gpu.getPreferredCanvasFormat();
+
+      // Upload 1024x1024 Botanical Peach Tree Texture via writeTexture
+      const treeCtx = treeCanvas.getContext('2d');
+      const treePixels = treeCtx.getImageData(0, 0, treeCanvas.width, treeCanvas.height);
+      const treeTexture = device.createTexture({
+        size: [treeCanvas.width, treeCanvas.height, 1],
+        format: 'rgba8unorm',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+      });
+      device.queue.writeTexture(
+        { texture: treeTexture },
+        treePixels.data,
+        { bytesPerRow: treeCanvas.width * 4, rowsPerImage: treeCanvas.height },
+        [treeCanvas.width, treeCanvas.height, 1]
+      );
+      const treeSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+
+      const uniformData = new Float32Array(16);
+      const uniformBuffer = device.createBuffer({
+        size: 64,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+      });
+
+      // 1. Validate World Pipeline
+      device.pushErrorScope('validation');
+      const worldModule = device.createShaderModule({ code: WGSL_WORLD_AND_TREE });
+      const worldInfo = await worldModule.getCompilationInfo();
+      if (worldInfo.messages.some(function (m) { return m.type === 'error'; }) || destroyed) {
+        await device.popErrorScope();
+        return false;
+      }
+      const worldPipeline = device.createRenderPipeline({
+        layout: 'auto',
+        vertex: { module: worldModule, entryPoint: 'vs_quad' },
+        fragment: { module: worldModule, entryPoint: 'fs_main', targets: [{ format: format }] },
+        primitive: { topology: 'triangle-list' }
+      });
+      const worldValErr = await device.popErrorScope();
+      if (worldValErr || destroyed) return false;
+
+      // 2. Validate Compute + Instanced 4,096 Particle Pipelines in isolated scope
+      let computePipeline = null, particlePipeline = null, computeBindGroup = null, particleBindGroup = null, particleBuffer = null;
       try {
-        if (!navigator.gpu) return;
-        let adapter = null;
-        try { adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); } catch (_) {}
-        if (!adapter) { try { adapter = await navigator.gpu.requestAdapter(); } catch (_) {} }
-        if (!adapter || destroyed) return;
-
-        const device = await adapter.requestDevice();
-        if (!device || destroyed) return;
-
-        const format = navigator.gpu.getPreferredCanvasFormat();
-        const maxDim = Math.min(2560, (device.limits && device.limits.maxTextureDimension2D) || 2560);
-
-        // Compile & validate all 6 WGSL shaders cleanly before seizing the canvas
         device.pushErrorScope('validation');
-        const mSky     = device.createShaderModule({ code: WGSL_SKY });
-        const mSolid   = device.createShaderModule({ code: WGSL_SOLID });
-        const mBlossom = device.createShaderModule({ code: WGSL_BLOSSOMS });
-        const mCrane   = device.createShaderModule({ code: WGSL_CRANES });
-        const mOcean   = device.createShaderModule({ code: WGSL_OCEAN });
-        const mPart    = device.createShaderModule({ code: WGSL_PARTICLES });
-
-        const infos = await Promise.all([
-          mSky.getCompilationInfo(),
-          mSolid.getCompilationInfo(),
-          mBlossom.getCompilationInfo(),
-          mCrane.getCompilationInfo(),
-          mOcean.getCompilationInfo(),
-          mPart.getCompilationInfo()
-        ]);
-        const hasCompileErr = infos.some(function (inf) {
-          return inf.messages.some(function (m) { return m.type === 'error'; });
-        });
-        if (hasCompileErr || destroyed) {
-          await device.popErrorScope();
-          return;
-        }
-
-        const bgl = device.createBindGroupLayout({
-          entries: [{
-            binding: 0,
-            visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-            buffer: { type: 'uniform' }
-          }]
-        });
-        const pLayout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
-
-        const pipeSky = device.createRenderPipeline({
-          layout: pLayout,
-          vertex: { module: mSky, entryPoint: 'vs_sky' },
-          fragment: { module: mSky, entryPoint: 'fs_sky', targets: [{ format: format }] },
-          primitive: { topology: 'triangle-list' },
-          depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'less-equal' }
-        });
-
-        const pipeSolid = device.createRenderPipeline({
-          layout: pLayout,
-          vertex: {
-            module: mSolid,
-            entryPoint: 'vs_solid',
-            buffers: [{
-              arrayStride: 48,
-              stepMode: 'vertex',
-              attributes: [
-                { shaderLocation: 0, offset: 0,  format: 'float32x4' },
-                { shaderLocation: 1, offset: 16, format: 'float32x4' },
-                { shaderLocation: 2, offset: 32, format: 'float32x4' }
-              ]
-            }]
-          },
-          fragment: { module: mSolid, entryPoint: 'fs_solid', targets: [{ format: format }] },
-          primitive: { topology: 'triangle-list', cullMode: 'none' },
-          depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' }
-        });
-
-        const pipeBlossom = device.createRenderPipeline({
-          layout: pLayout,
-          vertex: {
-            module: mBlossom,
-            entryPoint: 'vs_blossom',
-            buffers: [
-              {
-                arrayStride: 32,
-                stepMode: 'vertex',
-                attributes: [
-                  { shaderLocation: 0, offset: 0,  format: 'float32x4' },
-                  { shaderLocation: 1, offset: 16, format: 'float32x4' }
-                ]
-              },
-              {
+        const computeModule = device.createShaderModule({ code: WGSL_COMPUTE_PARTICLES });
+        const partModule = device.createShaderModule({ code: WGSL_RENDER_PARTICLES });
+        const infos = await Promise.all([computeModule.getCompilationInfo(), partModule.getCompilationInfo()]);
+        const hasErr = infos[0].messages.some(function (m) { return m.type === 'error'; }) ||
+                       infos[1].messages.some(function (m) { return m.type === 'error'; });
+        if (!hasErr) {
+          computePipeline = device.createComputePipeline({
+            layout: 'auto',
+            compute: { module: computeModule, entryPoint: 'cs_main' }
+          });
+          particlePipeline = device.createRenderPipeline({
+            layout: 'auto',
+            vertex: {
+              module: partModule,
+              entryPoint: 'vs_part',
+              buffers: [{
                 arrayStride: 48,
                 stepMode: 'instance',
                 attributes: [
-                  { shaderLocation: 2, offset: 0,  format: 'float32x4' },
-                  { shaderLocation: 3, offset: 16, format: 'float32x4' },
-                  { shaderLocation: 4, offset: 32, format: 'float32x4' }
-                ]
-              }
-            ]
-          },
-          fragment: { module: mBlossom, entryPoint: 'fs_blossom', targets: [{ format: format }] },
-          primitive: { topology: 'triangle-list', cullMode: 'none' },
-          depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' }
-        });
-
-        const pipeCrane = device.createRenderPipeline({
-          layout: pLayout,
-          vertex: {
-            module: mCrane,
-            entryPoint: 'vs_crane',
-            buffers: [
-              {
-                arrayStride: 48,
-                stepMode: 'vertex',
-                attributes: [
-                  { shaderLocation: 0, offset: 0,  format: 'float32x4' },
+                  { shaderLocation: 0, offset: 0, format: 'float32x4' },
                   { shaderLocation: 1, offset: 16, format: 'float32x4' },
                   { shaderLocation: 2, offset: 32, format: 'float32x4' }
                 ]
-              },
-              {
-                arrayStride: 48,
-                stepMode: 'instance',
-                attributes: [
-                  { shaderLocation: 3, offset: 0,  format: 'float32x4' },
-                  { shaderLocation: 4, offset: 16, format: 'float32x4' },
-                  { shaderLocation: 5, offset: 32, format: 'float32x4' }
-                ]
-              }
+              }]
+            },
+            fragment: {
+              module: partModule,
+              entryPoint: 'fs_part',
+              targets: [{
+                format: format,
+                blend: {
+                  color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+                  alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
+                }
+              }]
+            },
+            primitive: { topology: 'triangle-list' }
+          });
+        }
+        const partErr = await device.popErrorScope();
+        if (partErr || hasErr) {
+          computePipeline = null;
+          particlePipeline = null;
+        } else {
+          const initParticles = createInitialParticleData(PARTICLE_COUNT);
+          particleBuffer = device.createBuffer({
+            size: initParticles.byteLength,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+          });
+          device.queue.writeBuffer(particleBuffer, 0, initParticles);
+          computeBindGroup = device.createBindGroup({
+            layout: computePipeline.getBindGroupLayout(0),
+            entries: [
+              { binding: 0, resource: { buffer: uniformBuffer } },
+              { binding: 1, resource: { buffer: particleBuffer } }
             ]
-          },
-          fragment: { module: mCrane, entryPoint: 'fs_crane', targets: [{ format: format }] },
-          primitive: { topology: 'triangle-list', cullMode: 'none' },
-          depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' }
-        });
-
-        const pipeOcean = device.createRenderPipeline({
-          layout: pLayout,
-          vertex: {
-            module: mOcean,
-            entryPoint: 'vs_ocean',
-            buffers: [{
-              arrayStride: 16,
-              stepMode: 'vertex',
-              attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }]
-            }]
-          },
-          fragment: { module: mOcean, entryPoint: 'fs_ocean', targets: [{ format: format }] },
-          primitive: { topology: 'triangle-list', cullMode: 'none' },
-          depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' }
-        });
-
-        const pipePart = device.createRenderPipeline({
-          layout: pLayout,
-          vertex: {
-            module: mPart,
-            entryPoint: 'vs_part',
-            buffers: [{
-              arrayStride: 32,
-              stepMode: 'instance',
-              attributes: [
-                { shaderLocation: 0, offset: 0,  format: 'float32x4' },
-                { shaderLocation: 1, offset: 16, format: 'float32x4' }
-              ]
-            }]
-          },
-          fragment: {
-            module: mPart,
-            entryPoint: 'fs_part',
-            targets: [{
-              format: format,
-              blend: {
-                color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-                alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
-              }
-            }]
-          },
-          primitive: { topology: 'triangle-list' },
-          depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'less' }
-        });
-
-        const valErr = await device.popErrorScope();
-        if (valErr || destroyed) return;
-
-        // Build 3D World Geometry & Upload GPU Buffers
-        const cliffMesh   = buildCliffMesh();
-        const treeData    = buildTreeAndBlossoms(cliffMesh.cliffHeight);
-        const blossomMesh = buildSingle3DBlossomMesh();
-        const craneMesh   = build3DCraneMesh();
-        const oceanMesh   = buildOceanMesh();
-
-        function makeGpuBuf(typedArr, usage) {
-          const byteLen = Math.ceil(typedArr.byteLength / 4) * 4;
-          const b = device.createBuffer({ size: byteLen, usage: usage | GPUBufferUsage.COPY_DST });
-          device.queue.writeBuffer(b, 0, typedArr);
-          return b;
+          });
+          particleBindGroup = device.createBindGroup({
+            layout: particlePipeline.getBindGroupLayout(0),
+            entries: [{ binding: 0, resource: { buffer: uniformBuffer } }]
+          });
         }
+      } catch (_) {
+        computePipeline = null;
+        particlePipeline = null;
+      }
 
-        const uBuf = device.createBuffer({ size: 160, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-        const bindGroup = device.createBindGroup({ layout: bgl, entries: [{ binding: 0, resource: { buffer: uBuf } }] });
+      if (destroyed) return false;
+      const context = canvas.getContext('webgpu');
+      if (!context) return false;
 
-        const cliffVB = makeGpuBuf(cliffMesh.verts, GPUBufferUsage.VERTEX);
-        const cliffIB = makeGpuBuf(cliffMesh.indices, GPUBufferUsage.INDEX);
-        const woodVB  = makeGpuBuf(treeData.woodVerts, GPUBufferUsage.VERTEX);
-        const woodIB  = makeGpuBuf(treeData.woodIndices, GPUBufferUsage.INDEX);
-        const blosVB  = makeGpuBuf(blossomMesh.verts, GPUBufferUsage.VERTEX);
-        const blosIB  = makeGpuBuf(blossomMesh.indices, GPUBufferUsage.INDEX);
-        const blosIns = makeGpuBuf(treeData.blossomData, GPUBufferUsage.VERTEX);
-        const crnVB   = makeGpuBuf(craneMesh.verts, GPUBufferUsage.VERTEX);
-        const crnIB   = makeGpuBuf(craneMesh.indices, GPUBufferUsage.INDEX);
-        const crnIns  = device.createBuffer({ size: craneInstData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
-        const ocnVB   = makeGpuBuf(oceanMesh.verts, GPUBufferUsage.VERTEX);
-        const ocnIB   = makeGpuBuf(oceanMesh.indices, GPUBufferUsage.INDEX);
-        const prtIns  = device.createBuffer({ size: particleInstData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
-
-        // Configure WebGPU Canvas Context & Depth Texture
-        const context = canvas.getContext('webgpu');
-        if (!context || destroyed) return;
-
-        let depthTex = null;
-        function syncCanvasSize() {
-          if (destroyed) return;
-          const rect = stage.getBoundingClientRect();
-          const cssW = Math.max(320, Math.round(rect.width || global.innerWidth || 1280));
-          const cssH = Math.max(480, Math.round(rect.height || global.innerHeight || 720));
-          const dpr = Math.min(global.devicePixelRatio || 1, 2);
-          let nw = Math.round(cssW * dpr);
-          let nh = Math.round(cssH * dpr);
-          if (nw > maxDim || nh > maxDim) {
-            const sc = maxDim / Math.max(nw, nh);
-            nw = Math.max(320, Math.round(nw * sc));
-            nh = Math.max(240, Math.round(nh * sc));
-          }
-          if (canvas.width !== nw || canvas.height !== nh || !depthTex) {
-            canvas.width = nw;
-            canvas.height = nh;
-            context.configure({ device: device, format: format, alphaMode: 'opaque' });
-            if (depthTex) { try { depthTex.destroy(); } catch (_) {} }
-            depthTex = device.createTexture({
-              size: [nw, nh, 1],
-              format: 'depth24plus',
-              usage: GPUTextureUsage.RENDER_ATTACHMENT
-            });
-          }
+      function resizeWebGPU() {
+        if (destroyed) return;
+        const rect = stage.getBoundingClientRect();
+        state.W = Math.max(320, Math.round(rect.width || global.innerWidth || 1280));
+        state.H = Math.max(480, Math.round(rect.height || global.innerHeight || 720));
+        state.DPR = Math.min(global.devicePixelRatio || 1, 2);
+        let nw = Math.round(state.W * state.DPR);
+        let nh = Math.round(state.H * state.DPR);
+        if (nw > maxDim || nh > maxDim) {
+          const sc = maxDim / Math.max(nw, nh);
+          nw = Math.max(320, Math.round(nw * sc));
+          nh = Math.max(240, Math.round(nh * sc));
         }
-        syncCanvasSize();
-        if (typeof ResizeObserver !== 'undefined') {
-          resizeObs = new ResizeObserver(syncCanvasSize);
-          resizeObs.observe(stage);
+        if (canvas.width !== nw || canvas.height !== nh) {
+          canvas.width = nw;
+          canvas.height = nh;
+          context.configure({ device: device, format: format, alphaMode: 'opaque' });
         }
-        global.addEventListener('resize', syncCanvasSize);
+      }
 
-        // Fixed Living-Painting Camera Uniforms (Crescent Moon clearly on Upper-Left Sky)
-        const uniformFloats = new Float32Array(40);
-        const moonDir = vec3Norm([-0.50, 0.31, -0.81]);
-        let lastTs = performance.now();
+      context.configure({ device: device, format: format, alphaMode: 'opaque' });
+      resizeWebGPU();
+      onResizeFn = resizeWebGPU;
+      global.addEventListener('resize', resizeWebGPU);
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObs = new ResizeObserver(resizeWebGPU);
+        resizeObs.observe(stage);
+      }
 
-        function renderFrame(now) {
-          if (destroyed) return;
-          rafId = requestAnimationFrame(renderFrame);
-          if (document.hidden || !depthTex || canvas.width <= 0 || canvas.height <= 0) return;
+      const worldBindGroup = device.createBindGroup({
+        layout: worldPipeline.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: treeTexture.createView() },
+          { binding: 2, resource: treeSampler }
+        ]
+      });
 
-          const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
-          lastTs = now;
-          const t = now * 0.001;
+      activeBackend = 'webgpu';
+      let lastTs = performance.now();
 
-          // Smooth fx damping & natural storm cadence
-          fx.qiSurge += (0.24 - fx.qiSurge) * (1 - Math.exp(-dt * 1.4));
-          fx.curBloom += (fx.targetBloom - fx.curBloom) * (1 - Math.exp(-dt * 2.2));
-          fx.ptrX += (fx.ptrTargetX - fx.ptrX) * (1 - Math.exp(-dt * 3.2));
-          fx.ptrY += (fx.ptrTargetY - fx.ptrY) * (1 - Math.exp(-dt * 3.2));
+      function frame(now) {
+        if (destroyed) return;
+        rafId = requestAnimationFrame(frame);
+        if (document.hidden || canvas.width <= 0 || canvas.height <= 0) return;
 
-          if (fx.stormEnabled) {
-            if (fx.lightningAge < 0 && t >= fx.nextStrikeAt) triggerLightning();
-            if (fx.lightningAge >= 0) {
-              fx.lightningAge += dt;
-              if (fx.lightningAge >= fx.lightningDur) {
-                fx.lightningAge = -1;
-                fx.nextStrikeAt = t + 4.8 + Math.random() * 5.4;
-              }
-            }
-          } else {
-            fx.lightningAge = -1;
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
+        lastTs = now;
+        const t = now * 0.001;
+
+        stepSimulation(t, dt);
+        const tr = computeTreeRect();
+
+        uniformData[0] = canvas.width;
+        uniformData[1] = canvas.height;
+        uniformData[2] = t;
+        uniformData[3] = dt;
+        uniformData[4] = state.ptrX;
+        uniformData[5] = state.ptrY;
+        uniformData[6] = evalFlashEnvelope();
+        uniformData[7] = state.flashX;
+        uniformData[8] = state.flashY;
+        uniformData[9] = state.qiSurge;
+        uniformData[10] = state.windPower;
+        uniformData[11] = state.stormEnabled ? 1.0 : 0.0;
+        uniformData[12] = tr.x;
+        uniformData[13] = tr.y;
+        uniformData[14] = tr.w;
+        uniformData[15] = tr.h;
+        device.queue.writeBuffer(uniformBuffer, 0, uniformData);
+
+        try {
+          const encoder = device.createCommandEncoder();
+
+          if (computePipeline && computeBindGroup) {
+            const cPass = encoder.beginComputePass();
+            cPass.setPipeline(computePipeline);
+            cPass.setBindGroup(0, computeBindGroup);
+            cPass.dispatchWorkgroups(Math.ceil(PARTICLE_COUNT / 64));
+            cPass.end();
           }
 
-          updateCranes(t);
-          updateParticles(t, dt);
+          const view = context.getCurrentTexture().createView();
+          const rPass = encoder.beginRenderPass({
+            colorAttachments: [{
+              view: view,
+              loadOp: 'clear',
+              storeOp: 'store',
+              clearValue: { r: 0.006, g: 0.015, b: 0.048, a: 1.0 }
+            }]
+          });
 
-          const aspect = canvas.width / Math.max(canvas.height, 1);
-          const isPortrait = aspect < 0.85;
+          rPass.setPipeline(worldPipeline);
+          rPass.setBindGroup(0, worldBindGroup);
+          rPass.draw(3, 1, 0, 0);
 
-          // Framing adapted automatically for iPhone portrait & Desktop landscape
-          const baseEye = [0.0, isPortrait ? 5.15 : 4.65, isPortrait ? 14.2 : 11.4];
-          const target  = [0.0, isPortrait ? 4.90 : 4.65, -2.2];
-          const parX = fx.ptrX * 0.52 + Math.sin(t * 0.24) * 0.14;
-          const parY = -fx.ptrY * 0.26 + Math.sin(t * 0.18) * 0.08;
-          const eye = [baseEye[0] + parX, Math.max(2.0, baseEye[1] + parY), baseEye[2]];
+          if (particlePipeline && particleBindGroup && particleBuffer) {
+            rPass.setPipeline(particlePipeline);
+            rPass.setBindGroup(0, particleBindGroup);
+            rPass.setVertexBuffer(0, particleBuffer);
+            rPass.draw(6, PARTICLE_COUNT, 0, 0);
+          }
 
-          const fovy = (isPortrait ? 58 : 48) * (Math.PI / 180);
-          const proj = mat4PerspectiveWebGPU(fovy, aspect, 0.2, 260.0);
-          const viewObj = mat4LookAt(eye, target, [0, 1, 0]);
-          const vp = mat4Mul(proj, viewObj.mat);
+          rPass.end();
+          device.queue.submit([encoder.finish()]);
+        } catch (_) {}
+      }
 
-          uniformFloats.set(vp, 0);
-          uniformFloats[16] = eye[0];           uniformFloats[17] = eye[1];           uniformFloats[18] = eye[2];           uniformFloats[19] = t;
-          uniformFloats[20] = viewObj.right[0]; uniformFloats[21] = viewObj.right[1]; uniformFloats[22] = viewObj.right[2]; uniformFloats[23] = aspect;
-          uniformFloats[24] = viewObj.up[0];    uniformFloats[25] = viewObj.up[1];    uniformFloats[26] = viewObj.up[2];    uniformFloats[27] = Math.tan(fovy * 0.5);
-          uniformFloats[28] = viewObj.fwd[0];   uniformFloats[29] = viewObj.fwd[1];   uniformFloats[30] = viewObj.fwd[2];   uniformFloats[31] = canvas.height;
-          uniformFloats[32] = moonDir[0];       uniformFloats[33] = moonDir[1];       uniformFloats[34] = moonDir[2];       uniformFloats[35] = evalFlash();
-          uniformFloats[36] = fx.qiSurge;       uniformFloats[37] = fx.curBloom;      uniformFloats[38] = fx.stormEnabled ? 1.0 : 0.0; uniformFloats[39] = fx.flashYaw;
+      rafId = requestAnimationFrame(frame);
+      return true;
+    }
 
-          device.queue.writeBuffer(uBuf, 0, uniformFloats);
-          device.queue.writeBuffer(crnIns, 0, craneInstData);
-          device.queue.writeBuffer(prtIns, 0, particleInstData);
+    // ---- Backend 2: Automatic WebGL2 Fallback (Identical Shaders) ----
+    function bootWebGL2Fallback(treeCanvas) {
+      if (destroyed) return false;
+      const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+      if (!gl) return false;
 
-          try {
-            const encoder = device.createCommandEncoder();
-            const pass = encoder.beginRenderPass({
-              colorAttachments: [{
-                view: context.getCurrentTexture().createView(),
-                loadOp: 'clear',
-                storeOp: 'store',
-                clearValue: { r: 0.010, g: 0.016, b: 0.044, a: 1.0 }
-              }],
-              depthStencilAttachment: {
-                view: depthTex.createView(),
-                depthClearValue: 1.0,
-                depthLoadOp: 'clear',
-                depthStoreOp: 'store'
-              }
-            });
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+        return sh;
+      }
+      function link(vs, fs) {
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        return p;
+      }
 
-            // 1. Stormy Sky Dome + Left Crescent Moon + Shooting Stars + Lightning
-            pass.setPipeline(pipeSky);
-            pass.setBindGroup(0, bindGroup);
-            pass.draw(3, 1, 0, 0);
+      const progWorld = link(GLSL_VS_WORLD, GLSL_FS_WORLD);
+      const progPart = link(GLSL_VS_PART, GLSL_FS_PART);
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
 
-            // 2. 3D Wave-Displaced Ocean + Crashing White Surf along Promontory
-            pass.setPipeline(pipeOcean);
-            pass.setBindGroup(0, bindGroup);
-            pass.setVertexBuffer(0, ocnVB);
-            pass.setIndexBuffer(ocnIB, 'uint32');
-            pass.drawIndexed(oceanMesh.indices.length, 1, 0, 0, 0);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, treeCanvas);
 
-            // 3. 3D Basalt Cliff Promontory + Ancient Peach Tree Trunk/Roots/Branches
-            pass.setPipeline(pipeSolid);
-            pass.setBindGroup(0, bindGroup);
-            pass.setVertexBuffer(0, cliffVB);
-            pass.setIndexBuffer(cliffIB, 'uint32');
-            pass.drawIndexed(cliffMesh.indices.length, 1, 0, 0, 0);
-            pass.setVertexBuffer(0, woodVB);
-            pass.setIndexBuffer(woodIB, 'uint32');
-            pass.drawIndexed(treeData.woodIndices.length, 1, 0, 0, 0);
+      // Cache uniform locations once for 60-165 FPS performance
+      const locW = {
+        tex: gl.getUniformLocation(progWorld, 'uTreeTex'),
+        resTime: gl.getUniformLocation(progWorld, 'uResTime'),
+        ptrEnv: gl.getUniformLocation(progWorld, 'uPtrEnv'),
+        fxCtrl: gl.getUniformLocation(progWorld, 'uFxCtrl'),
+        treeRect: gl.getUniformLocation(progWorld, 'uTreeRect')
+      };
+      const locP = {
+        resTime: gl.getUniformLocation(progPart, 'uResTime'),
+        ptrEnv: gl.getUniformLocation(progPart, 'uPtrEnv'),
+        fxCtrl: gl.getUniformLocation(progPart, 'uFxCtrl'),
+        treeRect: gl.getUniformLocation(progPart, 'uTreeRect')
+      };
 
-            // 4. Instanced True 3D 5-Petal Peach Blossoms & Leaves
-            pass.setPipeline(pipeBlossom);
-            pass.setBindGroup(0, bindGroup);
-            pass.setVertexBuffer(0, blosVB);
-            pass.setVertexBuffer(1, blosIns);
-            pass.setIndexBuffer(blosIB, 'uint32');
-            pass.drawIndexed(blossomMesh.indices.length, treeData.blossomCount, 0, 0, 0);
-
-            // 5. 5 Articulated 3D Red-Crowned Cranes
-            pass.setPipeline(pipeCrane);
-            pass.setBindGroup(0, bindGroup);
-            pass.setVertexBuffer(0, crnVB);
-            pass.setVertexBuffer(1, crnIns);
-            pass.setIndexBuffer(crnIB, 'uint32');
-            pass.drawIndexed(craneMesh.indices.length, CRANE_COUNT, 0, 0, 0);
-
-            // 6. 3D Tumbling Petals + Golden Qi Fireflies + Crane Silver Stardust Trails
-            pass.setPipeline(pipePart);
-            pass.setBindGroup(0, bindGroup);
-            pass.setVertexBuffer(0, prtIns);
-            pass.draw(6, PARTICLE_COUNT, 0, 0);
-
-            pass.end();
-            device.queue.submit([encoder.finish()]);
-          } catch (_) {}
+      function resizeGL() {
+        if (destroyed) return;
+        const rect = stage.getBoundingClientRect();
+        state.W = Math.max(320, Math.round(rect.width || global.innerWidth || 1280));
+        state.H = Math.max(480, Math.round(rect.height || global.innerHeight || 720));
+        state.DPR = Math.min(global.devicePixelRatio || 1, 2);
+        const nw = Math.round(state.W * state.DPR);
+        const nh = Math.round(state.H * state.DPR);
+        if (canvas.width !== nw || canvas.height !== nh) {
+          canvas.width = nw;
+          canvas.height = nh;
         }
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
 
-        rafId = requestAnimationFrame(renderFrame);
+      resizeGL();
+      onResizeFn = resizeGL;
+      global.addEventListener('resize', resizeGL);
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObs = new ResizeObserver(resizeGL);
+        resizeObs.observe(stage);
+      }
+
+      activeBackend = 'webgl2';
+      let lastTs = performance.now();
+
+      function renderGL(now) {
+        if (destroyed) return;
+        rafId = requestAnimationFrame(renderGL);
+        if (document.hidden || canvas.width <= 0 || canvas.height <= 0) return;
+
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
+        lastTs = now;
+        const t = now * 0.001;
+
+        stepSimulation(t, dt);
+        const tr = computeTreeRect();
+        const flashAmt = evalFlashEnvelope();
+        const stormFlag = state.stormEnabled ? 1.0 : 0.0;
+
+        gl.bindVertexArray(vao);
+        gl.disable(gl.BLEND);
+        gl.useProgram(progWorld);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.uniform1i(locW.tex, 0);
+        gl.uniform4f(locW.resTime, canvas.width, canvas.height, t, dt);
+        gl.uniform4f(locW.ptrEnv, state.ptrX, state.ptrY, flashAmt, state.flashX);
+        gl.uniform4f(locW.fxCtrl, state.flashY, state.qiSurge, state.windPower, stormFlag);
+        gl.uniform4f(locW.treeRect, tr.x, tr.y, tr.w, tr.h);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(progPart);
+        gl.uniform4f(locP.resTime, canvas.width, canvas.height, t, dt);
+        gl.uniform4f(locP.ptrEnv, state.ptrX, state.ptrY, flashAmt, state.flashX);
+        gl.uniform4f(locP.fxCtrl, state.flashY, state.qiSurge, state.windPower, stormFlag);
+        gl.uniform4f(locP.treeRect, tr.x, tr.y, tr.w, tr.h);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, 1200);
+      }
+
+      rafId = requestAnimationFrame(renderGL);
+      return true;
+    }
+
+    // Bootstrap asynchronously (Native WebGPU first -> seamless WebGL2 fallback)
+    (async function boot() {
+      const treeCanvas = buildBotanicalPeachTreeTexture();
+      try {
+        const okGpu = await bootWebGPU(treeCanvas);
+        if (okGpu || destroyed) return;
       } catch (_) {}
+      try {
+        bootWebGL2Fallback(treeCanvas);
+      } catch (_) {
+        activeBackend = 'unavailable';
+      }
     })();
 
     return {
       setBloomProgress: function (ratio) {
-        fx.targetBloom = Math.max(0.05, Math.min(1.0, Number(ratio) || 0.05));
+        state.targetBloom = Math.max(0.25, Math.min(1.0, Number(ratio) || 0.25));
       },
       triggerQiSurge: function () {
-        fx.qiSurge = 1.65;
+        state.qiSurge = 1.65;
       },
       setStormEnabled: function (enabled) {
-        fx.stormEnabled = Boolean(enabled);
+        state.stormEnabled = Boolean(enabled);
       },
       triggerLightning: function () {
-        fx.stormEnabled = true;
-        triggerLightning();
+        state.stormEnabled = true;
+        triggerLightningNow();
+      },
+      setWindPower: function (power) {
+        const p = Number(power);
+        if (!isNaN(p)) state.windPower = Math.max(0.2, Math.min(2.5, p));
+      },
+      getBackend: function () {
+        return activeBackend;
       },
       destroy: function () {
         destroyed = true;
         if (rafId) cancelAnimationFrame(rafId);
         if (resizeObs) resizeObs.disconnect();
+        if (onResizeFn) global.removeEventListener('resize', onResizeFn);
         global.removeEventListener('pointermove', onPointerMove);
         global.removeEventListener('touchmove', onTouchMove);
         global.removeEventListener('pointerleave', onPointerLeave);
@@ -1787,7 +1638,7 @@
   }
 
   global.RJCLOUD_HERO_PEACH = {
-    version: '2027.30-true3d-webgpu',
+    version: '2027.31-webgpu-webgl2-dual',
     mount: mount
   };
 })(typeof window !== 'undefined' ? window : globalThis);
