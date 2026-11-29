@@ -1,11 +1,14 @@
 /* ============================================================================
- * organ cloud 2.0 — Moonlit Peach Cliff Pure WebGPU Engine (iPhone Metal)
+ * organ cloud 2.0 — Moonlit Peach Cliff Pure WebGPU Engine (iPhone Metal & Desktop)
  * File: hero-peach-engine.js (Zero-Build Standalone Production Module)
- * Version: 2027.25-webgpu-only
+ * Version: 2027.27-webgpu-only
  * Public Exports: window.RJCLOUD_HERO_PEACH
  *
  * Pure Native WebGPU Only (WGSL + Compute Shader 4,096 อนุภาคบน GPU)
- * ไม่มี WebGL2 และไม่มี 2D Canvas Fallback
+ * - ใช้ Instanced Vertex Buffer (ไม่ใช้ Storage Buffer ใน Vertex Stage -> ผ่านทุก GPU 100%)
+ * - อัปโหลด Texture ต้นดอกท้อด้วย device.queue.writeTexture() โดยตรง
+ * - จำกัดขนาด Swapchain ให้ปลอดภัยบนจอ Ultra-Wide / Retina
+ * - แยก Validation Scope ของฉากหลักและระบบอนุภาค พร้อมตัวรายงานสาเหตุหาก WebGPU ถูกบล็อก
  *
  * รองรับครบทั้ง index.html (หน้าแรก e-Learning) และ aiskilllab.html (ต้นดอกท้อ 10 สเต็ป):
  *   ctrl.setBloomProgress(0..1) | ctrl.triggerQiSurge() | ctrl.setStormEnabled(bool)
@@ -18,17 +21,15 @@
   const PARTICLE_COUNT = 4096;
 
   // ==========================================================================
-  // 1. PROCEDURAL 1024x1024 BOTANICAL PEACH TREE ATLAS (FOR WEBGPU TEXTURE)
-  // ==========================================================================
-  // 1. PROCEDURAL 1024x1024 BOTANICAL PEACH TREE ATLAS (FOR WEBGPU & WEBGL2)
+  // 1. PROCEDURAL 1024x1024 BOTANICAL PEACH TREE ATLAS (UPLOADED VIA writeTexture)
   // ==========================================================================
   function buildBotanicalPeachTreeAtlas() {
     const S = 1024;
     const cv = document.createElement('canvas');
     cv.width = S;
     cv.height = S;
-    const c = cv.getContext('2d');
-    if (!c) return cv;
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    if (!c) return { width: S, height: S, data: new Uint8Array(S * S * 4) };
 
     let seed = 202788;
     const rng = function () {
@@ -238,7 +239,8 @@
       drawBlossomCluster(p[0], p[1], 32 + rng() * 16, idx % 3 === 0 ? 'sss' : 'hero');
     });
 
-    return cv;
+    const imgData = c.getImageData(0, 0, S, S);
+    return { width: S, height: S, data: new Uint8Array(imgData.data.buffer) };
   }
 
   let cachedTreeAtlas = null;
@@ -270,14 +272,14 @@
   }
 
   // ==========================================================================
-  // 2. WGSL SHADERS (STRICT-COMPLIANT FOR APPLE METAL / CHROME / SAFARI)
+  // 2. STRICT WGSL SHADERS (100% SPEC-COMPLIANT • ZERO STORAGE IN VERTEX STAGE)
   // ==========================================================================
   const WGSL_WORLD = /* wgsl */`
     struct Uniforms {
-      res_time: vec4<f32>,   // W, H, time, dt
-      ptr_env: vec4<f32>,    // ptrX, ptrY, flashAmt, flashX
-      fx_ctrl: vec4<f32>,    // flashY, qiSurge, bloomProg, stormOn
-      tree_rect: vec4<f32>,  // centerX, baseY, scaleX, scaleY
+      res_time: vec4<f32>,
+      ptr_env: vec4<f32>,
+      fx_ctrl: vec4<f32>,
+      tree_rect: vec4<f32>,
     };
     @group(0) @binding(0) var<uniform> u: Uniforms;
     @group(0) @binding(1) var treeTex: texture_2d<f32>;
@@ -290,9 +292,10 @@
 
     @vertex
     fn vs_quad(@builtin(vertex_index) vid: u32) -> VSOut {
-      var pts = array<vec2<f32>, 3>(vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
+      var p = vec2<f32>(-1.0, -1.0);
+      if (vid == 1u) { p = vec2<f32>(3.0, -1.0); }
+      else if (vid == 2u) { p = vec2<f32>(-1.0, 3.0); }
       var out: VSOut;
-      let p = pts[vid];
       out.pos = vec4<f32>(p, 0.0, 1.0);
       out.uv = vec2<f32>(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
       return out;
@@ -320,13 +323,21 @@
     fn fbm4(p_in: vec2<f32>) -> f32 {
       var p = p_in; var v = 0.0; var a = 0.5;
       let rot = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
-      for (var i = 0; i < 4; i++) { v += a * noise2(p); p = rot * p * 2.04 + vec2<f32>(13.1, 7.7); a *= 0.5; }
+      for (var i: i32 = 0; i < 4; i = i + 1) {
+        v = v + a * noise2(p);
+        p = rot * p * 2.04 + vec2<f32>(13.1, 7.7);
+        a = a * 0.5;
+      }
       return v;
     }
     fn fbm5(p_in: vec2<f32>) -> f32 {
       var p = p_in; var v = 0.0; var a = 0.5;
       let rot = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
-      for (var i = 0; i < 5; i++) { v += a * noise2(p); p = rot * p * 2.06 + vec2<f32>(9.3, 17.2); a *= 0.5; }
+      for (var i: i32 = 0; i < 5; i = i + 1) {
+        v = v + a * noise2(p);
+        p = rot * p * 2.06 + vec2<f32>(9.3, 17.2);
+        a = a * 0.5;
+      }
       return v;
     }
     fn sdSegment(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
@@ -358,22 +369,23 @@
 
       let skyT = clamp(uv.y / horizon, 0.0, 1.0);
       var col = mix(vec3<f32>(0.008, 0.020, 0.062), vec3<f32>(0.055, 0.135, 0.285), pow(max(skyT, 0.0001), 1.25));
-      col += vec3<f32>(0.10, 0.20, 0.36) * sstep(0.68, 1.0, skyT) * 0.55;
+      col = col + vec3<f32>(0.10, 0.20, 0.36) * sstep(0.68, 1.0, skyT) * 0.55;
 
       let mwP = (skyUv - vec2<f32>(0.58, 0.22)) * vec2<f32>(aspect, 1.0);
       let mwRot = vec2<f32>(mwP.x * 0.88 - mwP.y * 0.47, mwP.x * 0.47 + mwP.y * 0.88);
       let mwBand = exp(-mwRot.y * mwRot.y * 18.0) * sstep(0.65, 0.05, skyT);
       let mwDust = fbm5(mwRot * 4.5 + vec2<f32>(2.1, -1.4));
-      col += vec3<f32>(0.36, 0.46, 0.72) * mwBand * mwDust * 0.36;
+      col = col + vec3<f32>(0.36, 0.46, 0.72) * mwBand * mwDust * 0.36;
 
       if (uv.y < horizon + 0.02) {
         let starFade = sstep(horizon + 0.01, horizon * 0.22, uv.y);
         let grid1 = skyUv * vec2<f32>(160.0 * aspect, 160.0);
-        let id1 = floor(grid1); let f1 = fract(grid1) - vec2<f32>(0.5);
+        let id1 = floor(grid1);
+        let f1 = fract(grid1) - vec2<f32>(0.5);
         let rnd1 = hash21(id1);
         if (rnd1 > 0.962) {
           let tw = 0.45 + 0.55 * sin(t * (1.8 + rnd1 * 4.0) + rnd1 * 62.0);
-          col += mix(vec3<f32>(0.76, 0.89, 1.0), vec3<f32>(1.0, 0.94, 0.82), fract(rnd1 * 37.0)) * sstep(0.19, 0.01, length(f1)) * tw * starFade * 1.25;
+          col = col + mix(vec3<f32>(0.76, 0.89, 1.0), vec3<f32>(1.0, 0.94, 0.82), fract(rnd1 * 37.0)) * sstep(0.19, 0.01, length(f1)) * tw * starFade * 1.25;
         }
         let cycle = fract(t * 0.13);
         if (cycle < 0.18) {
@@ -381,17 +393,17 @@
           let head = vec2<f32>(0.84, 0.06) + vec2<f32>(-0.28, 0.13) * uS;
           let tail = vec2<f32>(0.84, 0.06) + vec2<f32>(-0.28, 0.13) * max(0.0, uS - 0.16);
           let sd = sdSegment((skyUv - head) * vec2<f32>(aspect, 1.0), vec2<f32>(0.0), (tail - head) * vec2<f32>(aspect, 1.0));
-          col += vec3<f32>(1.0, 0.96, 0.84) * exp(-sd * 420.0) * sin(uS * 3.14159) * 0.95;
+          col = col + vec3<f32>(1.0, 0.96, 0.84) * exp(-sd * 420.0) * sin(uS * 3.14159) * 0.95;
         }
       }
 
       let moonR = select(0.064, 0.056, isPortrait);
       let haloRing = exp(-sq((distMoon - moonR * 2.55) / (moonR * 0.42))) * 0.09;
-      col += vec3<f32>(0.68, 0.86, 1.0) * (exp(-distMoon * 5.0) * 0.45 + exp(-distMoon * 14.0) * 0.48 + haloRing);
+      col = col + vec3<f32>(0.68, 0.86, 1.0) * (exp(-distMoon * 5.0) * 0.45 + exp(-distMoon * 14.0) * 0.48 + haloRing);
 
       let rayAng = atan2(toMoon.y, toMoon.x);
       let rayShafts = pow(max(0.5 + 0.5 * sin(rayAng * 11.0 + fbm4(vec2<f32>(rayAng * 2.2, t * 0.08)) * 3.2), 0.0001), 2.4);
-      col += vec3<f32>(0.58, 0.80, 1.0) * rayShafts * sstep(-0.35, 0.75, toMoon.x + toMoon.y * 0.7) * exp(-distMoon * 1.65) * sstep(moonR * 0.8, moonR * 1.9, distMoon) * 0.15;
+      col = col + vec3<f32>(0.58, 0.80, 1.0) * rayShafts * sstep(-0.35, 0.75, toMoon.x + toMoon.y * 0.7) * exp(-distMoon * 1.65) * sstep(moonR * 0.8, moonR * 1.9, distMoon) * 0.15;
 
       if (distMoon < moonR) {
         let localM = toMoon * (1.0 / moonR);
@@ -410,7 +422,7 @@
         let cMask = sstep(0.46, 0.76, cDensity * 0.76 + cDetail * 0.34) * sstep(horizon + 0.04, horizon * 0.25, uv.y) * sstep(0.02, 0.18, uv.y);
         var cloudCol = mix(vec3<f32>(0.028, 0.055, 0.125), vec3<f32>(0.24, 0.38, 0.58), clamp(cDetail + exp(-distMoon * 2.6) * 0.55, 0.0, 1.0));
         let distFlash = length((skyUv - flashPos) * vec2<f32>(aspect, 1.35));
-        cloudCol += vec3<f32>(0.76, 0.89, 1.0) * flashAmt * exp(-distFlash * 3.0) * (0.45 + 0.95 * cDetail) * 1.45;
+        cloudCol = cloudCol + vec3<f32>(0.76, 0.89, 1.0) * flashAmt * exp(-distFlash * 3.0) * (0.45 + 0.95 * cDetail) * 1.45;
         col = mix(col, cloudCol, cMask * 0.84);
 
         if (flashAmt > 0.04 && uv.y > flashY - 0.03 && uv.y < horizon + 0.01) {
@@ -420,14 +432,14 @@
           let dMain = abs(skyUv.x - boltX) * aspect;
           let bCore = exp(-dMain * 520.0) * 1.6;
           let bHalo = exp(-dMain * 62.0) * 0.55;
-          col += vec3<f32>(0.78, 0.90, 1.0) * (bCore + bHalo) * flashAmt * sstep(0.0, 0.06, segU) + vec3<f32>(1.0) * bCore * flashAmt * 0.55;
+          col = col + vec3<f32>(0.78, 0.90, 1.0) * (bCore + bHalo) * flashAmt * sstep(0.0, 0.06, segU) + vec3<f32>(1.0) * bCore * flashAmt * 0.55;
         }
-        col += vec3<f32>(0.42, 0.62, 0.95) * flashAmt * exp(-distFlash * 1.8) * 0.28;
+        col = col + vec3<f32>(0.42, 0.62, 0.95) * flashAmt * exp(-distFlash * 1.8) * 0.28;
       }
 
       let mUv = uv + vec2<f32>(ptrX * 0.014, ptrY * 0.006);
       if (mUv.y < horizon + 0.02) {
-        for (var r = 0; r < 3; r++) {
+        for (var r: i32 = 0; r < 3; r = r + 1) {
           let rf = f32(r);
           let startX = 0.16 + rf * 0.15;
           let ramp = pow(max(clamp((mUv.x - startX) / max(1.0 - startX, 0.1), 0.0, 1.0), 0.0001), 0.75);
@@ -455,9 +467,9 @@
         let moonSpread = (uv.x - moonCenter.x * 0.94 + ptrX * 0.012) * aspect;
         let pathMask = exp(-sq(moonSpread / (0.045 + waterY * 0.44)));
         let glitter = pow(max(clamp(waveH * 1.28 + (0.5 + 0.5 * sin(wx * 24.0 + zDepth * 12.0 - t * 3.2)) * 0.25, 0.0, 1.0), 0.0001), 5.0);
-        col += vec3<f32>(0.85, 0.94, 1.0) * pathMask * (0.22 + glitter * 1.48);
-        col += vec3<f32>(0.76, 0.90, 1.0) * exp(-sq(((uv.x - flashX) * aspect) / (0.14 + waterY * 0.6))) * flashAmt * (0.35 + glitter * 0.95) * 0.75;
-        col += vec3<f32>(0.96, 0.58, 0.76) * exp(-sq((uv.x - u.tree_rect.x + 0.08) * 3.8)) * exp(-waterY * 4.5) * (0.12 + qiSurge * 0.16) * bloomProg;
+        col = col + vec3<f32>(0.85, 0.94, 1.0) * pathMask * (0.22 + glitter * 1.48);
+        col = col + vec3<f32>(0.76, 0.90, 1.0) * exp(-sq(((uv.x - flashX) * aspect) / (0.14 + waterY * 0.6))) * flashAmt * (0.35 + glitter * 0.95) * 0.75;
+        col = col + vec3<f32>(0.96, 0.58, 0.76) * exp(-sq((uv.x - u.tree_rect.x + 0.08) * 3.8)) * exp(-waterY * 4.5) * (0.12 + qiSurge * 0.16) * bloomProg;
       }
 
       let cUv = uv + vec2<f32>(ptrX * 0.024, ptrY * 0.010);
@@ -467,16 +479,16 @@
 
       if (cUv.y >= horizon && cUv.x < cliffWallX) {
         let foamWave = 0.5 + 0.5 * sin(t * 2.1 - cUv.y * 28.0 + fbm4(cUv * 18.0) * 4.0);
-        col += vec3<f32>(0.76, 0.92, 1.0) * exp(-(cliffWallX - cUv.x) * 62.0) * (0.38 + 0.62 * foamWave) * sstep(horizon, horizon + 0.06, cUv.y) * 0.65;
+        col = col + vec3<f32>(0.76, 0.92, 1.0) * exp(-(cliffWallX - cUv.x) * 62.0) * (0.38 + 0.62 * foamWave) * sstep(horizon, horizon + 0.06, cUv.y) * 0.65;
       }
 
       if (cUv.x > cliffWallX && cUv.y > cliffTopY) {
         let strata = fbm5(vec2<f32>(cUv.x * 14.0 + cUv.y * 4.5, cUv.y * 22.0));
         let depthY = clamp((cUv.y - cliffTopY) / max(1.0 - cliffTopY, 0.1), 0.0, 1.0);
         var rockCol = mix(vec3<f32>(0.10, 0.20, 0.30), vec3<f32>(0.012, 0.028, 0.056), pow(max(depthY, 0.0001), 0.72)) * (0.72 + 0.56 * strata);
-        rockCol += vec3<f32>(0.28, 0.68, 0.86) * exp(-(cUv.x - cliffWallX) * 14.0) * (0.28 + flashAmt * 0.35);
-        rockCol += vec3<f32>(0.98, 0.64, 0.80) * exp(-length((cUv - vec2<f32>(u.tree_rect.x, cliffTopY)) * vec2<f32>(aspect, 1.8)) * 5.2) * (0.24 + qiSurge * 0.32) * bloomProg;
-        rockCol += vec3<f32>(0.78, 0.92, 1.0) * sstep(0.008, 0.0, abs(cUv.y - cliffTopY)) * (0.48 + flashAmt * 0.5);
+        rockCol = rockCol + vec3<f32>(0.28, 0.68, 0.86) * exp(-(cUv.x - cliffWallX) * 14.0) * (0.28 + flashAmt * 0.35);
+        rockCol = rockCol + vec3<f32>(0.98, 0.64, 0.80) * exp(-length((cUv - vec2<f32>(u.tree_rect.x, cliffTopY)) * vec2<f32>(aspect, 1.8)) * 5.2) * (0.24 + qiSurge * 0.32) * bloomProg;
+        rockCol = rockCol + vec3<f32>(0.78, 0.92, 1.0) * sstep(0.008, 0.0, abs(cUv.y - cliffTopY)) * (0.48 + flashAmt * 0.5);
         col = rockCol;
       }
 
@@ -494,19 +506,18 @@
       let treeAlpha = treeSample.a * inBounds;
 
       let dCrown = length((cUv - vec2<f32>(tRect.x - tRect.z * 0.08, tRect.y - tRect.w * 0.44)) * vec2<f32>(aspect, 1.15));
-      col += vec3<f32>(0.96, 0.56, 0.78) * exp(-dCrown * 3.6) * (0.22 + qiSurge * 0.24 + flashAmt * 0.14) * bloomProg;
+      col = col + vec3<f32>(0.96, 0.56, 0.78) * exp(-dCrown * 3.6) * (0.22 + qiSurge * 0.24 + flashAmt * 0.14) * bloomProg;
 
       if (treeAlpha > 0.005) {
         var tCol = treeSample.rgb;
-        // Progressive bloom mask for aiskilllab.html (pink petals emerge as bloomProg rises from 0.06 -> 1.0)
         let pinkness = clamp((tCol.r - tCol.g * 0.72) * 1.6, 0.0, 1.0);
         let petalVis = mix(1.0, sstep(0.0, 1.0, bloomProg * 1.35 - hash21(floor(treeUv * 26.0)) * 0.42), sstep(0.28, 0.65, pinkness));
         let qWave = fract(t * 0.22 + 0.15);
         let hNorm = clamp((0.88 - treeUv.y) / 0.85, 0.0, 1.0);
         let qBand = exp(-sq((hNorm - qWave) / 0.12)) * sin(qWave * 3.14159);
         let lum = dot(tCol, vec3<f32>(0.3, 0.6, 0.1));
-        tCol += vec3<f32>(1.0, 0.86, 0.58) * qBand * (0.24 + qiSurge * 0.58) * (0.45 + lum);
-        tCol += vec3<f32>(0.82, 0.93, 1.0) * sstep(0.65, 0.15, treeUv.x) * sstep(0.35, 0.95, lum) * (0.14 + flashAmt * 0.55);
+        tCol = tCol + vec3<f32>(1.0, 0.86, 0.58) * qBand * (0.24 + qiSurge * 0.58) * (0.45 + lum);
+        tCol = tCol + vec3<f32>(0.82, 0.93, 1.0) * sstep(0.65, 0.15, treeUv.x) * sstep(0.35, 0.95, lum) * (0.14 + flashAmt * 0.55);
         col = mix(col, tCol, treeAlpha * clamp(petalVis, 0.0, 1.0));
       }
 
@@ -546,36 +557,36 @@
       let turbY = cos(t * 0.92 + seed * 1.3 + pt.pos_size.x * 6.0) * 0.008;
 
       if (kind < 0.5) {
-        pt.pos_size.x += (pt.vel_rot.x + turbX) * dt;
-        pt.pos_size.y += (pt.vel_rot.y + turbY) * dt;
-        pt.vel_rot.z += pt.meta.w * dt;
-        pt.vel_rot.w += (2.4 + hash11(seed) * 2.2) * dt;
+        pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x + turbX) * dt;
+        pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y + turbY) * dt;
+        pt.vel_rot.z = pt.vel_rot.z + pt.meta.w * dt;
+        pt.vel_rot.w = pt.vel_rot.w + (2.4 + hash11(seed) * 2.2) * dt;
         if (pt.pos_size.x < -0.06 || pt.pos_size.y > 1.05) {
           pt.pos_size.x = tRect.x + (hash11(seed + t * 1.7) - 0.52) * tRect.z * 0.92;
           pt.pos_size.y = tRect.y - (0.18 + hash11(seed * 1.9 + t * 2.3) * 0.62) * tRect.w;
         }
       } else if (kind < 1.5) {
         let boost = 1.0 + qiSurge * 1.4;
-        pt.pos_size.x += (pt.vel_rot.x + turbX * 1.4) * dt * boost;
-        pt.pos_size.y += (pt.vel_rot.y * boost + turbY * 0.6) * dt;
-        pt.vel_rot.w += 3.2 * dt;
+        pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x + turbX * 1.4) * dt * boost;
+        pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y * boost + turbY * 0.6) * dt;
+        pt.vel_rot.w = pt.vel_rot.w + 3.2 * dt;
         if (pt.pos_size.y < 0.06 || pt.pos_size.x < -0.05 || pt.pos_size.x > 1.05) {
           pt.pos_size.x = tRect.x + (hash11(seed + t * 3.1) - 0.50) * tRect.z * 0.85;
           pt.pos_size.y = tRect.y - (0.04 + hash11(seed * 2.7 + t * 1.3) * 0.52) * tRect.w;
         }
       } else if (kind < 2.5) {
-        pt.pos_size.x += (pt.vel_rot.x * 1.7 + turbX * 1.8) * dt;
-        pt.pos_size.y += (pt.vel_rot.y * 1.3 + turbY) * dt;
-        pt.vel_rot.z += pt.meta.w * 0.6 * dt;
-        pt.vel_rot.w += 1.6 * dt;
+        pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x * 1.7 + turbX * 1.8) * dt;
+        pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y * 1.3 + turbY) * dt;
+        pt.vel_rot.z = pt.vel_rot.z + pt.meta.w * 0.6 * dt;
+        pt.vel_rot.w = pt.vel_rot.w + 1.6 * dt;
         if (pt.pos_size.x < -0.10 || pt.pos_size.y > 1.10) {
           pt.pos_size.x = 1.06 + hash11(seed + t) * 0.15;
           pt.pos_size.y = hash11(seed * 2.1 + t) * 0.85;
         }
       } else {
-        pt.pos_size.x += (-pt.vel_rot.x * 0.55) * dt;
-        pt.pos_size.y += turbY * 0.8 * dt;
-        pt.vel_rot.w += 2.2 * dt;
+        pt.pos_size.x = pt.pos_size.x + (-pt.vel_rot.x * 0.55) * dt;
+        pt.pos_size.y = pt.pos_size.y + turbY * 0.8 * dt;
+        pt.vel_rot.w = pt.vel_rot.w + 2.2 * dt;
         if (pt.pos_size.x > 1.05) {
           pt.pos_size.x = -0.04;
           pt.pos_size.y = 0.25 + hash11(seed + t) * 0.65;
@@ -585,12 +596,21 @@
     }
   `;
 
+  // อ่านข้อมูลอนุภาคผ่าน Instanced Vertex Buffer (ไม่ต้องใช้ Storage Buffer ใน Vertex Stage)
   const WGSL_PARTICLES = /* wgsl */`
     struct Uniforms { res_time: vec4<f32>, ptr_env: vec4<f32>, fx_ctrl: vec4<f32>, tree_rect: vec4<f32>, };
-    struct Particle { pos_size: vec4<f32>, vel_rot: vec4<f32>, meta: vec4<f32>, };
-    struct VSOut { @builtin(position) pos: vec4<f32>, @location(0) localUv: vec2<f32>, @location(1) info: vec4<f32>, };
+    struct VSIn {
+      @builtin(vertex_index) vid: u32,
+      @location(0) pos_size: vec4<f32>,
+      @location(1) vel_rot: vec4<f32>,
+      @location(2) meta: vec4<f32>,
+    };
+    struct VSOut {
+      @builtin(position) pos: vec4<f32>,
+      @location(0) localUv: vec2<f32>,
+      @location(1) info: vec4<f32>,
+    };
     @group(0) @binding(0) var<uniform> u: Uniforms;
-    @group(0) @binding(1) var<storage, read> particles: array<Particle>;
 
     fn sstep(a: f32, b: f32, x: f32) -> f32 {
       let t = clamp((x - a) / (b - a), 0.0, 1.0);
@@ -598,30 +618,30 @@
     }
 
     @vertex
-    fn vs_part(@builtin(vertex_index) vid: u32, @builtin(instance_index) iid: u32) -> VSOut {
-      var corners = array<vec2<f32>, 6>(
-        vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 1.0),
-        vec2<f32>(-1.0, 1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0)
-      );
-      let pt = particles[iid];
-      let c = corners[vid];
+    fn vs_part(in: VSIn) -> VSOut {
+      var c = vec2<f32>(-1.0, -1.0);
+      if (in.vid == 1u || in.vid == 4u) { c = vec2<f32>(1.0, -1.0); }
+      else if (in.vid == 2u || in.vid == 3u) { c = vec2<f32>(-1.0, 1.0); }
+      else if (in.vid == 5u) { c = vec2<f32>(1.0, 1.0); }
+
       let W = max(u.res_time.x, 1.0);
       let H = max(u.res_time.y, 1.0);
-      let kind = pt.meta.x;
-      let rot = pt.vel_rot.z;
-      let flip = 0.28 + 0.72 * abs(cos(pt.vel_rot.w));
+      let kind = in.meta.x;
+      let rot = in.vel_rot.z;
+      let flip = 0.28 + 0.72 * abs(cos(in.vel_rot.w));
       let parScale = select(0.020, 0.045, kind > 1.5 && kind < 2.5);
-      let px = pt.pos_size.x - u.ptr_env.x * parScale * (0.4 + pt.pos_size.z);
-      let py = pt.pos_size.y - u.ptr_env.y * parScale * 0.5;
+      let px = in.pos_size.x - u.ptr_env.x * parScale * (0.4 + in.pos_size.z);
+      let py = in.pos_size.y - u.ptr_env.y * parScale * 0.5;
       let dpiScale = clamp(H / 720.0, 0.85, 2.4);
-      let sz = pt.pos_size.w * dpiScale * select(1.0, 1.0 + u.fx_ctrl.y * 0.45, kind > 0.5 && kind < 1.5);
-      let cs = cos(rot); let sn = sin(rot);
+      let sz = in.pos_size.w * dpiScale * select(1.0, 1.0 + u.fx_ctrl.y * 0.45, kind > 0.5 && kind < 1.5);
+      let cs = cos(rot);
+      let sn = sin(rot);
       let scaled = vec2<f32>(c.x * sz, c.y * sz * select(1.0, flip * 0.62, kind < 0.5 || (kind > 1.5 && kind < 2.5)));
       let rotated = vec2<f32>(scaled.x * cs - scaled.y * sn, scaled.x * sn + scaled.y * cs);
       var out: VSOut;
       out.pos = vec4<f32>((px * 2.0 - 1.0) + rotated.x * 2.0 / W, (1.0 - py * 2.0) - rotated.y * 2.0 / H, 0.0, 1.0);
       out.localUv = c;
-      out.info = vec4<f32>(kind, pt.meta.z * clamp(u.fx_ctrl.z + 0.25, 0.25, 1.0), pt.vel_rot.w, u.fx_ctrl.y);
+      out.info = vec4<f32>(kind, in.meta.z * clamp(u.fx_ctrl.z + 0.25, 0.25, 1.0), in.vel_rot.w, u.fx_ctrl.y);
       return out;
     }
 
@@ -643,7 +663,7 @@
   `;
 
   // ==========================================================================
-  // 3. PUBLIC MOUNT CONTROLLER (WEBGPU -> WEBGL2 -> 2D SAFE FALLBACK)
+  // 3. PUBLIC MOUNT CONTROLLER (PURE WEBGPU ONLY)
   // ==========================================================================
   function mount(opts) {
     const cfg = opts || {};
@@ -658,14 +678,27 @@
       W: Math.max(320, Math.round(stage.clientWidth || global.innerWidth || 1024)),
       H: Math.max(480, Math.round(stage.clientHeight || global.innerHeight || 720)),
       DPR: Math.min(global.devicePixelRatio || 1, 2),
+      maxTexDim: 2560,
       ptrTargetX: 0, ptrTargetY: 0, ptrX: 0, ptrY: 0,
       bloomTarget: typeof cfg.initialBloom === 'number' ? Math.max(0.05, Math.min(1, cfg.initialBloom)) : 1.0,
       bloomCur: typeof cfg.initialBloom === 'number' ? Math.max(0.05, Math.min(1, cfg.initialBloom)) : 1.0,
       qiSurge: 0.22,
       stormEnabled: cfg.stormEnabled !== false,
       lightningAge: -1, lightningDur: 0.62, nextStrikeAt: 2.2, flashX: 0.76, flashY: 0.22,
-      rafId: null, resizeObs: null
+      rafId: null, resizeObs: null, diagEl: null
     };
+
+    function showDiagnosticNotice(reason) {
+      try {
+        console.warn('[organ cloud 2.0 WebGPU]', reason);
+        if (st.disposed || !stage || st.diagEl) return;
+        const badge = document.createElement('div');
+        badge.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:25;padding:7px 12px;border-radius:9999px;background:rgba(15,23,42,0.82);border:1px solid rgba(251,113,133,0.55);color:#fecdd3;font-family:monospace;font-size:11px;pointer-events:none;max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        badge.textContent = 'WebGPU Notice: ' + String(reason || 'ไม่รองรับ WebGPU บนเบราว์เซอร์นี้');
+        stage.appendChild(badge);
+        st.diagEl = badge;
+      } catch (_) {}
+    }
 
     function triggerLightningNow() {
       st.lightningAge = 0;
@@ -706,8 +739,17 @@
       st.W = Math.max(320, Math.round(r.width || stage.clientWidth || global.innerWidth || 1024));
       st.H = Math.max(480, Math.round(r.height || stage.clientHeight || global.innerHeight || 720));
       st.DPR = Math.min(global.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(st.W * st.DPR);
-      canvas.height = Math.round(st.H * st.DPR);
+      let nextW = Math.round(st.W * st.DPR);
+      let nextH = Math.round(st.H * st.DPR);
+      if (nextW > st.maxTexDim || nextH > st.maxTexDim) {
+        const down = st.maxTexDim / Math.max(nextW, nextH);
+        nextW = Math.max(320, Math.round(nextW * down));
+        nextH = Math.max(240, Math.round(nextH * down));
+      }
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
     }
 
     const onPointerMove = function (e) {
@@ -731,93 +773,167 @@
       st.resizeObs.observe(stage);
     }
 
-    // ---- BACKEND 1: NATIVE WEBGPU (COMPILE BEFORE TOUCHING CANVAS CONTEXT!) ----
-    async function tryStartWebGPU(treeAtlas) {
-      if (!navigator.gpu) return false;
-      const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-      if (!adapter || st.disposed) return false;
-      const device = await adapter.requestDevice();
-      if (!device || st.disposed) return false;
-      const format = navigator.gpu.getPreferredCanvasFormat();
-
-      device.pushErrorScope('validation');
-      const worldMod = device.createShaderModule({ code: WGSL_WORLD });
-      const compMod = device.createShaderModule({ code: WGSL_COMPUTE });
-      const partMod = device.createShaderModule({ code: WGSL_PARTICLES });
-      const infos = await Promise.all([worldMod.getCompilationInfo(), compMod.getCompilationInfo(), partMod.getCompilationInfo()]);
-      for (let i = 0; i < infos.length; i++) {
-        for (let j = 0; j < infos[i].messages.length; j++) {
-          if (infos[i].messages[j].type === 'error') {
-            try { console.error('[WGSL Compile Error]', infos[i].messages[j].message, 'line', infos[i].messages[j].lineNum); } catch (_) {}
-            await device.popErrorScope();
-            return false;
-          }
+    async function checkModuleErrors(mod, label) {
+      if (!mod || typeof mod.getCompilationInfo !== 'function') return null;
+      const info = await mod.getCompilationInfo();
+      for (let i = 0; i < info.messages.length; i++) {
+        if (info.messages[i].type === 'error') {
+          return label + ' line ' + info.messages[i].lineNum + ': ' + info.messages[i].message;
         }
       }
+      return null;
+    }
 
+    async function tryStartWebGPU(treeAtlas) {
+      if (!navigator.gpu) {
+        showDiagnosticNotice('เบราว์เซอร์นี้ยังไม่เปิดใช้งาน WebGPU (navigator.gpu)');
+        return false;
+      }
+
+      let adapter = null;
+      try { adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); } catch (_) {}
+      if (!adapter) {
+        try { adapter = await navigator.gpu.requestAdapter(); } catch (_) {}
+      }
+      if (!adapter || st.disposed) {
+        showDiagnosticNotice('ไม่พบ WebGPU Adapter บนอุปกรณ์นี้');
+        return false;
+      }
+
+      const device = await adapter.requestDevice();
+      if (!device || st.disposed) {
+        showDiagnosticNotice('ไม่สามารถสร้าง WebGPU Device ได้');
+        return false;
+      }
+
+      if (device.limits && device.limits.maxTextureDimension2D) {
+        st.maxTexDim = Math.min(2560, device.limits.maxTextureDimension2D);
+      }
+
+      const format = navigator.gpu.getPreferredCanvasFormat();
+
+      // 1. คอมไพล์และตรวจ World Pipeline (ฉากท้องฟ้า ดวงจันทร์ ทะเล หน้าผา เมฆพายุ ฟ้าแลบ และต้นดอกท้อ)
+      device.pushErrorScope('validation');
+      const worldMod = device.createShaderModule({ code: WGSL_WORLD });
+      const worldCompileErr = await checkModuleErrors(worldMod, 'WGSL_WORLD');
+      if (worldCompileErr) {
+        await device.popErrorScope();
+        showDiagnosticNotice(worldCompileErr);
+        return false;
+      }
       const worldPipe = device.createRenderPipeline({
         layout: 'auto',
         vertex: { module: worldMod, entryPoint: 'vs_quad' },
         fragment: { module: worldMod, entryPoint: 'fs_main', targets: [{ format: format }] },
         primitive: { topology: 'triangle-list' }
       });
-      const compPipe = device.createComputePipeline({
-        layout: 'auto',
-        compute: { module: compMod, entryPoint: 'cs_main' }
-      });
-      const partPipe = device.createRenderPipeline({
-        layout: 'auto',
-        vertex: { module: partMod, entryPoint: 'vs_part' },
-        fragment: {
-          module: partMod, entryPoint: 'fs_part',
-          targets: [{
-            format: format,
-            blend: {
-              color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-              alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
-            }
-          }]
-        },
-        primitive: { topology: 'triangle-list' }
-      });
-      const vErr = await device.popErrorScope();
-      if (vErr || st.disposed) {
-        if (vErr) { try { console.error('[WebGPU Pipeline Error]', vErr.message); } catch (_) {} }
+      const worldPipeErr = await device.popErrorScope();
+      if (worldPipeErr || st.disposed) {
+        showDiagnosticNotice(worldPipeErr ? worldPipeErr.message : 'World Pipeline Error');
         return false;
       }
 
-      // กำหนดขนาด Canvas ก่อน configure WebGPU swapchain เสมอ
-      sizeCanvas();
-      const context = canvas.getContext('webgpu');
-      if (!context) return false;
-      context.configure({ device: device, format: format, alphaMode: 'opaque' });
-
-      // อัปโหลดภาพต้นดอกท้อ 1024x1024 ขึ้น GPUTexture
-      const treeTex = device.createTexture({
-        size: [treeAtlas.width, treeAtlas.height, 1],
-        format: 'rgba8unorm',
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
-      });
-      device.queue.copyExternalImageToTexture(
-        { source: treeAtlas },
-        { texture: treeTex },
-        [treeAtlas.width, treeAtlas.height]
-      );
-      const treeSamp = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-
-      // Uniform Buffer (64 bytes = 4 x vec4<f32>) และ Storage Buffer 4,096 อนุภาค
+      // 2. คอมไพล์ระบบอนุภาค 4,096 จุดแบบ Instanced Vertex Buffer (แยก Scope ไม่ให้กระทบฉากหลัก)
+      let compPipe = null, partPipe = null, compBG = null, partBG = null, partBuf = null;
       const uniformData = new Float32Array(16);
       const uniformBuf = device.createBuffer({
         size: 64,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
       });
 
-      const initParts = createParticleSeedBuffer(PARTICLE_COUNT);
-      const partBuf = device.createBuffer({
-        size: initParts.byteLength,
-        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+      try {
+        device.pushErrorScope('validation');
+        const compMod = device.createShaderModule({ code: WGSL_COMPUTE });
+        const partMod = device.createShaderModule({ code: WGSL_PARTICLES });
+        const cErr = await checkModuleErrors(compMod, 'WGSL_COMPUTE');
+        const pErr = await checkModuleErrors(partMod, 'WGSL_PARTICLES');
+        if (!cErr && !pErr) {
+          compPipe = device.createComputePipeline({
+            layout: 'auto',
+            compute: { module: compMod, entryPoint: 'cs_main' }
+          });
+          partPipe = device.createRenderPipeline({
+            layout: 'auto',
+            vertex: {
+              module: partMod,
+              entryPoint: 'vs_part',
+              buffers: [{
+                arrayStride: 48,
+                stepMode: 'instance',
+                attributes: [
+                  { shaderLocation: 0, offset: 0, format: 'float32x4' },
+                  { shaderLocation: 1, offset: 16, format: 'float32x4' },
+                  { shaderLocation: 2, offset: 32, format: 'float32x4' }
+                ]
+              }]
+            },
+            fragment: {
+              module: partMod,
+              entryPoint: 'fs_part',
+              targets: [{
+                format: format,
+                blend: {
+                  color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+                  alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
+                }
+              }]
+            },
+            primitive: { topology: 'triangle-list' }
+          });
+        }
+        const partValErr = await device.popErrorScope();
+        if (partValErr || cErr || pErr) {
+          compPipe = null;
+          partPipe = null;
+        } else if (compPipe && partPipe) {
+          const initParts = createParticleSeedBuffer(PARTICLE_COUNT);
+          partBuf = device.createBuffer({
+            size: initParts.byteLength,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+          });
+          device.queue.writeBuffer(partBuf, 0, initParts);
+
+          compBG = device.createBindGroup({
+            layout: compPipe.getBindGroupLayout(0),
+            entries: [
+              { binding: 0, resource: { buffer: uniformBuf } },
+              { binding: 1, resource: { buffer: partBuf } }
+            ]
+          });
+          partBG = device.createBindGroup({
+            layout: partPipe.getBindGroupLayout(0),
+            entries: [
+              { binding: 0, resource: { buffer: uniformBuf } }
+            ]
+          });
+        }
+      } catch (_) {
+        compPipe = null;
+        partPipe = null;
+      }
+
+      // 3. กำหนดขนาด Canvas ก่อน configure WebGPU swapchain
+      sizeCanvas();
+      const context = canvas.getContext('webgpu');
+      if (!context) {
+        showDiagnosticNotice('ไม่สามารถรับ WebGPU Canvas Context ได้');
+        return false;
+      }
+      context.configure({ device: device, format: format, alphaMode: 'premultiplied' });
+
+      // 4. อัปโหลด Texture ต้นดอกท้อ 1024x1024 ด้วย writeTexture() โดยตรง (เสถียรทุกเบราว์เซอร์)
+      const treeTex = device.createTexture({
+        size: [treeAtlas.width, treeAtlas.height, 1],
+        format: 'rgba8unorm',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
       });
-      device.queue.writeBuffer(partBuf, 0, initParts);
+      device.queue.writeTexture(
+        { texture: treeTex },
+        treeAtlas.data,
+        { bytesPerRow: treeAtlas.width * 4, rowsPerImage: treeAtlas.height },
+        [treeAtlas.width, treeAtlas.height, 1]
+      );
+      const treeSamp = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
 
       const worldBG = device.createBindGroup({
         layout: worldPipe.getBindGroupLayout(0),
@@ -827,22 +943,8 @@
           { binding: 2, resource: treeSamp }
         ]
       });
-      const compBG = device.createBindGroup({
-        layout: compPipe.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: uniformBuf } },
-          { binding: 1, resource: { buffer: partBuf } }
-        ]
-      });
-      const partBG = device.createBindGroup({
-        layout: partPipe.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: uniformBuf } },
-          { binding: 1, resource: { buffer: partBuf } }
-        ]
-      });
 
-      // ลูปเรนเดอร์ Pure WebGPU (Compute 4,096 อนุภาค + World Shader + Instanced Particles)
+      // 5. ลูปเรนเดอร์ Pure WebGPU 60/120FPS
       let lastTs = performance.now();
       const frame = function (now) {
         if (st.disposed) return;
@@ -880,11 +982,13 @@
         try {
           const encoder = device.createCommandEncoder();
 
-          const cPass = encoder.beginComputePass();
-          cPass.setPipeline(compPipe);
-          cPass.setBindGroup(0, compBG);
-          cPass.dispatchWorkgroups(Math.ceil(PARTICLE_COUNT / 64));
-          cPass.end();
+          if (compPipe && compBG) {
+            const cPass = encoder.beginComputePass();
+            cPass.setPipeline(compPipe);
+            cPass.setBindGroup(0, compBG);
+            cPass.dispatchWorkgroups(Math.ceil(PARTICLE_COUNT / 64));
+            cPass.end();
+          }
 
           const view = context.getCurrentTexture().createView();
           const rPass = encoder.beginRenderPass({
@@ -895,15 +999,19 @@
               clearValue: { r: 0.008, g: 0.02, b: 0.06, a: 1.0 }
             }]
           });
+
           rPass.setPipeline(worldPipe);
           rPass.setBindGroup(0, worldBG);
           rPass.draw(3, 1, 0, 0);
 
-          rPass.setPipeline(partPipe);
-          rPass.setBindGroup(0, partBG);
-          rPass.draw(6, PARTICLE_COUNT, 0, 0);
-          rPass.end();
+          if (partPipe && partBG && partBuf) {
+            rPass.setPipeline(partPipe);
+            rPass.setBindGroup(0, partBG);
+            rPass.setVertexBuffer(0, partBuf);
+            rPass.draw(6, PARTICLE_COUNT, 0, 0);
+          }
 
+          rPass.end();
           device.queue.submit([encoder.finish()]);
         } catch (renderErr) {
           try { console.warn('[WebGPU Frame Warning]', renderErr); } catch (_) {}
@@ -914,16 +1022,12 @@
       return true;
     }
 
-    // เริ่มต้นเอนจิน Pure WebGPU ทันที
     (async function bootPureWebGPU() {
       const atlas = getTreeAtlas();
       try {
-        const ok = await tryStartWebGPU(atlas);
-        if (!ok) {
-          try { console.warn('[organ cloud 2.0] เริ่มต้น WebGPU Pipeline ไม่สำเร็จ'); } catch (_) {}
-        }
+        await tryStartWebGPU(atlas);
       } catch (err) {
-        try { console.warn('[organ cloud 2.0] WebGPU Error:', err); } catch (_) {}
+        showDiagnosticNotice(err && err.message ? err.message : String(err));
       }
     })();
 
@@ -944,6 +1048,7 @@
         st.disposed = true;
         if (st.rafId) cancelAnimationFrame(st.rafId);
         if (st.resizeObs) st.resizeObs.disconnect();
+        if (st.diagEl && st.diagEl.parentNode) st.diagEl.parentNode.removeChild(st.diagEl);
         stage.removeEventListener('pointermove', onPointerMove);
         stage.removeEventListener('touchmove', onTouchMove);
         stage.removeEventListener('pointerleave', onPointerLeave);
@@ -954,6 +1059,6 @@
 
   global.RJCLOUD_HERO_PEACH = {
     mount: mount,
-    version: '2027.26-webgpu-only'
+    version: '2027.27-webgpu-only'
   };
 })(typeof window !== 'undefined' ? window : globalThis);
