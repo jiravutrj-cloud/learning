@@ -35,7 +35,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './hero-peach-engine.js?v=202734',
+              './hero-peach-engine.js?v=202735',
               './keynote-launch.js?v=202718'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -1246,6 +1246,120 @@
                     if (disposed || ctrl) return;
                     const ctx = cv.getContext('2d');
                     if (!ctx) return;
+
+                    // Pre-bake ornate floating Thai Crystal Palace ("วิมานแก้วลอยฟ้า") on billowing clouds
+                    const palaceSprite = (() => {
+                        const P = 768;
+                        const pc = document.createElement('canvas');
+                        pc.width = P; pc.height = P;
+                        const g = pc.getContext('2d');
+                        if (!g) return pc;
+                        let s = 517460;
+                        const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+                        const cx = P * 0.5, baseY = P * 0.705;
+
+                        const cloud = (px, py, rx, ry, a) => {
+                            g.save(); g.translate(px, py + ry * 0.16); g.scale(1, ry / Math.max(1, rx));
+                            const gs = g.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+                            gs.addColorStop(0, `rgba(38,48,74,${(a * 0.82).toFixed(2)})`);
+                            gs.addColorStop(1, 'rgba(38,48,74,0)');
+                            g.fillStyle = gs; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
+                            g.save(); g.translate(px - rx * 0.05, py - ry * 0.14); g.scale(1, (ry * 0.85) / Math.max(1, rx * 0.92));
+                            const gt = g.createRadialGradient(-rx * 0.12, -rx * 0.22, rx * 0.05, 0, 0, rx * 0.92);
+                            gt.addColorStop(0, `rgba(242,248,255,${(a * 0.92).toFixed(2)})`);
+                            gt.addColorStop(0.5, `rgba(176,196,224,${(a * 0.52).toFixed(2)})`);
+                            gt.addColorStop(1, 'rgba(110,134,170,0)');
+                            g.fillStyle = gt; g.beginPath(); g.arc(0, 0, rx * 0.92, 0, Math.PI * 2); g.fill(); g.restore();
+                        };
+
+                        const spire = (x, by, hw, h, tiers, b = 1) => {
+                            const ty = by - h;
+                            const gl = g.createLinearGradient(x - hw, by, x, ty);
+                            gl.addColorStop(0, `rgba(130,168,204,${(0.92 * b).toFixed(2)})`);
+                            gl.addColorStop(0.5, `rgba(226,242,255,${(0.96 * b).toFixed(2)})`);
+                            gl.addColorStop(1, '#ffffff');
+                            g.fillStyle = gl;
+                            g.beginPath(); g.moveTo(x, ty); g.quadraticCurveTo(x - hw * 0.35, by - h * 0.35, x - hw, by); g.lineTo(x, by + hw * 0.14); g.closePath(); g.fill();
+                            const gr = g.createLinearGradient(x, ty, x + hw, by);
+                            gr.addColorStop(0, '#f4faff'); gr.addColorStop(0.5, `rgba(118,150,188,${(0.94 * b).toFixed(2)})`); gr.addColorStop(1, `rgba(38,56,88,${(0.96 * b).toFixed(2)})`);
+                            g.fillStyle = gr;
+                            g.beginPath(); g.moveTo(x, ty); g.lineTo(x, by + hw * 0.14); g.lineTo(x + hw, by); g.quadraticCurveTo(x + hw * 0.35, by - h * 0.35, x, ty); g.closePath(); g.fill();
+                            for (let ti = 1; ti <= tiers; ti++) {
+                                const u = ti / (tiers + 1), y2 = ty + h * u, tw = hw * Math.pow(u, 1.1) * 1.22, fl = Math.max(2, tw * 0.26);
+                                g.strokeStyle = `rgba(255,255,255,${(0.84 * b).toFixed(2)})`; g.lineWidth = Math.max(1, hw * 0.05);
+                                g.beginPath(); g.moveTo(x - tw, y2 + fl * 0.2); g.lineTo(x, y2 - fl * 0.55); g.lineTo(x + tw, y2 + fl * 0.2); g.stroke();
+                            }
+                            g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(1.2, hw * 0.05);
+                            g.beginPath(); g.moveTo(x, ty - h * 0.16); g.lineTo(x, by); g.stroke();
+                        };
+
+                        const gable = (x, py, hw, dh, layers) => {
+                            for (let l = 0; l < layers; l++) {
+                                const y0 = py + l * dh * 0.17, w0 = hw * (1 - l * 0.09), h0 = dh * (1 - l * 0.09);
+                                g.fillStyle = l % 2 === 0 ? 'rgba(64,92,130,0.90)' : 'rgba(26,42,72,0.95)';
+                                g.beginPath(); g.moveTo(x, y0); g.lineTo(x + w0, y0 + h0); g.lineTo(x - w0, y0 + h0); g.closePath(); g.fill();
+                                g.strokeStyle = '#eef7ff'; g.lineWidth = Math.max(2, 4.2 - l * 0.5);
+                                g.beginPath(); g.moveTo(x - w0 - 5, y0 + h0 + 3); g.lineTo(x, y0); g.lineTo(x + w0 + 5, y0 + h0 + 3); g.stroke();
+                            }
+                            g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, py - dh * 0.3); g.lineTo(x, py + 3); g.stroke();
+                        };
+
+                        // Celestial glow & back clouds
+                        const bh = g.createRadialGradient(cx, P * 0.46, 20, cx, P * 0.46, P * 0.44);
+                        bh.addColorStop(0, 'rgba(225,244,255,0.44)'); bh.addColorStop(0.55, 'rgba(155,198,240,0.16)'); bh.addColorStop(1, 'rgba(0,0,0,0)');
+                        g.fillStyle = bh; g.beginPath(); g.arc(cx, P * 0.46, P * 0.44, 0, Math.PI * 2); g.fill();
+                        for (let i = 0; i < 16; i++) {
+                            const u = i / 15;
+                            cloud(P * (0.10 + u * 0.80), baseY + 6 + Math.abs(u - 0.5) * 24, 40 + r() * 34, 18 + r() * 14, 0.45);
+                        }
+
+                        // Floating crystal terrace
+                        const pg = g.createLinearGradient(cx, baseY - 10, cx, P * 0.88);
+                        pg.addColorStop(0, 'rgba(210,232,250,0.90)'); pg.addColorStop(0.65, 'rgba(102,138,178,0.80)'); pg.addColorStop(1, 'rgba(48,72,110,0.12)');
+                        g.fillStyle = pg;
+                        g.beginPath(); g.moveTo(cx - 215, baseY - 8); g.lineTo(cx + 215, baseY - 8); g.lineTo(cx + 340, P * 0.875); g.lineTo(cx - 340, P * 0.875); g.closePath(); g.fill();
+
+                        // Symmetrical crystal spires & central palace
+                        [-232, 232].forEach(ox => spire(cx + ox, baseY + 8, 18, 165, 7, 0.84));
+                        [-190, 190].forEach(ox => spire(cx + ox, baseY, 23, 210, 8, 0.88));
+                        [-152, 152].forEach(ox => spire(cx + ox, baseY - 8, 25, 250, 9, 0.92));
+                        [-118, 118].forEach(ox => spire(cx + ox, baseY - 14, 28, 285, 10, 0.95));
+                        [-70, 70].forEach(ox => spire(cx + ox, baseY - 18, 33, 308, 12, 1.0));
+                        g.fillStyle = '#5a7ba8'; g.fillRect(cx - 105, baseY - 220, 210, 220);
+                        spire(cx, baseY - 120, 64, 300, 14, 1.0);
+                        gable(cx, baseY - 292, 66, 81, 4);
+                        gable(cx, baseY - 212, 81, 94, 5);
+                        gable(cx, baseY - 138, 67, 76, 4);
+
+                        // Golden sanctuary portal & reflection
+                        const db = g.createRadialGradient(cx, baseY - 36, 5, cx, baseY - 36, 88);
+                        db.addColorStop(0, 'rgba(255,254,242,1)'); db.addColorStop(0.35, 'rgba(255,222,148,0.82)'); db.addColorStop(1, 'rgba(245,158,11,0)');
+                        g.fillStyle = db; g.beginPath(); g.arc(cx, baseY - 36, 88, 0, Math.PI * 2); g.fill();
+                        g.fillStyle = '#fffef2';
+                        g.beginPath(); g.moveTo(cx - 18, baseY); g.lineTo(cx - 18, baseY - 56); g.quadraticCurveTo(cx, baseY - 82, cx + 18, baseY - 56); g.lineTo(cx + 18, baseY); g.closePath(); g.fill();
+                        const wr = g.createLinearGradient(cx, baseY, cx, P * 0.875);
+                        wr.addColorStop(0, 'rgba(255,240,188,0.88)'); wr.addColorStop(0.65, 'rgba(253,196,120,0.28)'); wr.addColorStop(1, 'rgba(253,186,116,0)');
+                        g.fillStyle = wr; g.beginPath(); g.moveTo(cx - 18, baseY); g.lineTo(cx + 18, baseY); g.lineTo(cx + 48, P * 0.875); g.lineTo(cx - 48, P * 0.875); g.closePath(); g.fill();
+
+                        // Foreground courtyard stupas
+                        [-108, 108].forEach(ox => spire(cx + ox, baseY + 42, 27, 138, 9, 0.98));
+                        [-170, 170].forEach(ox => spire(cx + ox, baseY + 56, 24, 118, 8, 0.95));
+                        [-142, 142].forEach(ox => spire(cx + ox, baseY + 84, 26, 106, 8, 0.96));
+                        [-235, 235].forEach(ox => spire(cx + ox, baseY + 50, 21, 112, 7, 0.90));
+
+                        // Thick billowing cloud sea cradling the floating palace base
+                        for (let i = 0; i < 34; i++) {
+                            const u = i / 33;
+                            const dip = 1 - Math.min(1, Math.abs(u - 0.5) * 2.2);
+                            cloud(P * (0.08 + u * 0.84) + (r() - 0.5) * 32, baseY + 76 + dip * 48 + (r() - 0.5) * 24, 42 + r() * 44, 22 + r() * 18, 0.68 + r() * 0.24);
+                        }
+                        g.save(); g.globalCompositeOperation = 'destination-in';
+                        const m = g.createRadialGradient(cx, P * 0.5, P * 0.36, cx, P * 0.5, P * 0.495);
+                        m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.80, 'rgba(0,0,0,0.92)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+                        g.fillStyle = m; g.fillRect(0, 0, P, P); g.restore();
+                        return pc;
+                    })();
+
                     const resize = () => {
                         const r = st.getBoundingClientRect();
                         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1272,6 +1386,7 @@
                         bloom = Math.min(1, bloom + dt * 0.08);
                         const W = st.clientWidth || window.innerWidth;
                         const H = st.clientHeight || window.innerHeight;
+                        const aspect = W / Math.max(1, H);
                         const horizon = H * 0.57;
 
                         // Moody Rose-Twilight Sky
@@ -1292,33 +1407,28 @@
                         ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
                         ctx.fillStyle = '#18101c'; ctx.beginPath(); ctx.arc(mx - mr * 0.34, my - mr * 0.16, mr * 0.90, 0, Math.PI * 2); ctx.fill();
 
-                        // Ethereal Crystal Celestial Palace ("วิมานแก้ว") on Right Horizon
-                        const px = W * (W < 640 ? 0.77 : 0.79), py = horizon + 8, pS = Math.min(W, H) * (W < 640 ? 0.34 : 0.42);
-                        const ph = ctx.createRadialGradient(px, py - pS * 0.45, 8, px, py - pS * 0.45, pS * 0.85);
-                        ph.addColorStop(0, 'rgba(214,238,255,0.34)'); ph.addColorStop(0.55, 'rgba(165,204,242,0.12)'); ph.addColorStop(1, 'rgba(0,0,0,0)');
-                        ctx.fillStyle = ph; ctx.beginPath(); ctx.arc(px, py - pS * 0.45, pS * 0.85, 0, Math.PI * 2); ctx.fill();
-                        const drawSpire = (ox, hw, h) => {
-                            const sg = ctx.createLinearGradient(px + ox - hw, py, px + ox + hw, py - h);
-                            sg.addColorStop(0, '#94b8db'); sg.addColorStop(0.5, '#f8fafc'); sg.addColorStop(1, '#ffffff');
-                            ctx.fillStyle = sg;
-                            ctx.beginPath(); ctx.moveTo(px + ox, py - h); ctx.lineTo(px + ox + hw, py); ctx.lineTo(px + ox - hw, py); ctx.closePath(); ctx.fill();
+                        // Floating Thai Crystal Celestial Palace ("วิมานแก้วลอยฟ้า") High Above the Clouds!
+                        const aspBlend = Math.max(0, Math.min(1, (aspect - 0.55) / 0.90));
+                        const palH = Math.max(0.29, Math.min(0.49, aspect * 0.42)) * H;
+                        const palCenterX = (0.66 + aspBlend * 0.12) * W;
+                        const palTopY = (0.055 - aspBlend * 0.043 + Math.sin(t * 0.52) * 0.0045) * H;
+                        ctx.drawImage(palaceSprite, palCenterX - palH * 0.5, palTopY, palH, palH);
+
+                        // 3 Brilliant 4-Point Anamorphic Starlight Flares on the Crystal Spires
+                        const drawFlare = (fx, fy, rad, pulse) => {
+                            const rLen = rad * pulse;
+                            const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, rLen * 0.45);
+                            fg.addColorStop(0, 'rgba(255,255,255,1)'); fg.addColorStop(0.4, 'rgba(210,236,255,0.55)'); fg.addColorStop(1, 'rgba(160,210,255,0)');
+                            ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, rLen * 0.45, 0, Math.PI * 2); ctx.fill();
+                            ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 1.6;
+                            ctx.beginPath();
+                            ctx.moveTo(fx - rLen * 1.35, fy); ctx.lineTo(fx + rLen * 1.35, fy);
+                            ctx.moveTo(fx, fy - rLen * 0.95); ctx.lineTo(fx, fy + rLen * 0.95);
+                            ctx.stroke();
                         };
-                        drawSpire(-pS * 0.24, pS * 0.05, pS * 0.46);
-                        drawSpire( pS * 0.24, pS * 0.05, pS * 0.46);
-                        drawSpire(-pS * 0.12, pS * 0.07, pS * 0.74);
-                        drawSpire( pS * 0.12, pS * 0.07, pS * 0.74);
-                        drawSpire(0, pS * 0.13, pS * 1.02);
-                        // Golden Sanctuary Portal & Water Reflection
-                        const dg = ctx.createRadialGradient(px, py - pS * 0.10, 2, px, py - pS * 0.10, pS * 0.24);
-                        dg.addColorStop(0, 'rgba(255,250,224,0.95)'); dg.addColorStop(0.5, 'rgba(253,200,118,0.45)'); dg.addColorStop(1, 'rgba(253,186,116,0)');
-                        ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(px, py - pS * 0.10, pS * 0.24, 0, Math.PI * 2); ctx.fill();
-                        // 4-Point Starlight Flare on Main Crystal Spire
-                        const fl = (0.75 + 0.25 * Math.sin(t * 2.2)) * pS * 0.18;
-                        ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 1.6;
-                        ctx.beginPath();
-                        ctx.moveTo(px - fl, py - pS * 1.02); ctx.lineTo(px + fl, py - pS * 1.02);
-                        ctx.moveTo(px, py - pS * 1.02 - fl * 0.85); ctx.lineTo(px, py - pS * 1.02 + fl * 0.85);
-                        ctx.stroke();
+                        drawFlare(palCenterX, palTopY + palH * 0.085, palH * 0.12, 0.88 + 0.20 * Math.sin(t * 2.0));
+                        drawFlare(palCenterX - palH * 0.092, palTopY + palH * 0.215, palH * 0.07, 0.82 + 0.22 * Math.sin(t * 2.4 + 1.4));
+                        drawFlare(palCenterX + palH * 0.092, palTopY + palH * 0.215, palH * 0.07, 0.82 + 0.22 * Math.sin(t * 2.2 + 2.8));
 
                         // Broad Centered-Left Seaward Basalt Promontory
                         const rCx = W * 0.46;
