@@ -1,15 +1,16 @@
 /* ============================================================================
  * organ cloud 2.0 — Seaward Promontory Peach Sanctuary Dual-Backend GPU Engine
  * File: hero-peach-engine.js (Zero-Build Standalone GitHub Production Module)
- * Version: 2027.32-seaward-qi-bloom-webgpu
+ * Version: 2027.33-crystal-palace-peach-webgpu
  * Public Exports: window.RJCLOUD_HERO_PEACH
  *
  * Dual-Backend Architecture (Zero Blank Screen Guarantee):
  * 1. PRIMARY:  Native WebGPU (WGSL Compute Shader 4,096 GPU Particles +
- *              Expanded Basalt Promontory, 8 Sinuous Cliff-Hugging Roots,
- *              Analytical Silk Spirit Qi Vein Flow, Progressive Blossom Bloom,
- *              5 HD Red-Crowned Cranes, Left Crescent Moon, Rose Storm Clouds,
- *              Forked Lightning & Shooting Stars)
+ *              Expanded Basalt Promontory, Monumental Ancient Peach Tree,
+ *              8 Sinuous Cliff-Hugging Roots, Analytical Silk Spirit Qi Flow,
+ *              Progressive Blossom Bloom, Ethereal Crystal Celestial Palace
+ *              with Spire Starlight Flares & Golden Portal, Left Crescent Moon,
+ *              Rose Storm Clouds, Forked Lightning & Shooting Stars)
  * 2. FALLBACK: WebGL2 (GLSL ES 3.0 Identical Shaders if WebGPU is unavailable)
  *
  * Public Controller API (compatible with index.html & aiskilllab.html):
@@ -25,14 +26,14 @@
 
   // ==========================================================================
   // 1. PROCEDURAL 1024x1024 LAYERED PEACH TREE ATLASES (CACHED ONCE PER SESSION)
-  //    - woodCanvas:    8 Sinuous Cliff-Hugging Roots + Trunk + Boughs + Twigs + Buds
-  //    - blossomCanvas: Lush 5-Petal Botanical Peach Blossoms & Leaves
+  //    - woodCanvas:    8 Sinuous Cliff-Hugging Roots + Grand Trunk + 9 Boughs + Twigs + Buds
+  //    - blossomCanvas: Monumental Lush 5-Petal Botanical Peach Blossoms & Leaves
   //    - qiBloomCanvas: R = Blossom Bloom Order [0..1]
   //                     G = Ultra-Smooth Analytical Spline Qi Vein Mask [0..1]
   //                     B = Continuous Qi Travel Distance [0..1]
   // ==========================================================================
   let cachedTreeLayers = null;
-  let cachedCraneAtlas = null;
+  let cachedPalaceCanvas = null;
 
   function buildLayeredPeachTreeTextures() {
     if (cachedTreeLayers) return cachedTreeLayers;
@@ -67,9 +68,9 @@
       ];
     };
 
-    const rx = S * 0.51;
-    const ry = S * 0.78;
-    const sc = S * 0.36;
+    const rx = S * 0.50;
+    const ry = S * 0.77;
+    const sc = S * 0.395;
     const toP = function (pt) { return [rx + pt[0] * sc, ry + pt[1] * sc]; };
 
     // Continuous analytical segment-distance ribbon -> ZERO dots, 100% liquid silk Qi
@@ -233,18 +234,18 @@
         return;
       }
 
-      const halo = bc.createRadialGradient(cx, cy, 4, cx, cy, rad * 1.15);
-      halo.addColorStop(0, mode === 'mid' ? 'rgba(219, 39, 119, 0.24)' : 'rgba(255, 238, 246, 0.36)');
-      halo.addColorStop(0.55, mode === 'mid' ? 'rgba(157, 23, 77, 0.08)' : 'rgba(249, 168, 212, 0.14)');
+      const halo = bc.createRadialGradient(cx, cy, 4, cx, cy, rad * 1.18);
+      halo.addColorStop(0, mode === 'mid' ? 'rgba(219, 39, 119, 0.28)' : 'rgba(255, 240, 248, 0.42)');
+      halo.addColorStop(0.55, mode === 'mid' ? 'rgba(157, 23, 77, 0.10)' : 'rgba(249, 168, 212, 0.18)');
       halo.addColorStop(1, 'rgba(244, 114, 182, 0)');
       bc.fillStyle = halo;
-      bc.beginPath(); bc.arc(cx, cy, rad * 1.15, 0, Math.PI * 2); bc.fill();
+      bc.beginPath(); bc.arc(cx, cy, rad * 1.18, 0, Math.PI * 2); bc.fill();
 
-      const flowers = mode === 'hero' ? 4 : 6;
+      const flowers = mode === 'hero' ? 5 : 7;
       for (let f = 0; f < flowers; f++) {
-        const fx = cx + (rng() - 0.5) * rad * 1.08;
-        const fy = cy + (rng() - 0.5) * rad * 0.84;
-        const fs = (rad / 42) * (0.72 + rng() * 0.44);
+        const fx = cx + (rng() - 0.5) * rad * 1.12;
+        const fy = cy + (rng() - 0.5) * rad * 0.88;
+        const fs = (rad / 40) * (0.76 + rng() * 0.46);
         const rot = rng() * Math.PI * 2;
 
         if (mode === 'mid' && rng() > 0.66) {
@@ -323,23 +324,23 @@
       };
     });
 
+    // 9 Grand Sweeping Boughs creating a monumental, majestic ancient peach crown
     const boughs = [
-      { w0: 0.064, w1: 0.011, pts: [[-0.06, -0.32], [-0.36, -0.44], [-0.66, -0.47], [-0.94, -0.34]] },
-      { w0: 0.056, w1: 0.010, pts: [[-0.08, -0.42], [-0.36, -0.64], [-0.64, -0.74], [-0.88, -0.63]] },
-      { w0: 0.049, w1: 0.009, pts: [[-0.09, -0.50], [-0.26, -0.78], [-0.46, -0.96], [-0.64, -0.90]] },
-      { w0: 0.045, w1: 0.009, pts: [[-0.09, -0.55], [-0.12, -0.84], [-0.14, -1.06], [-0.16, -1.20]] },
-      { w0: 0.044, w1: 0.009, pts: [[-0.08, -0.52], [ 0.10, -0.82], [ 0.24, -1.02], [ 0.38, -1.10]] },
-      { w0: 0.048, w1: 0.009, pts: [[-0.05, -0.46], [ 0.24, -0.70], [ 0.50, -0.86], [ 0.72, -0.80]] },
-      { w0: 0.052, w1: 0.010, pts: [[-0.03, -0.38], [ 0.28, -0.54], [ 0.58, -0.60], [ 0.82, -0.49]] }
+      { w0: 0.068, w1: 0.012, pts: [[-0.05, -0.28], [-0.38, -0.34], [-0.72, -0.34], [-1.02, -0.22]] },
+      { w0: 0.064, w1: 0.011, pts: [[-0.07, -0.36], [-0.40, -0.52], [-0.72, -0.58], [-1.00, -0.46]] },
+      { w0: 0.056, w1: 0.010, pts: [[-0.08, -0.44], [-0.36, -0.70], [-0.64, -0.84], [-0.88, -0.74]] },
+      { w0: 0.050, w1: 0.009, pts: [[-0.09, -0.52], [-0.24, -0.84], [-0.44, -1.04], [-0.62, -1.00]] },
+      { w0: 0.048, w1: 0.009, pts: [[-0.09, -0.56], [-0.10, -0.88], [-0.12, -1.12], [-0.14, -1.28]] },
+      { w0: 0.047, w1: 0.009, pts: [[-0.07, -0.54], [ 0.12, -0.86], [ 0.28, -1.08], [ 0.44, -1.18]] },
+      { w0: 0.052, w1: 0.010, pts: [[-0.04, -0.48], [ 0.28, -0.74], [ 0.56, -0.92], [ 0.80, -0.84]] },
+      { w0: 0.058, w1: 0.010, pts: [[-0.02, -0.38], [ 0.32, -0.56], [ 0.64, -0.62], [ 0.92, -0.50]] },
+      { w0: 0.060, w1: 0.011, pts: [[ 0.00, -0.30], [ 0.34, -0.38], [ 0.66, -0.38], [ 0.94, -0.26]] }
     ];
 
     const twigs = [];
     boughs.forEach(function (b) {
       for (let i = 0; i < 4; i++) {
-        const u = 0.40 + (i / 4) * 0.54;
-        const p0 = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], u);
-        const pN = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], Math.min(1, u + 0.05));
-        const baseA = Math.atan2(pN[1] - p0[1], pN[0] - p0[0]);
+        const u = 0.36 + (i / 4) * 0.58;
         const dir = i % 2 === 0 ? 1 : -1;
         const a = baseA + dir * (0.36 + rng() * 0.42);
         const len = 0.14 + rng() * 0.12;
@@ -377,10 +378,10 @@
 
     // Draw Trunk & Stamp Continuous Qi Flow (dist 0.22 -> 0.52)
     const trunkSp = trunk.map(toP);
-    drawBarkLimb(trunkSp, sc * 0.138, sc * 0.052, 101, true, false);
-    stampQiPath(trunkSp, sc * 0.11, sc * 0.056, 0.22, 0.52, 72);
+    drawBarkLimb(trunkSp, sc * 0.152, sc * 0.058, 101, true, false);
+    stampQiPath(trunkSp, sc * 0.12, sc * 0.060, 0.22, 0.52, 72);
 
-    // Draw 7 Boughs & Twigs & Stamp Continuous Qi Flow (dist 0.46 -> 0.99)
+    // Draw 9 Boughs & Twigs & Stamp Continuous Qi Flow (dist 0.46 -> 0.99)
     boughs.forEach(function (b, idx) {
       const sp = b.pts.map(toP);
       drawBarkLimb(sp, sc * b.w0, sc * b.w1, 200 + idx * 29, true, false);
@@ -391,42 +392,42 @@
       drawBarkLimb(sp, sc * tw.w0, sc * tw.w1, 500 + idx, false, false);
       const startD = 0.48 + tw.uParent * 0.42;
       stampQiPath(sp, sc * tw.w0 * 1.3, sc * tw.w1 * 1.7, startD, Math.min(0.99, startD + 0.14), 40);
-      drawWoodBud(sp[3][0], sp[3][1], rng() * Math.PI * 2, 4.2 + rng() * 2.4);
-      drawWoodBud(sp[2][0], sp[2][1], rng() * Math.PI * 2, 3.4 + rng() * 2.0);
+      drawWoodBud(sp[3][0], sp[3][1], rng() * Math.PI * 2, 4.4 + rng() * 2.5);
+      drawWoodBud(sp[2][0], sp[2][1], rng() * Math.PI * 2, 3.6 + rng() * 2.0);
     });
 
-    // Paint Botanical Blossoms into blossomCanvas with progressive inside-out bloom order
+    // Paint Richer Monumental Botanical Blossoms into blossomCanvas
     boughs.forEach(function (b) {
-      for (let k = 0; k < 6; k++) {
-        const u = 0.38 + (k / 5) * 0.62;
+      for (let k = 0; k < 7; k++) {
+        const u = 0.34 + (k / 6) * 0.66;
         const p = toP(evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], u));
-        drawBlossomCluster(p[0], p[1] + 12, 42 + rng() * 18, 'shadow', 0.08 + u * 0.72);
+        drawBlossomCluster(p[0], p[1] + 12, 46 + rng() * 20, 'shadow', 0.08 + u * 0.72);
       }
     });
     boughs.forEach(function (b) {
-      for (let k = 0; k < 7; k++) {
-        const u = 0.42 + (k / 6) * 0.58;
+      for (let k = 0; k < 8; k++) {
+        const u = 0.38 + (k / 7) * 0.62;
         const pt = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], u);
         const p = toP(pt);
         const order = 0.08 + u * 0.78 + (rng() - 0.5) * 0.08;
-        drawBlossomCluster(p[0] + (rng() - 0.5) * 26, p[1] - 4 + (rng() - 0.5) * 20, 36 + rng() * 16, 'mid', order);
-        if (rng() > 0.14) {
-          drawBlossomCluster(p[0] - 6 + (rng() - 0.5) * 24, p[1] - 14 + (rng() - 0.5) * 16, 30 + rng() * 14, pt[0] < -0.12 ? 'sss' : 'light', order + 0.06);
+        drawBlossomCluster(p[0] + (rng() - 0.5) * 28, p[1] - 4 + (rng() - 0.5) * 22, 40 + rng() * 18, 'mid', order);
+        if (rng() > 0.12) {
+          drawBlossomCluster(p[0] - 6 + (rng() - 0.5) * 26, p[1] - 14 + (rng() - 0.5) * 18, 34 + rng() * 15, pt[0] < -0.10 ? 'sss' : 'light', order + 0.06);
         }
       }
     });
     twigs.forEach(function (tw, idx) {
       const p = toP(tw.pts[3]);
-      drawBlossomCluster(p[0], p[1], 27 + rng() * 12, idx % 3 === 0 ? 'sss' : 'hero', 0.24 + tw.uParent * 0.68);
+      drawBlossomCluster(p[0], p[1], 30 + rng() * 13, idx % 3 === 0 ? 'sss' : 'hero', 0.24 + tw.uParent * 0.68);
     });
 
     // Soft outer radial feather on both wood and blossom canvases
     [wc, bc].forEach(function (ctx2d) {
       ctx2d.save();
       ctx2d.globalCompositeOperation = 'destination-in';
-      const edgeMask = ctx2d.createRadialGradient(S * 0.5, S * 0.5, S * 0.42, S * 0.5, S * 0.5, S * 0.495);
+      const edgeMask = ctx2d.createRadialGradient(S * 0.5, S * 0.5, S * 0.44, S * 0.5, S * 0.5, S * 0.498);
       edgeMask.addColorStop(0, 'rgba(0,0,0,1)');
-      edgeMask.addColorStop(0.86, 'rgba(0,0,0,0.96)');
+      edgeMask.addColorStop(0.88, 'rgba(0,0,0,0.96)');
       edgeMask.addColorStop(1, 'rgba(0,0,0,0)');
       ctx2d.fillStyle = edgeMask;
       ctx2d.fillRect(0, 0, S, S);
@@ -450,151 +451,293 @@
   }
 
   // ==========================================================================
-  // 2. CRISP HD 2048x1024 RED-CROWNED CRANE SPRITE ATLAS (512x512 PER FRAME)
-  //    (ZERO circular halo behind bird, 1:1 aspect ratio, 6 splayed wingtips)
+  // 2. ETHEREAL 1024x1024 THAI CRYSTAL CELESTIAL PALACE ("วิมานแก้ว") TEXTURE
+  //    Inspired by the reference crystalline sanctuary:
+  //    - Towering multi-tiered Thai crystal spires & diamond-faceted gables
+  //    - Warm radiant golden inner sanctuary portal & mirrored courtyard steps
+  //    - Luminous cloud sea base seamlessly feathered (ZERO rectangular clipping)
   // ==========================================================================
-  function buildRedCrownedCraneAtlas() {
-    if (cachedCraneAtlas) return cachedCraneAtlas;
+  function buildCrystalPalaceTexture() {
+    if (cachedPalaceCanvas) return cachedPalaceCanvas;
 
-    const FW = 512, FH = 512, COLS = 4, ROWS = 2;
+    const S = 1024;
     const cv = document.createElement('canvas');
-    cv.width = FW * COLS;
-    cv.height = FH * ROWS;
+    cv.width = S;
+    cv.height = S;
     const c = cv.getContext('2d', { willReadFrequently: true });
     if (!c) return cv;
 
-    for (let f = 0; f < 8; f++) {
-      const col = f % COLS;
-      const row = Math.floor(f / COLS);
-      const cx = col * FW + FW * 0.50;
-      const cy = row * FH + FH * 0.56;
-      const phase = (f / 8) * Math.PI * 2;
-      const flap = Math.sin(phase);
-      const outerLag = Math.sin(phase - 0.65);
+    let seed = 517460;
+    const rng = function () {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
 
-      c.save();
+    const cx = S * 0.50;
+    const baseLine = S * 0.78;
+
+    // 1. Soft Ethereal Atmospheric Halo behind the Crystal Palace
+    const backHalo = c.createRadialGradient(cx, S * 0.52, 30, cx, S * 0.54, S * 0.44);
+    backHalo.addColorStop(0, 'rgba(220, 240, 255, 0.42)');
+    backHalo.addColorStop(0.35, 'rgba(165, 206, 242, 0.20)');
+    backHalo.addColorStop(0.70, 'rgba(130, 165, 215, 0.06)');
+    backHalo.addColorStop(1, 'rgba(90, 120, 180, 0)');
+    c.fillStyle = backHalo;
+    c.beginPath(); c.arc(cx, S * 0.54, S * 0.44, 0, Math.PI * 2); c.fill();
+
+    // Helper: Draw a shimmering faceted Thai Crystal Spire ("ยอดปราสาทแก้ว")
+    function drawCrystalSpire(x, baseY, halfW, height, tiers, brightness) {
+      const tipY = baseY - height;
+      const b = brightness || 1.0;
+
+      // Left icy-pearl facet (moonlit side)
+      const gLeft = c.createLinearGradient(x - halfW, baseY, x, tipY);
+      gLeft.addColorStop(0, 'rgba(110, 148, 186, ' + (0.86 * b).toFixed(2) + ')');
+      gLeft.addColorStop(0.45, 'rgba(214, 236, 255, ' + (0.94 * b).toFixed(2) + ')');
+      gLeft.addColorStop(1, 'rgba(255, 255, 255, ' + Math.min(1, 0.98 * b).toFixed(2) + ')');
+      c.fillStyle = gLeft;
       c.beginPath();
-      c.rect(col * FW + 8, row * FH + 8, FW - 16, FH - 16);
-      c.clip();
-
-      c.translate(cx, cy);
-      c.scale(1.38, 1.38);
-
-      // 1. Far Wing (behind body)
-      c.save();
-      c.fillStyle = '#cbd5e1';
-      c.beginPath();
-      c.moveTo(-14, -6);
-      c.quadraticCurveTo(18, -32 - flap * 44, 62, -46 - outerLag * 62);
-      c.quadraticCurveTo(40, -14 - flap * 20, 14, -2);
+      c.moveTo(x, tipY);
+      c.quadraticCurveTo(x - halfW * 0.28, baseY - height * 0.36, x - halfW, baseY);
+      c.lineTo(x, baseY + halfW * 0.14);
       c.closePath();
       c.fill();
-      c.strokeStyle = '#1e293b';
-      c.lineWidth = 4.2;
-      c.lineCap = 'round';
-      for (let pf = 0; pf < 5; pf++) {
-        const sp = pf * 5.2;
+
+      // Right crystal-shadow facet (deep sapphire-silver contrast)
+      const gRight = c.createLinearGradient(x, tipY, x + halfW, baseY);
+      gRight.addColorStop(0, 'rgba(244, 250, 255, ' + (0.96 * b).toFixed(2) + ')');
+      gRight.addColorStop(0.48, 'rgba(126, 158, 194, ' + (0.90 * b).toFixed(2) + ')');
+      gRight.addColorStop(1, 'rgba(54, 78, 114, ' + (0.92 * b).toFixed(2) + ')');
+      c.fillStyle = gRight;
+      c.beginPath();
+      c.moveTo(x, tipY);
+      c.lineTo(x, baseY + halfW * 0.14);
+      c.lineTo(x + halfW, baseY);
+      c.quadraticCurveTo(x + halfW * 0.28, baseY - height * 0.36, x, tipY);
+      c.closePath();
+      c.fill();
+
+      // Stacked ornamental Thai tiers & crystal cornices along the spire
+      for (let ti = 1; ti <= tiers; ti++) {
+        const u = ti / (tiers + 1);
+        const ty = tipY + height * u;
+        const tw = halfW * Math.pow(u, 1.08) * 1.18;
+        c.strokeStyle = 'rgba(255, 255, 255, ' + (0.65 * b).toFixed(2) + ')';
+        c.lineWidth = Math.max(1.2, halfW * 0.055);
         c.beginPath();
-        c.moveTo(46 + pf * 2.5, -34 - outerLag * 48 + sp * 0.45);
-        c.lineTo(74 + pf * 2.0, -48 - outerLag * 64 + sp * 1.15);
+        c.moveTo(x - tw, ty + tw * 0.18);
+        c.lineTo(x, ty - tw * 0.28);
+        c.lineTo(x + tw, ty + tw * 0.18);
+        c.stroke();
+
+        // Subtle shadow crease under each tier
+        c.strokeStyle = 'rgba(32, 52, 84, ' + (0.48 * b).toFixed(2) + ')';
+        c.lineWidth = Math.max(1.0, halfW * 0.04);
+        c.beginPath();
+        c.moveTo(x - tw * 0.92, ty + tw * 0.26);
+        c.lineTo(x, ty - tw * 0.16);
+        c.lineTo(x + tw * 0.92, ty + tw * 0.26);
         c.stroke();
       }
-      c.restore();
 
-      // 2. Trailing Long Slender Legs
-      c.strokeStyle = '#334155';
-      c.lineWidth = 3.0;
-      c.lineCap = 'round';
+      // Razor-sharp silver-white crystal spine highlight & slender needle finial
+      c.strokeStyle = 'rgba(255, 255, 255, ' + (0.92 * b).toFixed(2) + ')';
+      c.lineWidth = Math.max(1.4, halfW * 0.045);
       c.beginPath();
-      c.moveTo(32, 8); c.lineTo(106, 20);
-      c.moveTo(32, 11); c.lineTo(100, 26);
+      c.moveTo(x, tipY - height * 0.16);
+      c.lineTo(x, baseY);
       c.stroke();
+    }
 
-      // 3. Sculpted White Body & Dark Bustle Tail Plumes
-      const bodyG = c.createLinearGradient(-34, -14, 34, 16);
-      bodyG.addColorStop(0, '#ffffff');
-      bodyG.addColorStop(0.55, '#f1f5f9');
-      bodyG.addColorStop(1, '#94a3b8');
-      c.fillStyle = bodyG;
-      c.beginPath();
-      c.ellipse(0, 2, 42, 13.5, -0.06, 0, Math.PI * 2);
-      c.fill();
+    // Helper: Draw intricate layered Thai Gable Facade ("จั่วซ้อนชั้นวิมานแก้ว")
+    function drawLayeredThaiGable(x, peakY, halfW, dropH, layers) {
+      for (let l = 0; l < layers; l++) {
+        const py = peakY + l * (dropH * 0.22);
+        const hw = halfW * (1.0 - l * 0.10);
+        const h = dropH * (1.0 - l * 0.12);
 
-      c.fillStyle = '#0f172a';
-      c.beginPath();
-      c.moveTo(22, -4);
-      c.quadraticCurveTo(50, -7, 66, 3);
-      c.quadraticCurveTo(46, 12, 22, 8);
-      c.closePath();
-      c.fill();
-
-      // 4. Graceful Extended Neck (Black stripe + White nape) + Head + Red Crown + Beak
-      c.strokeStyle = '#ffffff';
-      c.lineWidth = 10.5;
-      c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(-34, 0);
-      c.bezierCurveTo(-56, -8, -76, -10, -96, -7);
-      c.stroke();
-
-      c.strokeStyle = '#1e293b';
-      c.lineWidth = 5.4;
-      c.beginPath();
-      c.moveTo(-38, 3);
-      c.bezierCurveTo(-58, -3, -74, -4, -90, -4);
-      c.stroke();
-
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.ellipse(-98, -8, 10.5, 6.8, -0.1, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#dc2626';
-      c.beginPath(); c.ellipse(-97, -13.5, 6.5, 3.0, -0.15, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#0f172a';
-      c.beginPath(); c.arc(-101, -8.5, 1.5, 0, Math.PI * 2); c.fill();
-
-      c.fillStyle = '#d4d4aa';
-      c.beginPath();
-      c.moveTo(-107, -10.5); c.lineTo(-132, -6.5); c.lineTo(-107, -4.5);
-      c.closePath();
-      c.fill();
-
-      // 5. Near Broad Arched Wing + Crisp Black Secondary Band + 6 Splayed Primary Feathers
-      const wyMid = -44 * flap - 10;
-      const wyTip = -72 * outerLag - 16;
-      const wG = c.createLinearGradient(-16, 4, 62, wyTip);
-      wG.addColorStop(0, '#ffffff');
-      wG.addColorStop(0.58, '#f8fafc');
-      wG.addColorStop(0.84, '#cbd5e1');
-      wG.addColorStop(1, '#334155');
-      c.fillStyle = wG;
-      c.beginPath();
-      c.moveTo(-22, -2);
-      c.quadraticCurveTo(10, wyMid - 14, 58, wyTip);
-      c.quadraticCurveTo(44, wyMid * 0.56 + 12, 24, 9);
-      c.closePath();
-      c.fill();
-
-      c.fillStyle = '#0f172a';
-      c.beginPath();
-      c.moveTo(8, 8);
-      c.quadraticCurveTo(32, wyMid * 0.54 + 10, 58, wyTip);
-      c.quadraticCurveTo(48, wyMid * 0.44 + 16, 26, 11);
-      c.closePath();
-      c.fill();
-
-      c.strokeStyle = '#0f172a';
-      c.lineWidth = 4.6;
-      c.lineCap = 'round';
-      for (let pf = 0; pf < 6; pf++) {
-        const sp = pf * 6.2;
+        // Dark crystal recess inside gable
+        c.fillStyle = l === layers - 1 ? 'rgba(38, 56, 86, 0.92)' : 'rgba(64, 92, 130, 0.85)';
         c.beginPath();
-        c.moveTo(44 + pf * 2.0, wyTip * 0.80 + sp * 0.52);
-        c.lineTo(80 + pf * 2.6, wyTip * 1.06 + sp * 1.24);
+        c.moveTo(x, py);
+        c.lineTo(x + hw, py + h);
+        c.lineTo(x - hw, py + h);
+        c.closePath();
+        c.fill();
+
+        // Bright beveled crystalline roof bargeboards (ช่อฟ้า-ใบระกา)
+        const rg = c.createLinearGradient(x - hw, py + h, x + hw, py);
+        rg.addColorStop(0, '#cfe6ff');
+        rg.addColorStop(0.5, '#ffffff');
+        rg.addColorStop(1, '#94b8db');
+        c.strokeStyle = rg;
+        c.lineWidth = Math.max(2.6, 5.5 - l * 0.7);
+        c.lineJoin = 'miter';
+        c.beginPath();
+        c.moveTo(x - hw - 4, py + h + 4);
+        c.lineTo(x, py);
+        c.lineTo(x + hw + 4, py + h + 4);
         c.stroke();
       }
+    }
+
+    // 2. Mirrored Crystal Courtyard Platform & Perspective Water-Glass Terrace
+    const platG = c.createLinearGradient(cx, baseLine - 40, cx, S * 0.94);
+    platG.addColorStop(0, 'rgba(182, 214, 242, 0.85)');
+    platG.addColorStop(0.45, 'rgba(116, 152, 192, 0.72)');
+    platG.addColorStop(1, 'rgba(64, 96, 138, 0.0)');
+    c.fillStyle = platG;
+    c.beginPath();
+    c.moveTo(cx - 260, baseLine - 18);
+    c.lineTo(cx + 260, baseLine - 18);
+    c.lineTo(cx + 420, S * 0.93);
+    c.lineTo(cx - 420, S * 0.93);
+    c.closePath();
+    c.fill();
+
+    // Subtle geometric crystalline perspective lines on the terrace floor
+    c.strokeStyle = 'rgba(230, 244, 255, 0.42)';
+    c.lineWidth = 1.4;
+    for (let li = -5; li <= 5; li++) {
+      c.beginPath();
+      c.moveTo(cx + li * 42, baseLine - 14);
+      c.lineTo(cx + li * 74, S * 0.92);
+      c.stroke();
+    }
+    for (let ri = 0; ri < 6; ri++) {
+      const yStep = baseLine + ri * 24;
+      const hw = 250 + ri * 26;
+      c.strokeStyle = 'rgba(255, 255, 255, ' + (0.36 - ri * 0.05).toFixed(2) + ')';
+      c.beginPath();
+      c.moveTo(cx - hw, yStep);
+      c.lineTo(cx + hw, yStep);
+      c.stroke();
+    }
+
+    // 3. Distant Outer Wing Spires (Symmetrical Silhouette)
+    drawCrystalSpire(cx - 295, baseLine + 12, 26, 210, 6, 0.78);
+    drawCrystalSpire(cx + 295, baseLine + 12, 26, 210, 6, 0.78);
+    drawCrystalSpire(cx - 220, baseLine - 4, 34, 290, 7, 0.86);
+    drawCrystalSpire(cx + 220, baseLine - 4, 34, 290, 7, 0.86);
+    drawCrystalSpire(cx - 155, baseLine - 14, 42, 370, 8, 0.92);
+    drawCrystalSpire(cx + 155, baseLine - 14, 42, 370, 8, 0.92);
+
+    // 4. Twin Tall Hero Flanking Spires (with Star Flares in Shader!)
+    drawCrystalSpire(cx - 96, baseLine - 22, 48, 490, 10, 0.98);
+    drawCrystalSpire(cx + 96, baseLine - 22, 48, 490, 10, 0.98);
+
+    // 5. Grand Central Palace Body & Towering Main Celestial Spire
+    const bodyG = c.createLinearGradient(cx - 130, baseLine - 340, cx + 130, baseLine);
+    bodyG.addColorStop(0, '#c8e0f6');
+    bodyG.addColorStop(0.35, '#8caed4');
+    bodyG.addColorStop(0.7, '#4f6e9c');
+    bodyG.addColorStop(1, '#314970');
+    c.fillStyle = bodyG;
+    c.fillRect(cx - 125, baseLine - 310, 250, 310);
+
+    // Main Central Spire towering to y ≈ 118
+    drawCrystalSpire(cx, baseLine - 170, 82, 495, 13, 1.0);
+
+    // Vertical luminous crystal colonnade ribs along main facade
+    for (let ci = -7; ci <= 7; ci++) {
+      const px = cx + ci * 16;
+      c.strokeStyle = ci % 2 === 0 ? 'rgba(240, 250, 255, 0.65)' : 'rgba(42, 66, 104, 0.55)';
+      c.lineWidth = ci % 2 === 0 ? 2.0 : 1.5;
+      c.beginPath();
+      c.moveTo(px, baseLine - 280);
+      c.lineTo(px, baseLine);
+      c.stroke();
+    }
+
+    // Layered Thai Crystalline Gables ("หน้าบันซ้อนชั้น")
+    drawLayeredThaiGable(cx, baseLine - 345, 96, 108, 4);
+    drawLayeredThaiGable(cx, baseLine - 228, 80, 92, 4);
+
+    // Warm Golden Interior Sanctuary Lights in Side Alcoves
+    [-76, -48, 48, 76].forEach(function (ox) {
+      const wg = c.createRadialGradient(cx + ox, baseLine - 52, 2, cx + ox, baseLine - 52, 26);
+      wg.addColorStop(0, 'rgba(255, 240, 195, 0.92)');
+      wg.addColorStop(0.45, 'rgba(253, 196, 112, 0.45)');
+      wg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      c.fillStyle = wg;
+      c.beginPath(); c.arc(cx + ox, baseLine - 52, 26, 0, Math.PI * 2); c.fill();
+    });
+
+    // 6. Radiant Golden Central Sanctuary Portal ("ซุ้มประตูแสงทองวิมานแก้ว")
+    const doorG = c.createRadialGradient(cx, baseLine - 56, 6, cx, baseLine - 56, 115);
+    doorG.addColorStop(0, 'rgba(255, 253, 240, 1.0)');
+    doorG.addColorStop(0.28, 'rgba(255, 224, 150, 0.82)');
+    doorG.addColorStop(0.62, 'rgba(245, 168, 96, 0.32)');
+    doorG.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    c.fillStyle = doorG;
+    c.beginPath(); c.arc(cx, baseLine - 56, 115, 0, Math.PI * 2); c.fill();
+
+    // Pointed Thai Archway Door Frame
+    c.fillStyle = '#fffbeb';
+    c.beginPath();
+    c.moveTo(cx - 24, baseLine + 2);
+    c.lineTo(cx - 24, baseLine - 82);
+    c.quadraticCurveTo(cx - 20, baseLine - 110, cx, baseLine - 124);
+    c.quadraticCurveTo(cx + 20, baseLine - 110, cx + 24, baseLine - 82);
+    c.lineTo(cx + 24, baseLine + 2);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#fde68a';
+    c.lineWidth = 3.2;
+    c.stroke();
+
+    // Golden Reflection Strip cascading down the mirrored courtyard walkway
+    const walkG = c.createLinearGradient(cx, baseLine, cx, S * 0.93);
+    walkG.addColorStop(0, 'rgba(255, 236, 178, 0.88)');
+    walkG.addColorStop(0.45, 'rgba(253, 206, 134, 0.45)');
+    walkG.addColorStop(1, 'rgba(253, 186, 116, 0)');
+    c.fillStyle = walkG;
+    c.beginPath();
+    c.moveTo(cx - 24, baseLine);
+    c.lineTo(cx + 24, baseLine);
+    c.lineTo(cx + 58, S * 0.93);
+    c.lineTo(cx - 58, S * 0.93);
+    c.closePath();
+    c.fill();
+
+    // 7. Foreground Flanking Crystal Stupas / Pavilions (Matching Reference Courtyard Symmetry)
+    drawCrystalSpire(cx - 156, baseLine + 44, 34, 175, 7, 0.94);
+    drawCrystalSpire(cx + 156, baseLine + 44, 34, 175, 7, 0.94);
+    drawCrystalSpire(cx - 245, baseLine + 62, 28, 145, 6, 0.88);
+    drawCrystalSpire(cx + 245, baseLine + 62, 28, 145, 6, 0.88);
+
+    // 8. Luminous Sea of Ethereal Clouds Cradling the Palace Base
+    for (let i = 0; i < 42; i++) {
+      const u = i / 41;
+      const px = S * (0.14 + u * 0.72) + (rng() - 0.5) * 48;
+      const arch = Math.abs(u - 0.5) * 2.0;
+      const py = baseLine + 52 + (1.0 - arch) * 34 + (rng() - 0.5) * 36;
+      const rx = 56 + rng() * 64;
+      const ry = 26 + rng() * 26;
+      const cg = c.createRadialGradient(px, py - ry * 0.25, 4, px, py, rx);
+      cg.addColorStop(0, 'rgba(238, 246, 255, ' + (0.28 + rng() * 0.16).toFixed(2) + ')');
+      cg.addColorStop(0.55, 'rgba(182, 198, 224, 0.14)');
+      cg.addColorStop(1, 'rgba(130, 150, 188, 0)');
+      c.save();
+      c.translate(px, py);
+      c.scale(1, ry / rx);
+      c.fillStyle = cg;
+      c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
       c.restore();
     }
 
-    cachedCraneAtlas = cv;
+    // Soft outer radial feather so atlas borders NEVER create a visible box
+    c.save();
+    c.globalCompositeOperation = 'destination-in';
+    const mask = c.createRadialGradient(cx, S * 0.52, S * 0.36, cx, S * 0.52, S * 0.495);
+    mask.addColorStop(0, 'rgba(0,0,0,1)');
+    mask.addColorStop(0.80, 'rgba(0,0,0,0.92)');
+    mask.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = mask;
+    c.fillRect(0, 0, S, S);
+    c.restore();
+
+    cachedPalaceCanvas = cv;
     return cv;
   }
 
@@ -676,7 +819,7 @@
     @group(0) @binding(1) var woodTex: texture_2d<f32>;
     @group(0) @binding(2) var blossomTex: texture_2d<f32>;
     @group(0) @binding(3) var qiBloomTex: texture_2d<f32>;
-    @group(0) @binding(4) var craneTex: texture_2d<f32>;
+    @group(0) @binding(4) var palaceTex: texture_2d<f32>;
     @group(0) @binding(5) var linSamp: sampler;
 
     struct VSOut {
@@ -752,12 +895,12 @@
       return length(pa - ba * h);
     }
 
-    fn sampleCraneFrame(localUv: vec2<f32>, frameIdx: f32) -> vec4<f32> {
-      let fi = floor(frameIdx) % 8.0;
-      let colI = fi % 4.0;
-      let rowI = floor(fi / 4.0);
-      let cellUv = vec2<f32>((colI + clamp(localUv.x, 0.02, 0.98)) * 0.25, (rowI + clamp(localUv.y, 0.02, 0.98)) * 0.5);
-      return textureSampleLevel(craneTex, linSamp, cellUv, 0.0);
+    fn starFlare(delta: vec2<f32>, radius: f32) -> f32 {
+      let d = length(delta);
+      let core = exp(-d / max(radius * 0.22, 0.0001));
+      let rayH = exp(-abs(delta.y) / max(radius * 0.045, 0.0001)) * exp(-abs(delta.x) / max(radius * 1.65, 0.0001));
+      let rayV = exp(-abs(delta.x) / max(radius * 0.045, 0.0001)) * exp(-abs(delta.y) / max(radius * 1.45, 0.0001));
+      return core * 1.25 + (rayH + rayV) * 0.92;
     }
 
     @fragment
@@ -894,38 +1037,46 @@
         col = col + vec3<f32>(0.45, 0.65, 0.98) * flashAmt * exp(-distFlash * 1.8) * 0.28;
       }
 
-      // ---- 4. 5 CRISP HD RED-CROWNED CRANES SOARING ACROSS THE SKY (ZERO WHITE HALO) ----
-      let craneUvBase = uv + vec2<f32>(ptrX * 0.013, ptrY * 0.006);
-      if (craneUvBase.y < horizon + 0.02) {
-        let craneHBase = select(0.095, 0.082, isPortrait);
-        for (var ci: i32 = 0; ci < 5; ci = ci + 1) {
-          let cf = f32(ci);
-          let spd = (0.020 + (cf % 3.0) * 0.0045) * (0.85 + 0.15 * windPower);
-          let cx = 1.16 - fract(t * spd + cf * 0.217 + 0.14) * 1.32;
-          let cy = (0.14 + (cf * 0.062) % 0.24) + sin(t * (0.9 + cf * 0.15) + cf * 2.1) * 0.018;
-          let cScale = 1.05 - (cf % 3.0) * 0.18;
-          let ch = craneHBase * cScale;
-          let cw = ch / max(aspect, 0.4);
-          let lUv = (craneUvBase - vec2<f32>(cx - cw * 0.5, cy - ch * 0.5)) / vec2<f32>(cw, ch);
+      // ---- 4. ETHEREAL CRYSTAL CELESTIAL PALACE ("วิมานแก้ว") RISING ABOVE HORIZON CLOUDS ----
+      let palUvBase = uv + vec2<f32>(ptrX * 0.011, ptrY * 0.005);
+      let palCenterX = select(0.79, 0.77, isPortrait);
+      let palH = select(0.50, 0.42, isPortrait);
+      let palW = palH / max(aspect, 0.48);
+      let palBaseY = horizon + 0.055;
+      let palLocal = vec2<f32>(
+        (palUvBase.x - (palCenterX - palW * 0.5)) / max(palW, 0.01),
+        (palUvBase.y - (palBaseY - palH * 0.86)) / max(palH, 0.01)
+      );
 
-          if (lUv.x >= 0.02 && lUv.x <= 0.98 && lUv.y >= 0.02 && lUv.y <= 0.98) {
-            let fIdx = t * (7.2 + (cf % 2.0) * 1.1) + cf * 1.7;
-            let cSamp = sampleCraneFrame(lUv, fIdx);
-            if (cSamp.a > 0.06) {
-              let litCrane = cSamp.rgb * (vec3<f32>(0.96, 0.93, 0.97) + vec3<f32>(0.24, 0.16, 0.22) + vec3<f32>(0.45, 0.62, 0.88) * flashAmt);
-              col = mix(col, litCrane, clamp(cSamp.a, 0.0, 1.0));
-            }
-          }
-          let trailX = craneUvBase.x - (cx + cw * 0.34);
-          if (trailX > 0.0 && trailX < cw * 1.45) {
-            let trailY = craneUvBase.y - (cy + sin(trailX * 26.0 - t * 3.0) * 0.003);
-            let trGlow = exp(-abs(trailY) * 420.0) * exp(-trailX / max(cw * 0.65, 0.01));
-            col = col + vec3<f32>(0.88, 0.93, 1.0) * trGlow * 0.14;
-          }
+      // Soft divine horizon glow enveloping the Crystal Palace
+      let dPalace = length((palUvBase - vec2<f32>(palCenterX, horizon - palH * 0.34)) * vec2<f32>(aspect, 1.0));
+      col = col + vec3<f32>(0.58, 0.78, 1.0) * exp(-dPalace * 4.5) * (0.22 + flashAmt * 0.25);
+
+      if (palLocal.x >= 0.0 && palLocal.x <= 1.0 && palLocal.y >= 0.0 && palLocal.y <= 1.0) {
+        let pSamp = textureSampleLevel(palaceTex, linSamp, palLocal, 0.0);
+        if (pSamp.a > 0.008) {
+          let shimmer = 0.94 + 0.12 * sin(t * 1.6 + palLocal.x * 12.0 - palLocal.y * 8.0);
+          var pCol = pSamp.rgb * shimmer;
+          // Catch moonlit cool crystal sheen & storm lightning across crystal facets
+          pCol = pCol + vec3<f32>(0.45, 0.68, 0.96) * flashAmt * 0.55;
+          // Subtle warm golden heartbeat pulse inside the sanctuary archway
+          let dDoor = length((palLocal - vec2<f32>(0.50, 0.72)) * vec2<f32>(1.3, 1.0));
+          pCol = pCol + vec3<f32>(1.0, 0.84, 0.52) * exp(-dDoor * 6.5) * (0.32 + 0.16 * sin(t * 1.8));
+          col = mix(col, pCol, clamp(pSamp.a * 0.96, 0.0, 1.0));
         }
       }
 
-      // ---- 5. FULL-HORIZON SEAWARD OCEAN REFLECTING ROSE CLOUDS & LEFT MOON ----
+      // Live Twinkling 4-Point Celestial Starlight Cross-Flares on the 3 Crystal Spires!
+      let mainSpirePos = vec2<f32>(palCenterX, palBaseY - palH * 0.86 + palH * 0.105);
+      let leftSpirePos = vec2<f32>(palCenterX - palW * 0.094, palBaseY - palH * 0.86 + palH * 0.265);
+      let rightSpirePos = vec2<f32>(palCenterX + palW * 0.094, palBaseY - palH * 0.86 + palH * 0.265);
+
+      let fMain = starFlare((palUvBase - mainSpirePos) * vec2<f32>(aspect, 1.0), select(0.050, 0.042, isPortrait)) * (0.85 + 0.30 * sin(t * 2.1));
+      let fLeft = starFlare((palUvBase - leftSpirePos) * vec2<f32>(aspect, 1.0), select(0.030, 0.025, isPortrait)) * (0.75 + 0.30 * sin(t * 2.5 + 1.4));
+      let fRight = starFlare((palUvBase - rightSpirePos) * vec2<f32>(aspect, 1.0), select(0.030, 0.025, isPortrait)) * (0.75 + 0.30 * sin(t * 2.3 + 2.8));
+      col = col + vec3<f32>(0.90, 0.96, 1.0) * (fMain * 0.95 + (fLeft + fRight) * 0.65);
+
+      // ---- 5. FULL-HORIZON SEAWARD OCEAN REFLECTING CRYSTAL PALACE, ROSE CLOUDS & LEFT MOON ----
       if (uv.y >= horizon) {
         let waterY = max(uv.y - horizon, 0.0015);
         let zDepth = 0.22 / waterY;
@@ -952,6 +1103,11 @@
         let moonPath = exp(-sq(moonSpread / (0.045 + waterY * 0.38)));
         col = col + vec3<f32>(0.84, 0.93, 1.0) * moonPath * (0.22 + glitter * 1.42);
 
+        // Shimmering Golden-Silver Crystal Palace reflection cascading across the ocean
+        let palSpread = (uv.x - palCenterX + ptrX * 0.011) * aspect;
+        let palPath = exp(-sq(palSpread / (0.055 + waterY * 0.42)));
+        col = col + mix(vec3<f32>(0.76, 0.90, 1.0), vec3<f32>(1.0, 0.88, 0.62), exp(-waterY * 5.0)) * palPath * (0.28 + glitter * 1.25);
+
         let flashRefl = exp(-sq(((uv.x - flashX) * aspect) / (0.14 + waterY * 0.6))) * flashAmt * (0.35 + glitter * 0.95);
         col = col + vec3<f32>(0.78, 0.90, 1.0) * flashRefl * 0.75;
       }
@@ -963,8 +1119,8 @@
       let cUv = uv + vec2<f32>(ptrX * 0.022, ptrY * 0.008);
       let tipY: f32 = 0.632;
       let depthT = clamp((cUv.y - tipY) / max(1.0 - tipY, 0.01), 0.0, 1.0);
-      let rockCenterX = 0.50 + (fbm4(vec2<f32>(cUv.y * 4.5, 2.3)) - 0.5) * 0.016;
-      let baseHalfW = mix(select(0.185, 0.275, isPortrait), select(0.415, 0.620, isPortrait), pow(max(depthT, 0.0001), 0.88));
+      let rockCenterX = select(0.46, 0.46, isPortrait) + (fbm4(vec2<f32>(cUv.y * 4.5, 2.3)) - 0.5) * 0.016;
+      let baseHalfW = mix(select(0.210, 0.305, isPortrait), select(0.445, 0.650, isPortrait), pow(max(depthT, 0.0001), 0.88));
       let sideJag = (fbm4(vec2<f32>(cUv.y * 13.0, select(4.1, 8.7, cUv.x > rockCenterX))) - 0.5) * (0.036 + depthT * 0.046);
       let halfW = baseHalfW + sideJag;
 
@@ -1018,14 +1174,14 @@
         col = mix(col, rockCol, rockMask);
       }
 
-      // ---- 7. ANCIENT PEACH TREE: GROUNDED CURVING ROOTS + ULTRA-SMOOTH SILK QI + PROGRESSIVE BLOOM ----
+      // ---- 7. MONUMENTAL ANCIENT PEACH TREE: GROUNDED CURVING ROOTS + ULTRA-SMOOTH SILK QI + PROGRESSIVE BLOOM ----
       let tRect = u.tree_rect;
       let localTree = vec2<f32>(
-        (cUv.x - (tRect.x - tRect.z * 0.51)) / max(tRect.z, 0.01),
-        (cUv.y - (tRect.y - tRect.w * 0.78)) / max(tRect.w, 0.01)
+        (cUv.x - (tRect.x - tRect.z * 0.50)) / max(tRect.z, 0.01),
+        (cUv.y - (tRect.y - tRect.w * 0.77)) / max(tRect.w, 0.01)
       );
 
-      let swayFactor = pow(max(clamp((0.78 - localTree.y) / 0.78, 0.0, 1.0), 0.0001), 1.55);
+      let swayFactor = pow(max(clamp((0.77 - localTree.y) / 0.77, 0.0, 1.0), 0.0001), 1.55);
       let breeze = (sin(t * 1.45 * windPower + localTree.x * 5.2 + localTree.y * 3.0) * 0.0095
                   + sin(t * 2.7 * windPower + localTree.x * 9.2) * 0.0038) * swayFactor * windPower;
       let treeUv = vec2<f32>(localTree.x + breeze, localTree.y + abs(breeze) * 0.20);
@@ -1307,7 +1463,7 @@
     uniform sampler2D uWoodTex;
     uniform sampler2D uBlossomTex;
     uniform sampler2D uQiBloomTex;
-    uniform sampler2D uCraneTex;
+    uniform sampler2D uPalaceTex;
 
     float sq(float x) { return x * x; }
     float hash21(vec2 p) {
@@ -1338,11 +1494,12 @@
       float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
       return length(pa - ba * h);
     }
-    vec4 sampleCraneFrame(vec2 lUv, float fIdx) {
-      float fi = mod(floor(fIdx), 8.0);
-      float colI = mod(fi, 4.0);
-      float rowI = floor(fi / 4.0);
-      return texture(uCraneTex, vec2((colI + clamp(lUv.x, 0.02, 0.98)) * 0.25, (rowI + clamp(lUv.y, 0.02, 0.98)) * 0.5));
+    float starFlare(vec2 delta, float radius) {
+      float d = length(delta);
+      float core = exp(-d / max(radius * 0.22, 0.0001));
+      float rayH = exp(-abs(delta.y) / max(radius * 0.045, 0.0001)) * exp(-abs(delta.x) / max(radius * 1.65, 0.0001));
+      float rayV = exp(-abs(delta.x) / max(radius * 0.045, 0.0001)) * exp(-abs(delta.y) / max(radius * 1.45, 0.0001));
+      return core * 1.25 + (rayH + rayV) * 0.92;
     }
 
     void main() {
@@ -1425,31 +1582,38 @@
         col += vec3(0.45, 0.65, 0.98) * flashAmt * exp(-dF * 1.8) * 0.28;
       }
 
-      vec2 craneUvBase = uv + vec2(ptrX * 0.013, ptrY * 0.006);
-      if (craneUvBase.y < horizon + 0.02) {
-        float craneHBase = isPortrait ? 0.082 : 0.095;
-        for (int ci = 0; ci < 5; ci++) {
-          float cf = float(ci);
-          float spd = (0.020 + mod(cf, 3.0) * 0.0045) * (0.85 + 0.15 * windPower);
-          float cx = 1.16 - fract(t * spd + cf * 0.217 + 0.14) * 1.32;
-          float cy = (0.14 + mod(cf * 0.062, 0.24)) + sin(t * (0.9 + cf * 0.15) + cf * 2.1) * 0.018;
-          float ch = craneHBase * (1.05 - mod(cf, 3.0) * 0.18);
-          float cw = ch / max(aspect, 0.4);
-          vec2 lUv = (craneUvBase - vec2(cx - cw * 0.5, cy - ch * 0.5)) / vec2(cw, ch);
-          if (lUv.x >= 0.02 && lUv.x <= 0.98 && lUv.y >= 0.02 && lUv.y <= 0.98) {
-            vec4 cs = sampleCraneFrame(lUv, t * (7.2 + mod(cf, 2.0) * 1.1) + cf * 1.7);
-            if (cs.a > 0.06) {
-              vec3 litC = cs.rgb * (vec3(0.96, 0.93, 0.97) + vec3(0.24, 0.16, 0.22) + vec3(0.45, 0.62, 0.88) * flashAmt);
-              col = mix(col, litC, clamp(cs.a, 0.0, 1.0));
-            }
-          }
-          float trX = craneUvBase.x - (cx + cw * 0.34);
-          if (trX > 0.0 && trX < cw * 1.45) {
-            float trY = craneUvBase.y - (cy + sin(trX * 26.0 - t * 3.0) * 0.003);
-            col += vec3(0.88, 0.93, 1.0) * exp(-abs(trY) * 420.0) * exp(-trX / max(cw * 0.65, 0.01)) * 0.14;
-          }
+      // Ethereal Crystal Celestial Palace ("วิมานแก้ว") rising above horizon clouds
+      vec2 palUvBase = uv + vec2(ptrX * 0.011, ptrY * 0.005);
+      float palCenterX = isPortrait ? 0.77 : 0.79;
+      float palH = isPortrait ? 0.42 : 0.50;
+      float palW = palH / max(aspect, 0.48);
+      float palBaseY = horizon + 0.055;
+      vec2 palLocal = vec2(
+        (palUvBase.x - (palCenterX - palW * 0.5)) / max(palW, 0.01),
+        (palUvBase.y - (palBaseY - palH * 0.86)) / max(palH, 0.01)
+      );
+
+      float dPalace = length((palUvBase - vec2(palCenterX, horizon - palH * 0.34)) * vec2(aspect, 1.0));
+      col += vec3(0.58, 0.78, 1.0) * exp(-dPalace * 4.5) * (0.22 + flashAmt * 0.25);
+
+      if (palLocal.x >= 0.0 && palLocal.x <= 1.0 && palLocal.y >= 0.0 && palLocal.y <= 1.0) {
+        vec4 pSamp = texture(uPalaceTex, palLocal);
+        if (pSamp.a > 0.008) {
+          float shimmer = 0.94 + 0.12 * sin(t * 1.6 + palLocal.x * 12.0 - palLocal.y * 8.0);
+          vec3 pCol = pSamp.rgb * shimmer + vec3(0.45, 0.68, 0.96) * flashAmt * 0.55;
+          float dDoor = length((palLocal - vec2(0.50, 0.72)) * vec2(1.3, 1.0));
+          pCol += vec3(1.0, 0.84, 0.52) * exp(-dDoor * 6.5) * (0.32 + 0.16 * sin(t * 1.8));
+          col = mix(col, pCol, clamp(pSamp.a * 0.96, 0.0, 1.0));
         }
       }
+
+      vec2 mainSpirePos = vec2(palCenterX, palBaseY - palH * 0.86 + palH * 0.105);
+      vec2 leftSpirePos = vec2(palCenterX - palW * 0.094, palBaseY - palH * 0.86 + palH * 0.265);
+      vec2 rightSpirePos = vec2(palCenterX + palW * 0.094, palBaseY - palH * 0.86 + palH * 0.265);
+      float fMain = starFlare((palUvBase - mainSpirePos) * vec2(aspect, 1.0), isPortrait ? 0.042 : 0.050) * (0.85 + 0.30 * sin(t * 2.1));
+      float fLeft = starFlare((palUvBase - leftSpirePos) * vec2(aspect, 1.0), isPortrait ? 0.025 : 0.030) * (0.75 + 0.30 * sin(t * 2.5 + 1.4));
+      float fRight = starFlare((palUvBase - rightSpirePos) * vec2(aspect, 1.0), isPortrait ? 0.025 : 0.030) * (0.75 + 0.30 * sin(t * 2.3 + 2.8));
+      col += vec3(0.90, 0.96, 1.0) * (fMain * 0.95 + (fLeft + fRight) * 0.65);
 
       if (uv.y >= horizon) {
         float wY = max(uv.y - horizon, 0.0015), zD = 0.22 / wY;
@@ -1465,6 +1629,7 @@
         float glit = pow(clamp(wH * 1.26 + (0.5 + 0.5 * sin(wx * 20.0 + zD * 14.0 - t * 3.0)) * 0.25, 0.0, 1.0), 4.6);
         col += vec3(0.84, 0.54, 0.64) * exp(-sq(((uv.x - 0.50 + ptrX * 0.010) * aspect) / (0.14 + wY * 0.72))) * (0.20 + glit * 1.15);
         col += vec3(0.84, 0.93, 1.0) * exp(-sq(((uv.x - moonCenter.x * 0.96 + ptrX * 0.012) * aspect) / (0.045 + wY * 0.38))) * (0.22 + glit * 1.42);
+        col += mix(vec3(0.76, 0.90, 1.0), vec3(1.0, 0.88, 0.62), exp(-wY * 5.0)) * exp(-sq(((uv.x - palCenterX + ptrX * 0.011) * aspect) / (0.055 + wY * 0.42))) * (0.28 + glit * 1.25);
         col += vec3(0.78, 0.90, 1.0) * exp(-sq(((uv.x - flashX) * aspect) / (0.14 + wY * 0.6))) * flashAmt * (0.35 + glit * 0.95) * 0.75;
       }
       col = mix(col, vec3(0.36, 0.24, 0.30), exp(-abs(uv.y - horizon) * 26.0) * 0.22);
@@ -1473,8 +1638,8 @@
       vec2 cUv = uv + vec2(ptrX * 0.022, ptrY * 0.008);
       float tipY = 0.632;
       float depthT = clamp((cUv.y - tipY) / max(1.0 - tipY, 0.01), 0.0, 1.0);
-      float rockCenterX = 0.50 + (fbm4(vec2(cUv.y * 4.5, 2.3)) - 0.5) * 0.016;
-      float baseHalfW = mix(isPortrait ? 0.275 : 0.185, isPortrait ? 0.620 : 0.415, pow(max(depthT, 0.0001), 0.88));
+      float rockCenterX = 0.46 + (fbm4(vec2(cUv.y * 4.5, 2.3)) - 0.5) * 0.016;
+      float baseHalfW = mix(isPortrait ? 0.305 : 0.210, isPortrait ? 0.650 : 0.445, pow(max(depthT, 0.0001), 0.88));
       float sideJag = (fbm4(vec2(cUv.y * 13.0, (cUv.x > rockCenterX) ? 8.7 : 4.1)) - 0.5) * (0.036 + depthT * 0.046);
       float halfW = baseHalfW + sideJag;
       float effTipY = tipY + (fbm4(vec2(cUv.x * 22.0, 1.7)) - 0.5) * 0.016 + sq((cUv.x - rockCenterX) / max(baseHalfW, 0.08)) * 0.038;
@@ -1509,9 +1674,9 @@
         col = mix(col, rockCol, rockMask);
       }
 
-      // Ancient Peach Tree: Grounded Curving Roots + Silk Spirit Qi + Progressive Blossoms
-      vec2 localTree = vec2((cUv.x - (uTreeRect.x - uTreeRect.z * 0.51)) / max(uTreeRect.z, 0.01), (cUv.y - (uTreeRect.y - uTreeRect.w * 0.78)) / max(uTreeRect.w, 0.01));
-      float swayF = pow(clamp((0.78 - localTree.y) / 0.78, 0.0, 1.0), 1.55);
+      // Monumental Ancient Peach Tree: Grounded Curving Roots + Silk Spirit Qi + Progressive Blossoms
+      vec2 localTree = vec2((cUv.x - (uTreeRect.x - uTreeRect.z * 0.50)) / max(uTreeRect.z, 0.01), (cUv.y - (uTreeRect.y - uTreeRect.w * 0.77)) / max(uTreeRect.w, 0.01));
+      float swayF = pow(clamp((0.77 - localTree.y) / 0.77, 0.0, 1.0), 1.55);
       float breeze = (sin(t * 1.45 * windPower + localTree.x * 5.2 + localTree.y * 3.0) * 0.0095 + sin(t * 2.7 * windPower + localTree.x * 9.2) * 0.0038) * swayF * windPower;
       vec2 treeUv = vec2(localTree.x + breeze, localTree.y + abs(breeze) * 0.20);
       float inB = step(0.0, treeUv.x) * step(treeUv.x, 1.0) * step(0.0, treeUv.y) * step(treeUv.y, 1.0);
@@ -1763,13 +1928,14 @@
     function computeTreeRect() {
       const aspect = state.W / Math.max(1, state.H);
       const isPortrait = aspect < 0.85;
-      const treeH = isPortrait ? 0.50 : 0.68;
+      // Monumental, grand ancient peach tree towering majestically above the basalt headland
+      const treeH = isPortrait ? 0.68 : 0.90;
       const treeW = treeH / Math.max(0.35, aspect);
-      return { x: 0.50, y: 0.708, w: treeW, h: treeH };
+      return { x: 0.46, y: 0.712, w: treeW, h: treeH };
     }
 
     // ---- Backend 1: Native WebGPU (Validated before seizing canvas) ----
-    async function bootWebGPU(treeLayers, craneCanvas) {
+    async function bootWebGPU(treeLayers, palaceCanvas) {
       if (!navigator.gpu || destroyed) return false;
 
       let adapter = null;
@@ -1803,7 +1969,7 @@
       const woodTexture = uploadCanvasTex(treeLayers.woodCanvas);
       const blossomTexture = uploadCanvasTex(treeLayers.blossomCanvas);
       const qiBloomTexture = uploadCanvasTex(treeLayers.qiBloomCanvas);
-      const craneTexture = uploadCanvasTex(craneCanvas);
+      const palaceTexture = uploadCanvasTex(palaceCanvas);
       const linSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
 
       const uniformData = new Float32Array(20);
@@ -1940,7 +2106,7 @@
           { binding: 1, resource: woodTexture.createView() },
           { binding: 2, resource: blossomTexture.createView() },
           { binding: 3, resource: qiBloomTexture.createView() },
-          { binding: 4, resource: craneTexture.createView() },
+          { binding: 4, resource: palaceTexture.createView() },
           { binding: 5, resource: linSampler }
         ]
       });
@@ -2024,7 +2190,7 @@
     }
 
     // ---- Backend 2: Automatic WebGL2 Fallback (Identical Seaward Shaders) ----
-    function bootWebGL2Fallback(treeLayers, craneCanvas) {
+    function bootWebGL2Fallback(treeLayers, palaceCanvas) {
       if (destroyed) return false;
       const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
       if (!gl) return false;
@@ -2063,13 +2229,13 @@
       const texWood = makeTex(treeLayers.woodCanvas);
       const texBlos = makeTex(treeLayers.blossomCanvas);
       const texQi = makeTex(treeLayers.qiBloomCanvas);
-      const texCrane = makeTex(craneCanvas);
+      const texPalace = makeTex(palaceCanvas);
 
       const locW = {
         wood: gl.getUniformLocation(progWorld, 'uWoodTex'),
         blos: gl.getUniformLocation(progWorld, 'uBlossomTex'),
         qi: gl.getUniformLocation(progWorld, 'uQiBloomTex'),
-        crane: gl.getUniformLocation(progWorld, 'uCraneTex'),
+        palace: gl.getUniformLocation(progWorld, 'uPalaceTex'),
         resTime: gl.getUniformLocation(progWorld, 'uResTime'),
         ptrEnv: gl.getUniformLocation(progWorld, 'uPtrEnv'),
         fxCtrl: gl.getUniformLocation(progWorld, 'uFxCtrl'),
@@ -2130,7 +2296,7 @@
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texWood); gl.uniform1i(locW.wood, 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texBlos); gl.uniform1i(locW.blos, 1);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texQi); gl.uniform1i(locW.qi, 2);
-        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texCrane); gl.uniform1i(locW.crane, 3);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texPalace); gl.uniform1i(locW.palace, 3);
         gl.uniform4f(locW.resTime, canvas.width, canvas.height, t, dt);
         gl.uniform4f(locW.ptrEnv, state.ptrX, state.ptrY, flashAmt, state.flashX);
         gl.uniform4f(locW.fxCtrl, state.flashY, state.qiSurge, state.windPower, stormFlag);
@@ -2156,13 +2322,13 @@
     // Bootstrap asynchronously (Native WebGPU first -> seamless WebGL2 fallback)
     (async function boot() {
       const treeLayers = buildLayeredPeachTreeTextures();
-      const craneCanvas = buildRedCrownedCraneAtlas();
+      const palaceCanvas = buildCrystalPalaceTexture();
       try {
-        const okGpu = await bootWebGPU(treeLayers, craneCanvas);
+        const okGpu = await bootWebGPU(treeLayers, palaceCanvas);
         if (okGpu || destroyed) return;
       } catch (_) {}
       try {
-        bootWebGL2Fallback(treeLayers, craneCanvas);
+        bootWebGL2Fallback(treeLayers, palaceCanvas);
       } catch (_) {
         activeBackend = 'unavailable';
       }
@@ -2214,7 +2380,7 @@
   }
 
   global.RJCLOUD_HERO_PEACH = {
-    version: '2027.32-seaward-qi-bloom-webgpu',
+    version: '2027.33-crystal-palace-peach-webgpu',
     mount: mount
   };
 })(typeof window !== 'undefined' ? window : globalThis);
