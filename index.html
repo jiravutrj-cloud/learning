@@ -35,7 +35,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './hero-peach-engine.js?v=202726',
+              './hero-peach-engine.js?v=202727',
               './keynote-launch.js?v=202718'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -1782,7 +1782,11 @@
                 try {
                     const loc = window.location;
                     const isRealHost = (loc.protocol === 'https:' || loc.hostname === 'localhost') && !/(googleusercontent|webcontainer|sandbox|srcdoc|blob:)/i.test(loc.href);
-                    if ('serviceWorker' in navigator && isRealHost) navigator.serviceWorker.register('./sw.js').catch(() => {});
+                    if ('serviceWorker' in navigator && isRealHost) {
+                        navigator.serviceWorker.register('./sw.js').then((reg) => {
+                            if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+                        }).catch(() => {});
+                    }
                 } catch (_) {}
 
                 const onBeforeInstall = (e) => { e.preventDefault(); setDeferredPrompt(e); };
