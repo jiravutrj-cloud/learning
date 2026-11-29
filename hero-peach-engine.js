@@ -1,7 +1,7 @@
 /* ============================================================================
  * organ cloud 2.0 — Seaward Promontory Peach Sanctuary Dual-Backend GPU Engine
  * File: hero-peach-engine.js (Zero-Build Standalone GitHub Production Module)
- * Version: 2027.33-crystal-palace-peach-webgpu
+ * Version: 2027.34-crystal-palace-peach-webgpu
  * Public Exports: window.RJCLOUD_HERO_PEACH
  *
  * Dual-Backend Architecture (Zero Blank Screen Guarantee):
@@ -341,6 +341,9 @@
     boughs.forEach(function (b) {
       for (let i = 0; i < 4; i++) {
         const u = 0.36 + (i / 4) * 0.58;
+        const p0 = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], u);
+        const pN = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], Math.min(1, u + 0.05));
+        const baseA = Math.atan2(pN[1] - p0[1], pN[0] - p0[0]);
         const dir = i % 2 === 0 ? 1 : -1;
         const a = baseA + dir * (0.36 + rng() * 0.42);
         const len = 0.14 + rng() * 0.12;
@@ -2321,15 +2324,24 @@
 
     // Bootstrap asynchronously (Native WebGPU first -> seamless WebGL2 fallback)
     (async function boot() {
-      const treeLayers = buildLayeredPeachTreeTextures();
-      const palaceCanvas = buildCrystalPalaceTexture();
       try {
-        const okGpu = await bootWebGPU(treeLayers, palaceCanvas);
-        if (okGpu || destroyed) return;
-      } catch (_) {}
-      try {
-        bootWebGL2Fallback(treeLayers, palaceCanvas);
-      } catch (_) {
+        const treeLayers = buildLayeredPeachTreeTextures();
+        const palaceCanvas = buildCrystalPalaceTexture();
+        try {
+          const okGpu = await bootWebGPU(treeLayers, palaceCanvas);
+          if (okGpu || destroyed) return;
+        } catch (gpuErr) {
+          console.warn('WebGPU fallback to WebGL2:', gpuErr);
+        }
+        try {
+          const okGl = bootWebGL2Fallback(treeLayers, palaceCanvas);
+          if (!okGl) activeBackend = 'unavailable';
+        } catch (glErr) {
+          console.warn('WebGL2 boot failed:', glErr);
+          activeBackend = 'unavailable';
+        }
+      } catch (bootErr) {
+        console.warn('hero-peach-engine texture build failed:', bootErr);
         activeBackend = 'unavailable';
       }
     })();
@@ -2380,7 +2392,7 @@
   }
 
   global.RJCLOUD_HERO_PEACH = {
-    version: '2027.33-crystal-palace-peach-webgpu',
+    version: '2027.34-crystal-palace-peach-webgpu',
     mount: mount
   };
 })(typeof window !== 'undefined' ? window : globalThis);
