@@ -24,7 +24,7 @@
           const isRealHost =
             (loc.protocol === 'https:' || loc.protocol === 'http:') &&
             loc.origin !== 'null' &&
-            !/(googleusercontent|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
+            !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
           if (isRealHost) {
             const manifest = document.createElement('link');
             manifest.rel = 'manifest';
@@ -35,7 +35,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './hero-peach-engine.js?v=202733',
+              './hero-peach-engine.js?v=202734',
               './keynote-launch.js?v=202718'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -1237,11 +1237,13 @@
                 const isRealHost =
                     (loc.protocol === 'https:' || loc.protocol === 'http:') &&
                     loc.origin !== 'null' &&
-                    !/(googleusercontent|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
+                    !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
 
-                // Sandbox-only lightweight preview renderer (NEVER touches canvas on real host so WebGPU/WebGL2 claims it cleanly!)
+                let onPreviewResize = null;
+
+                // Sandbox & emergency fallback preview renderer (NEVER runs before real-host WebGPU/WebGL2 tries!)
                 const startSandboxPreview = () => {
-                    if (disposed || ctrl || isRealHost) return;
+                    if (disposed || ctrl) return;
                     const ctx = cv.getContext('2d');
                     if (!ctx) return;
                     const resize = () => {
@@ -1252,6 +1254,8 @@
                         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                     };
                     resize();
+                    onPreviewResize = resize;
+                    window.addEventListener('resize', resize);
                     const petals = Array.from({ length: 48 }, (_, i) => ({
                         x: (0.28 + (i * 0.037) % 0.56), y: (0.20 + (i * 0.043) % 0.55),
                         vx: -(0.028 + (i % 5) * 0.008), vy: 0.018 + (i % 4) * 0.006,
@@ -1393,9 +1397,13 @@
                         let tries = 0;
                         pollTimer = setInterval(() => {
                             tries += 1;
-                            if (tryMount() || tries >= 60) {
+                            if (tryMount()) {
                                 clearInterval(pollTimer);
                                 pollTimer = null;
+                            } else if (tries >= 35) {
+                                clearInterval(pollTimer);
+                                pollTimer = null;
+                                startSandboxPreview();
                             }
                         }, 80);
                     }
@@ -1405,6 +1413,7 @@
                     disposed = true;
                     if (pollTimer) clearInterval(pollTimer);
                     if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
+                    if (onPreviewResize) window.removeEventListener('resize', onPreviewResize);
                     if (ctrl && typeof ctrl.destroy === 'function') ctrl.destroy();
                 };
             }, []);
