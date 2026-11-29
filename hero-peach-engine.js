@@ -1,14 +1,15 @@
 /* ============================================================================
  * organ cloud 2.0 — New Beginning Dawn Peach Sanctuary Dual-Backend GPU Engine
  * File: hero-peach-engine.js (Zero-Build Standalone GitHub Production Module)
- * Version: 2027.40-embedded-roots-ultrasmooth-dawn-webgpu
+ * Version: 2027.44-coldstart-resilient-webgpu
  * Public Exports: window.RJCLOUD_HERO_PEACH
  * Features:
- *   1. Native WebGPU (WGSL + 4,096 Compute Particles) + Automatic WebGL2 Fallback
- *   2. Ultra-Smooth C2 Quintic 3-Mood Cycle (Rose Dawn -> Golden Sunrise -> Fresh Spring)
- *   3. Monumental 9-Bough Peach Tree with Ground-Embedded Roots Sinking into Cliff Soil & Moss
- *   4. Analytical Liquid-Silk Spirit Qi Veins & Progressive Blossom Bloom (0% -> 100%)
- *   5. Slow-Motion Ultra-Smooth 3D Perspective Petals & Morning Dew Motes
+ *   1. Native WebGPU (Async WGSL + 4,096 Compute Particles) + Auto WebGL2 + 2D Safety Fallback
+ *   2. Fresh Canvas Swap + device.lost / webglcontextlost + First-Frame Watchdog (Zero Blank Screen)
+ *   3. Ultra-Smooth C2 Quintic 3-Mood Cycle (Rose Dawn -> Golden Sunrise -> Fresh Spring)
+ *   4. Monumental 9-Bough Peach Tree with Ground-Embedded Roots Sinking into Cliff Soil & Moss
+ *   5. Analytical Liquid-Silk Spirit Qi Veins & Progressive Blossom Bloom (0% -> 100%)
+ *   6. Slow-Motion Ultra-Smooth 3D Perspective Petals & Morning Dew Motes
  * ============================================================================ */
 
 (function (global) {
@@ -143,7 +144,7 @@
       const maxX = Math.min(S - 1, Math.ceil(cx + rPad));
       const minY = Math.max(0, Math.floor(cy - rPad));
       const maxY = Math.min(S - 1, Math.ceil(cy + rPad));
-      const clampedOrd = Math.max(0.02, Math.min(0.96, orderVal));
+      const clampedOrd = Math.max(0.04, Math.min(0.985, orderVal));
       for (let y = minY; y <= maxY; y++) {
         const dy = y - cy;
         for (let x = minX; x <= maxX; x++) {
@@ -385,8 +386,17 @@
       { w0: 0.064, w1: 0.012, pts: [[-0.03, -0.32], [ 0.30, -0.40], [ 0.62, -0.40], [ 0.90, -0.27]] }
     ];
 
+    // Organic branch-by-branch Qi awakening sequence (center crown first, then fanning gently outward)
+    const boughOrderRank = [7, 5, 2, 1, 0, 3, 4, 6, 8];
+    const getBoughSpan = function (bIdx) {
+      const rank = boughOrderRank[bIdx] !== undefined ? boughOrderRank[bIdx] : bIdx;
+      const bStart = 0.18 + rank * 0.080;
+      const bEnd = Math.min(0.985, bStart + 0.165);
+      return [bStart, bEnd];
+    };
+
     const twigs = [];
-    boughs.forEach(function (b) {
+    boughs.forEach(function (b, bIdx) {
       for (let i = 0; i < 4; i++) {
         const u = 0.42 + (i / 4) * 0.52;
         const p0 = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], u);
@@ -396,6 +406,7 @@
         const a = baseA + dir * (0.34 + rng() * 0.40);
         const len = 0.14 + rng() * 0.12;
         twigs.push({
+          boughIdx: bIdx,
           uParent: u,
           w0: 0.016,
           w1: 0.0035,
@@ -424,16 +435,16 @@
     wc.fill();
     wc.restore();
 
-    // Draw Roots & Stamp Continuous Analytical Silk Qi Paths
+    // Draw Roots & Stamp Continuous Analytical Silk Qi Paths (roots: 0.00 -> 0.11)
     rootTendrils.forEach(function (rt, idx) {
       const sp = rt.pts.map(toP);
       drawBarkLimb(sp, sc * rt.w0, sc * rt.w1, 410 + idx * 13, false, true);
-      stampQiPath([sp[3], sp[2], sp[1], sp[0]], sc * rt.w1 * 1.1, sc * rt.w0 * 0.72, 0.0, 0.14, 48);
+      stampQiPath([sp[3], sp[2], sp[1], sp[0]], sc * rt.w1 * 1.1, sc * rt.w0 * 0.72, 0.00, 0.06, 48);
     });
     curvingRoots.forEach(function (rt, idx) {
       const sp = rt.pts.map(toP);
       drawBarkLimb(sp, sc * rt.w0, sc * rt.w1, 300 + idx * 19, true, true);
-      stampQiPath([sp[3], sp[2], sp[1], sp[0]], sc * rt.w1 * 1.15, sc * rt.w0 * 0.72, 0.02, 0.25, 64);
+      stampQiPath([sp[3], sp[2], sp[1], sp[0]], sc * rt.w1 * 1.15, sc * rt.w0 * 0.72, 0.01, 0.11, 64);
     });
 
     // Overlapping dark earth clumps, soil fissures & moss mounds burying the root tips into the cliff!
@@ -495,38 +506,42 @@
 
     const trunkSp = trunk.map(toP);
     drawBarkLimb(trunkSp, sc * 0.146, sc * 0.056, 101, true, false);
-    stampQiPath(trunkSp, sc * 0.115, sc * 0.058, 0.22, 0.52, 72);
+    stampQiPath(trunkSp, sc * 0.115, sc * 0.058, 0.09, 0.21, 72);
 
     boughs.forEach(function (b, idx) {
       const sp = b.pts.map(toP);
+      const span = getBoughSpan(idx);
       drawBarkLimb(sp, sc * b.w0, sc * b.w1, 200 + idx * 29, true, false);
-      stampQiPath(sp, sc * b.w0 * 0.92, sc * b.w1 * 1.35, 0.46, 0.94, 72);
+      stampQiPath(sp, sc * b.w0 * 0.92, sc * b.w1 * 1.35, span[0], span[1], 72);
     });
 
     twigs.forEach(function (tw, idx) {
       const sp = tw.pts.map(toP);
+      const span = getBoughSpan(tw.boughIdx);
       drawBarkLimb(sp, sc * tw.w0, sc * tw.w1, 500 + idx, false, false);
-      const startD = 0.48 + tw.uParent * 0.42;
-      stampQiPath(sp, sc * tw.w0 * 1.3, sc * tw.w1 * 1.7, startD, Math.min(0.99, startD + 0.14), 40);
+      const startD = span[0] + tw.uParent * (span[1] - span[0]);
+      stampQiPath(sp, sc * tw.w0 * 1.3, sc * tw.w1 * 1.7, startD, Math.min(0.99, startD + 0.045), 40);
       drawWoodBud(sp[3][0], sp[3][1], rng() * Math.PI * 2, 4.4 + rng() * 2.4);
       drawWoodBud(sp[2][0], sp[2][1], rng() * Math.PI * 2, 3.6 + rng() * 2.0);
     });
 
-    // Paint Lush 3-Layer Progressive Spring Blossoms
-    boughs.forEach(function (b) {
+    // Paint Lush 3-Layer Progressive Spring Blossoms Strictly Synchronized to Each Branch's Qi Arrival
+    boughs.forEach(function (b, idx) {
+      const span = getBoughSpan(idx);
       for (let k = 0; k < 6; k++) {
         const u = 0.42 + (k / 5) * 0.58;
         const p = toP(evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], u));
-        const ord = 0.08 + u * 0.72 + (rng() - 0.5) * 0.12;
+        const ord = span[0] + u * (span[1] - span[0]) + (rng() - 0.5) * 0.018;
         drawBlossomCluster(p[0], p[1] + 12, 46 + rng() * 18, 'shadow', ord);
       }
     });
-    boughs.forEach(function (b) {
+    boughs.forEach(function (b, idx) {
+      const span = getBoughSpan(idx);
       for (let k = 0; k < 7; k++) {
         const u = 0.44 + (k / 6) * 0.56;
         const pt = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], u);
         const p = toP(pt);
-        const ord = 0.06 + u * 0.76 + (rng() - 0.5) * 0.10;
+        const ord = span[0] + u * (span[1] - span[0]) + (rng() - 0.5) * 0.016;
         drawBlossomCluster(p[0] + (rng() - 0.5) * 28, p[1] - 4 + (rng() - 0.5) * 20, 40 + rng() * 18, 'mid', ord);
         if (rng() > 0.14) {
           drawBlossomCluster(
@@ -534,14 +549,15 @@
             p[1] - 14 + (rng() - 0.5) * 16,
             34 + rng() * 15,
             pt[0] < -0.10 ? 'sss' : 'light',
-            Math.min(0.95, ord + 0.08)
+            Math.min(0.985, ord + 0.018)
           );
         }
       }
     });
     twigs.forEach(function (tw, idx) {
+      const span = getBoughSpan(tw.boughIdx);
       const p = toP(tw.pts[3]);
-      const ord = 0.22 + tw.uParent * 0.68 + (rng() - 0.5) * 0.08;
+      const ord = span[0] + tw.uParent * (span[1] - span[0]) + 0.028 + (rng() - 0.5) * 0.014;
       drawBlossomCluster(p[0], p[1], 30 + rng() * 14, idx % 3 === 0 ? 'sss' : 'hero', ord);
     });
 
@@ -673,6 +689,10 @@
     fn sstep(a: f32, b: f32, x: f32) -> f32 {
       let t = clamp((x - a) / (b - a), 0.0, 1.0);
       return t * t * (3.0 - 2.0 * t);
+    }
+    fn qstep(a: f32, b: f32, x: f32) -> f32 {
+      let t = clamp((x - a) / (b - a), 0.0, 1.0);
+      return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
     }
     fn sq(x: f32) -> f32 { return x * x; }
 
@@ -963,22 +983,30 @@
       let rootSinkMask = sstep(0.905, 0.795 + (earthCover - 0.5) * 0.055, treeUv.y);
       let woodA = woodSamp.a * inTreeBounds * rootRockClamp * rootSinkMask;
       let rootQiTame = mix(0.28, 1.0, sstep(0.84, 0.68, treeUv.y));
-      let qiVein = sstep(0.08, 0.92, qiMap.g) * inTreeBounds * rootRockClamp * rootSinkMask * rootQiTame;
+      let qiVein = qstep(0.06, 0.94, qiMap.g) * inTreeBounds * rootRockClamp * rootSinkMask * rootQiTame;
       let qiDist = qiMap.b;
 
-      let rel1 = qiPulse - qiDist;
-      let w1Head = exp(-sq(rel1 / 0.085));
-      let w1Tail = exp(-max(rel1, 0.0) * 4.8) * sstep(-0.07, 0.02, rel1);
-      let wave1 = (w1Head * 0.85 + w1Tail * 0.68) * sin(clamp(qiPulse, 0.0, 1.0) * 3.14159);
+      // 1. Slow, Unhurried Awakening Qi Wavefront gliding branch-by-branch to bloom each branch in turn
+      let qiLead = curBloom * 1.06;
+      let relAwaken = qiLead - qiDist;
+      let awHead = exp(-sq(relAwaken / 0.056));
+      let awTail = exp(-max(relAwaken, 0.0) * 6.0) * qstep(-0.05, 0.018, relAwaken);
+      let awakenMask = qstep(1.0, 0.94, curBloom);
+      let awakenWave = (awHead * 1.05 + awTail * 0.72) * awakenMask;
 
-      let qP2 = fract(qiPulse + 0.5);
-      let rel2 = qP2 - qiDist;
-      let w2Head = exp(-sq(rel2 / 0.095));
-      let w2Tail = exp(-max(rel2, 0.0) * 4.4) * sstep(-0.08, 0.02, rel2);
-      let wave2 = (w2Head * 0.58 + w2Tail * 0.46) * sin(qP2 * 3.14159);
+      // 2. Continuous gentle feeder stream rising slowly from roots up the trunk while awakening
+      let trunkFlowU = fract(t * 0.085) * 0.25;
+      let relTrunk = trunkFlowU - qiDist;
+      let trunkFeed = exp(-sq(relTrunk / 0.055)) * qstep(0.24, 0.14, qiDist) * awakenMask * 0.62;
 
-      let livingShimmer = (0.14 + 0.08 * sin(t * 1.9 - qiDist * 10.0)) * (0.35 + curBloom * 0.65);
-      let qiEnergy = qiVein * (wave1 + wave2 + livingShimmer) * (0.76 + qiSurge * 1.18);
+      // 3. Serene Ultra-Slow Living Ambient Silk Qi cycling softly through roots -> trunk -> each branch
+      let relAmb = qiPulse - qiDist;
+      let ambHead = exp(-sq(relAmb / 0.072));
+      let ambTail = exp(-max(relAmb, 0.0) * 5.0) * qstep(-0.065, 0.02, relAmb);
+      let ambWave = (ambHead * 0.72 + ambTail * 0.52) * sin(clamp(qiPulse, 0.0, 1.0) * 3.14159);
+
+      let livingShimmer = (0.10 + 0.06 * sin(t * 1.15 - qiDist * 11.0)) * qstep(qiDist - 0.04, qiDist + 0.08, qiLead);
+      let qiEnergy = qiVein * (awakenWave + trunkFeed + ambWave + livingShimmer) * (0.78 + qiSurge * 1.08);
 
       if (woodA > 0.004) {
         var wCol = woodSamp.rgb * (1.02 + 0.14 * wSpring);
@@ -987,17 +1015,18 @@
         let wLum = dot(wCol, vec3<f32>(0.3, 0.6, 0.1));
         let sunRim = sstep(0.64, 0.12, treeUv.x) * (0.45 + wLum) * (1.0 - soilEmbed * 0.75);
         wCol = wCol + sunCoreTint * sunRim * (0.26 + 0.14 * wGold);
-        let qiCol = mix(vec3<f32>(1.0, 0.72, 0.82), vec3<f32>(1.0, 0.96, 0.72), clamp(qiEnergy * 1.15, 0.0, 1.0));
-        wCol = wCol + qiCol * qiEnergy * 1.05;
+        let qiCol = mix(vec3<f32>(1.0, 0.74, 0.84), vec3<f32>(1.0, 0.97, 0.76), clamp(qiEnergy * 1.15, 0.0, 1.0));
+        wCol = wCol + qiCol * qiEnergy * 1.08;
         col = mix(col, wCol, woodA);
       }
-      col = col + vec3<f32>(1.0, 0.86, 0.74) * qiEnergy * 0.15;
+      col = col + vec3<f32>(1.0, 0.88, 0.76) * qiEnergy * 0.16;
 
-      // Progressive Sunlit Spring Blossoms
+      // Progressive Sunlit Spring Blossoms: Gently unfurl ONLY along the branch where Qi has arrived!
       let bloomOrder = qiMap.r;
-      let bloomFront = curBloom * 1.18 - 0.04;
-      let openFactor = sstep(bloomOrder - 0.16, bloomOrder + 0.08, bloomFront);
-      let freshlyOpening = exp(-sq((bloomFront - bloomOrder) / 0.11)) * sstep(0.02, 0.20, curBloom) * sstep(0.99, 0.88, curBloom);
+      let bloomFront = curBloom * 1.14 - 0.02;
+      let openFactor = qstep(bloomOrder - 0.015, bloomOrder + 0.135, bloomFront);
+      let freshlyOpening = sin(openFactor * 3.14159) * qstep(0.01, 0.10, openFactor) * qstep(0.995, 0.88, openFactor);
+      let ambKiss = exp(-sq((qiPulse - bloomOrder) / 0.075)) * openFactor * 0.36;
       let blosA = blosSamp.a * inTreeBounds * openFactor;
 
       if (blosA > 0.004) {
@@ -1005,7 +1034,7 @@
         let bLum = dot(bCol, vec3<f32>(0.3, 0.6, 0.1));
         let sssSide = sstep(0.76, 0.14, treeUv.x) * sstep(0.24, 0.95, bLum);
         bCol = bCol + sunCoreTint * sssSide * (0.26 + 0.18 * wGold);
-        bCol = bCol + vec3<f32>(1.0, 0.92, 0.70) * freshlyOpening * 0.88;
+        bCol = bCol + vec3<f32>(1.0, 0.94, 0.74) * (freshlyOpening * 0.78 + ambKiss);
         bCol = bCol + vec3<f32>(1.0, 0.84, 0.90) * qiSurge * 0.20 * bLum;
         col = mix(col, bCol, blosA);
       }
@@ -1282,6 +1311,10 @@
       float t = clamp((x - a) / (b - a), 0.0, 1.0);
       return t * t * (3.0 - 2.0 * t);
     }
+    float qstep(float a, float b, float x) {
+      float t = clamp((x - a) / (b - a), 0.0, 1.0);
+      return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+    }
     float hash21(vec2 p) {
       vec3 p3 = fract(vec3(p.xyx) * 0.1031);
       p3 += dot(p3, p3.yzx + 33.33);
@@ -1450,16 +1483,21 @@
       float rootSinkMask = sstep(0.905, 0.795 + (earthCover - 0.5) * 0.055, treeUv.y);
       float woodA = woodSamp.a * inB * rootRockClamp * rootSinkMask;
       float rootQiTame = mix(0.28, 1.0, sstep(0.84, 0.68, treeUv.y));
-      float qiVein = sstep(0.08, 0.92, qiMap.g) * inB * rootRockClamp * rootSinkMask * rootQiTame;
+      float qiVein = qstep(0.06, 0.94, qiMap.g) * inB * rootRockClamp * rootSinkMask * rootQiTame;
       float qiDist = qiMap.b;
 
-      float rel1 = qiPulse - qiDist;
-      float wave1 = (exp(-sq(rel1 / 0.085)) * 0.85 + exp(-max(rel1, 0.0) * 4.8) * sstep(-0.07, 0.02, rel1) * 0.68) * sin(clamp(qiPulse, 0.0, 1.0) * 3.14159);
-      float qP2 = fract(qiPulse + 0.5);
-      float rel2 = qP2 - qiDist;
-      float wave2 = (exp(-sq(rel2 / 0.095)) * 0.58 + exp(-max(rel2, 0.0) * 4.4) * sstep(-0.08, 0.02, rel2) * 0.46) * sin(qP2 * 3.14159);
-      float livingShimmer = (0.14 + 0.08 * sin(t * 1.9 - qiDist * 10.0)) * (0.35 + curBloom * 0.65);
-      float qiEnergy = qiVein * (wave1 + wave2 + livingShimmer) * (0.76 + qiSurge * 1.18);
+      float qiLead = curBloom * 1.06;
+      float relAwaken = qiLead - qiDist;
+      float awakenMask = qstep(1.0, 0.94, curBloom);
+      float awakenWave = (exp(-sq(relAwaken / 0.056)) * 1.05 + exp(-max(relAwaken, 0.0) * 6.0) * qstep(-0.05, 0.018, relAwaken) * 0.72) * awakenMask;
+
+      float trunkFlowU = fract(t * 0.085) * 0.25;
+      float trunkFeed = exp(-sq((trunkFlowU - qiDist) / 0.055)) * qstep(0.24, 0.14, qiDist) * awakenMask * 0.62;
+
+      float relAmb = qiPulse - qiDist;
+      float ambWave = (exp(-sq(relAmb / 0.072)) * 0.72 + exp(-max(relAmb, 0.0) * 5.0) * qstep(-0.065, 0.02, relAmb) * 0.52) * sin(clamp(qiPulse, 0.0, 1.0) * 3.14159);
+      float livingShimmer = (0.10 + 0.06 * sin(t * 1.15 - qiDist * 11.0)) * qstep(qiDist - 0.04, qiDist + 0.08, qiLead);
+      float qiEnergy = qiVein * (awakenWave + trunkFeed + ambWave + livingShimmer) * (0.78 + qiSurge * 1.08);
 
       if (woodA > 0.004) {
         vec3 wCol = woodSamp.rgb * (1.02 + 0.14 * wSpring);
@@ -1467,22 +1505,23 @@
         wCol = mix(wCol, wCol * vec3(0.54, 0.50, 0.54) + vec3(0.015, 0.018, 0.014), soilEmbed * 0.72);
         float wLum = dot(wCol, vec3(0.3, 0.6, 0.1));
         wCol += sunTint * sstep(0.64, 0.12, treeUv.x) * (0.45 + wLum) * (1.0 - soilEmbed * 0.75) * (0.26 + 0.14 * wGold);
-        wCol += mix(vec3(1.0, 0.72, 0.82), vec3(1.0, 0.96, 0.72), clamp(qiEnergy * 1.15, 0.0, 1.0)) * qiEnergy * 1.05;
+        wCol += mix(vec3(1.0, 0.74, 0.84), vec3(1.0, 0.97, 0.76), clamp(qiEnergy * 1.15, 0.0, 1.0)) * qiEnergy * 1.08;
         col = mix(col, wCol, woodA);
       }
-      col += vec3(1.0, 0.86, 0.74) * qiEnergy * 0.15;
+      col += vec3(1.0, 0.88, 0.76) * qiEnergy * 0.16;
 
       float bloomOrder = qiMap.r;
-      float bloomFront = curBloom * 1.18 - 0.04;
-      float openFactor = sstep(bloomOrder - 0.16, bloomOrder + 0.08, bloomFront);
-      float freshlyOpening = exp(-sq((bloomFront - bloomOrder) / 0.11)) * sstep(0.02, 0.20, curBloom) * sstep(0.99, 0.88, curBloom);
+      float bloomFront = curBloom * 1.14 - 0.02;
+      float openFactor = qstep(bloomOrder - 0.015, bloomOrder + 0.135, bloomFront);
+      float freshlyOpening = sin(openFactor * 3.14159) * qstep(0.01, 0.10, openFactor) * qstep(0.995, 0.88, openFactor);
+      float ambKiss = exp(-sq((qiPulse - bloomOrder) / 0.075)) * openFactor * 0.36;
       float blosA = blosSamp.a * inB * openFactor;
 
       if (blosA > 0.004) {
         vec3 bCol = blosSamp.rgb * (1.02 + 0.12 * wSpring);
         float bLum = dot(bCol, vec3(0.3, 0.6, 0.1));
         bCol += sunTint * sstep(0.76, 0.14, treeUv.x) * sstep(0.24, 0.95, bLum) * (0.26 + 0.18 * wGold);
-        bCol += vec3(1.0, 0.92, 0.70) * freshlyOpening * 0.88;
+        bCol += vec3(1.0, 0.94, 0.74) * (freshlyOpening * 0.78 + ambKiss);
         bCol += vec3(1.0, 0.84, 0.90) * qiSurge * 0.20 * bLum;
         col = mix(col, bCol, blosA);
       }
@@ -1615,12 +1654,13 @@
 
   // ==========================================================================
   // 5. MOUNTABLE ENGINE CONTROLLER (SUPPORTS index.html & aiskilllab.html)
+  //    - Cold-Start Resilient: Fresh Canvas Swap + Async Pipelines + VAO + Watchdog
   // ==========================================================================
   function mount(opts) {
     const cfg = opts || {};
     const stage = cfg.stage || document.body;
-    const canvas = cfg.canvas || cfg.bgCanvas;
-    if (!canvas) {
+    const initialCanvas = cfg.canvas || cfg.bgCanvas;
+    if (!initialCanvas) {
       return {
         setBloomProgress: function () {},
         triggerQiSurge: function () {},
@@ -1630,6 +1670,39 @@
         setAutoCycle: function () {},
         destroy: function () {}
       };
+    }
+
+    // Track active canvas so switching WebGPU -> WebGL2 -> 2D NEVER hits HTML Canvas Context Lock-In
+    let activeCanvas = initialCanvas;
+    let hasAttemptedContext = false;
+
+    function applySafeCanvasStyle(cv) {
+      if (!cv) return;
+      if (!cv.style.width) cv.style.width = '100%';
+      if (!cv.style.height) cv.style.height = '100%';
+      if (!cv.style.display) cv.style.display = 'block';
+    }
+    applySafeCanvasStyle(activeCanvas);
+
+    function acquireFreshCanvas() {
+      if (!hasAttemptedContext) {
+        hasAttemptedContext = true;
+        applySafeCanvasStyle(activeCanvas);
+        return activeCanvas;
+      }
+      if (!activeCanvas || !activeCanvas.parentNode) return activeCanvas;
+      const fresh = document.createElement('canvas');
+      if (activeCanvas.id) fresh.id = activeCanvas.id;
+      if (activeCanvas.className) fresh.className = activeCanvas.className;
+      if (activeCanvas.style.cssText) fresh.style.cssText = activeCanvas.style.cssText;
+      const ariaLabel = activeCanvas.getAttribute('aria-label');
+      if (ariaLabel) fresh.setAttribute('aria-label', ariaLabel);
+      const ariaHidden = activeCanvas.getAttribute('aria-hidden');
+      if (ariaHidden) fresh.setAttribute('aria-hidden', ariaHidden);
+      applySafeCanvasStyle(fresh);
+      activeCanvas.parentNode.replaceChild(fresh, activeCanvas);
+      activeCanvas = fresh;
+      return activeCanvas;
     }
 
     const controlledBloom = typeof cfg.initialBloom === 'number';
@@ -1642,11 +1715,13 @@
       ptrX: 0,
       ptrY: 0,
       windPower: typeof cfg.windPower === 'number' ? cfg.windPower : 0.9,
-      qiSurge: 0.32,
-      curBloom: controlledBloom ? Math.max(0.05, Math.min(1.0, cfg.initialBloom)) : 0.28,
+      qiSurge: 0.34,
+      // Start auto-bloom at 0.16 so trunk, embedded roots & first crown buds appear immediately on cold load
+      curBloom: controlledBloom ? Math.max(0.05, Math.min(1.0, cfg.initialBloom)) : 0.16,
       targetBloom: controlledBloom ? Math.max(0.05, Math.min(1.0, cfg.initialBloom)) : 1.0,
       controlledBloom: controlledBloom,
-      qiPulsePhase: 0.08,
+      qiPulsePhase: 0.0,
+      smoothDt: 1 / 60,
       autoCycle: cfg.autoCycle !== false,
       cycleTime: 0.0,
       activeMood: cfg.initialMood && MOOD_PRESETS[cfg.initialMood] ? cfg.initialMood : 'first_light',
@@ -1658,7 +1733,9 @@
       rays: 0.85,
       mist: 0.85,
       disposed: false,
-      rafId: null
+      rafId: null,
+      watchdogId: null,
+      backendEpoch: 0
     };
 
     const onPtrMove = function (e) {
@@ -1708,15 +1785,23 @@
     }
 
     function stepSimulation(t, dt) {
-      state.ptrX += (state.ptrTargetX - state.ptrX) * (1 - Math.exp(-dt * 3.8));
-      state.ptrY += (state.ptrTargetY - state.ptrY) * (1 - Math.exp(-dt * 3.8));
-      state.qiSurge += (0.28 - state.qiSurge) * (1 - Math.exp(-dt * 1.25));
-      state.qiPulsePhase = (state.qiPulsePhase + dt * (0.20 + state.qiSurge * 0.10)) % 1.0;
+      // Low-pass smooth frame delta for ultra-silky, zero-jitter Qi & blooming across 60Hz-165Hz
+      state.smoothDt += (dt - state.smoothDt) * 0.14;
+      const sdt = state.smoothDt;
 
+      state.ptrX += (state.ptrTargetX - state.ptrX) * (1 - Math.exp(-sdt * 3.2));
+      state.ptrY += (state.ptrTargetY - state.ptrY) * (1 - Math.exp(-sdt * 3.2));
+      state.qiSurge += (0.28 - state.qiSurge) * (1 - Math.exp(-sdt * 0.95));
+
+      // Ultra-slow, serene ambient silk Qi cycling (~24s per full flow from roots through all 9 branches)
+      const surgeBonus = Math.max(0.0, state.qiSurge - 0.30);
+      state.qiPulsePhase = (state.qiPulsePhase + sdt * (0.042 + surgeBonus * 0.022)) % 1.0;
+
+      // Unhurried, gradual branch-by-branch blooming (~36s from buds to 100% full canopy)
       if (state.controlledBloom) {
-        state.curBloom += (state.targetBloom - state.curBloom) * (1 - Math.exp(-dt * 2.2));
+        state.curBloom += (state.targetBloom - state.curBloom) * (1 - Math.exp(-sdt * 1.4));
       } else if (state.curBloom < 1.0) {
-        state.curBloom = Math.min(1.0, state.curBloom + dt * (0.088 + state.qiSurge * 0.04));
+        state.curBloom = Math.min(1.0, state.curBloom + sdt * (0.026 + surgeBonus * 0.024));
       }
 
       let tW0 = 1.0, tW1 = 0.0, tW2 = 0.0;
@@ -1724,7 +1809,7 @@
 
       if (state.autoCycle) {
         const segDur = 10.5;
-        state.cycleTime = (state.cycleTime + dt) % (segDur * 3.0);
+        state.cycleTime = (state.cycleTime + sdt) % (segDur * 3.0);
         const phase = state.cycleTime / segDur;
         const idx0 = Math.floor(phase) % 3;
         const idx1 = (idx0 + 1) % 3;
@@ -1752,7 +1837,7 @@
         tMist = preset.mist;
       }
 
-      const mEase = 1 - Math.exp(-dt * 2.2);
+      const mEase = 1 - Math.exp(-sdt * 2.2);
       state.wFirst += (tW0 - state.wFirst) * mEase;
       state.wGold += (tW1 - state.wGold) * mEase;
       state.wSpring += (tW2 - state.wSpring) * mEase;
@@ -1760,6 +1845,19 @@
       state.sunY += (tSunY - state.sunY) * mEase;
       state.rays += (tRays - state.rays) * mEase;
       state.mist += (tMist - state.mist) * mEase;
+    }
+
+    function stopCurrentLoop() {
+      state.backendEpoch += 1;
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      if (state.watchdogId) {
+        clearTimeout(state.watchdogId);
+        state.watchdogId = null;
+      }
+      return state.backendEpoch;
     }
 
     function uploadCanvasToWebGPU(device, srcCanvas) {
@@ -1779,32 +1877,123 @@
       return tex;
     }
 
+    // Ultimate 2D Safety Fallback (Draws the actual pre-rendered 1024x1024 9-Bough Wood + Blossom layers!)
+    function boot2DSafetyFallback(layers) {
+      if (state.disposed) return false;
+      const epoch = stopCurrentLoop();
+      const cv = acquireFreshCanvas();
+      const ctx = cv ? cv.getContext('2d') : null;
+      if (!ctx) return false;
+
+      resizeCallback = function () {
+        const nw = Math.round(state.W * state.DPR);
+        const nh = Math.round(state.H * state.DPR);
+        if (cv.width !== nw || cv.height !== nh) {
+          cv.width = nw;
+          cv.height = nh;
+        }
+        ctx.setTransform(state.DPR, 0, 0, state.DPR, 0, 0);
+      };
+      handleResize();
+
+      const mix3 = function (a, b, c) {
+        const r = Math.round(a[0] * state.wFirst + b[0] * state.wGold + c[0] * state.wSpring);
+        const g = Math.round(a[1] * state.wFirst + b[1] * state.wGold + c[1] * state.wSpring);
+        const bl = Math.round(a[2] * state.wFirst + b[2] * state.wGold + c[2] * state.wSpring);
+        return 'rgb(' + r + ',' + g + ',' + bl + ')';
+      };
+
+      let lastTs = performance.now();
+      const render2D = function (now) {
+        if (state.disposed || state.backendEpoch !== epoch) return;
+        state.rafId = requestAnimationFrame(render2D);
+        if (document.hidden || state.W <= 0 || state.H <= 0) return;
+
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
+        lastTs = now;
+        const t = now * 0.001;
+        stepSimulation(t, dt);
+
+        const W = state.W, H = state.H;
+        const horY = H * 0.56;
+
+        // 1. 3-Mood Dawn Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, horY);
+        sky.addColorStop(0, mix3([22, 37, 76], [31, 50, 93], [40, 98, 173]));
+        sky.addColorStop(0.58, mix3([108, 82, 118], [148, 102, 92], [117, 176, 224]));
+        sky.addColorStop(1, mix3([250, 184, 174], [255, 198, 128], [242, 224, 214]));
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horY);
+
+        // 2. Rising Dawn Sun + Warm Halo
+        const sx = W * state.sunX, sy = H * state.sunY, sr = Math.min(W, H) * 0.042;
+        const sg = ctx.createRadialGradient(sx, sy, sr * 0.25, sx, sy, sr * 7.2);
+        sg.addColorStop(0, 'rgba(255,250,232,0.96)');
+        sg.addColorStop(0.28, 'rgba(255,224,178,0.44)');
+        sg.addColorStop(1, 'rgba(253,186,174,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(sx, sy, sr * 7.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+
+        // 3. Sunlit Ocean
+        const sea = ctx.createLinearGradient(0, horY, 0, H);
+        sea.addColorStop(0, mix3([92, 97, 133], [112, 97, 107], [87, 148, 189]));
+        sea.addColorStop(0.58, mix3([20, 36, 61], [26, 41, 61], [20, 66, 97]));
+        sea.addColorStop(1, '#0b1020');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, horY, W, H - horY);
+
+        // 4. Broad Basalt Promontory + Soil Bed
+        const topW = W * (W < 640 ? 0.64 : 0.44), botW = W * (W < 640 ? 1.24 : 0.90);
+        const cliff = ctx.createLinearGradient(0, H * 0.62, 0, H);
+        cliff.addColorStop(0, '#2a2634');
+        cliff.addColorStop(0.45, '#191a26');
+        cliff.addColorStop(1, '#0b0e18');
+        ctx.fillStyle = cliff;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.5 - topW * 0.5, H * 0.635);
+        ctx.quadraticCurveTo(W * 0.5, H * 0.614, W * 0.5 + topW * 0.5, H * 0.635);
+        ctx.lineTo(W * 0.5 + botW * 0.5, H);
+        ctx.lineTo(W * 0.5 - botW * 0.5, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // 5. Composite Real High-Res Procedural 9-Bough Wood & Progressive Blossom Textures
+        const tr = computeTreeRect();
+        const drawW = tr.w * W;
+        const drawH = tr.h * H;
+        const drawX = (tr.x - tr.w * 0.50) * W + state.ptrX * W * 0.012;
+        const drawY = (tr.y - tr.h * 0.77) * H + state.ptrY * H * 0.005;
+
+        if (layers && layers.woodCanvas) {
+          ctx.drawImage(layers.woodCanvas, drawX, drawY, drawW, drawH);
+        }
+        if (layers && layers.blossomCanvas && state.curBloom > 0.04) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, Math.max(0.18, state.curBloom));
+          ctx.drawImage(layers.blossomCanvas, drawX, drawY, drawW, drawH);
+          ctx.restore();
+        }
+      };
+
+      state.rafId = requestAnimationFrame(render2D);
+      return true;
+    }
+
     async function bootWebGPU(layers) {
-      if (!navigator.gpu) return false;
+      if (!navigator.gpu || state.disposed) return false;
       let adapter = null;
       try { adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); } catch (_) {}
       if (!adapter) { try { adapter = await navigator.gpu.requestAdapter(); } catch (_) {} }
       if (!adapter || state.disposed) return false;
 
-      const device = await adapter.requestDevice();
+      let device = null;
+      try { device = await adapter.requestDevice(); } catch (_) { device = null; }
       if (!device || state.disposed) return false;
 
       const maxDim = Math.min(2560, (device.limits && device.limits.maxTextureDimension2D) || 2560);
       const format = navigator.gpu.getPreferredCanvasFormat();
-
-      resizeCallback = function () {
-        let nw = Math.round(state.W * state.DPR);
-        let nh = Math.round(state.H * state.DPR);
-        if (nw > maxDim || nh > maxDim) {
-          const sc = maxDim / Math.max(nw, nh);
-          nw = Math.max(320, Math.round(nw * sc));
-          nh = Math.max(240, Math.round(nh * sc));
-        }
-        if (canvas.width !== nw || canvas.height !== nh) {
-          canvas.width = nw;
-          canvas.height = nh;
-        }
-      };
 
       const woodTex = uploadCanvasToWebGPU(device, layers.woodCanvas);
       const blossomTex = uploadCanvasToWebGPU(device, layers.blossomCanvas);
@@ -1817,6 +2006,17 @@
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
       });
 
+      const createRenderPipe = function (desc) {
+        return typeof device.createRenderPipelineAsync === 'function'
+          ? device.createRenderPipelineAsync(desc)
+          : Promise.resolve(device.createRenderPipeline(desc));
+      };
+      const createComputePipe = function (desc) {
+        return typeof device.createComputePipelineAsync === 'function'
+          ? device.createComputePipelineAsync(desc)
+          : Promise.resolve(device.createComputePipeline(desc));
+      };
+
       device.pushErrorScope('validation');
       const worldModule = device.createShaderModule({ code: WGSL_WORLD });
       const worldInfo = await worldModule.getCompilationInfo();
@@ -1826,7 +2026,7 @@
           return false;
         }
       }
-      const worldPipeline = device.createRenderPipeline({
+      const worldPipeline = await createRenderPipe({
         layout: 'auto',
         vertex: { module: worldModule, entryPoint: 'vs_quad' },
         fragment: { module: worldModule, entryPoint: 'fs_main', targets: [{ format: format }] },
@@ -1849,38 +2049,39 @@
         const hasErr = infos[0].messages.some(function (m) { return m.type === 'error'; }) ||
                        infos[1].messages.some(function (m) { return m.type === 'error'; });
         if (!hasErr) {
-          computePipeline = device.createComputePipeline({
-            layout: 'auto',
-            compute: { module: cMod, entryPoint: 'cs_main' }
-          });
-          particlePipeline = device.createRenderPipeline({
-            layout: 'auto',
-            vertex: {
-              module: pMod,
-              entryPoint: 'vs_part',
-              buffers: [{
-                arrayStride: 48,
-                stepMode: 'instance',
-                attributes: [
-                  { shaderLocation: 0, offset: 0, format: 'float32x4' },
-                  { shaderLocation: 1, offset: 16, format: 'float32x4' },
-                  { shaderLocation: 2, offset: 32, format: 'float32x4' }
-                ]
-              }]
-            },
-            fragment: {
-              module: pMod,
-              entryPoint: 'fs_part',
-              targets: [{
-                format: format,
-                blend: {
-                  color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-                  alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
-                }
-              }]
-            },
-            primitive: { topology: 'triangle-list' }
-          });
+          const pipes = await Promise.all([
+            createComputePipe({ layout: 'auto', compute: { module: cMod, entryPoint: 'cs_main' } }),
+            createRenderPipe({
+              layout: 'auto',
+              vertex: {
+                module: pMod,
+                entryPoint: 'vs_part',
+                buffers: [{
+                  arrayStride: 48,
+                  stepMode: 'instance',
+                  attributes: [
+                    { shaderLocation: 0, offset: 0, format: 'float32x4' },
+                    { shaderLocation: 1, offset: 16, format: 'float32x4' },
+                    { shaderLocation: 2, offset: 32, format: 'float32x4' }
+                  ]
+                }]
+              },
+              fragment: {
+                module: pMod,
+                entryPoint: 'fs_part',
+                targets: [{
+                  format: format,
+                  blend: {
+                    color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+                    alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
+                  }
+                }]
+              },
+              primitive: { topology: 'triangle-list' }
+            })
+          ]);
+          computePipeline = pipes[0];
+          particlePipeline = pipes[1];
         }
         const partErr = await device.popErrorScope();
         if (partErr || hasErr) {
@@ -1911,10 +2112,31 @@
       }
 
       if (state.disposed) return false;
+      const epoch = stopCurrentLoop();
+      const cv = acquireFreshCanvas();
+
+      resizeCallback = function () {
+        let nw = Math.round(state.W * state.DPR);
+        let nh = Math.round(state.H * state.DPR);
+        if (nw > maxDim || nh > maxDim) {
+          const sc = maxDim / Math.max(nw, nh);
+          nw = Math.max(320, Math.round(nw * sc));
+          nh = Math.max(240, Math.round(nh * sc));
+        }
+        if (cv.width !== nw || cv.height !== nh) {
+          cv.width = nw;
+          cv.height = nh;
+        }
+      };
       handleResize();
-      const context = canvas.getContext('webgpu');
+
+      const context = cv.getContext('webgpu');
       if (!context) return false;
-      context.configure({ device: device, format: format, alphaMode: 'premultiplied' });
+      try {
+        context.configure({ device: device, format: format, alphaMode: 'premultiplied' });
+      } catch (_) {
+        return false;
+      }
 
       const worldBindGroup = device.createBindGroup({
         layout: worldPipeline.getBindGroupLayout(0),
@@ -1927,11 +2149,37 @@
         ]
       });
 
+      let recovered = false;
+      const triggerGpuFallback = function () {
+        if (recovered || state.disposed || state.backendEpoch !== epoch) return;
+        recovered = true;
+        if (!bootWebGL2Fallback(layers)) {
+          boot2DSafetyFallback(layers);
+        }
+      };
+
+      // Automatic recovery if GPU device is lost during cold start or runtime
+      if (device.lost && typeof device.lost.then === 'function') {
+        device.lost.then(function () {
+          triggerGpuFallback();
+        }).catch(function () {});
+      }
+
+      let renderedFrames = 0;
+      let consecutiveErrors = 0;
       let lastTs = performance.now();
+
+      // Cold-start first-frame watchdog (if WebGPU produces <2 frames within 2.2s while visible -> auto-fallback!)
+      state.watchdogId = setTimeout(function () {
+        if (!state.disposed && state.backendEpoch === epoch && !document.hidden && renderedFrames < 2) {
+          triggerGpuFallback();
+        }
+      }, 2200);
+
       const frame = function (now) {
-        if (state.disposed) return;
+        if (state.disposed || state.backendEpoch !== epoch) return;
         state.rafId = requestAnimationFrame(frame);
-        if (document.hidden || canvas.width <= 0 || canvas.height <= 0) return;
+        if (document.hidden || cv.width <= 0 || cv.height <= 0) return;
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
         lastTs = now;
         const t = now * 0.001;
@@ -1939,8 +2187,8 @@
         stepSimulation(t, dt);
         const tr = computeTreeRect();
 
-        uniformData[0] = canvas.width;
-        uniformData[1] = canvas.height;
+        uniformData[0] = cv.width;
+        uniformData[1] = cv.height;
         uniformData[2] = t;
         uniformData[3] = dt;
         uniformData[4] = state.ptrX;
@@ -1994,7 +2242,12 @@
           }
           rPass.end();
           device.queue.submit([encoder.finish()]);
-        } catch (_) {}
+          renderedFrames += 1;
+          consecutiveErrors = 0;
+        } catch (_) {
+          consecutiveErrors += 1;
+          if (consecutiveErrors >= 3) triggerGpuFallback();
+        }
       };
 
       state.rafId = requestAnimationFrame(frame);
@@ -2002,8 +2255,15 @@
     }
 
     function bootWebGL2Fallback(layers) {
-      const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+      if (state.disposed) return false;
+      const epoch = stopCurrentLoop();
+      const cv = acquireFreshCanvas();
+      const gl = cv ? cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }) : null;
       if (!gl || state.disposed) return false;
+
+      // Bind a strict VAO for attribute-less gl_VertexID / instanced draws (required by iOS Safari / strict WebGL2)
+      const vao = typeof gl.createVertexArray === 'function' ? gl.createVertexArray() : null;
+      if (vao) gl.bindVertexArray(vao);
 
       function compile(type, src) {
         const sh = gl.createShader(type);
@@ -2025,8 +2285,13 @@
         return p;
       }
 
-      const progWorld = link(GLSL_VS_WORLD, GLSL_FS_WORLD);
-      const progPart = link(GLSL_VS_PART, GLSL_FS_PART);
+      let progWorld, progPart;
+      try {
+        progWorld = link(GLSL_VS_WORLD, GLSL_FS_WORLD);
+        progPart = link(GLSL_VS_PART, GLSL_FS_PART);
+      } catch (_) {
+        return false;
+      }
 
       function uploadGL(unit, srcCanvas) {
         const tex = gl.createTexture();
@@ -2065,19 +2330,34 @@
       resizeCallback = function () {
         const nw = Math.round(state.W * state.DPR);
         const nh = Math.round(state.H * state.DPR);
-        if (canvas.width !== nw || canvas.height !== nh) {
-          canvas.width = nw;
-          canvas.height = nh;
+        if (cv.width !== nw || cv.height !== nh) {
+          cv.width = nw;
+          cv.height = nh;
         }
-        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.viewport(0, 0, cv.width, cv.height);
       };
       handleResize();
 
+      let renderedFrames = 0;
+      const onContextLost = function (ev) {
+        if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+        if (!state.disposed && state.backendEpoch === epoch) {
+          boot2DSafetyFallback(layers);
+        }
+      };
+      cv.addEventListener('webglcontextlost', onContextLost, { once: true });
+
+      state.watchdogId = setTimeout(function () {
+        if (!state.disposed && state.backendEpoch === epoch && !document.hidden && renderedFrames < 2) {
+          boot2DSafetyFallback(layers);
+        }
+      }, 1800);
+
       let lastTs = performance.now();
       const renderGL = function (now) {
-        if (state.disposed) return;
+        if (state.disposed || state.backendEpoch !== epoch) return;
         state.rafId = requestAnimationFrame(renderGL);
-        if (document.hidden || canvas.width <= 0 || canvas.height <= 0) return;
+        if (document.hidden || cv.width <= 0 || cv.height <= 0 || gl.isContextLost()) return;
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
         lastTs = now;
         const t = now * 0.001;
@@ -2085,12 +2365,13 @@
         stepSimulation(t, dt);
         const tr = computeTreeRect();
 
+        if (vao) gl.bindVertexArray(vao);
         gl.disable(gl.BLEND);
         gl.useProgram(progWorld);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tWood); gl.uniform1i(uW.wood, 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBlos); gl.uniform1i(uW.blos, 1);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tQi); gl.uniform1i(uW.qi, 2);
-        gl.uniform4f(uW.resTime, canvas.width, canvas.height, t, dt);
+        gl.uniform4f(uW.resTime, cv.width, cv.height, t, dt);
         gl.uniform4f(uW.ptrWind, state.ptrX, state.ptrY, state.windPower, state.qiSurge);
         gl.uniform4f(uW.treeRect, tr.x, tr.y, tr.w, tr.h);
         gl.uniform4f(uW.bloomSun, state.curBloom, state.qiPulsePhase, state.sunX, state.sunY);
@@ -2101,22 +2382,29 @@
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.useProgram(progPart);
-        gl.uniform4f(uP.resTime, canvas.width, canvas.height, t, dt);
+        gl.uniform4f(uP.resTime, cv.width, cv.height, t, dt);
         gl.uniform4f(uP.ptrWind, state.ptrX, state.ptrY, state.windPower, state.qiSurge);
         gl.uniform4f(uP.treeRect, tr.x, tr.y, tr.w, tr.h);
         gl.uniform4f(uP.bloomSun, state.curBloom, state.qiPulsePhase, state.sunX, state.sunY);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, 1400);
+        renderedFrames += 1;
       };
 
       state.rafId = requestAnimationFrame(renderGL);
       return true;
     }
 
-    // Boot Dual-Backend Engine (Prefer Native WebGPU -> Auto-Fallback WebGL2)
+    // Boot Dual-Backend Engine after first paint settles (Native WebGPU -> Fresh WebGL2 -> Fresh 2D Safety)
     (async function boot() {
       try {
+        await new Promise(function (resolve) {
+          requestAnimationFrame(function () { setTimeout(resolve, 0); });
+        });
+        if (state.disposed) return;
+
         const layers = buildDawnPeachTreeLayers();
         if (state.disposed) return;
+
         let okGpu = false;
         try {
           okGpu = await bootWebGPU(layers);
@@ -2124,8 +2412,17 @@
           okGpu = false;
         }
         if (okGpu || state.disposed) return;
+
+        let okGl = false;
         try {
-          bootWebGL2Fallback(layers);
+          okGl = bootWebGL2Fallback(layers);
+        } catch (_) {
+          okGl = false;
+        }
+        if (okGl || state.disposed) return;
+
+        try {
+          boot2DSafetyFallback(layers);
         } catch (_) {}
       } catch (_) {}
     })();
@@ -2151,7 +2448,7 @@
       },
       destroy: function () {
         state.disposed = true;
-        if (state.rafId) cancelAnimationFrame(state.rafId);
+        stopCurrentLoop();
         window.removeEventListener('pointermove', onPtrMove);
         window.removeEventListener('touchmove', onTouchMove);
         window.removeEventListener('pointerleave', onPtrLeave);
@@ -2164,7 +2461,7 @@
   }
 
   global.RJCLOUD_HERO_PEACH = {
-    version: '2027.40-embedded-roots-ultrasmooth-dawn-webgpu',
+    version: '2027.44-coldstart-resilient-webgpu',
     mount: mount
   };
 })(typeof window !== 'undefined' ? window : globalThis);
