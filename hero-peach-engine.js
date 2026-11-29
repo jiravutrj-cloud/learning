@@ -1,7 +1,7 @@
 /* ============================================================================
  * organ cloud 2.0 — Moonlit Peach Cliff Pure WebGPU Engine (iPhone Metal & Desktop)
  * File: hero-peach-engine.js (Zero-Build Standalone Production Module)
- * Version: 2027.27-webgpu-only
+ * Version: 2027.28-webgpu-only
  * Public Exports: window.RJCLOUD_HERO_PEACH
  *
  * Pure Native WebGPU Only (WGSL + Compute Shader 4,096 อนุภาคบน GPU)
@@ -44,24 +44,57 @@
       ];
     };
 
-    const rx = S * 0.55;
-    const ry = S * 0.86;
-    const sc = S * 0.56;
+    const rx = S * 0.54;
+    const ry = S * 0.87;
+    const sc = S * 0.41;
     const toP = function (pt) { return [rx + pt[0] * sc, ry + pt[1] * sc]; };
+    const aoG = c.createRadialGradient(rx + 0.03 * sc, ry + 12, 6, rx + 0.03 * sc, ry + 16, sc * 0.36);
+    aoG.addColorStop(0, 'rgba(2, 5, 12, 0.92)');
+    aoG.addColorStop(0.6, 'rgba(3, 8, 18, 0.45)');
+    aoG.addColorStop(1, 'rgba(3, 8, 18, 0)');
+    c.save(); c.translate(rx + 0.03 * sc, ry + 14); c.scale(1, 0.24);
+    c.fillStyle = aoG; c.beginPath(); c.arc(0, 0, sc * 0.36, 0, Math.PI * 2); c.fill(); c.restore();
 
-    function drawBlossomCluster(cx, cy, rad, mode) {
-      if (mode === 'shadow') {
-        for (let i = 0; i < 6; i++) {
-          const px = cx + (rng() - 0.5) * rad * 1.1;
-          const py = cy + (rng() - 0.5) * rad * 0.8;
-          const r2 = rad * (0.45 + rng() * 0.45);
-          const g = c.createRadialGradient(px, py, 2, px, py, r2);
-          g.addColorStop(0, 'rgba(42, 12, 36, 0.90)');
-          g.addColorStop(0.6, 'rgba(24, 8, 28, 0.55)');
-          g.addColorStop(1, 'rgba(12, 6, 20, 0)');
-          c.fillStyle = g;
-          c.beginPath(); c.arc(px, py, r2, 0, Math.PI * 2); c.fill();
+    boughs.forEach(function (b) {
+      for (let k = 0; k < 6; k++) {
+        const p = toP(evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], 0.45 + (k / 5) * 0.55));
+        drawBlossomCluster(p[0], p[1] + 14, 42 + rng() * 18, 'shadow');
+      }
+    });
+
+    roots.forEach(function (rt, idx) { drawBarkLimb(rt.map(toP), sc * 0.044, sc * 0.007, 300 + idx * 17, true); });
+    drawBarkLimb(trunk.map(toP), sc * 0.132, sc * 0.048, 101, true);
+    boughs.forEach(function (b, idx) { drawBarkLimb(b.pts.map(toP), sc * b.w0, sc * b.w1, 200 + idx * 29, true); });
+    twigs.forEach(function (tw, idx) { drawBarkLimb(tw.pts.map(toP), sc * tw.w0, sc * tw.w1, 500 + idx, false); });
+
+    boughs.forEach(function (b) {
+      for (let k = 0; k < 7; k++) {
+        const pt = evalCubic(b.pts[0], b.pts[1], b.pts[2], b.pts[3], 0.46 + (k / 6) * 0.54);
+        const p = toP(pt);
+        drawBlossomCluster(p[0] + (rng() - 0.5) * 26, p[1] - 4 + (rng() - 0.5) * 20, 36 + rng() * 16, 'mid');
+        if (rng() > 0.16) {
+          drawBlossomCluster(p[0] - 6 + (rng() - 0.5) * 24, p[1] - 14 + (rng() - 0.5) * 16, 30 + rng() * 14, pt[0] < -0.12 ? 'sss' : 'light');
         }
+      }
+    });
+    twigs.forEach(function (tw, idx) {
+      const p = toP(tw.pts[3]);
+      drawBlossomCluster(p[0], p[1], 26 + rng() * 12, idx % 3 === 0 ? 'sss' : 'hero');
+    });
+
+    c.save();
+    c.globalCompositeOperation = 'destination-in';
+    const edgeMask = c.createRadialGradient(S * 0.5, S * 0.5, S * 0.42, S * 0.5, S * 0.5, S * 0.495);
+    edgeMask.addColorStop(0, 'rgba(0,0,0,1)');
+    edgeMask.addColorStop(0.85, 'rgba(0,0,0,0.96)');
+    edgeMask.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = edgeMask;
+    c.fillRect(0, 0, S, S);
+    c.restore();
+
+    const imgData = c.getImageData(0, 0, S, S);
+    return { width: S, height: S, data: imgData.data };
+  }
         return;
       }
 
@@ -255,18 +288,26 @@
     const r = function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     for (let i = 0; i < count; i++) {
       const o = i * 12;
-      let kind = 0.0;
-      if (i >= count * 0.60 && i < count * 0.84) kind = 1.0;
-      else if (i >= count * 0.84 && i < count * 0.90) kind = 2.0;
-      else if (i >= count * 0.90) kind = 3.0;
+      let kind = 3.0;
+      if (i < 110) kind = 0.0;
+      else if (i < 250) kind = 1.0;
+      else if (i < 268) kind = 2.0;
+
       data[o + 0] = r(); data[o + 1] = r(); data[o + 2] = r();
-      data[o + 3] = kind === 2.0 ? (13.0 + r() * 20.0) : (kind === 1.0 ? (3.0 + r() * 4.4) : (kind === 3.0 ? (2.0 + r() * 2.8) : (3.4 + r() * 4.8)));
-      data[o + 4] = kind === 1.0 ? ((r() - 0.5) * 0.024) : -(0.016 + r() * 0.038);
-      data[o + 5] = kind === 1.0 ? -(0.018 + r() * 0.036) : (0.013 + r() * 0.032);
+      if (kind === 0.0) data[o + 3] = 3.2 + r() * 3.8;
+      else if (kind === 1.0) data[o + 3] = 2.6 + r() * 4.2;
+      else if (kind === 2.0) data[o + 3] = 15.0 + r() * 20.0;
+      else data[o + 3] = 0.9 + r() * 1.6;
+
+      data[o + 4] = kind === 1.0 ? ((r() - 0.5) * 0.018) : -(0.014 + r() * 0.028);
+      data[o + 5] = kind === 1.0 ? -(0.016 + r() * 0.032) : (0.010 + r() * 0.024);
       data[o + 6] = r() * Math.PI * 2; data[o + 7] = r() * Math.PI * 2;
       data[o + 8] = kind; data[o + 9] = r() * 100.0;
-      data[o + 10] = kind === 2.0 ? (0.15 + r() * 0.20) : (0.45 + r() * 0.48);
-      data[o + 11] = (r() - 0.5) * 3.2;
+      if (kind === 0.0) data[o + 10] = 0.55 + r() * 0.35;
+      else if (kind === 1.0) data[o + 10] = 0.45 + r() * 0.45;
+      else if (kind === 2.0) data[o + 10] = 0.12 + r() * 0.14;
+      else data[o + 10] = 0.06 + r() * 0.16;
+      data[o + 11] = (r() - 0.5) * 2.6;
     }
     return data;
   }
@@ -360,16 +401,16 @@
       let bloomProg = clamp(u.fx_ctrl.z, 0.05, 1.0);
       let stormOn = u.fx_ctrl.w;
       let isPortrait = aspect < 0.85;
-      let horizon = 0.545;
+      let horizon: f32 = 0.56;
 
       let skyUv = uv + vec2<f32>(ptrX * 0.008, ptrY * 0.005);
-      let moonCenter = vec2<f32>(select(0.185, 0.22, isPortrait), select(0.155, 0.135, isPortrait));
+      let moonCenter = vec2<f32>(select(0.20, 0.22, isPortrait), select(0.22, 0.22, isPortrait));
       let toMoon = (skyUv - moonCenter) * vec2<f32>(aspect, 1.0);
       let distMoon = length(toMoon);
 
       let skyT = clamp(uv.y / horizon, 0.0, 1.0);
-      var col = mix(vec3<f32>(0.008, 0.020, 0.062), vec3<f32>(0.055, 0.135, 0.285), pow(max(skyT, 0.0001), 1.25));
-      col = col + vec3<f32>(0.10, 0.20, 0.36) * sstep(0.68, 1.0, skyT) * 0.55;
+      var col = mix(vec3<f32>(0.006, 0.015, 0.048), vec3<f32>(0.042, 0.115, 0.255), pow(max(skyT, 0.0001), 1.35));
+      col = col + vec3<f32>(0.08, 0.17, 0.32) * sstep(0.72, 1.0, skyT) * 0.55;
 
       let mwP = (skyUv - vec2<f32>(0.58, 0.22)) * vec2<f32>(aspect, 1.0);
       let mwRot = vec2<f32>(mwP.x * 0.88 - mwP.y * 0.47, mwP.x * 0.47 + mwP.y * 0.88);
@@ -462,51 +503,57 @@
         let N = normalize(vec3<f32>((w1 - 0.5) * 0.36 + (w2 - 0.5) * 0.22, 1.0, (w2 - 0.5) * 0.28));
         let V = normalize(vec3<f32>((uv.x - 0.5) * aspect, waterY * 2.2, 1.0));
         let fresnel = 0.08 + 0.92 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.6);
-        let deepSea = mix(vec3<f32>(0.075, 0.175, 0.32), vec3<f32>(0.010, 0.026, 0.068), pow(max(clamp(waterY / (1.0 - horizon), 0.0, 1.0), 0.0001), 0.72));
-        col = mix(deepSea, vec3<f32>(0.12, 0.26, 0.46) * (0.7 + 0.6 * waveH), fresnel * 0.62);
+        let deepSea = mix(vec3<f32>(0.062, 0.148, 0.285), vec3<f32>(0.007, 0.018, 0.048), pow(max(clamp(waterY / (1.0 - horizon), 0.0, 1.0), 0.0001), 0.72));
+        col = mix(deepSea, vec3<f32>(0.10, 0.23, 0.42) * (0.7 + 0.6 * waveH), fresnel * 0.58);
         let moonSpread = (uv.x - moonCenter.x * 0.94 + ptrX * 0.012) * aspect;
-        let pathMask = exp(-sq(moonSpread / (0.045 + waterY * 0.44)));
+        let pathMask = exp(-sq(moonSpread / (0.042 + waterY * 0.42)));
         let glitter = pow(max(clamp(waveH * 1.28 + (0.5 + 0.5 * sin(wx * 24.0 + zDepth * 12.0 - t * 3.2)) * 0.25, 0.0, 1.0), 0.0001), 5.0);
         col = col + vec3<f32>(0.85, 0.94, 1.0) * pathMask * (0.22 + glitter * 1.48);
         col = col + vec3<f32>(0.76, 0.90, 1.0) * exp(-sq(((uv.x - flashX) * aspect) / (0.14 + waterY * 0.6))) * flashAmt * (0.35 + glitter * 0.95) * 0.75;
-        col = col + vec3<f32>(0.96, 0.58, 0.76) * exp(-sq((uv.x - u.tree_rect.x + 0.08) * 3.8)) * exp(-waterY * 4.5) * (0.12 + qiSurge * 0.16) * bloomProg;
+        col = col + vec3<f32>(0.96, 0.56, 0.76) * exp(-sq((uv.x - u.tree_rect.x + 0.08) * 3.8)) * exp(-waterY * 4.5) * (0.14 + qiSurge * 0.16) * bloomProg;
       }
 
+      let mistBg = fbm4(vec2<f32>(uv.x * aspect * 1.9 - t * 0.032, uv.y * 4.5)) * sstep(0.36, 0.56, uv.y) * sstep(0.92, 0.52, uv.y);
+      col = mix(col, vec3<f32>(0.55, 0.74, 0.92), mistBg * 0.22);
+
       let cUv = uv + vec2<f32>(ptrX * 0.024, ptrY * 0.010);
-      let leftEdge = select(0.28, 0.13, isPortrait);
-      let cliffTopY = horizon - 0.008 + (fbm4(vec2<f32>(cUv.x * 11.0, 3.4)) - 0.5) * 0.016 - pow(max(clamp((cUv.x - 0.72) / 0.28, 0.0, 1.0), 0.0001), 1.55) * 0.075;
-      let cliffWallX = leftEdge + max(0.0, cUv.y - cliffTopY) * 0.095 + (fbm4(vec2<f32>(cUv.y * 9.0, 7.2)) - 0.5) * 0.025;
+      let leftEdge = select(0.28, 0.14, isPortrait);
+      let cliffTopY = horizon - 0.006 + (fbm4(vec2<f32>(cUv.x * 10.5, 3.4)) - 0.5) * 0.016 - pow(max(clamp((cUv.x - 0.70) / 0.30, 0.0, 1.0), 0.0001), 1.55) * 0.078;
+      let cliffWallX = leftEdge + max(0.0, cUv.y - cliffTopY) * 0.105 + (fbm4(vec2<f32>(cUv.y * 8.5, 7.2)) - 0.5) * 0.026;
 
       if (cUv.y >= horizon && cUv.x < cliffWallX) {
         let foamWave = 0.5 + 0.5 * sin(t * 2.1 - cUv.y * 28.0 + fbm4(cUv * 18.0) * 4.0);
-        col = col + vec3<f32>(0.76, 0.92, 1.0) * exp(-(cliffWallX - cUv.x) * 62.0) * (0.38 + 0.62 * foamWave) * sstep(horizon, horizon + 0.06, cUv.y) * 0.65;
+        col = col + vec3<f32>(0.76, 0.92, 1.0) * exp(-(cliffWallX - cUv.x) * 68.0) * (0.36 + 0.64 * foamWave) * sstep(horizon, horizon + 0.06, cUv.y) * 0.62;
       }
 
       if (cUv.x > cliffWallX && cUv.y > cliffTopY) {
-        let strata = fbm5(vec2<f32>(cUv.x * 14.0 + cUv.y * 4.5, cUv.y * 22.0));
+        let strata = fbm5(vec2<f32>(cUv.x * 13.0 + cUv.y * 5.0, cUv.y * 22.0));
+        let crevices = sstep(0.18, 0.52, strata);
         let depthY = clamp((cUv.y - cliffTopY) / max(1.0 - cliffTopY, 0.1), 0.0, 1.0);
-        var rockCol = mix(vec3<f32>(0.10, 0.20, 0.30), vec3<f32>(0.012, 0.028, 0.056), pow(max(depthY, 0.0001), 0.72)) * (0.72 + 0.56 * strata);
-        rockCol = rockCol + vec3<f32>(0.28, 0.68, 0.86) * exp(-(cUv.x - cliffWallX) * 14.0) * (0.28 + flashAmt * 0.35);
-        rockCol = rockCol + vec3<f32>(0.98, 0.64, 0.80) * exp(-length((cUv - vec2<f32>(u.tree_rect.x, cliffTopY)) * vec2<f32>(aspect, 1.8)) * 5.2) * (0.24 + qiSurge * 0.32) * bloomProg;
-        rockCol = rockCol + vec3<f32>(0.78, 0.92, 1.0) * sstep(0.008, 0.0, abs(cUv.y - cliffTopY)) * (0.48 + flashAmt * 0.5);
+        var rockCol = mix(vec3<f32>(0.048, 0.105, 0.175), vec3<f32>(0.006, 0.014, 0.032), pow(max(depthY, 0.0001), 0.62)) * (0.45 + 0.95 * crevices);
+        rockCol = rockCol + vec3<f32>(0.18, 0.44, 0.64) * exp(-(cUv.x - cliffWallX) * 18.0) * sstep(0.95, 0.56, cUv.y) * (0.32 + flashAmt * 0.42);
+        let dRoot = length((cUv - vec2<f32>(u.tree_rect.x, cliffTopY)) * vec2<f32>(aspect, 2.0));
+        rockCol = rockCol + vec3<f32>(0.88, 0.48, 0.68) * exp(-dRoot * 5.8) * (0.18 + qiSurge * 0.24) * bloomProg;
+        rockCol = rockCol * (1.0 - exp(-dRoot * 14.0) * 0.65);
+        rockCol = rockCol + vec3<f32>(0.55, 0.78, 0.96) * sstep(0.0042, 0.0, abs(cUv.y - cliffTopY)) * sstep(0.92, 0.28, cUv.x) * (0.38 + flashAmt * 0.45);
         col = rockCol;
       }
 
       let tRect = u.tree_rect;
       let localTree = vec2<f32>(
-        (cUv.x - (tRect.x - tRect.z * 0.55)) / max(tRect.z, 0.01),
-        (cUv.y - (tRect.y - tRect.w * 0.86)) / max(tRect.w, 0.01)
+        (cUv.x - (tRect.x - tRect.z * 0.54)) / max(tRect.z, 0.01),
+        (cUv.y - (tRect.y - tRect.w * 0.87)) / max(tRect.w, 0.01)
       );
-      let swayFactor = pow(max(clamp(0.86 - localTree.y, 0.0, 1.0), 0.0001), 1.45);
-      let breeze = (sin(t * 1.4 + localTree.x * 5.2 + localTree.y * 3.0) * 0.010 + sin(t * 2.6 + localTree.x * 9.0) * 0.004) * swayFactor;
-      let treeUv = vec2<f32>(localTree.x + breeze, localTree.y + abs(breeze) * 0.25);
+      let swayFactor = pow(max(clamp(0.87 - localTree.y, 0.0, 1.0), 0.0001), 1.45);
+      let breeze = (sin(t * 1.4 + localTree.x * 5.2 + localTree.y * 3.0) * 0.009 + sin(t * 2.6 + localTree.x * 9.0) * 0.0035) * swayFactor;
+      let treeUv = vec2<f32>(localTree.x + breeze, localTree.y + abs(breeze) * 0.22);
 
       let treeSample = textureSampleLevel(treeTex, treeSamp, clamp(treeUv, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0);
       let inBounds = step(0.0, treeUv.x) * step(treeUv.x, 1.0) * step(0.0, treeUv.y) * step(treeUv.y, 1.0);
       let treeAlpha = treeSample.a * inBounds;
 
-      let dCrown = length((cUv - vec2<f32>(tRect.x - tRect.z * 0.08, tRect.y - tRect.w * 0.44)) * vec2<f32>(aspect, 1.15));
-      col = col + vec3<f32>(0.96, 0.56, 0.78) * exp(-dCrown * 3.6) * (0.22 + qiSurge * 0.24 + flashAmt * 0.14) * bloomProg;
+      let dCrown = length((cUv - vec2<f32>(tRect.x - tRect.z * 0.06, tRect.y - tRect.w * 0.42)) * vec2<f32>(aspect, 1.15));
+      col = col + vec3<f32>(0.92, 0.48, 0.72) * exp(-dCrown * 4.2) * (0.16 + qiSurge * 0.22 + flashAmt * 0.12) * bloomProg;
 
       if (treeAlpha > 0.005) {
         var tCol = treeSample.rgb;
@@ -516,15 +563,15 @@
         let hNorm = clamp((0.88 - treeUv.y) / 0.85, 0.0, 1.0);
         let qBand = exp(-sq((hNorm - qWave) / 0.12)) * sin(qWave * 3.14159);
         let lum = dot(tCol, vec3<f32>(0.3, 0.6, 0.1));
-        tCol = tCol + vec3<f32>(1.0, 0.86, 0.58) * qBand * (0.24 + qiSurge * 0.58) * (0.45 + lum);
-        tCol = tCol + vec3<f32>(0.82, 0.93, 1.0) * sstep(0.65, 0.15, treeUv.x) * sstep(0.35, 0.95, lum) * (0.14 + flashAmt * 0.55);
+        tCol = tCol + vec3<f32>(1.0, 0.86, 0.58) * qBand * (0.24 + qiSurge * 0.56) * (0.45 + lum);
+        tCol = tCol + vec3<f32>(0.80, 0.92, 1.0) * sstep(0.65, 0.15, treeUv.x) * sstep(0.35, 0.95, lum) * (0.14 + flashAmt * 0.52);
         col = mix(col, tCol, treeAlpha * clamp(petalVis, 0.0, 1.0));
       }
 
-      let mistVal = fbm4(vec2<f32>(uv.x * aspect * 1.9 - t * 0.032, uv.y * 4.5)) * sstep(0.36, 0.56, uv.y) * sstep(0.95, 0.52, uv.y);
-      col = mix(col, vec3<f32>(0.72, 0.86, 0.98), mistVal * 0.22);
+      let fgWisp = fbm4(vec2<f32>(uv.x * aspect * 2.2 - t * 0.045, uv.y * 5.2 + 3.1)) * sstep(0.62, 0.95, uv.y) * sstep(0.65, 0.12, uv.x);
+      col = mix(col, vec3<f32>(0.55, 0.78, 0.95), fgWisp * 0.14);
       col = (col * (col * 2.51 + vec3<f32>(0.03))) / (col * (col * 2.43 + vec3<f32>(0.59)) + vec3<f32>(0.14));
-      let vUv = (uv - vec2<f32>(0.5)) * vec2<f32>(1.15, 1.12);
+      let vUv = (uv - vec2<f32>(0.5)) * vec2<f32>(1.14, 1.12);
       let vig = 1.0 - dot(vUv, vUv) * 0.50;
       return vec4<f32>(clamp(col * clamp(vig, 0.45, 1.0), vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
     }
@@ -958,7 +1005,7 @@
 
         const aspect = st.W / Math.max(1, st.H);
         const isPortrait = aspect < 0.85;
-        const treeH = isPortrait ? 0.52 : 0.72;
+        const treeH = isPortrait ? 0.62 : 0.86;
         const treeW = treeH / Math.max(0.35, aspect);
 
         uniformData[0] = canvas.width;
@@ -973,8 +1020,8 @@
         uniformData[9] = st.qiSurge;
         uniformData[10] = st.bloomCur;
         uniformData[11] = st.stormEnabled ? 1.0 : 0.0;
-        uniformData[12] = isPortrait ? 0.54 : 0.495;
-        uniformData[13] = 0.545;
+        uniformData[12] = isPortrait ? 0.54 : 0.50;
+        uniformData[13] = 0.562;
         uniformData[14] = treeW;
         uniformData[15] = treeH;
         device.queue.writeBuffer(uniformBuf, 0, uniformData);
@@ -1059,6 +1106,6 @@
 
   global.RJCLOUD_HERO_PEACH = {
     mount: mount,
-    version: '2027.27-webgpu-only'
+    version: '2027.28-webgpu-only'
   };
 })(typeof window !== 'undefined' ? window : globalThis);
