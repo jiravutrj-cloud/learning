@@ -1,7 +1,7 @@
 /* ============================================================================
  * organ cloud 2.0 — Seaward Promontory Peach Sanctuary Dual-Backend GPU Engine
  * File: hero-peach-engine.js (Zero-Build Standalone GitHub Production Module)
- * Version: 2027.36-monumental-peach-webgpu
+ * Version: 2027.37-monumental-peach-3d-petals-webgpu
  * Public Exports: window.RJCLOUD_HERO_PEACH
  *
  * Dual-Backend Architecture (Zero Blank Screen Guarantee):
@@ -487,14 +487,14 @@
 
   // ==========================================================================
   // 2. INITIALIZE 4,096 CINEMA-BALANCED GPU PARTICLES
-  //    - 260 graceful wind-swept heart-notched 3D peach petals
+  //    - 260 sweeping mid-air heart-notched 3D peach petals (with Z-depth)
   //    - 180 rising golden-rose Spirit Qi embers around curving roots & crown
-  //    - 28 soft out-of-focus foreground bokeh petals
-  //    - 3,628 delicate atmospheric moonlit dust motes
+  //    - 72 HERO 3D "Fly-Out-of-Screen" close-pass petals soaring past lens!
+  //    - 3,584 delicate atmospheric moonlit dust motes
   // ==========================================================================
   function createInitialParticleData(count) {
     const data = new Float32Array(count * 12);
-    let s = 902036;
+    let s = 902037;
     const r = function () {
       s = (s * 1664525 + 1013904223) >>> 0;
       return s / 4294967296;
@@ -505,24 +505,24 @@
       let kind = 3.0;
       if (i < 260) kind = 0.0;
       else if (i < 440) kind = 1.0;
-      else if (i < 468) kind = 2.0;
+      else if (i < 512) kind = 2.0;
 
       if (kind === 0.0) {
-        const driftU = r();
-        data[o + 0] = 0.56 + (r() - 0.5) * 0.30 - driftU * 0.60;
-        data[o + 1] = 0.32 + (r() - 0.5) * 0.24 + driftU * 0.58;
-        data[o + 2] = r();
-        data[o + 3] = 5.4 + r() * 5.8;
+        data[o + 0] = r();
+        data[o + 1] = r();
+        data[o + 2] = 0.42 + r() * 0.66;
+        data[o + 3] = 5.4 + r() * 5.6;
       } else if (kind === 1.0) {
-        data[o + 0] = 0.50 + (r() - 0.5) * 0.38;
+        data[o + 0] = 0.50 + (r() - 0.5) * 0.40;
         data[o + 1] = 0.30 + r() * 0.46;
         data[o + 2] = r();
         data[o + 3] = 3.2 + r() * 4.6;
       } else if (kind === 2.0) {
-        data[o + 0] = r();
-        data[o + 1] = r();
-        data[o + 2] = r();
-        data[o + 3] = 18.0 + r() * 24.0;
+        // Hero 3D "Fly-Out-of-Screen" petals seeded continuously along 3D depth Z [0.08..1.08]
+        data[o + 0] = 0.50 + (r() - 0.5) * 0.56;
+        data[o + 1] = 0.42 + (r() - 0.5) * 0.36;
+        data[o + 2] = 0.08 + r() * 1.00;
+        data[o + 3] = 6.6 + r() * 5.4;
       } else {
         data[o + 0] = r();
         data[o + 1] = r();
@@ -530,16 +530,20 @@
         data[o + 3] = 1.0 + r() * 1.6;
       }
 
-      data[o + 4] = kind === 1.0 ? ((r() - 0.5) * 0.016) : -(0.036 + r() * 0.056);
-      data[o + 5] = kind === 1.0 ? -(0.022 + r() * 0.040) : (0.022 + r() * 0.038);
+      data[o + 4] = kind === 1.0
+        ? ((r() - 0.5) * 0.016)
+        : (kind === 2.0 ? ((r() - 0.42) * 0.15) : -(0.038 + r() * 0.058));
+      data[o + 5] = kind === 1.0
+        ? -(0.022 + r() * 0.040)
+        : (kind === 2.0 ? (0.018 + (r() - 0.35) * 0.075) : (0.020 + r() * 0.038));
       data[o + 6] = r() * Math.PI * 2;
       data[o + 7] = r() * Math.PI * 2;
 
       data[o + 8] = kind;
       data[o + 9] = r() * 100.0;
-      if (kind === 0.0) data[o + 10] = 0.72 + r() * 0.26;
+      if (kind === 0.0) data[o + 10] = 0.74 + r() * 0.24;
       else if (kind === 1.0) data[o + 10] = 0.54 + r() * 0.42;
-      else if (kind === 2.0) data[o + 10] = 0.16 + r() * 0.16;
+      else if (kind === 2.0) data[o + 10] = 0.90 + r() * 0.10;
       else data[o + 10] = 0.06 + r() * 0.14;
 
       data[o + 11] = (r() - 0.5) * 3.4;
@@ -1000,11 +1004,13 @@
         let liftY = cos(t * (1.3 + hash11(seed + 3.0) * 1.1) + seed * 1.7 + pt.pos_size.x * 7.5) * 0.015 * wFactor;
         pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x * wFactor * gust + flutterX) * dt;
         pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y * (0.62 + 0.38 * wind) + liftY) * dt;
+        pt.pos_size.z = pt.pos_size.z - (0.045 + hash11(seed * 1.3) * 0.055) * wFactor * dt;
         pt.vel_rot.z = pt.vel_rot.z + pt.meta.w * (0.75 + 0.45 * wind) * dt;
         pt.vel_rot.w = pt.vel_rot.w + (2.8 + hash11(seed) * 2.6) * dt;
-        if (pt.pos_size.x < -0.06 || pt.pos_size.y > 1.05 || pt.pos_size.y < -0.06) {
-          pt.pos_size.x = tRect.x + (hash11(seed + t * 1.7) - 0.46) * tRect.z * 0.78;
+        if (pt.pos_size.x < -0.08 || pt.pos_size.y > 1.06 || pt.pos_size.y < -0.06 || pt.pos_size.z < 0.32) {
+          pt.pos_size.x = tRect.x + (hash11(seed + t * 1.7) - 0.46) * tRect.z * 0.80;
           pt.pos_size.y = tRect.y - (0.24 + hash11(seed * 1.9 + t * 2.3) * 0.56) * tRect.w;
+          pt.pos_size.z = 0.84 + hash11(seed * 3.1 + t) * 0.28;
         }
       } else if (kind < 1.5) {
         let boost = 1.0 + qiSurge * 1.35;
@@ -1016,13 +1022,20 @@
           pt.pos_size.y = tRect.y + (0.04 - hash11(seed * 2.7 + t * 1.3) * 0.48) * tRect.w;
         }
       } else if (kind < 2.5) {
-        pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x * 1.4 * wind * gust + turbX * 1.5) * dt;
-        pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y * 1.15 + turbY) * dt;
-        pt.vel_rot.z = pt.vel_rot.z + pt.meta.w * 0.5 * dt;
-        pt.vel_rot.w = pt.vel_rot.w + 1.5 * dt;
-        if (pt.pos_size.x < -0.10 || pt.pos_size.y > 1.10) {
-          pt.pos_size.x = 1.06 + hash11(seed + t) * 0.15;
-          pt.pos_size.y = hash11(seed * 2.1 + t) * 0.85;
+        // HERO 3D "FLY-OUT-OF-SCREEN" PETALS: Detach from crown & soar straight toward the viewer's lens!
+        let wF = 0.62 + 0.56 * wind;
+        let zSpeed = (0.15 + hash11(seed * 1.43) * 0.16) * wF;
+        let swirlX = sin(t * (1.6 + hash11(seed) * 1.1) + seed * 1.9) * 0.028 * wF;
+        let swirlY = cos(t * (1.2 + hash11(seed + 4.1) * 0.9) + seed * 1.4) * 0.020 * wF;
+        pt.pos_size.z = pt.pos_size.z - zSpeed * dt;
+        pt.pos_size.x = pt.pos_size.x + (pt.vel_rot.x * 0.55 * wF * gust + swirlX) * dt;
+        pt.pos_size.y = pt.pos_size.y + (pt.vel_rot.y * 0.55 * wF + swirlY) * dt;
+        pt.vel_rot.z = pt.vel_rot.z + pt.meta.w * 0.72 * dt;
+        pt.vel_rot.w = pt.vel_rot.w + (2.4 + hash11(seed) * 2.0) * dt;
+        if (pt.pos_size.z < 0.055) {
+          pt.pos_size.x = tRect.x + (hash11(seed + t * 2.1) - 0.50) * tRect.z * 0.70;
+          pt.pos_size.y = tRect.y - (0.24 + hash11(seed * 1.7 + t * 1.9) * 0.52) * tRect.w;
+          pt.pos_size.z = 0.96 + hash11(seed * 2.9 + t) * 0.18;
         }
       } else {
         pt.pos_size.x = pt.pos_size.x + (-pt.vel_rot.x * 0.35 * wind) * dt;
@@ -1056,6 +1069,7 @@
       @builtin(position) pos: vec4<f32>,
       @location(0) localUv: vec2<f32>,
       @location(1) kind_alpha_flip_qi: vec4<f32>,
+      @location(2) depth_blur: vec2<f32>,
     };
 
     @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -1076,17 +1090,43 @@
       let H = max(u.res_time.y, 1.0);
       let kind = in.meta.x;
       let rot = in.vel_rot.z;
-      let flip = 0.30 + 0.70 * abs(cos(in.vel_rot.w));
-      let isBokeh = (kind > 1.5) && (kind < 2.5);
+      let flip = 0.28 + 0.72 * abs(cos(in.vel_rot.w));
+      let isFlyOut = (kind > 1.5) && (kind < 2.5);
       let isQi = (kind > 0.5) && (kind < 1.5);
-      let isPetalLike = (kind < 0.5) || isBokeh;
-
-      let parScale = select(0.020, 0.045, isBokeh);
-      let px = in.pos_size.x - u.ptr_env.x * parScale * (0.4 + in.pos_size.z);
-      let py = in.pos_size.y - u.ptr_env.y * parScale * 0.5;
-
+      let isPetalLike = (kind < 0.5) || isFlyOut;
       let dpiScale = clamp(H / 540.0, 1.05, 2.75);
-      let sz = in.pos_size.w * dpiScale * select(1.0, 1.0 + u.fx_ctrl.y * 0.45, isQi);
+
+      var px = in.pos_size.x;
+      var py = in.pos_size.y;
+      var sz = in.pos_size.w * dpiScale;
+      var zFade: f32 = 1.0;
+      var blurAmt: f32 = 0.0;
+      let zDepth = in.pos_size.z;
+
+      if (isFlyOut) {
+        let z = clamp(zDepth, 0.06, 1.15);
+        let persp = 1.0 / max(z, 0.11);
+        let pivot = vec2<f32>(0.50, 0.44);
+        let proj = pivot + (vec2<f32>(px, py) - pivot) * (0.62 + 0.54 * persp);
+        px = proj.x - u.ptr_env.x * 0.036 * persp;
+        py = proj.y - u.ptr_env.y * 0.022 * persp;
+        sz = in.pos_size.w * dpiScale * (0.68 + 0.85 * persp);
+        zFade = sstep(1.12, 0.86, z) * sstep(0.06, 0.16, z);
+        blurAmt = sstep(0.46, 0.11, z);
+      } else if (kind < 0.5) {
+        let z = clamp(zDepth, 0.34, 1.16);
+        let nearT = clamp((1.16 - z) / 0.82, 0.0, 1.0);
+        px = px - u.ptr_env.x * (0.014 + 0.030 * nearT);
+        py = py - u.ptr_env.y * (0.008 + 0.016 * nearT);
+        sz = in.pos_size.w * dpiScale * (0.72 + 1.15 * nearT);
+        zFade = sstep(1.15, 0.96, z) * sstep(0.34, 0.42, z);
+        blurAmt = sstep(0.48, 0.34, z) * 0.32;
+      } else {
+        px = px - u.ptr_env.x * 0.020 * (0.4 + zDepth);
+        py = py - u.ptr_env.y * 0.010;
+        sz = in.pos_size.w * dpiScale * select(1.0, 1.0 + u.fx_ctrl.y * 0.45, isQi);
+      }
+
       let cs = cos(rot);
       let sn = sin(rot);
       let scaled = vec2<f32>(c.x * sz, c.y * sz * select(1.0, flip * 0.76, isPetalLike));
@@ -1100,7 +1140,8 @@
       var out: VSOut;
       out.pos = vec4<f32>(ndcX, ndcY, 0.0, 1.0);
       out.localUv = c;
-      out.kind_alpha_flip_qi = vec4<f32>(kind, in.meta.z * bloomPetalGate, in.vel_rot.w, u.fx_ctrl.y);
+      out.kind_alpha_flip_qi = vec4<f32>(kind, in.meta.z * bloomPetalGate * zFade, in.vel_rot.w, u.fx_ctrl.y);
+      out.depth_blur = vec2<f32>(zDepth, blurAmt);
       return out;
     }
 
@@ -1113,25 +1154,26 @@
       let baseA = in.kind_alpha_flip_qi.y;
       let phase = in.kind_alpha_flip_qi.z;
       let qi = in.kind_alpha_flip_qi.w;
+      let blurAmt = in.depth_blur.y;
       if (baseA < 0.005) { discard; }
 
-      if (kind < 0.5) {
+      if (kind < 0.5 || (kind > 1.5 && kind < 2.5)) {
         let q = vec2<f32>(p.x, abs(p.y) - max(0.0, p.x - 0.22) * 0.44);
-        let pd = length(vec2<f32>(q.x * 0.90, q.y * 1.24));
-        if (pd > 0.95) { discard; }
-        let soft = sstep(0.95, 0.42, pd);
+        let pd = length(vec2<f32>(q.x * 0.88, q.y * 1.22));
+        if (pd > 0.98) { discard; }
+        let innerEdge = mix(0.46, 0.08, blurAmt);
+        let soft = sstep(0.98, innerEdge, pd);
         let grad = clamp(p.x * 0.58 + 0.54, 0.0, 1.0);
-        let pCol = mix(vec3<f32>(0.96, 0.48, 0.72), vec3<f32>(1.0, 0.97, 0.99), grad) * (1.06 + 0.14 * sin(phase));
-        return vec4<f32>(pCol, soft * baseA * 0.95);
+        let vein = exp(-abs(p.y) * 9.0) * (1.0 - blurAmt * 0.72) * 0.14;
+        let pCol = mix(vec3<f32>(0.96, 0.48, 0.72), vec3<f32>(1.0, 0.97, 0.99), grad)
+                 + vec3<f32>(1.0, 0.90, 0.82) * (vein + blurAmt * 0.14);
+        let alphaScale = mix(0.95, 0.68, blurAmt);
+        return vec4<f32>(pCol * (1.06 + 0.14 * sin(phase)), soft * baseA * alphaScale);
       } else if (kind < 1.5) {
         let tw = 0.30 + 0.70 * (0.5 + 0.5 * sin(phase));
         let glow = exp(-d * d * 4.5);
         let qCol = mix(vec3<f32>(1.0, 0.78, 0.90), vec3<f32>(1.0, 0.96, 0.72), glow);
         return vec4<f32>(qCol * (1.2 + qi * 0.55), glow * baseA * tw);
-      } else if (kind < 2.5) {
-        let bokeh = sstep(1.0, 0.12, d);
-        let bCol = mix(vec3<f32>(1.0, 0.85, 0.94), vec3<f32>(0.96, 0.48, 0.72), d);
-        return vec4<f32>(bCol, bokeh * baseA * 0.58);
       } else {
         let tw = 0.25 + 0.75 * (0.5 + 0.5 * sin(phase));
         let glow = exp(-d * d * 5.2);
@@ -1418,6 +1460,7 @@
     uniform vec4 uBloomCtrl;
     out vec2 vLocal;
     out vec4 vMeta;
+    out vec2 vDepthBlur;
 
     float hash11(float p) {
       float x = fract(p * 0.1031);
@@ -1431,19 +1474,24 @@
              : (vid == 3) ? vec2(-1.0, 1.0)  : (vid == 4) ? vec2(1.0, -1.0) : vec2(1.0, 1.0);
       float fid = float(gl_InstanceID);
       float t = uResTime.z, wind = uFxCtrl.z, qi = uFxCtrl.y, curBloom = uBloomCtrl.x;
-      float kind = (fid < 240.0) ? 0.0 : (fid < 400.0) ? 1.0 : (fid < 428.0) ? 2.0 : 3.0;
-      float r1 = hash11(fid * 1.17), r2 = hash11(fid * 2.31), r3 = hash11(fid * 3.73);
+      float kind = (fid < 240.0) ? 0.0 : (fid < 410.0) ? 1.0 : (fid < 482.0) ? 2.0 : 3.0;
+      float r1 = hash11(fid * 1.17), r2 = hash11(fid * 2.31), r3 = hash11(fid * 3.73), r4 = hash11(fid * 5.19);
       float dpiScale = clamp(uResTime.y / 540.0, 1.05, 2.75);
       float px, py, sz, flip, baseA;
+      float zDepth = 1.0, blurAmt = 0.0;
 
       if (kind < 0.5) {
         float wF = 0.48 + 0.72 * wind;
         float cyc = fract(r1 + t * (0.048 + r2 * 0.052) * wF);
-        px = uTreeRect.x + (r2 - 0.46) * uTreeRect.z * 0.78 - cyc * (0.54 + 0.34 * wind) + sin(t * 1.65 + fid + cyc * 6.0) * 0.022;
-        py = uTreeRect.y - (0.24 + r3 * 0.56) * uTreeRect.w + cyc * 0.58 + cos(t * 1.3 + fid) * 0.012;
-        sz = (5.4 + r3 * 5.6) * dpiScale;
-        flip = 0.30 + 0.70 * abs(cos(t * 2.8 + fid));
-        baseA = 0.86 * (0.25 + 0.75 * smoothstep(0.12, 0.72, curBloom));
+        zDepth = mix(1.08, 0.38, cyc);
+        float nearT = clamp((1.16 - zDepth) / 0.82, 0.0, 1.0);
+        px = uTreeRect.x + (r2 - 0.46) * uTreeRect.z * 0.80 - cyc * (0.54 + 0.34 * wind) + sin(t * 1.65 + fid + cyc * 6.0) * 0.022 - uPtrEnv.x * (0.014 + 0.030 * nearT);
+        py = uTreeRect.y - (0.24 + r3 * 0.56) * uTreeRect.w + cyc * 0.58 + cos(t * 1.3 + fid) * 0.012 - uPtrEnv.y * (0.008 + 0.016 * nearT);
+        sz = (5.4 + r3 * 5.6) * dpiScale * (0.72 + 1.15 * nearT);
+        flip = 0.28 + 0.72 * abs(cos(t * 2.8 + fid));
+        float zFade = smoothstep(1.12, 0.96, zDepth) * smoothstep(0.36, 0.44, zDepth);
+        blurAmt = smoothstep(0.48, 0.36, zDepth) * 0.32;
+        baseA = 0.88 * zFade * (0.25 + 0.75 * smoothstep(0.12, 0.72, curBloom));
       } else if (kind < 1.5) {
         float cyc = fract(r1 + t * (0.038 + r2 * 0.046) * (1.0 + qi * 0.85));
         px = uTreeRect.x + (r2 - 0.5) * uTreeRect.z * 0.62 + sin(t * 1.1 + fid) * 0.022;
@@ -1452,12 +1500,23 @@
         flip = 1.0;
         baseA = 0.76;
       } else if (kind < 2.5) {
-        float cyc = fract(r1 + t * (0.055 + r2 * 0.055) * wind);
-        px = 1.10 - cyc * 1.24;
-        py = r2 * 0.85 + cyc * 0.22;
-        sz = (18.0 + r3 * 22.0) * dpiScale;
-        flip = 0.35 + 0.65 * abs(cos(t * 1.6 + fid));
-        baseA = 0.24 * (0.25 + 0.75 * smoothstep(0.12, 0.72, curBloom));
+        float wF = 0.62 + 0.56 * wind;
+        float cyc = fract(r1 + t * (0.14 + r2 * 0.14) * wF);
+        zDepth = mix(1.08, 0.06, cyc);
+        float persp = 1.0 / max(zDepth, 0.11);
+        vec2 worldP = vec2(
+          uTreeRect.x + (r2 - 0.50) * uTreeRect.z * 0.70 + cyc * ((r4 - 0.42) * 0.44 * wF) + sin(t * 1.6 + fid) * 0.024,
+          uTreeRect.y - (0.24 + r3 * 0.52) * uTreeRect.w + cyc * (0.12 + (r3 - 0.35) * 0.24) + cos(t * 1.2 + fid) * 0.018
+        );
+        vec2 pivot = vec2(0.50, 0.44);
+        vec2 proj = pivot + (worldP - pivot) * (0.62 + 0.54 * persp);
+        px = proj.x - uPtrEnv.x * 0.036 * persp;
+        py = proj.y - uPtrEnv.y * 0.022 * persp;
+        sz = (6.6 + r3 * 5.4) * dpiScale * (0.68 + 0.85 * persp);
+        flip = 0.28 + 0.72 * abs(cos(t * 2.4 + fid));
+        float zFade = smoothstep(1.10, 0.86, zDepth) * smoothstep(0.06, 0.16, zDepth);
+        blurAmt = smoothstep(0.46, 0.11, zDepth);
+        baseA = 0.94 * zFade * (0.25 + 0.75 * smoothstep(0.12, 0.72, curBloom));
       } else {
         px = fract(r1 + t * 0.012 * wind);
         py = r2 * 0.92 + sin(t * 0.8 + fid) * 0.008;
@@ -1472,12 +1531,14 @@
       gl_Position = vec4((px * 2.0 - 1.0) + rotP.x * 2.0 / max(uResTime.x, 1.0), (1.0 - py * 2.0) - rotP.y * 2.0 / max(uResTime.y, 1.0), 0.0, 1.0);
       vLocal = c;
       vMeta = vec4(kind, baseA, t * 2.5 + fid, qi);
+      vDepthBlur = vec2(zDepth, blurAmt);
     }`;
 
   const GLSL_FS_PART = `#version 300 es
     precision highp float;
     in vec2 vLocal;
     in vec4 vMeta;
+    in vec2 vDepthBlur;
     out vec4 fragColor;
 
     void main() {
@@ -1485,18 +1546,21 @@
       float d = length(p);
       if (d > 1.0) discard;
       float kind = vMeta.x, baseA = vMeta.y, ph = vMeta.z, qi = vMeta.w;
+      float blurAmt = vDepthBlur.y;
       if (baseA < 0.005) discard;
-      if (kind < 0.5) {
+      if (kind < 0.5 || (kind > 1.5 && kind < 2.5)) {
         vec2 q = vec2(p.x, abs(p.y) - max(0.0, p.x - 0.22) * 0.44);
-        float pd = length(vec2(q.x * 0.90, q.y * 1.24));
-        if (pd > 0.95) discard;
-        vec3 pCol = mix(vec3(0.96, 0.48, 0.72), vec3(1.0, 0.97, 0.99), clamp(p.x * 0.58 + 0.54, 0.0, 1.0)) * (1.06 + 0.14 * sin(ph));
-        fragColor = vec4(pCol, smoothstep(0.95, 0.42, pd) * baseA * 0.95);
+        float pd = length(vec2(q.x * 0.88, q.y * 1.22));
+        if (pd > 0.98) discard;
+        float innerEdge = mix(0.46, 0.08, blurAmt);
+        float soft = smoothstep(0.98, innerEdge, pd);
+        float vein = exp(-abs(p.y) * 9.0) * (1.0 - blurAmt * 0.72) * 0.14;
+        vec3 pCol = mix(vec3(0.96, 0.48, 0.72), vec3(1.0, 0.97, 0.99), clamp(p.x * 0.58 + 0.54, 0.0, 1.0))
+                  + vec3(1.0, 0.90, 0.82) * (vein + blurAmt * 0.14);
+        fragColor = vec4(pCol * (1.06 + 0.14 * sin(ph)), soft * baseA * mix(0.95, 0.68, blurAmt));
       } else if (kind < 1.5) {
         float g = exp(-d * d * 4.5) * (0.30 + 0.70 * (0.5 + 0.5 * sin(ph)));
         fragColor = vec4(mix(vec3(1.0, 0.78, 0.90), vec3(1.0, 0.96, 0.72), g) * (1.2 + qi * 0.5), g * baseA);
-      } else if (kind < 2.5) {
-        fragColor = vec4(mix(vec3(1.0, 0.85, 0.94), vec3(0.96, 0.48, 0.72), d), smoothstep(1.0, 0.12, d) * baseA);
       } else {
         float tw = 0.25 + 0.75 * (0.5 + 0.5 * sin(ph));
         fragColor = vec4(vec3(0.82, 0.93, 1.0), exp(-d * d * 5.2) * baseA * tw);
@@ -2030,7 +2094,7 @@
   }
 
   global.RJCLOUD_HERO_PEACH = {
-    version: '2027.36-monumental-peach-webgpu',
+    version: '2027.37-monumental-peach-3d-petals-webgpu',
     mount: mount
   };
 })(typeof window !== 'undefined' ? window : globalThis);
