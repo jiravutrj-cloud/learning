@@ -35,7 +35,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './hero-peach-engine.js?v=202736',
+              './hero-peach-engine.js?v=202738',
               './keynote-launch.js?v=202718'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -151,12 +151,12 @@
         transition: background-color 0.32s ease, color 0.32s ease;
       }
       @media (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
-      /* ---- A. TRUE 3D WEBGPU PROMONTORY & PEACH SANCTUARY HERO ---- */
+      /* ---- A. NEW BEGINNING DAWN PROMONTORY & 3D FLY-OUT PEACH SANCTUARY HERO ---- */
       .moonlit-stage {
         position: relative;
         min-height: 100svh;
         width: 100%;
-        background: linear-gradient(180deg, #040714 0%, #0d1224 42%, #191320 68%, #070810 100%);
+        background: linear-gradient(180deg, #16254a 0%, #5b4566 36%, #e2a494 58%, #1d2638 76%, #0c1220 100%);
         overflow: hidden;
         isolation: isolate;
         transition: background 1.85s cubic-bezier(0.22, 1, 0.36, 1);
@@ -180,21 +180,29 @@
         filter: blur(26px) brightness(1.16) saturate(0.55);
         transform: scale(1.045);
       }
+      #idx-petals-3d-canvas {
+        will-change: opacity, transform;
+        transition: opacity 1.35s cubic-bezier(0.22, 1, 0.36, 1), transform 1.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .moonlit-stage.is-dissolving-mist #idx-petals-3d-canvas {
+        opacity: 0;
+        transform: scale(1.08);
+      }
       .mist-veil-back {
         position: absolute; inset: 0; pointer-events: none; z-index: 4;
-        opacity: 0.24;
+        opacity: 0.22;
         background:
-          radial-gradient(ellipse 64% 34% at 24% 46%, rgba(165, 210, 255, 0.18) 0%, transparent 72%),
-          radial-gradient(ellipse 56% 30% at 72% 44%, rgba(224, 156, 186, 0.14) 0%, transparent 70%);
+          radial-gradient(ellipse 66% 36% at 24% 40%, rgba(253, 230, 138, 0.20) 0%, transparent 72%),
+          radial-gradient(ellipse 58% 32% at 72% 44%, rgba(251, 182, 206, 0.16) 0%, transparent 70%);
         animation: rjMistBreath 18s ease-in-out infinite alternate;
         transition: opacity 1.4s ease;
       }
       .mist-veil-chill {
         position: absolute; inset: -6% -10%; pointer-events: none; z-index: 8;
-        opacity: 0.22;
+        opacity: 0.20;
         background:
-          radial-gradient(ellipse 54% 22% at 22% 62%, rgba(206, 232, 255, 0.12) 0%, transparent 72%),
-          radial-gradient(ellipse 52% 24% at 78% 66%, rgba(235, 190, 214, 0.10) 0%, transparent 74%);
+          radial-gradient(ellipse 54% 22% at 22% 58%, rgba(255, 241, 224, 0.14) 0%, transparent 72%),
+          radial-gradient(ellipse 52% 24% at 78% 64%, rgba(251, 207, 232, 0.12) 0%, transparent 74%);
         filter: blur(18px);
         animation: rjChillDrift 26s ease-in-out infinite alternate;
         will-change: transform, opacity;
@@ -207,8 +215,8 @@
       .moonlit-vignette {
         position: absolute; inset: 0; pointer-events: none; z-index: 12;
         background:
-          radial-gradient(ellipse 88% 78% at 50% 42%, transparent 46%, rgba(2, 5, 14, 0.62) 100%),
-          linear-gradient(180deg, rgba(2, 5, 14, 0.26) 0%, transparent 18%, transparent 62%, rgba(4, 6, 14, 0.72) 84%, rgba(3, 5, 12, 0.90) 100%);
+          radial-gradient(ellipse 90% 80% at 50% 40%, transparent 52%, rgba(12, 18, 36, 0.38) 100%),
+          linear-gradient(180deg, rgba(14, 22, 46, 0.14) 0%, transparent 20%, transparent 56%, rgba(12, 18, 34, 0.56) 78%, rgba(9, 13, 26, 0.88) 100%);
         transition: opacity 1.4s ease;
       }
       .moonlit-stage.is-dissolving-mist[data-mist-tone="light"] .moonlit-vignette {
@@ -1215,6 +1223,7 @@
         function LandingHeroScreen({ onStartAuth, hasSavedSession, onResumeDashboard, showInstallBtn, onInstallApp, theme }) {
             const heroStageRef = useRef(null);
             const moonlitCanvasRef = useRef(null);
+            const petals3dCanvasRef = useRef(null);
             const dissolveMistCanvasRef = useRef(null);
             const dissolveRafRef = useRef(null);
             const dissolveNavTimerRef = useRef(null);
@@ -1239,7 +1248,8 @@
                     loc.origin !== 'null' &&
                     !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
 
-                // Sandbox-only lightweight preview renderer (NEVER touches canvas on real host so WebGPU/WebGL2 claims it cleanly!)
+                // Sandbox-only lightweight preview renderer matching New Beginning Dawn 3-Mood Cycle
+                // (NEVER touches canvas on real host so WebGPU/WebGL2 claims it cleanly!)
                 const startSandboxPreview = () => {
                     if (disposed || ctrl || isRealHost) return;
                     const ctx = cv.getContext('2d');
@@ -1252,13 +1262,23 @@
                         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                     };
                     resize();
-                    const petals = Array.from({ length: 56 }, (_, i) => ({
-                        x: (0.24 + (i * 0.037) % 0.58), y: (0.16 + (i * 0.043) % 0.55),
-                        vx: -(0.028 + (i % 5) * 0.008), vy: 0.018 + (i % 4) * 0.006,
-                        r: 3.4 + (i % 4) * 1.1, ph: i * 1.1
-                    }));
+                    window.addEventListener('resize', resize);
+
+                    const lerpC = (a, b, s) => [
+                        Math.round(a[0] + (b[0] - a[0]) * s),
+                        Math.round(a[1] + (b[1] - a[1]) * s),
+                        Math.round(a[2] + (b[2] - a[2]) * s)
+                    ];
+                    const rgbStr = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+                    const moods = [
+                        { top: [22, 37, 76], mid: [108, 82, 118], hor: [250, 184, 174], seaFar: [92, 97, 133], seaNear: [20, 36, 61], sunY: 0.44 },
+                        { top: [31, 50, 93], mid: [148, 102, 92], hor: [255, 198, 128], seaFar: [112, 97, 107], seaNear: [26, 41, 61], sunY: 0.36 },
+                        { top: [40, 98, 173], mid: [117, 176, 224], hor: [242, 224, 214], seaFar: [87, 148, 189], seaNear: [20, 66, 97], sunY: 0.26 }
+                    ];
+
                     let last = performance.now();
-                    let bloom = 0.25;
+                    let bloom = 0.28;
+                    let cycleTime = 0;
                     const draw = (now) => {
                         if (disposed || ctrl) return;
                         fallbackRaf = requestAnimationFrame(draw);
@@ -1266,34 +1286,71 @@
                         last = now;
                         const t = now * 0.001;
                         bloom = Math.min(1, bloom + dt * 0.09);
+
+                        // Ultra-smooth C2 quintic 3-mood cycle (Rose Dawn -> Golden Sunrise -> Fresh Spring)
+                        const segDur = 10.5;
+                        cycleTime = (cycleTime + dt) % (segDur * 3);
+                        const ph = cycleTime / segDur;
+                        const i0 = Math.floor(ph) % 3;
+                        const i1 = (i0 + 1) % 3;
+                        const u = Math.max(0, Math.min(1, (ph - Math.floor(ph) - 0.18) / 0.76));
+                        const s = u * u * u * (u * (u * 6 - 15) + 10);
+                        const m0 = moods[i0], m1 = moods[i1];
+
+                        const cTop = lerpC(m0.top, m1.top, s);
+                        const cMid = lerpC(m0.mid, m1.mid, s);
+                        const cHor = lerpC(m0.hor, m1.hor, s);
+                        const cSeaF = lerpC(m0.seaFar, m1.seaFar, s);
+                        const cSeaN = lerpC(m0.seaNear, m1.seaNear, s);
+                        const sunYFrac = m0.sunY + (m1.sunY - m0.sunY) * s;
+
                         const W = st.clientWidth || window.innerWidth;
                         const H = st.clientHeight || window.innerHeight;
                         const horizon = H * 0.57;
 
-                        // Moody Rose-Twilight Sky (Clean Horizon — No Crystal Palace, No Cranes)
+                        // Radiant Dawn Sky
                         const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-                        sky.addColorStop(0, '#07060f'); sky.addColorStop(0.55, '#251726'); sky.addColorStop(1, '#4a2937');
+                        sky.addColorStop(0, rgbStr(cTop));
+                        sky.addColorStop(0.58, rgbStr(cMid));
+                        sky.addColorStop(1, rgbStr(cHor));
                         ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon);
 
-                        // Full-horizon Seaward Ocean
+                        // Rising Morning Sun + Crepuscular Halo
+                        const sx = W * 0.22, sy = H * sunYFrac, sr = Math.min(W, H) * 0.042;
+                        const sg = ctx.createRadialGradient(sx, sy, sr * 0.25, sx, sy, sr * 7.5);
+                        sg.addColorStop(0, 'rgba(255, 250, 232, 0.96)');
+                        sg.addColorStop(0.24, 'rgba(255, 224, 178, 0.44)');
+                        sg.addColorStop(0.65, 'rgba(253, 186, 174, 0.12)');
+                        sg.addColorStop(1, 'rgba(253, 186, 174, 0)');
+                        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, sr * 7.5, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+
+                        // Serene Sunlit Morning Ocean + Golden Shimmer Path
                         const sea = ctx.createLinearGradient(0, horizon, 0, H);
-                        sea.addColorStop(0, '#3a2230'); sea.addColorStop(0.45, '#191120'); sea.addColorStop(1, '#060710');
+                        sea.addColorStop(0, rgbStr(cSeaF));
+                        sea.addColorStop(0.55, rgbStr(cSeaN));
+                        sea.addColorStop(1, '#0b1221');
                         ctx.fillStyle = sea; ctx.fillRect(0, horizon, W, H - horizon);
 
-                        // Crescent Moon on Upper Left
-                        const mx = W * 0.19, my = H * 0.18, mr = Math.min(W, H) * 0.048;
-                        const mg = ctx.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 3.4);
-                        mg.addColorStop(0, 'rgba(240,248,255,0.85)'); mg.addColorStop(0.4, 'rgba(180,210,248,0.22)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
-                        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 3.4, 0, Math.PI * 2); ctx.fill();
-                        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
-                        ctx.fillStyle = '#18101c'; ctx.beginPath(); ctx.arc(mx - mr * 0.34, my - mr * 0.16, mr * 0.90, 0, Math.PI * 2); ctx.fill();
+                        const pathG = ctx.createLinearGradient(sx, horizon, sx, H);
+                        pathG.addColorStop(0, 'rgba(255, 240, 200, 0.52)');
+                        pathG.addColorStop(0.55, 'rgba(255, 214, 170, 0.16)');
+                        pathG.addColorStop(1, 'rgba(255, 214, 170, 0)');
+                        ctx.fillStyle = pathG;
+                        ctx.beginPath();
+                        ctx.moveTo(sx - W * 0.04, horizon);
+                        ctx.lineTo(sx + W * 0.04, horizon);
+                        ctx.lineTo(sx + W * 0.18, H);
+                        ctx.lineTo(sx - W * 0.14, H);
+                        ctx.closePath();
+                        ctx.fill();
 
-                        // Broad Centered Seaward Basalt Promontory
-                        const topW = W * (W < 640 ? 0.58 : 0.40);
-                        const botW = W * (W < 640 ? 1.24 : 0.88);
+                        // Broad Centered Morning-Dew Basalt Promontory
+                        const topW = W * (W < 640 ? 0.60 : 0.42);
+                        const botW = W * (W < 640 ? 1.28 : 0.88);
                         const tipY = H * 0.630;
                         const cg = ctx.createLinearGradient(W * 0.5, tipY, W * 0.5, H);
-                        cg.addColorStop(0, '#2a1d28'); cg.addColorStop(0.42, '#140e18'); cg.addColorStop(1, '#06050a');
+                        cg.addColorStop(0, '#3c3242'); cg.addColorStop(0.38, '#1b1d2b'); cg.addColorStop(1, '#0c101c');
                         ctx.fillStyle = cg;
                         ctx.beginPath();
                         ctx.moveTo(W * 0.5 - topW * 0.5, tipY);
@@ -1303,9 +1360,9 @@
                         ctx.closePath();
                         ctx.fill();
 
-                        // Monumental 9-Bough Peach Tree + 8 Curving Roots Anchored Solidly on Broad Promontory
+                        // Monumental 9-Bough Spring Peach Tree + 8 Curving Roots Grounded on Promontory
                         const rx = W * 0.50, ry = H * 0.715, S = Math.min(W * 0.62, H * 0.56);
-                        ctx.strokeStyle = '#1e1123'; ctx.lineCap = 'round';
+                        ctx.strokeStyle = '#2d1c2a'; ctx.lineCap = 'round';
                         ctx.lineWidth = Math.max(4, S * 0.024);
                         [[-0.28, 0.14], [-0.18, 0.19], [-0.08, 0.22], [0.02, 0.23], [0.11, 0.21], [0.20, 0.18], [0.29, 0.14]].forEach(([kx, ky]) => {
                             ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + kx * S * 0.55, ry + ky * S * 0.35, rx + kx * S, ry + ky * S); ctx.stroke();
@@ -1316,33 +1373,25 @@
                         const boughs = [[-0.64, -0.28], [-0.56, -0.50], [-0.38, -0.68], [-0.16, -0.78], [0.02, -0.82], [0.22, -0.76], [0.42, -0.64], [0.56, -0.46], [0.62, -0.26]];
                         ctx.lineWidth = Math.max(4, S * 0.024);
                         boughs.forEach(([bx, by], idx) => {
-                            ctx.strokeStyle = '#24142b';
-                            ctx.beginPath(); ctx.moveTo(rx - S * 0.05, ry - S * 0.36); ctx.lineTo(rx + bx * S, ry + by * S); ctx.stroke();
+                            const sway = Math.sin(t * 1.2 + idx * 0.7) * 3.5;
+                            ctx.strokeStyle = '#382230';
+                            ctx.beginPath(); ctx.moveTo(rx - S * 0.05, ry - S * 0.36); ctx.lineTo(rx + bx * S + sway, ry + by * S); ctx.stroke();
                             const vis = Math.max(0, Math.min(1, bloom * 1.25 - idx * 0.05));
                             if (vis > 0.02) {
                                 const rad = S * 0.24 * (0.45 + 0.55 * vis);
-                                const cg2 = ctx.createRadialGradient(rx + bx * S, ry + by * S, 4, rx + bx * S, ry + by * S, rad);
-                                cg2.addColorStop(0, `rgba(255,244,250,${(0.92 * vis).toFixed(2)})`);
-                                cg2.addColorStop(0.5, `rgba(244,114,182,${(0.56 * vis).toFixed(2)})`);
+                                const cg2 = ctx.createRadialGradient(rx + bx * S + sway, ry + by * S, 4, rx + bx * S + sway, ry + by * S, rad);
+                                cg2.addColorStop(0, `rgba(255,250,248,${(0.95 * vis).toFixed(2)})`);
+                                cg2.addColorStop(0.52, `rgba(251,168,208,${(0.62 * vis).toFixed(2)})`);
                                 cg2.addColorStop(1, 'rgba(244,114,182,0)');
-                                ctx.fillStyle = cg2; ctx.beginPath(); ctx.arc(rx + bx * S, ry + by * S, rad, 0, Math.PI * 2); ctx.fill();
+                                ctx.fillStyle = cg2; ctx.beginPath(); ctx.arc(rx + bx * S + sway, ry + by * S, rad, 0, Math.PI * 2); ctx.fill();
                             }
-                        });
-
-                        // Wind-blown drifting peach petals
-                        petals.forEach(p => {
-                            p.x += (p.vx + Math.sin(t * 1.4 + p.ph) * 0.009) * dt;
-                            p.y += (p.vy + Math.cos(t * 1.1 + p.ph) * 0.005) * dt;
-                            if (p.x < -0.05 || p.y > 1.04) { p.x = 0.28 + Math.random() * 0.44; p.y = 0.20 + Math.random() * 0.34; }
-                            ctx.save(); ctx.translate(p.x * W, p.y * H); ctx.rotate(t * 1.8 + p.ph);
-                            ctx.fillStyle = 'rgba(255,220,238,0.88)';
-                            ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
-                            ctx.restore();
                         });
                     };
                     fallbackRaf = requestAnimationFrame(draw);
+                    return () => window.removeEventListener('resize', resize);
                 };
 
+                let cleanupFallbackResize = null;
                 const tryMount = () => {
                     if (disposed || ctrl) return true;
                     if (window.RJCLOUD_HERO_PEACH && typeof window.RJCLOUD_HERO_PEACH.mount === 'function') {
@@ -1351,7 +1400,8 @@
                             stage: st,
                             canvas: cv,
                             bgCanvas: cv,
-                            stormEnabled: true
+                            autoCycle: true,
+                            windPower: 0.9
                         });
                         return true;
                     }
@@ -1360,7 +1410,7 @@
 
                 if (!tryMount()) {
                     if (!isRealHost) {
-                        startSandboxPreview();
+                        cleanupFallbackResize = startSandboxPreview();
                     } else {
                         let tries = 0;
                         pollTimer = setInterval(() => {
@@ -1377,7 +1427,242 @@
                     disposed = true;
                     if (pollTimer) clearInterval(pollTimer);
                     if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
+                    if (typeof cleanupFallbackResize === 'function') cleanupFallbackResize();
                     if (ctrl && typeof ctrl.destroy === 'function') ctrl.destroy();
+                };
+            }, []);
+
+            // Dedicated Ultra-Smooth Foreground True 3D "Fly-Out-Of-Screen" Peach Petals Layer
+            // (z-25 • 4-Tier Optical DOF • 3 Sunlit Dawn Palettes • Works in Preview & Production)
+            useEffect(() => {
+                const st = heroStageRef.current;
+                const pCv = petals3dCanvasRef.current;
+                if (!st || !pCv) return;
+                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+                const pCtx = pCv.getContext('2d');
+                if (!pCtx) return;
+
+                let W = Math.max(320, st.clientWidth || window.innerWidth || 1280);
+                let H = Math.max(480, st.clientHeight || window.innerHeight || 720);
+                let DPR = Math.min(window.devicePixelRatio || 1, 2);
+                let ptrTargetX = 0, ptrTargetY = 0, ptrX = 0, ptrY = 0;
+                let rafId = null;
+                let disposed = false;
+
+                // Pre-render 4 Optical Depth-of-Field Botanical Heart-Notched Peach Petal Sprites across 3 Dawn Palettes
+                const buildBotanicalPetalSprite = (blurPx, paletteIdx) => {
+                    const sz = 160;
+                    const c = document.createElement('canvas');
+                    c.width = sz; c.height = sz;
+                    const g = c.getContext('2d');
+                    if (!g) return c;
+                    g.save();
+                    g.translate(sz * 0.5, sz * 0.5);
+                    if (blurPx > 0 && 'filter' in g) g.filter = `blur(${blurPx}px)`;
+
+                    const grad = g.createRadialGradient(-20, -6, 5, 10, 0, 64);
+                    if (paletteIdx === 0) {
+                        // Sunlit Ivory-Blush Dawn Petal
+                        grad.addColorStop(0.0, 'rgba(219, 39, 119, 0.92)');
+                        grad.addColorStop(0.30, 'rgba(251, 182, 206, 0.96)');
+                        grad.addColorStop(0.72, 'rgba(255, 246, 248, 0.98)');
+                        grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.92)');
+                    } else if (paletteIdx === 1) {
+                        // Rose-Pink Spring Petal
+                        grad.addColorStop(0.0, 'rgba(190, 24, 93, 0.92)');
+                        grad.addColorStop(0.34, 'rgba(244, 114, 182, 0.95)');
+                        grad.addColorStop(0.76, 'rgba(253, 232, 243, 0.98)');
+                        grad.addColorStop(1.0, 'rgba(255, 250, 252, 0.88)');
+                    } else {
+                        // Golden-Peach Sunrise Backlit Petal
+                        grad.addColorStop(0.0, 'rgba(225, 29, 72, 0.86)');
+                        grad.addColorStop(0.32, 'rgba(253, 186, 116, 0.92)');
+                        grad.addColorStop(0.74, 'rgba(255, 241, 242, 0.98)');
+                        grad.addColorStop(1.0, 'rgba(255, 251, 235, 0.90)');
+                    }
+                    g.fillStyle = grad;
+                    g.beginPath();
+                    g.moveTo(-46, 0);
+                    g.bezierCurveTo(-28, -36, 26, -40, 48, -9);
+                    g.quadraticCurveTo(36, 0, 48, 9);
+                    g.bezierCurveTo(26, 40, -28, 36, -46, 0);
+                    g.closePath();
+                    g.fill();
+
+                    if (blurPx < 4) {
+                        g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                        g.lineWidth = 1.8;
+                        g.beginPath();
+                        g.moveTo(-36, 0);
+                        g.quadraticCurveTo(2, -2, 34, 0);
+                        g.stroke();
+                    }
+                    g.restore();
+                    return c;
+                };
+
+                const spriteSets = [0, 1, 2].map((idx) => ({
+                    sharp: buildBotanicalPetalSprite(0, idx),
+                    soft: buildBotanicalPetalSprite(1.6, idx),
+                    near: buildBotanicalPetalSprite(4.2, idx),
+                    bokeh: buildBotanicalPetalSprite(8.5, idx)
+                }));
+
+                const TOTAL_PETALS = 78;
+                const HERO_FLYOUT_COUNT = 36; // Close-pass hero petals swooping ultra-smoothly out past the screen!
+                const spawnPetal = (p, idx, initial) => {
+                    const isHero = idx < HERO_FLYOUT_COUNT;
+                    p.isHero = isHero;
+                    p.variant = idx % 3;
+                    if (isHero) {
+                        p.x = (Math.random() - 0.5) * 0.44;
+                        p.y = -0.22 + (Math.random() - 0.5) * 0.32;
+                        p.z = initial ? (0.10 + Math.random() * 1.05) : (0.96 + Math.random() * 0.32);
+                        p.vx = (Math.random() - 0.42) * 0.16 + 0.04;
+                        p.vy = 0.03 + (Math.random() - 0.35) * 0.11;
+                        p.vz = -(0.20 + Math.random() * 0.22);
+                        p.size = 15 + Math.random() * 11;
+                    } else {
+                        p.x = initial ? ((Math.random() - 0.5) * 1.65) : (-0.95 + Math.random() * 1.15);
+                        p.y = -0.45 + Math.random() * 0.72;
+                        p.z = 0.34 + Math.random() * 0.88;
+                        p.vx = 0.12 + Math.random() * 0.18;
+                        p.vy = 0.06 + Math.random() * 0.14;
+                        p.vz = -(0.06 + Math.random() * 0.10);
+                        p.size = 9 + Math.random() * 7;
+                    }
+                    p.rotZ = Math.random() * Math.PI * 2;
+                    p.vRotZ = (Math.random() - 0.5) * 2.6;
+                    p.pitch = Math.random() * Math.PI * 2;
+                    p.vPitch = 2.0 + Math.random() * 2.6;
+                    p.yaw = Math.random() * Math.PI * 2;
+                    p.vYaw = 1.4 + Math.random() * 2.0;
+                    p.ph = Math.random() * Math.PI * 2;
+                    return p;
+                };
+
+                const petals3D = Array.from({ length: TOTAL_PETALS }, (_, i) => spawnPetal({}, i, true));
+
+                const resize = () => {
+                    const r = st.getBoundingClientRect();
+                    W = Math.max(320, Math.round(r.width || st.clientWidth || window.innerWidth));
+                    H = Math.max(480, Math.round(r.height || st.clientHeight || window.innerHeight));
+                    DPR = Math.min(window.devicePixelRatio || 1, 2);
+                    pCv.width = Math.round(W * DPR);
+                    pCv.height = Math.round(H * DPR);
+                    pCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+                };
+                resize();
+
+                const onPtrMove = (e) => {
+                    if (W > 0 && H > 0) {
+                        ptrTargetX = (e.clientX / W - 0.5) * 2;
+                        ptrTargetY = (e.clientY / H - 0.5) * 2;
+                    }
+                };
+                const onTouch = (e) => {
+                    if (e.touches && e.touches[0] && W > 0 && H > 0) {
+                        ptrTargetX = (e.touches[0].clientX / W - 0.5) * 2;
+                        ptrTargetY = (e.touches[0].clientY / H - 0.5) * 2;
+                    }
+                };
+                window.addEventListener('pointermove', onPtrMove, { passive: true });
+                window.addEventListener('touchmove', onTouch, { passive: true });
+                window.addEventListener('resize', resize);
+                let ro = null;
+                if (typeof ResizeObserver !== 'undefined') {
+                    ro = new ResizeObserver(resize);
+                    ro.observe(st);
+                }
+
+                // Quintic smoothstep helper for ultra-silky optical opacity & DOF easing
+                const quinticStep = (a, b, x) => {
+                    const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+                    return u * u * u * (u * (u * 6 - 15) + 10);
+                };
+
+                let lastTs = performance.now();
+                let smoothDt = 1 / 60;
+                const tick3DPetals = (now) => {
+                    if (disposed) return;
+                    rafId = requestAnimationFrame(tick3DPetals);
+                    if (document.hidden || W <= 0 || H <= 0) return;
+
+                    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
+                    lastTs = now;
+                    // Low-pass filter frame delta so 60Hz/120Hz/165Hz motion stays butter-smooth
+                    smoothDt += (rawDt - smoothDt) * 0.25;
+                    const dt = smoothDt;
+                    const t = now * 0.001;
+
+                    ptrX += (ptrTargetX - ptrX) * (1 - Math.exp(-dt * 3.5));
+                    ptrY += (ptrTargetY - ptrY) * (1 - Math.exp(-dt * 3.5));
+                    const windGust = 0.86 + 0.32 * Math.sin(t * 0.64);
+
+                    pCtx.clearRect(0, 0, W, H);
+                    petals3D.sort((a, b) => b.z - a.z);
+
+                    const focal = Math.min(W, H) * 0.62;
+                    const pivotX = W * 0.50;
+                    const pivotY = H * 0.46;
+
+                    for (let i = 0; i < petals3D.length; i++) {
+                        const p = petals3D[i];
+                        const flutterX = Math.sin(t * 1.85 + p.ph + p.y * 4.2) * 0.056;
+                        const flutterY = Math.cos(t * 1.40 + p.ph * 1.3 + p.x * 3.8) * 0.036;
+
+                        p.z += p.vz * dt;
+                        p.x += (p.vx * windGust + flutterX) * dt;
+                        p.y += (p.vy + flutterY) * dt;
+                        p.rotZ += p.vRotZ * dt;
+                        p.pitch += p.vPitch * dt;
+                        p.yaw += p.vYaw * dt;
+
+                        if (p.z < 0.055 || p.x < -1.9 || p.x > 1.9 || p.y > 1.55 || p.y < -1.35) {
+                            spawnPetal(p, i, false);
+                            continue;
+                        }
+
+                        const invZ = 0.78 / Math.max(0.06, p.z);
+                        const sx = pivotX + (p.x - ptrX * 0.062) * focal * invZ;
+                        const sy = pivotY + (p.y - ptrY * 0.040) * focal * invZ;
+                        const drawSize = p.size * (0.62 + 1.18 * invZ);
+
+                        if (sx < -drawSize * 1.4 || sx > W + drawSize * 1.4 || sy < -drawSize * 1.4 || sy > H + drawSize * 1.4) {
+                            if (p.z < 0.26) spawnPetal(p, i, false);
+                            continue;
+                        }
+
+                        const farFade = quinticStep(1.26, 0.98, p.z);
+                        const nearFade = quinticStep(0.055, 0.17, p.z);
+                        const depthOpacity = p.z < 0.18 ? 0.68 : (p.z < 0.34 ? 0.86 : 0.95);
+                        const alpha = farFade * nearFade * depthOpacity;
+                        if (alpha < 0.015) continue;
+
+                        const set = spriteSets[p.variant];
+                        const img = p.z < 0.16 ? set.bokeh : (p.z < 0.30 ? set.near : (p.z < 0.52 ? set.soft : set.sharp));
+                        const scaleX = 0.46 + 0.54 * Math.abs(Math.cos(p.yaw));
+                        const scaleY = 0.28 + 0.72 * Math.abs(Math.cos(p.pitch));
+
+                        pCtx.save();
+                        pCtx.globalAlpha = alpha;
+                        pCtx.translate(sx, sy);
+                        pCtx.rotate(p.rotZ);
+                        pCtx.scale(scaleX, scaleY);
+                        pCtx.drawImage(img, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+                        pCtx.restore();
+                    }
+                };
+
+                rafId = requestAnimationFrame(tick3DPetals);
+                return () => {
+                    disposed = true;
+                    if (rafId) cancelAnimationFrame(rafId);
+                    window.removeEventListener('pointermove', onPtrMove);
+                    window.removeEventListener('touchmove', onTouch);
+                    window.removeEventListener('resize', resize);
+                    if (ro) { try { ro.disconnect(); } catch (_) {} }
                 };
             }, []);
 
@@ -1607,7 +1892,7 @@
             }, [isDissolving, mistTone]);
 
             return (
-                <div className="min-h-[100svh] w-full flex flex-col text-white bg-[#030816]">
+                <div className="min-h-[100svh] w-full flex flex-col text-white bg-[#0d1424]">
                     <section
                         ref={heroStageRef}
                         data-mist-tone={mistTone}
@@ -1678,9 +1963,10 @@
                                 </div>
                             </div>
                         </main>
+                        <canvas id="idx-petals-3d-canvas" ref={petals3dCanvasRef} className="absolute inset-0 w-full h-full pointer-events-none z-[25]" aria-hidden="true" />
                     </section>
 
-                    <section className={`landing-lower-bar w-full py-10 px-4 sm:px-6 text-white bg-gradient-to-b from-[#040a18] to-[#02050d] border-t border-sky-200/10 ${isDissolving ? 'is-fading' : ''}`}>
+                    <section className={`landing-lower-bar w-full py-10 px-4 sm:px-6 text-white bg-gradient-to-b from-[#0b1120] to-[#060914] border-t border-amber-100/15 ${isDissolving ? 'is-fading' : ''}`}>
                         <div className="max-w-5xl mx-auto space-y-6">
                             <div className="flex flex-wrap items-center justify-center gap-2.5">
                                 <a href="./onsite.html" className="landing-service-pill touch-target px-5 py-3 rounded-full font-display font-bold text-xs sm:text-sm inline-flex items-center gap-2">
