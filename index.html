@@ -1125,7 +1125,7 @@
                 if (!refs.stage || !refs.canvas) return;
                 let engineCtrl = null, pollTimer = null, fallbackRaf = null, resizeObs = null, disposed = false;
 
-                // Built-in lightweight moonlit peach cliff renderer for standalone Preview when external engine script is absent
+                // Built-in promontory & peach blossom renderer for standalone Preview when external hero-peach-engine.js is absent
                 const startPreviewFallback = () => {
                     if (disposed || engineCtrl || fallbackRaf) return;
                     const cv = refs.canvas;
@@ -1133,6 +1133,7 @@
                     const ctx = cv.getContext('2d');
                     if (!ctx) return;
 
+                    let fallbackStopped = false;
                     let W = Math.max(320, st.clientWidth || window.innerWidth || 1024);
                     let H = Math.max(480, st.clientHeight || window.innerHeight || 720);
                     const resize = () => {
@@ -1151,110 +1152,302 @@
                     }
                     window.addEventListener('resize', resize);
 
-                    const stars = Array.from({ length: 84 }, (_, i) => ({
-                        x: ((i * 73) % 100) / 100, y: ((i * 37) % 48) / 100,
+                    const stars = Array.from({ length: 90 }, (_, i) => ({
+                        x: ((i * 73 + 11) % 100) / 100, y: ((i * 37 + 5) % 44) / 100,
                         r: 0.6 + (i % 4) * 0.35, ph: i * 0.9, tw: 1.2 + (i % 5) * 0.45
                     }));
-                    const petals = Array.from({ length: 26 }, (_, i) => ({
-                        x: 0.16 + (i / 26) * 0.62, y: 0.18 + ((i * 29) % 45) / 100,
-                        vx: -(0.012 + (i % 5) * 0.004), vy: 0.011 + (i % 4) * 0.004,
+                    const clouds = Array.from({ length: 14 }, (_, i) => ({
+                        x: (i / 14) * 1.4 - 0.2, y: 0.06 + (i % 5) * 0.085,
+                        w: 0.28 + (i % 4) * 0.09, h: 0.09 + (i % 3) * 0.04,
+                        vx: 0.005 + (i % 4) * 0.0025, rose: i % 3 === 0
+                    }));
+                    const cranes = [
+                        { x: 0.82, y: 0.16, vx: -0.028, sc: 1.05, ph: 0.0 },
+                        { x: 0.64, y: 0.21, vx: -0.023, sc: 0.88, ph: 1.3 },
+                        { x: 0.44, y: 0.14, vx: -0.020, sc: 0.78, ph: 2.6 },
+                        { x: 0.95, y: 0.25, vx: -0.026, sc: 0.82, ph: 3.9 },
+                        { x: 0.26, y: 0.19, vx: -0.019, sc: 0.72, ph: 5.1 }
+                    ];
+                    const canopy = Array.from({ length: 92 }, (_, i) => {
+                        const ang = (i / 92) * Math.PI * 2 + (i % 5) * 0.24;
+                        const rad = 0.08 + ((i * 41) % 100) / 135;
+                        return {
+                            lx: -0.04 + Math.cos(ang) * rad * 1.35,
+                            ly: -0.52 + Math.sin(ang) * rad * 0.68,
+                            r: 12 + (i % 6) * 4.5, ph: i * 0.6, bright: i % 3 !== 0
+                        };
+                    });
+                    const petals = Array.from({ length: 42 }, (_, i) => ({
+                        x: 0.28 + (i / 42) * 0.44, y: 0.18 + ((i * 29) % 42) / 100,
+                        vx: -(0.014 + (i % 5) * 0.005), vy: 0.012 + (i % 4) * 0.005,
                         rot: i * 0.7, sz: 2.6 + (i % 3) * 1.1, ph: i * 1.1
                     }));
-                    const canopy = Array.from({ length: 58 }, (_, i) => {
-                        const ang = (i / 58) * Math.PI * 2 + (i % 3) * 0.3;
-                        const rad = 0.12 + ((i * 41) % 100) / 150;
-                        return { lx: -0.10 + Math.cos(ang) * rad * 1.25, ly: -0.46 + Math.sin(ang) * rad * 0.66, r: 15 + (i % 5) * 5, ph: i * 0.6 };
-                    });
 
+                    let nextStrike = 2.0, strikeAge = -1, strikeX = 0.74;
                     let lastTs = performance.now();
+
                     const tick = (now) => {
-                        if (disposed || engineCtrl) return;
+                        if (disposed || fallbackStopped) return;
                         fallbackRaf = requestAnimationFrame(tick);
                         if (document.hidden) return;
                         const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
                         lastTs = now;
                         const t = now * 0.001;
-                        const horizon = H * 0.54;
+                        const horizon = H * 0.56;
                         const isNarrow = W < 640;
 
-                        ctx.clearRect(0, 0, W, H);
-                        const sky = ctx.createLinearGradient(0, 0, 0, horizon + 20);
-                        sky.addColorStop(0, '#020612'); sky.addColorStop(0.55, '#0e2449'); sky.addColorStop(1, '#1e4473');
-                        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon + 20);
+                        if (strikeAge < 0 && t >= nextStrike) {
+                            strikeAge = 0;
+                            strikeX = Math.random() < 0.6 ? (0.66 + Math.random() * 0.20) : (0.18 + Math.random() * 0.18);
+                        }
+                        let flash = 0;
+                        if (strikeAge >= 0) {
+                            strikeAge += dt;
+                            const u = strikeAge / 0.58;
+                            if (u >= 1) { strikeAge = -1; nextStrike = t + 4.2 + Math.random() * 4.5; }
+                            else { flash = Math.min(1, Math.exp(-Math.pow((u - 0.09) / 0.07, 2)) + 0.75 * Math.exp(-Math.pow((u - 0.36) / 0.09, 2))); }
+                        }
 
+                        ctx.clearRect(0, 0, W, H);
+
+                        // 1. Stormy Rose-Lit Night Sky
+                        const sky = ctx.createLinearGradient(0, 0, 0, horizon + 12);
+                        sky.addColorStop(0, '#050712');
+                        sky.addColorStop(0.55, '#191322');
+                        sky.addColorStop(0.88, '#38212f');
+                        sky.addColorStop(1, '#4c2c3a');
+                        ctx.fillStyle = sky;
+                        ctx.fillRect(0, 0, W, horizon + 12);
+
+                        // Rose Cloud Rift Glow
+                        const riftG = ctx.createRadialGradient(W * 0.50, horizon * 0.62, 10, W * 0.50, horizon * 0.68, W * 0.52);
+                        riftG.addColorStop(0, 'rgba(225, 145, 168, 0.34)');
+                        riftG.addColorStop(0.5, 'rgba(130, 74, 96, 0.14)');
+                        riftG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                        ctx.fillStyle = riftG;
+                        ctx.fillRect(0, 0, W, horizon + 10);
+
+                        // Stars & 2 Shooting Stars
                         for (let i = 0; i < stars.length; i++) {
                             const s = stars[i];
-                            const a = 0.25 + 0.72 * (0.5 + 0.5 * Math.sin(t * s.tw + s.ph));
-                            ctx.fillStyle = `rgba(224,242,254,${a.toFixed(2)})`;
+                            const a = 0.22 + 0.72 * (0.5 + 0.5 * Math.sin(t * s.tw + s.ph));
+                            ctx.fillStyle = `rgba(232,242,255,${a.toFixed(2)})`;
                             ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
                         }
-
-                        // Crescent Moon & Halo
-                        const mx = W * (isNarrow ? 0.22 : 0.185), my = H * 0.15, mr = Math.min(W, H) * 0.052;
-                        const mg = ctx.createRadialGradient(mx, my, mr * 0.3, mx, my, mr * 3.1);
-                        mg.addColorStop(0, 'rgba(240,249,255,0.48)'); mg.addColorStop(0.45, 'rgba(147,197,253,0.16)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
-                        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 3.1, 0, Math.PI * 2); ctx.fill();
-                        ctx.fillStyle = '#f8fdff'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
-                        ctx.fillStyle = '#07142b'; ctx.beginPath(); ctx.arc(mx - mr * 0.34, my - mr * 0.22, mr * 0.94, 0, Math.PI * 2); ctx.fill();
-
-                        // Ocean & Moonlight Glints
-                        const sea = ctx.createLinearGradient(0, horizon, 0, H);
-                        sea.addColorStop(0, '#183a66'); sea.addColorStop(0.45, '#0c203e'); sea.addColorStop(1, '#030816');
-                        ctx.fillStyle = sea; ctx.fillRect(0, horizon, W, H - horizon);
-                        for (let i = 0; i < 42; i++) {
-                            const d = i / 41;
-                            const gy = horizon + 8 + d * d * (H - horizon - 16);
-                            const gx = mx * 0.92 + Math.sin(t * (1.2 + d) + i) * (12 + d * 48) + ((i % 7) - 3) * (6 + d * 18);
-                            const gl = 10 + d * 34;
-                            ctx.fillStyle = `rgba(224,242,254,${(0.18 + 0.42 * (1 - d * 0.5)).toFixed(2)})`;
-                            ctx.fillRect(gx - gl / 2, gy, gl, 1.2 + d * 1.4);
+                        const cyc = (t * 0.14) % 1;
+                        if (cyc < 0.20) {
+                            const u = cyc / 0.20;
+                            const hx = W * (0.78 - 0.28 * u), hy = H * (0.08 + 0.15 * u);
+                            const tx = W * (0.78 - 0.28 * Math.max(0, u - 0.16)), ty = H * (0.08 + 0.15 * Math.max(0, u - 0.16));
+                            const sg = ctx.createLinearGradient(hx, hy, tx, ty);
+                            sg.addColorStop(0, `rgba(255,248,232,${Math.sin(u * Math.PI).toFixed(2)})`);
+                            sg.addColorStop(1, 'rgba(255,248,232,0)');
+                            ctx.strokeStyle = sg; ctx.lineWidth = 2.2;
+                            ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
                         }
 
-                        // Cliff Silhouette
-                        const leftEdge = isNarrow ? 0.14 : 0.28;
-                        ctx.beginPath();
-                        ctx.moveTo(W * (leftEdge + 0.04), H); ctx.lineTo(W * leftEdge, H * 0.56);
-                        ctx.lineTo(W * 0.56, H * 0.53); ctx.lineTo(W, H * 0.48); ctx.lineTo(W, H); ctx.closePath();
-                        const cg = ctx.createLinearGradient(W * leftEdge, H * 0.52, W * 0.8, H);
-                        cg.addColorStop(0, '#18324a'); cg.addColorStop(0.45, '#091728'); cg.addColorStop(1, '#02060e');
-                        ctx.fillStyle = cg; ctx.fill();
+                        // 2. Crescent Moon on Upper-Left Sky
+                        const mx = W * (isNarrow ? 0.20 : 0.18), my = H * 0.18, mr = Math.min(W, H) * 0.048;
+                        const mg = ctx.createRadialGradient(mx, my, mr * 0.3, mx, my, mr * 3.4);
+                        mg.addColorStop(0, 'rgba(236,248,255,0.52)');
+                        mg.addColorStop(0.45, 'rgba(155,204,255,0.18)');
+                        mg.addColorStop(1, 'rgba(0,0,0,0)');
+                        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 3.4, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#f8fdff'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#11101d'; ctx.beginPath(); ctx.arc(mx - mr * 0.34, my - mr * 0.20, mr * 0.94, 0, Math.PI * 2); ctx.fill();
 
-                        // Grounded Peach Blossom Tree
-                        const rx = W * (isNarrow ? 0.54 : 0.495), ry = H * 0.533;
-                        const S = Math.min(W * (isNarrow ? 0.60 : 0.44), H * 0.48);
-                        ctx.strokeStyle = '#24162d'; ctx.lineCap = 'round';
-                        ctx.lineWidth = Math.max(9, S * 0.056);
-                        ctx.beginPath(); ctx.moveTo(rx + 0.04 * S, ry + 4); ctx.quadraticCurveTo(rx - 0.04 * S, ry - 0.18 * S, rx - 0.10 * S, ry - 0.34 * S); ctx.stroke();
-                        [[-0.78, -0.22], [-0.66, -0.44], [-0.46, -0.62], [-0.14, -0.74], [0.24, -0.70], [0.54, -0.44]].forEach(([bx, by]) => {
+                        // 3. Moody Volumetric Storm Clouds & Lightning
+                        for (let i = 0; i < clouds.length; i++) {
+                            const cl = clouds[i];
+                            cl.x += cl.vx * dt;
+                            if (cl.x > 1.25) cl.x = -0.30;
+                            const cx = cl.x * W, cy = cl.y * H, cw = cl.w * W, ch = cl.h * H;
+                            const cg = ctx.createRadialGradient(cx, cy, cw * 0.08, cx, cy, cw * 0.65);
+                            if (cl.rose) {
+                                cg.addColorStop(0, 'rgba(92,50,66,0.52)');
+                                cg.addColorStop(0.55, 'rgba(30,20,34,0.44)');
+                            } else {
+                                cg.addColorStop(0, 'rgba(18,16,28,0.72)');
+                                cg.addColorStop(0.55, 'rgba(12,12,22,0.42)');
+                            }
+                            cg.addColorStop(1, 'rgba(10,10,18,0)');
+                            ctx.fillStyle = cg;
+                            ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ch / Math.max(1, cw));
+                            ctx.beginPath(); ctx.arc(0, 0, cw * 0.65, 0, Math.PI * 2); ctx.fill();
+                            ctx.restore();
+                        }
+                        if (flash > 0.05) {
+                            const bx = strikeX * W;
+                            const fg = ctx.createRadialGradient(bx, H * 0.22, 8, bx, H * 0.28, W * 0.36);
+                            fg.addColorStop(0, `rgba(220,240,255,${(0.45 * flash).toFixed(2)})`);
+                            fg.addColorStop(1, 'rgba(120,160,255,0)');
+                            ctx.fillStyle = fg; ctx.fillRect(0, 0, W, horizon + 10);
+                            ctx.strokeStyle = `rgba(235,246,255,${(0.95 * flash).toFixed(2)})`;
+                            ctx.lineWidth = 2.0;
+                            ctx.beginPath();
+                            ctx.moveTo(bx, H * 0.14);
+                            ctx.lineTo(bx - 16, H * 0.26);
+                            ctx.lineTo(bx + 12, H * 0.38);
+                            ctx.lineTo(bx - 8, horizon);
+                            ctx.stroke();
+                        }
+
+                        // 4. 5 Red-Crowned Cranes Flying Across Sky
+                        for (let i = 0; i < cranes.length; i++) {
+                            const cr = cranes[i];
+                            cr.x += cr.vx * dt;
+                            if (cr.x < -0.10) cr.x = 1.12;
+                            const cx = cr.x * W, cy = (cr.y + Math.sin(t * 0.9 + cr.ph) * 0.015) * H;
+                            const flap = Math.sin(t * 4.2 + cr.ph);
+                            ctx.save(); ctx.translate(cx, cy); ctx.scale(cr.sc, cr.sc);
+                            // Wings (white inner + dark primary tips)
+                            ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+                            ctx.beginPath();
+                            ctx.moveTo(0, 0); ctx.quadraticCurveTo(8, -14 * flap, 18, -18 * flap);
+                            ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, 9 * flap, 15, 13 * flap);
+                            ctx.stroke();
+                            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
+                            ctx.beginPath();
+                            ctx.moveTo(14, -15 * flap); ctx.lineTo(22, -20 * flap);
+                            ctx.moveTo(12, 10 * flap); ctx.lineTo(19, 14 * flap);
+                            ctx.stroke();
+                            // Slender body, neck & red crown
+                            ctx.fillStyle = '#ffffff';
+                            ctx.beginPath(); ctx.ellipse(0, 0, 8, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+                            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.0;
+                            ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-16, -2); ctx.stroke();
+                            ctx.fillStyle = '#ef4444';
+                            ctx.beginPath(); ctx.arc(-16.5, -2.5, 1.8, 0, Math.PI * 2); ctx.fill();
+                            ctx.restore();
+                        }
+
+                        // 5. Stormy Ocean & Moon/Rose Reflections
+                        const sea = ctx.createLinearGradient(0, horizon, 0, H);
+                        sea.addColorStop(0, '#2a1d2b'); sea.addColorStop(0.32, '#131624'); sea.addColorStop(1, '#060812');
+                        ctx.fillStyle = sea; ctx.fillRect(0, horizon, W, H - horizon);
+                        for (let i = 0; i < 48; i++) {
+                            const d = i / 47;
+                            const gy = horizon + 6 + d * d * (H - horizon - 14);
+                            const gx = mx * 0.95 + Math.sin(t * (1.2 + d) + i) * (10 + d * 42) + ((i % 7) - 3) * (6 + d * 18);
+                            const gl = 10 + d * 32;
+                            ctx.fillStyle = `rgba(220,235,255,${(0.16 + 0.36 * (1 - d * 0.5)).toFixed(2)})`;
+                            ctx.fillRect(gx - gl / 2, gy, gl, 1.1 + d * 1.4);
+                        }
+
+                        // 6. Jagged Basalt Cliff Promontory Jutting Straight from Bottom-Center Out to the Sea + White Surf
+                        const tipY = H * 0.61;
+                        const tipHalfW = W * (isNarrow ? 0.14 : 0.085);
+                        const baseHalfW = W * (isNarrow ? 0.44 : 0.28);
+
+                        // Crashing white sea foam hugging both rocky flanks
+                        for (let side = -1; side <= 1; side += 2) {
+                            ctx.save();
+                            ctx.strokeStyle = `rgba(236, 224, 232, ${(0.34 + 0.16 * Math.sin(t * 2.2 + side)).toFixed(2)})`;
+                            ctx.lineWidth = isNarrow ? 10 : 14;
+                            ctx.lineCap = 'round';
+                            ctx.beginPath();
+                            ctx.moveTo(W * 0.5 + side * (tipHalfW + 8), tipY + 6);
+                            ctx.quadraticCurveTo(W * 0.5 + side * ((tipHalfW + baseHalfW) * 0.52 + Math.sin(t * 1.8) * 6), (tipY + H) * 0.52, W * 0.5 + side * (baseHalfW + 18), H + 8);
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+
+                        // Basalt promontory silhouette
+                        ctx.beginPath();
+                        ctx.moveTo(W * 0.5 - baseHalfW, H + 4);
+                        ctx.lineTo(W * 0.5 - baseHalfW * 0.68, H * 0.78);
+                        ctx.lineTo(W * 0.5 - tipHalfW * 1.25, H * 0.67);
+                        ctx.lineTo(W * 0.5 - tipHalfW, tipY);
+                        ctx.lineTo(W * 0.5 + tipHalfW, tipY);
+                        ctx.lineTo(W * 0.5 + tipHalfW * 1.25, H * 0.67);
+                        ctx.lineTo(W * 0.5 + baseHalfW * 0.68, H * 0.78);
+                        ctx.lineTo(W * 0.5 + baseHalfW, H + 4);
+                        ctx.closePath();
+                        const cg = ctx.createLinearGradient(W * 0.5, tipY, W * 0.5, H);
+                        cg.addColorStop(0, '#3a2936');
+                        cg.addColorStop(0.28, '#1d1622');
+                        cg.addColorStop(0.65, '#0e0c16');
+                        cg.addColorStop(1, '#05060c');
+                        ctx.fillStyle = cg;
+                        ctx.fill();
+
+                        // Wet basalt stone slabs catching dusty-rose sky sheen
+                        ctx.strokeStyle = 'rgba(226, 170, 188, 0.22)';
+                        ctx.lineWidth = 1.6;
+                        for (let s = 0; s < 9; s++) {
+                            const fy = tipY + 8 + (s / 9) * (H - tipY) * 0.75;
+                            const fw = tipHalfW * 0.8 + (s / 9) * (baseHalfW - tipHalfW) * 0.62;
+                            ctx.beginPath();
+                            ctx.moveTo(W * 0.5 - fw * 0.65, fy);
+                            ctx.lineTo(W * 0.5 + fw * 0.55, fy + 3);
+                            ctx.stroke();
+                        }
+
+                        // 7. Ancient Peach Blossom Tree Anchored Right at the Far Cliff Tip
+                        const rx = W * 0.50, ry = tipY + 4;
+                        const S = Math.min(W * (isNarrow ? 0.54 : 0.34), H * 0.44);
+
+                        // Soft blossom canopy aura
+                        const aura = ctx.createRadialGradient(rx, ry - 0.50 * S, S * 0.08, rx, ry - 0.50 * S, S * 0.92);
+                        aura.addColorStop(0, 'rgba(249,168,212,0.28)');
+                        aura.addColorStop(0.55, 'rgba(244,114,182,0.09)');
+                        aura.addColorStop(1, 'rgba(0,0,0,0)');
+                        ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(rx, ry - 0.50 * S, S * 0.92, 0, Math.PI * 2); ctx.fill();
+
+                        // Trunk, cliff-gripping roots & wide boughs
+                        ctx.strokeStyle = '#241429'; ctx.lineCap = 'round';
+                        ctx.lineWidth = Math.max(9, S * 0.062);
+                        ctx.beginPath(); ctx.moveTo(rx + 0.04 * S, ry + 6); ctx.quadraticCurveTo(rx - 0.04 * S, ry - 0.18 * S, rx - 0.09 * S, ry - 0.36 * S); ctx.stroke();
+                        [[-0.24, 0.05], [-0.14, 0.08], [0.16, 0.07], [0.26, 0.04]].forEach(([rxOff, ryOff]) => {
+                            ctx.lineWidth = Math.max(3, S * 0.022);
+                            ctx.beginPath(); ctx.moveTo(rx + 0.02 * S, ry + 2);
+                            ctx.quadraticCurveTo(rx + rxOff * 0.5 * S, ry + ryOff * 0.4 * S, rx + rxOff * S, ry + ryOff * S); ctx.stroke();
+                        });
+                        [[-0.84, -0.26], [-0.68, -0.52], [-0.40, -0.72], [-0.04, -0.82], [0.36, -0.74], [0.66, -0.52], [0.80, -0.28]].forEach(([bx, by]) => {
                             ctx.lineWidth = Math.max(4, S * 0.024);
-                            ctx.beginPath(); ctx.moveTo(rx - 0.09 * S, ry - 0.30 * S);
+                            ctx.beginPath(); ctx.moveTo(rx - 0.08 * S, ry - 0.32 * S);
                             ctx.quadraticCurveTo(rx + bx * 0.52 * S, ry + (by - 0.08) * S, rx + bx * S, ry + by * S); ctx.stroke();
                         });
+
+                        // Peach Blossom Crown Clusters
                         for (let i = 0; i < canopy.length; i++) {
                             const b = canopy[i];
-                            const bx = rx + b.lx * S + Math.sin(t * 1.1 + b.ph) * 2.4;
-                            const by = ry + b.ly * S + Math.cos(t * 0.8 + b.ph) * 1.6;
-                            const rad = b.r * (S / 310);
+                            const bx = rx + b.lx * S + Math.sin(t * 1.15 + b.ph) * 2.5;
+                            const by = ry + b.ly * S + Math.cos(t * 0.85 + b.ph) * 1.6;
+                            const rad = b.r * (S / 260);
                             const bg = ctx.createRadialGradient(bx, by, 1, bx, by, rad);
-                            bg.addColorStop(0, 'rgba(255,244,250,0.88)'); bg.addColorStop(0.55, 'rgba(249,168,212,0.58)'); bg.addColorStop(1, 'rgba(244,114,182,0)');
+                            if (b.bright) {
+                                bg.addColorStop(0, 'rgba(255,244,250,0.92)');
+                                bg.addColorStop(0.55, 'rgba(249,168,212,0.68)');
+                                bg.addColorStop(1, 'rgba(244,114,182,0)');
+                            } else {
+                                bg.addColorStop(0, 'rgba(236,72,153,0.72)');
+                                bg.addColorStop(0.6, 'rgba(131,24,67,0.42)');
+                                bg.addColorStop(1, 'rgba(70,12,40,0)');
+                            }
                             ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, rad, 0, Math.PI * 2); ctx.fill();
                         }
 
-                        // Drifting Petals
+                        // Drifting 3D-style Petals
                         for (let i = 0; i < petals.length; i++) {
                             const p = petals[i];
-                            p.x += (p.vx + Math.sin(t + p.ph) * 0.005) * dt;
-                            p.y += p.vy * dt; p.rot += dt * 1.4;
-                            if (p.x < -0.05 || p.y > 0.96) { p.x = (rx + (Math.random() - 0.45) * S) / W; p.y = (ry - (0.25 + Math.random() * 0.45) * S) / H; }
+                            p.x += (p.vx + Math.sin(t + p.ph) * 0.006) * dt;
+                            p.y += p.vy * dt; p.rot += dt * 1.5;
+                            if (p.x < -0.05 || p.y > 0.96) {
+                                p.x = (rx + (Math.random() - 0.5) * S * 1.4) / W;
+                                p.y = (ry - (0.28 + Math.random() * 0.52) * S) / H;
+                            }
                             ctx.save(); ctx.translate(p.x * W, p.y * H); ctx.rotate(p.rot);
-                            ctx.fillStyle = 'rgba(252,231,243,0.85)';
+                            ctx.fillStyle = 'rgba(252,231,243,0.88)';
                             ctx.beginPath(); ctx.ellipse(0, 0, p.sz, p.sz * 0.55, 0, 0, Math.PI * 2); ctx.fill();
                             ctx.restore();
                         }
                     };
+
                     fallbackRaf = requestAnimationFrame(tick);
                     engineCtrl = {
                         destroy: () => {
+                            fallbackStopped = true;
                             if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
                             if (resizeObs) resizeObs.disconnect();
                             window.removeEventListener('resize', resize);
