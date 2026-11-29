@@ -35,7 +35,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './hero-peach-engine.js?v=202732',
+              './hero-peach-engine.js?v=202733',
               './keynote-launch.js?v=202718'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -1281,51 +1281,77 @@
                         ctx.fillStyle = sea; ctx.fillRect(0, horizon, W, H - horizon);
 
                         // Crescent Moon on Upper Left
-                        const mx = W * 0.19, my = H * 0.18, mr = Math.min(W, H) * 0.048;
+                        const mx = W * 0.18, my = H * 0.17, mr = Math.min(W, H) * 0.048;
                         const mg = ctx.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 3.4);
                         mg.addColorStop(0, 'rgba(240,248,255,0.85)'); mg.addColorStop(0.4, 'rgba(180,210,248,0.22)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
                         ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 3.4, 0, Math.PI * 2); ctx.fill();
                         ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
                         ctx.fillStyle = '#18101c'; ctx.beginPath(); ctx.arc(mx - mr * 0.34, my - mr * 0.16, mr * 0.90, 0, Math.PI * 2); ctx.fill();
 
-                        // Broad Centered Seaward Basalt Promontory
-                        const topW = W * (W < 640 ? 0.52 : 0.36);
-                        const botW = W * (W < 640 ? 1.16 : 0.84);
+                        // Ethereal Crystal Celestial Palace ("วิมานแก้ว") on Right Horizon
+                        const px = W * (W < 640 ? 0.77 : 0.79), py = horizon + 8, pS = Math.min(W, H) * (W < 640 ? 0.34 : 0.42);
+                        const ph = ctx.createRadialGradient(px, py - pS * 0.45, 8, px, py - pS * 0.45, pS * 0.85);
+                        ph.addColorStop(0, 'rgba(214,238,255,0.34)'); ph.addColorStop(0.55, 'rgba(165,204,242,0.12)'); ph.addColorStop(1, 'rgba(0,0,0,0)');
+                        ctx.fillStyle = ph; ctx.beginPath(); ctx.arc(px, py - pS * 0.45, pS * 0.85, 0, Math.PI * 2); ctx.fill();
+                        const drawSpire = (ox, hw, h) => {
+                            const sg = ctx.createLinearGradient(px + ox - hw, py, px + ox + hw, py - h);
+                            sg.addColorStop(0, '#94b8db'); sg.addColorStop(0.5, '#f8fafc'); sg.addColorStop(1, '#ffffff');
+                            ctx.fillStyle = sg;
+                            ctx.beginPath(); ctx.moveTo(px + ox, py - h); ctx.lineTo(px + ox + hw, py); ctx.lineTo(px + ox - hw, py); ctx.closePath(); ctx.fill();
+                        };
+                        drawSpire(-pS * 0.24, pS * 0.05, pS * 0.46);
+                        drawSpire( pS * 0.24, pS * 0.05, pS * 0.46);
+                        drawSpire(-pS * 0.12, pS * 0.07, pS * 0.74);
+                        drawSpire( pS * 0.12, pS * 0.07, pS * 0.74);
+                        drawSpire(0, pS * 0.13, pS * 1.02);
+                        // Golden Sanctuary Portal & Water Reflection
+                        const dg = ctx.createRadialGradient(px, py - pS * 0.10, 2, px, py - pS * 0.10, pS * 0.24);
+                        dg.addColorStop(0, 'rgba(255,250,224,0.95)'); dg.addColorStop(0.5, 'rgba(253,200,118,0.45)'); dg.addColorStop(1, 'rgba(253,186,116,0)');
+                        ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(px, py - pS * 0.10, pS * 0.24, 0, Math.PI * 2); ctx.fill();
+                        // 4-Point Starlight Flare on Main Crystal Spire
+                        const fl = (0.75 + 0.25 * Math.sin(t * 2.2)) * pS * 0.18;
+                        ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.moveTo(px - fl, py - pS * 1.02); ctx.lineTo(px + fl, py - pS * 1.02);
+                        ctx.moveTo(px, py - pS * 1.02 - fl * 0.85); ctx.lineTo(px, py - pS * 1.02 + fl * 0.85);
+                        ctx.stroke();
+
+                        // Broad Centered-Left Seaward Basalt Promontory
+                        const rCx = W * 0.46;
+                        const topW = W * (W < 640 ? 0.56 : 0.40);
+                        const botW = W * (W < 640 ? 1.20 : 0.88);
                         const tipY = H * 0.635;
-                        const cg = ctx.createLinearGradient(W * 0.5, tipY, W * 0.5, H);
+                        const cg = ctx.createLinearGradient(rCx, tipY, rCx, H);
                         cg.addColorStop(0, '#2a1d28'); cg.addColorStop(0.42, '#140e18'); cg.addColorStop(1, '#06050a');
                         ctx.fillStyle = cg;
                         ctx.beginPath();
-                        ctx.moveTo(W * 0.5 - topW * 0.5, tipY);
-                        ctx.quadraticCurveTo(W * 0.5, tipY - 10, W * 0.5 + topW * 0.5, tipY);
-                        ctx.lineTo(W * 0.5 + botW * 0.5, H);
-                        ctx.lineTo(W * 0.5 - botW * 0.5, H);
+                        ctx.moveTo(rCx - topW * 0.5, tipY);
+                        ctx.quadraticCurveTo(rCx, tipY - 10, rCx + topW * 0.5, tipY);
+                        ctx.lineTo(rCx + botW * 0.5, H);
+                        ctx.lineTo(rCx - botW * 0.5, H);
                         ctx.closePath();
                         ctx.fill();
 
-                        // Peach Tree + Curving Roots Anchored Solidly on Broad Promontory
-                        const rx = W * 0.50, ry = H * 0.705, S = Math.min(W * 0.50, H * 0.48);
+                        // Monumental Grand Peach Tree + Curving Roots Anchored Solidly on Broad Promontory
+                        const rx = rCx, ry = H * 0.712, S = Math.min(W * 0.64, H * 0.62);
                         ctx.strokeStyle = '#1e1123'; ctx.lineCap = 'round';
-                        // 6 Curving cliff-hugging roots
-                        ctx.lineWidth = Math.max(4, S * 0.024);
-                        [[-0.26, 0.14], [-0.14, 0.20], [-0.03, 0.22], [0.09, 0.21], [0.20, 0.17], [0.29, 0.13]].forEach(([kx, ky]) => {
+                        ctx.lineWidth = Math.max(4.5, S * 0.025);
+                        [[-0.28, 0.14], [-0.15, 0.21], [-0.03, 0.23], [0.10, 0.22], [0.22, 0.18], [0.31, 0.13]].forEach(([kx, ky]) => {
                             ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + kx * S * 0.55, ry + ky * S * 0.35, rx + kx * S, ry + ky * S); ctx.stroke();
                         });
-                        // Trunk
-                        ctx.lineWidth = Math.max(8, S * 0.055);
-                        ctx.beginPath(); ctx.moveTo(rx + S * 0.02, ry); ctx.quadraticCurveTo(rx - S * 0.03, ry - S * 0.20, rx - S * 0.06, ry - S * 0.42); ctx.stroke();
-                        // Boughs & Progressive Blossoms
-                        const boughs = [[-0.58, -0.34], [-0.46, -0.58], [-0.16, -0.74], [0.20, -0.68], [0.50, -0.46]];
+                        ctx.lineWidth = Math.max(9, S * 0.058);
+                        ctx.beginPath(); ctx.moveTo(rx + S * 0.02, ry); ctx.quadraticCurveTo(rx - S * 0.03, ry - S * 0.22, rx - S * 0.06, ry - S * 0.44); ctx.stroke();
+                        const boughs = [[-0.64, -0.28], [-0.56, -0.52], [-0.36, -0.70], [-0.08, -0.82], [0.24, -0.74], [0.54, -0.56], [0.64, -0.32]];
                         ctx.lineWidth = Math.max(4, S * 0.024);
                         boughs.forEach(([bx, by], idx) => {
                             ctx.strokeStyle = '#24142b';
-                            ctx.beginPath(); ctx.moveTo(rx - S * 0.05, ry - S * 0.35); ctx.lineTo(rx + bx * S, ry + by * S); ctx.stroke();
-                            const vis = Math.max(0, Math.min(1, bloom * 1.25 - idx * 0.08));
+                            ctx.beginPath(); ctx.moveTo(rx - S * 0.05, ry - S * 0.36); ctx.lineTo(rx + bx * S, ry + by * S); ctx.stroke();
+                            const vis = Math.max(0, Math.min(1, bloom * 1.25 - idx * 0.06));
                             if (vis > 0.02) {
-                                const rad = S * 0.23 * (0.45 + 0.55 * vis);
+                                const rad = S * 0.25 * (0.45 + 0.55 * vis);
                                 const cg2 = ctx.createRadialGradient(rx + bx * S, ry + by * S, 4, rx + bx * S, ry + by * S, rad);
-                                cg2.addColorStop(0, `rgba(255,244,250,${(0.92 * vis).toFixed(2)})`);
-                                cg2.addColorStop(0.5, `rgba(244,114,182,${(0.55 * vis).toFixed(2)})`);
+                                cg2.addColorStop(0, `rgba(255,244,250,${(0.94 * vis).toFixed(2)})`);
+                                cg2.addColorStop(0.5, `rgba(244,114,182,${(0.58 * vis).toFixed(2)})`);
                                 cg2.addColorStop(1, 'rgba(244,114,182,0)');
                                 ctx.fillStyle = cg2; ctx.beginPath(); ctx.arc(rx + bx * S, ry + by * S, rad, 0, Math.PI * 2); ctx.fill();
                             }
