@@ -35,7 +35,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './hero-peach-engine.js?v=202728',
+              './hero-peach-engine.js?v=202730',
               './keynote-launch.js?v=202718'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -151,17 +151,12 @@
         transition: background-color 0.32s ease, color 0.32s ease;
       }
       @media (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
-      html[data-theme="dark"] select option { background-color: #1c222b; color: #f4f7fb; }
-      .touch-target { min-height: 44px; touch-action: manipulation; }
-      .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
-      .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
-
-      /* ---- A. MOONLIT PEACH CLIFF LANDING HERO (UNCHANGED BEAUTY) ---- */
+      /* ---- A. TRUE 3D WEBGPU PROMONTORY & PEACH SANCTUARY HERO ---- */
       .moonlit-stage {
         position: relative;
         min-height: 100svh;
         width: 100%;
-        background: linear-gradient(180deg, #040917 0%, #0a1a36 24%, #15305c 48%, #193a69 64%, #0d203f 82%, #040a18 100%);
+        background: linear-gradient(180deg, #040714 0%, #0d1224 42%, #191320 68%, #070810 100%);
         overflow: hidden;
         isolation: isolate;
         transition: background 1.85s cubic-bezier(0.22, 1, 0.36, 1);
@@ -187,19 +182,19 @@
       }
       .mist-veil-back {
         position: absolute; inset: 0; pointer-events: none; z-index: 4;
+        opacity: 0.24;
         background:
-          radial-gradient(ellipse 68% 40% at 22% 48%, rgba(165, 216, 255, 0.24) 0%, transparent 72%),
-          radial-gradient(ellipse 58% 34% at 68% 44%, rgba(125, 198, 252, 0.16) 0%, transparent 70%),
-          linear-gradient(180deg, rgba(148, 206, 255, 0.04) 0%, rgba(186, 230, 253, 0.08) 52%, rgba(8, 22, 48, 0.05) 100%);
+          radial-gradient(ellipse 64% 34% at 24% 46%, rgba(165, 210, 255, 0.18) 0%, transparent 72%),
+          radial-gradient(ellipse 56% 30% at 72% 44%, rgba(224, 156, 186, 0.14) 0%, transparent 70%);
         animation: rjMistBreath 18s ease-in-out infinite alternate;
         transition: opacity 1.4s ease;
       }
       .mist-veil-chill {
         position: absolute; inset: -6% -10%; pointer-events: none; z-index: 8;
+        opacity: 0.22;
         background:
-          radial-gradient(ellipse 56% 24% at 24% 58%, rgba(206, 236, 255, 0.14) 0%, transparent 72%),
-          radial-gradient(ellipse 48% 22% at 54% 52%, rgba(186, 230, 253, 0.11) 0%, transparent 70%),
-          radial-gradient(ellipse 54% 26% at 18% 82%, rgba(147, 210, 252, 0.12) 0%, transparent 74%);
+          radial-gradient(ellipse 54% 22% at 22% 62%, rgba(206, 232, 255, 0.12) 0%, transparent 72%),
+          radial-gradient(ellipse 52% 24% at 78% 66%, rgba(235, 190, 214, 0.10) 0%, transparent 74%);
         filter: blur(18px);
         animation: rjChillDrift 26s ease-in-out infinite alternate;
         will-change: transform, opacity;
@@ -212,8 +207,8 @@
       .moonlit-vignette {
         position: absolute; inset: 0; pointer-events: none; z-index: 12;
         background:
-          radial-gradient(ellipse 86% 78% at 48% 44%, transparent 48%, rgba(2, 6, 18, 0.62) 100%),
-          linear-gradient(180deg, rgba(2, 6, 18, 0.32) 0%, transparent 18%, transparent 76%, rgba(2, 6, 18, 0.78) 100%);
+          radial-gradient(ellipse 88% 78% at 50% 42%, transparent 46%, rgba(2, 5, 14, 0.62) 100%),
+          linear-gradient(180deg, rgba(2, 5, 14, 0.26) 0%, transparent 18%, transparent 62%, rgba(4, 6, 14, 0.72) 84%, rgba(3, 5, 12, 0.90) 100%);
         transition: opacity 1.4s ease;
       }
       .moonlit-stage.is-dissolving-mist[data-mist-tone="light"] .moonlit-vignette {
@@ -227,7 +222,12 @@
       }
       @media (min-width: 768px) {
         .moonlit-stage.is-dissolving-mist .cliff-text-zone {
-          transform: translate3d(-17%, -19vh, 0);
+          transform: translate3d(0, -18vh, 0);
+        }
+      }
+      @media (max-width: 767px) {
+        .moonlit-stage.is-dissolving-mist .cliff-text-zone {
+          transform: translate3d(0, -14vh, 0);
         }
       }
       @media (max-width: 767px) {
@@ -1279,16 +1279,14 @@
                     if (!IS_REAL_HOST) {
                         startPreviewFallback();
                     } else {
+                        // Pure WebGPU Only on production host: wait for hero-peach-engine.js without locking canvas to 2D
                         let tries = 0;
                         pollTimer = setInterval(() => {
                             tries += 1;
-                            if (tryMount()) {
+                            if (tryMount() || tries >= 60) {
                                 clearInterval(pollTimer); pollTimer = null;
-                            } else if (tries > 25) {
-                                clearInterval(pollTimer); pollTimer = null;
-                                startPreviewFallback();
                             }
-                        }, 120);
+                        }, 100);
                     }
                 }
                 return () => {
@@ -1539,7 +1537,7 @@
                         <div className="moonlit-vignette" aria-hidden="true" />
 
                         <main className="relative z-20 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 flex flex-col justify-end pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-8 pt-44 md:pt-52 select-none">
-                            <div className="cliff-text-zone w-full md:ml-auto md:w-[66%] lg:w-[64%] flex flex-col items-center md:items-start text-center md:text-left gap-3 sm:gap-4 md:pl-6 lg:pl-10">
+                            <div className="cliff-text-zone w-full max-w-3xl mx-auto flex flex-col items-center text-center gap-3 sm:gap-4">
                                 <span className="cliff-eyebrow text-[11.5px] sm:text-xs font-medium">
                                     <span className="w-2 h-2 rounded-full bg-pink-300 shadow-[0_0_10px_#f9a8d4]" />
                                     <span>e-Learning Organ Donation Training</span>
