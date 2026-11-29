@@ -35,7 +35,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './hero-peach-engine.js?v=202738',
+              './hero-peach-engine.js?v=202739',
               './keynote-launch.js?v=202718'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -1347,26 +1347,26 @@
 
                         // Broad Centered Morning-Dew Basalt Promontory
                         const topW = W * (W < 640 ? 0.60 : 0.42);
-                        const botW = W * (W < 640 ? 1.28 : 0.88);
-                        const tipY = H * 0.630;
-                        const cg = ctx.createLinearGradient(W * 0.5, tipY, W * 0.5, H);
-                        cg.addColorStop(0, '#3c3242'); cg.addColorStop(0.38, '#1b1d2b'); cg.addColorStop(1, '#0c101c');
-                        ctx.fillStyle = cg;
-                        ctx.beginPath();
-                        ctx.moveTo(W * 0.5 - topW * 0.5, tipY);
-                        ctx.quadraticCurveTo(W * 0.5, tipY - 10, W * 0.5 + topW * 0.5, tipY);
-                        ctx.lineTo(W * 0.5 + botW * 0.5, H);
-                        ctx.lineTo(W * 0.5 - botW * 0.5, H);
-                        ctx.closePath();
-                        ctx.fill();
-
-                        // Monumental 9-Bough Spring Peach Tree + 8 Curving Roots Grounded on Promontory
+                        // Monumental 9-Bough Spring Peach Tree + Grounded Roots Sinking into Earth Mound
                         const rx = W * 0.50, ry = H * 0.715, S = Math.min(W * 0.62, H * 0.56);
-                        ctx.strokeStyle = '#2d1c2a'; ctx.lineCap = 'round';
-                        ctx.lineWidth = Math.max(4, S * 0.024);
-                        [[-0.28, 0.14], [-0.18, 0.19], [-0.08, 0.22], [0.02, 0.23], [0.11, 0.21], [0.20, 0.18], [0.29, 0.14]].forEach(([kx, ky]) => {
-                            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + kx * S * 0.55, ry + ky * S * 0.35, rx + kx * S, ry + ky * S); ctx.stroke();
+                        const soilG = ctx.createRadialGradient(rx, ry + S * 0.09, S * 0.03, rx, ry + S * 0.10, S * 0.34);
+                        soilG.addColorStop(0, 'rgba(14, 13, 18, 0.92)');
+                        soilG.addColorStop(0.55, 'rgba(26, 36, 30, 0.52)');
+                        soilG.addColorStop(1, 'rgba(18, 18, 26, 0)');
+                        ctx.save(); ctx.translate(rx, ry + S * 0.09); ctx.scale(1.4, 0.42);
+                        ctx.fillStyle = soilG; ctx.beginPath(); ctx.arc(0, 0, S * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+                        ctx.strokeStyle = '#241722'; ctx.lineCap = 'round';
+                        ctx.lineWidth = Math.max(4, S * 0.022);
+                        [[-0.22, 0.10], [-0.14, 0.13], [-0.06, 0.15], [0.02, 0.16], [0.09, 0.14], [0.16, 0.12], [0.23, 0.09]].forEach(([kx, ky]) => {
+                            const rGrad = ctx.createLinearGradient(rx, ry, rx + kx * S, ry + ky * S);
+                            rGrad.addColorStop(0, '#2e1d2a');
+                            rGrad.addColorStop(0.72, '#171119');
+                            rGrad.addColorStop(1, 'rgba(18, 16, 22, 0)');
+                            ctx.strokeStyle = rGrad;
+                            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + kx * S * 0.52, ry + ky * S * 0.30, rx + kx * S, ry + ky * S); ctx.stroke();
                         });
+                        ctx.strokeStyle = '#2d1c2a';
                         ctx.lineWidth = Math.max(9, S * 0.058);
                         ctx.beginPath(); ctx.moveTo(rx + S * 0.02, ry); ctx.quadraticCurveTo(rx - S * 0.03, ry - S * 0.22, rx - S * 0.06, ry - S * 0.44); ctx.stroke();
 
@@ -1510,7 +1510,7 @@
                 }));
 
                 const TOTAL_PETALS = 78;
-                const HERO_FLYOUT_COUNT = 36; // Close-pass hero petals swooping ultra-smoothly out past the screen!
+                const HERO_FLYOUT_COUNT = 36; // 36 close-pass hero petals swooping in slow-motion ultra-smooth 3D out past the screen!
                 const spawnPetal = (p, idx, initial) => {
                     const isHero = idx < HERO_FLYOUT_COUNT;
                     p.isHero = isHero;
@@ -1519,25 +1519,25 @@
                         p.x = (Math.random() - 0.5) * 0.44;
                         p.y = -0.22 + (Math.random() - 0.5) * 0.32;
                         p.z = initial ? (0.10 + Math.random() * 1.05) : (0.96 + Math.random() * 0.32);
-                        p.vx = (Math.random() - 0.42) * 0.16 + 0.04;
-                        p.vy = 0.03 + (Math.random() - 0.35) * 0.11;
-                        p.vz = -(0.20 + Math.random() * 0.22);
+                        p.vx = (Math.random() - 0.42) * 0.068 + 0.018;
+                        p.vy = 0.014 + (Math.random() - 0.35) * 0.046;
+                        p.vz = -(0.072 + Math.random() * 0.082);
                         p.size = 15 + Math.random() * 11;
                     } else {
                         p.x = initial ? ((Math.random() - 0.5) * 1.65) : (-0.95 + Math.random() * 1.15);
                         p.y = -0.45 + Math.random() * 0.72;
                         p.z = 0.34 + Math.random() * 0.88;
-                        p.vx = 0.12 + Math.random() * 0.18;
-                        p.vy = 0.06 + Math.random() * 0.14;
-                        p.vz = -(0.06 + Math.random() * 0.10);
+                        p.vx = 0.046 + Math.random() * 0.072;
+                        p.vy = 0.024 + Math.random() * 0.054;
+                        p.vz = -(0.022 + Math.random() * 0.038);
                         p.size = 9 + Math.random() * 7;
                     }
                     p.rotZ = Math.random() * Math.PI * 2;
-                    p.vRotZ = (Math.random() - 0.5) * 2.6;
+                    p.vRotZ = (Math.random() - 0.5) * 0.92;
                     p.pitch = Math.random() * Math.PI * 2;
-                    p.vPitch = 2.0 + Math.random() * 2.6;
+                    p.vPitch = 0.78 + Math.random() * 1.02;
                     p.yaw = Math.random() * Math.PI * 2;
-                    p.vYaw = 1.4 + Math.random() * 2.0;
+                    p.vYaw = 0.58 + Math.random() * 0.82;
                     p.ph = Math.random() * Math.PI * 2;
                     return p;
                 };
@@ -1591,14 +1591,14 @@
 
                     const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
                     lastTs = now;
-                    // Low-pass filter frame delta so 60Hz/120Hz/165Hz motion stays butter-smooth
-                    smoothDt += (rawDt - smoothDt) * 0.25;
+                    // Extra-silky low-pass frame-time damping for butter-smooth slow-motion across 60Hz–165Hz
+                    smoothDt += (rawDt - smoothDt) * 0.16;
                     const dt = smoothDt;
                     const t = now * 0.001;
 
-                    ptrX += (ptrTargetX - ptrX) * (1 - Math.exp(-dt * 3.5));
-                    ptrY += (ptrTargetY - ptrY) * (1 - Math.exp(-dt * 3.5));
-                    const windGust = 0.86 + 0.32 * Math.sin(t * 0.64);
+                    ptrX += (ptrTargetX - ptrX) * (1 - Math.exp(-dt * 2.4));
+                    ptrY += (ptrTargetY - ptrY) * (1 - Math.exp(-dt * 2.4));
+                    const windGust = 0.88 + 0.24 * Math.sin(t * 0.34);
 
                     pCtx.clearRect(0, 0, W, H);
                     petals3D.sort((a, b) => b.z - a.z);
@@ -1609,8 +1609,8 @@
 
                     for (let i = 0; i < petals3D.length; i++) {
                         const p = petals3D[i];
-                        const flutterX = Math.sin(t * 1.85 + p.ph + p.y * 4.2) * 0.056;
-                        const flutterY = Math.cos(t * 1.40 + p.ph * 1.3 + p.x * 3.8) * 0.036;
+                        const flutterX = Math.sin(t * 0.74 + p.ph + p.y * 3.4) * 0.028;
+                        const flutterY = Math.cos(t * 0.56 + p.ph * 1.3 + p.x * 3.0) * 0.018;
 
                         p.z += p.vz * dt;
                         p.x += (p.vx * windGust + flutterX) * dt;
@@ -1625,8 +1625,8 @@
                         }
 
                         const invZ = 0.78 / Math.max(0.06, p.z);
-                        const sx = pivotX + (p.x - ptrX * 0.062) * focal * invZ;
-                        const sy = pivotY + (p.y - ptrY * 0.040) * focal * invZ;
+                        const sx = pivotX + (p.x - ptrX * 0.055) * focal * invZ;
+                        const sy = pivotY + (p.y - ptrY * 0.036) * focal * invZ;
                         const drawSize = p.size * (0.62 + 1.18 * invZ);
 
                         if (sx < -drawSize * 1.4 || sx > W + drawSize * 1.4 || sy < -drawSize * 1.4 || sy > H + drawSize * 1.4) {
@@ -1634,23 +1634,44 @@
                             continue;
                         }
 
-                        const farFade = quinticStep(1.26, 0.98, p.z);
-                        const nearFade = quinticStep(0.055, 0.17, p.z);
+                        const farFade = quinticStep(1.26, 0.96, p.z);
+                        const nearFade = quinticStep(0.055, 0.18, p.z);
                         const depthOpacity = p.z < 0.18 ? 0.68 : (p.z < 0.34 ? 0.86 : 0.95);
                         const alpha = farFade * nearFade * depthOpacity;
                         if (alpha < 0.015) continue;
 
                         const set = spriteSets[p.variant];
-                        const img = p.z < 0.16 ? set.bokeh : (p.z < 0.30 ? set.near : (p.z < 0.52 ? set.soft : set.sharp));
                         const scaleX = 0.46 + 0.54 * Math.abs(Math.cos(p.yaw));
                         const scaleY = 0.28 + 0.72 * Math.abs(Math.cos(p.pitch));
 
+                        // Seamless 4-tier Optical Depth-of-Field crossfade (sharp <-> soft <-> near <-> bokeh)
+                        let imgA = set.sharp, imgB = null, blend = 0;
+                        if (p.z >= 0.58) {
+                            imgA = set.sharp;
+                        } else if (p.z >= 0.36) {
+                            imgA = set.sharp; imgB = set.soft; blend = quinticStep(0.58, 0.36, p.z);
+                        } else if (p.z >= 0.20) {
+                            imgA = set.soft; imgB = set.near; blend = quinticStep(0.36, 0.20, p.z);
+                        } else {
+                            imgA = set.near; imgB = set.bokeh; blend = quinticStep(0.20, 0.09, p.z);
+                        }
+
                         pCtx.save();
-                        pCtx.globalAlpha = alpha;
                         pCtx.translate(sx, sy);
                         pCtx.rotate(p.rotZ);
                         pCtx.scale(scaleX, scaleY);
-                        pCtx.drawImage(img, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+                        if (!imgB || blend <= 0.01) {
+                            pCtx.globalAlpha = alpha;
+                            pCtx.drawImage(imgA, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+                        } else if (blend >= 0.99) {
+                            pCtx.globalAlpha = alpha;
+                            pCtx.drawImage(imgB, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+                        } else {
+                            pCtx.globalAlpha = alpha * (1 - blend);
+                            pCtx.drawImage(imgA, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+                            pCtx.globalAlpha = alpha * blend;
+                            pCtx.drawImage(imgB, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+                        }
                         pCtx.restore();
                     }
                 };
