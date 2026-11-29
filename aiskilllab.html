@@ -39,7 +39,7 @@
           [
             './data.js',
             './learning-core.js?v=202719',
-            './hero-peach-engine.js?v=202743'
+            './hero-peach-engine.js?v=202744'
           ].forEach(function (src) {
             const s = document.createElement('script');
             s.src = src;
@@ -618,11 +618,29 @@
       container.appendChild(canvas);
       container.appendChild(petalsCanvas);
 
+      let activeCanvas = canvas;
+      let canvasLockedBy2D = false;
+      let fallbackRunning = false;
       let externalCtrl = null;
       let fallbackRaf = null;
       let petalsRaf = null;
+      let petalsDelayTimer = null;
       let pollTimer = null;
       let disposed = false;
+
+      function swapToFreshStageCanvas() {
+        if (!canvasLockedBy2D) return activeCanvas;
+        const fresh = document.createElement('canvas');
+        fresh.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1;';
+        if (activeCanvas && activeCanvas.parentNode) {
+          activeCanvas.parentNode.replaceChild(fresh, activeCanvas);
+        } else {
+          container.insertBefore(fresh, petalsCanvas);
+        }
+        activeCanvas = fresh;
+        canvasLockedBy2D = false;
+        return fresh;
+      }
 
       let desiredBloom = typeof initOpts.initialBloom === 'number' ? initOpts.initialBloom : 0.06;
       let desiredAutoCycle = initOpts.autoCycle !== false;
@@ -640,6 +658,7 @@
       // Foreground Slow-Motion True 3D Fly-Out-of-Screen 78 Peach Petals (4-Tier Optical DOF Quintic Crossfade)
       let cleanupPetalsResize = null;
       const startStage3DPetals = () => {
+        if (disposed) return;
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const pCtx = petalsCanvas.getContext('2d');
         if (!pCtx) return;
@@ -798,16 +817,21 @@
         };
         petalsRaf = requestAnimationFrame(tickPetals);
       };
-      startStage3DPetals();
+      // Stagger 3D petal sprite build by 60ms so Cold-Start GPU compile runs unobstructed
+      petalsDelayTimer = setTimeout(startStage3DPetals, 60);
 
       const startExternalEngine = () => {
         if (disposed || externalCtrl) return true;
         if (window.RJCLOUD_HERO_PEACH && typeof window.RJCLOUD_HERO_PEACH.mount === 'function') {
           if (fallbackRaf) { cancelAnimationFrame(fallbackRaf); fallbackRaf = null; }
+          if (typeof cleanupFallbackResize === 'function') { cleanupFallbackResize(); cleanupFallbackResize = null; }
+          fallbackRunning = false;
+          // Always give WebGPU/WebGL2 a fresh unlocked <canvas> even if 2D fallback booted early on slow 4G!
+          const gpuCanvas = swapToFreshStageCanvas();
           externalCtrl = window.RJCLOUD_HERO_PEACH.mount({
             stage: container,
-            canvas: canvas,
-            bgCanvas: canvas,
+            canvas: gpuCanvas,
+            bgCanvas: gpuCanvas,
             initialBloom: desiredBloom,
             autoCycle: desiredAutoCycle,
             initialMood: desiredMood,
@@ -825,11 +849,14 @@
         return false;
       };
 
-      // Standalone Dawn Fallback Renderer (Sandbox / Offline Safety — 9-Bough + Embedded Roots + Slow Branch Qi)
+      // Standalone Dawn Fallback Renderer (Sandbox / Slow-4G Immediate Display -> Seamless GPU Upgrade)
       let cleanupFallbackResize = null;
       const startFallbackRenderer = () => {
-        const ctx = canvas.getContext('2d');
+        if (disposed || externalCtrl || fallbackRunning) return;
+        const ctx = activeCanvas.getContext('2d');
         if (!ctx) return;
+        canvasLockedBy2D = true;
+        fallbackRunning = true;
         let curBloom = desiredBloom;
         let qiBoost = 0;
         let cycleTime = 0;
@@ -840,8 +867,8 @@
           const w = Math.max(320, Math.round(r.width || window.innerWidth || 1280));
           const h = Math.max(480, Math.round(r.height || window.innerHeight || 720));
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+          activeCanvas.width = Math.round(w * dpr);
+          activeCanvas.height = Math.round(h * dpr);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         resizeFallback();
@@ -979,9 +1006,15 @@
             tries += 1;
             if (startExternalEngine()) {
               clearInterval(pollTimer); pollTimer = null;
-            } else if (window.__RJ_HERO_ENGINE_FAILED || tries >= 25) {
+            } else if (window.__RJ_HERO_ENGINE_FAILED) {
               clearInterval(pollTimer); pollTimer = null;
               startFallbackRenderer();
+            } else if (tries === 18 && !fallbackRunning) {
+              // On slow cold mobile networks (~1.8s), display Dawn 2D immediately while still waiting to upgrade to GPU!
+              startFallbackRenderer();
+            } else if (tries >= 120) {
+              clearInterval(pollTimer); pollTimer = null;
+              if (!fallbackRunning) startFallbackRenderer();
             }
           }, 100);
         }
@@ -1017,6 +1050,7 @@
         destroy: () => {
           disposed = true;
           window.removeEventListener('pointermove', onPtr);
+          if (petalsDelayTimer) clearTimeout(petalsDelayTimer);
           if (typeof cleanupPetalsResize === 'function') cleanupPetalsResize();
           if (typeof cleanupFallbackResize === 'function') cleanupFallbackResize();
           if (pollTimer) clearInterval(pollTimer);
