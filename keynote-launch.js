@@ -16,7 +16,7 @@
 (function (global) {
   'use strict';
 
-  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.49-glass-autostart') {
+  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.51-welcome-card-studio') {
     return;
   }
 
@@ -233,6 +233,29 @@
       try { audioCtx.resume(); } catch (_) {}
     }
     return audioCtx;
+  }
+
+  // Timeout-safe AudioContext resume (prevents infinite hang when browser blocks autoplay)
+  function safeResumeAudioCtx(ctx, timeoutMs) {
+    if (!ctx || ctx.state === 'running') return Promise.resolve(true);
+    return new Promise(function (resolve) {
+      let settled = false;
+      const fin = function (ok) { if (!settled) { settled = true; resolve(ok); } };
+      const tm = setTimeout(function () { fin(ctx.state === 'running'); }, timeoutMs || 280);
+      try {
+        const p = ctx.resume();
+        if (p && typeof p.then === 'function') {
+          p.then(function () { clearTimeout(tm); fin(ctx.state === 'running'); })
+           .catch(function () { clearTimeout(tm); fin(false); });
+        } else {
+          clearTimeout(tm);
+          fin(ctx.state === 'running');
+        }
+      } catch (_) {
+        clearTimeout(tm);
+        fin(false);
+      }
+    });
   }
 
   function playTone(freq, startT, dur, type, vol, detuneCents) {
@@ -479,11 +502,11 @@
     if (!isRealHostEnv() || !seg || !seg.edgeFile || edgeMissCount >= 2) return null;
     const exts = ['.wav', '.mp3'];
     for (let i = 0; i < exts.length; i++) {
-      const url = EDGE_AUDIO_BASE + seg.edgeFile + exts[i] + '?v=202748';
+      const url = EDGE_AUDIO_BASE + seg.edgeFile + exts[i] + '?v=202751';
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 2200) : null;
+      const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 2600) : null;
       try {
-        const res = await fetch(url, { cache: 'force-cache', signal: ctrl ? ctrl.signal : undefined });
+        const res = await fetch(url, { cache: 'default', signal: ctrl ? ctrl.signal : undefined });
         if (tm) clearTimeout(tm);
         if (!res.ok) continue;
         if (String(res.headers.get('content-type') || '').toLowerCase().indexOf('text/html') !== -1) continue;
@@ -575,17 +598,16 @@
           }
         }
 
-        // 4. Apps Script Studio Proxy with 3-Attempt Exponential Backoff (Always Locks Sulafat Female!)
+        // 4. Apps Script Studio Proxy with Fast Failover (Always Locks Sulafat Female!)
         const gasUrl = resolveAppsScriptUrl();
         const attempts = [
-          { d: 0,    body: { action: 'callGeminiTTS', text: seg.text, style: seg.style, voiceName: 'Sulafat' } },
-          { d: 1300, body: { action: 'callGeminiTTS', text: seg.text, style: seg.style, voiceName: 'Sulafat' } },
-          { d: 2600, body: { action: 'callGeminiTTS', text: seg.text, voiceName: 'Sulafat' } }
+          { d: 0,   body: { action: 'callGeminiTTS', text: seg.text, style: seg.style, voiceName: 'Sulafat' } },
+          { d: 750, body: { action: 'callGeminiTTS', text: seg.text, voiceName: 'Sulafat' } }
         ];
         for (let a = 0; a < attempts.length; a++) {
           if (attempts[a].d > 0) await new Promise(function (r) { setTimeout(r, attempts[a].d); });
           const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 18000) : null;
+          const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 11000) : null;
           try {
             const res = await fetch(gasUrl, {
               method: 'POST',
@@ -613,15 +635,6 @@
           } catch (e) {
             if (tm) clearTimeout(tm);
             lastTtsError = e && e.name === 'AbortError' ? 'Apps Script Timeout' : 'เชื่อมต่อ Apps Script ไม่สำเร็จ';
-          }
-        }
-
-        // 5. Fallback Direct Gemini TTS on Real Host
-        if (isRealHostEnv()) {
-          const fallbackDirect = await requestGeminiDirect(seg);
-          if (fallbackDirect) {
-            idbPut(cacheKey, fallbackDirect);
-            return fallbackDirect;
           }
         }
         return null;
@@ -764,6 +777,7 @@
     };
 
     let playedCount = 0;
+    let consecutiveMiss = 0;
     for (let i = 0; i < total; i++) {
       if (voiceSessionId !== sid) return;
       const seg = KEYNOTE_SEGMENTS[i];
@@ -782,10 +796,12 @@
       const blob = await ensureIdx(i);
       if (voiceSessionId !== sid) return;
       if (!blob) {
-        // Gentle cooldown before moving to next segment so a temporary blip never drops the entire rest
-        await new Promise(function (r) { setTimeout(r, 900); });
+        consecutiveMiss += 1;
+        if (consecutiveMiss >= 2) break;
+        await new Promise(function (r) { setTimeout(r, 600); });
         continue;
       }
+      consecutiveMiss = 0;
 
       // Quota-Safe Single Lookahead: Pre-fetch ONLY the very next segment while current plays!
       if (i + 1 < total) {
@@ -797,8 +813,14 @@
       const buf = await decodeAndTrimBuffer(blob, key);
       if (!buf || voiceSessionId !== sid) continue;
 
-      if (audioCtx && audioCtx.state !== 'running') {
-        try { await audioCtx.resume(); } catch (_) {}
+      const isRunning = await safeResumeAudioCtx(audioCtx, 320);
+      if (!isRunning || voiceSessionId !== sid) {
+        voicePlaying = false;
+        voiceLoading = false;
+        autoStartPending = true;
+        setStatusCaption('✨ แตะปุ่มด้านบนเพื่อเริ่มเสียงบรรยาย AI (ไทย / EN)', seg.caption);
+        syncHudUi();
+        return;
       }
 
       voiceLoading = false;
@@ -856,40 +878,46 @@
   // ==========================================================================
   // 4. NON-INTRUSIVE FLOATING FROSTED-GLASS KEYNOTE BAR ON .hero-dawn-stage
   // ==========================================================================
+  // 4. WELCOME CARD OVERLAY (TAP-TO-UNLOCK) + FROSTED-GLASS KEYNOTE BAR
+  // ==========================================================================
   let dockEl = null;
+  let welcomeOverlayEl = null;
   let btnVoiceEl = null;
   let btnMusicEl = null;
   let statusWrapEl = null;
   let statusTitleEl = null;
   let statusCapEl = null;
-  let prewarmed = false;
-  let autoStartAttempted = false;
+  let welcomeDismissed = false;
   let autoStartPending = false;
   let userManuallyStopped = false;
-  let cleanupAutoGesture = null;
-
-  function clearAutoGestureListeners() {
-    if (typeof cleanupAutoGesture === 'function') {
-      cleanupAutoGesture();
-      cleanupAutoGesture = null;
-    }
-  }
 
   function injectStylesOnce() {
-    if (document.getElementById('rj-keynote-v49-style')) return;
-    const oldStyle = document.getElementById('rj-keynote-v48-style');
-    if (oldStyle) oldStyle.remove();
+    if (document.getElementById('rj-keynote-v51-style')) return;
+    ['rj-keynote-v48-style', 'rj-keynote-v49-style'].forEach(function (id) {
+      const old = document.getElementById(id);
+      if (old) old.remove();
+    });
     const st = document.createElement('style');
-    st.id = 'rj-keynote-v49-style';
+    st.id = 'rj-keynote-v51-style';
     st.textContent =
-      '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.55rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(94vw,560px);pointer-events:none;font-family:"Prompt","Anuphan",-apple-system,sans-serif;}' +
+      '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.55rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(94vw,560px);pointer-events:none;font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .35s ease;}' +
+      '#rjKeynoteDock.is-hidden{opacity:0;pointer-events:none;}' +
       '#rjKeynoteDock .kn-row{display:inline-flex;align-items:center;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center;}' +
       '#rjKeynoteDock .kn-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 16px;border-radius:9999px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.36);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 24px -6px rgba(6,12,28,0.34),inset 0 1px 0 rgba(255,255,255,0.38);color:#ffffff;text-shadow:0 1px 6px rgba(6,12,28,0.58);font-size:12px;font-weight:700;cursor:pointer;user-select:none;transition:transform .18s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;}' +
       '#rjKeynoteDock .kn-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,0.24);border-color:rgba(255,255,255,0.68);box-shadow:0 12px 28px -6px rgba(6,12,28,0.42),inset 0 1px 0 rgba(255,255,255,0.55);}' +
       '#rjKeynoteDock .kn-btn.is-on{background:rgba(255,255,255,0.25);border-color:rgba(255,255,255,0.82);box-shadow:0 10px 30px -6px rgba(6,12,28,0.44),0 0 18px rgba(255,255,255,0.26),inset 0 1px 1px rgba(255,255,255,0.62);color:#ffffff;}' +
       '#rjKeynoteDock .kn-status{pointer-events:auto;padding:9px 18px;border-radius:20px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.34);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);color:#ffffff;text-shadow:0 1px 8px rgba(6,12,28,0.65);text-align:center;font-size:11.5px;line-height:1.45;box-shadow:0 12px 32px -8px rgba(6,12,28,0.38),inset 0 1px 0 rgba(255,255,255,0.38);cursor:pointer;}' +
       '#rjKeynoteDock .kn-status.hidden{display:none;}' +
-      '#rjKeynoteDock .kn-cap{margin:3px 0 0;font-size:11px;font-weight:400;color:rgba(255,255,255,0.92);}';
+      '#rjKeynoteDock .kn-cap{margin:3px 0 0;font-size:11px;font-weight:400;color:rgba(255,255,255,0.92);}' +
+      '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 85% 75% at 50% 45%,rgba(14,22,44,0.48) 0%,rgba(8,13,28,0.72) 100%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .48s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1);}' +
+      '#rjKeynoteWelcomeOverlay.is-leaving{opacity:0;transform:scale(1.04);pointer-events:none;}' +
+      '#rjKeynoteWelcomeCard{position:relative;width:min(92vw,470px);border-radius:32px;padding:30px 26px 26px;text-align:center;color:#ffffff;cursor:pointer;user-select:none;background:linear-gradient(155deg,rgba(255,255,255,0.18) 0%,rgba(255,244,248,0.10) 48%,rgba(16,24,48,0.46) 100%);border:1px solid rgba(255,255,255,0.42);backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%);box-shadow:0 32px 80px -20px rgba(4,8,24,0.75),inset 0 1px 1px rgba(255,255,255,0.52);transition:transform .24s cubic-bezier(.22,1,.36,1),border-color .24s ease,box-shadow .24s ease;}' +
+      '#rjKeynoteWelcomeCard:hover{transform:translateY(-3px) scale(1.012);border-color:rgba(255,255,255,0.75);box-shadow:0 38px 90px -18px rgba(4,8,24,0.82),0 0 28px rgba(253,230,138,0.22),inset 0 1px 1px rgba(255,255,255,0.68);}' +
+      '#rjKeynoteWelcomeCard .kw-word{font-size:clamp(44px,9vw,60px);font-weight:400;line-height:1;letter-spacing:-0.025em;margin:8px 0 6px;background:linear-gradient(100deg,#ffffff 0%,#fffbeb 32%,#fde68a 58%,#fbcfe8 82%,#ffffff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px rgba(8,12,32,0.55));}' +
+      '#rjKeynoteWelcomeCard .kw-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;padding:11px 22px;border-radius:9999px;background:rgba(255,255,255,0.22);border:1px solid rgba(255,255,255,0.58);color:#ffffff;font-size:13px;font-weight:700;text-shadow:0 1px 6px rgba(6,12,28,0.55);box-shadow:0 10px 26px -6px rgba(4,8,24,0.50),inset 0 1px 0 rgba(255,255,255,0.55);animation:kwPulse 2.5s ease-in-out infinite;}' +
+      '#rjKeynoteWelcomeCard .kw-skip{position:absolute;top:14px;right:16px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);border-radius:9999px;color:rgba(255,255,255,0.86);font-size:11px;font-weight:600;padding:4px 12px;cursor:pointer;}' +
+      '#rjKeynoteWelcomeCard .kw-skip:hover{background:rgba(255,255,255,0.24);color:#ffffff;}' +
+      '@keyframes kwPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0.34),0 10px 26px -6px rgba(4,8,24,0.50);}50%{box-shadow:0 0 0 8px rgba(255,255,255,0),0 12px 30px -6px rgba(251,182,206,0.42);}}';
     document.head.appendChild(st);
   }
 
@@ -916,60 +944,86 @@
     }
   }
 
-  async function attemptAutoStartKeynote() {
-    if (autoStartAttempted || userManuallyStopped || voicePlaying || voiceLoading) return;
-    if (!document.querySelector('.hero-dawn-stage')) return;
-    autoStartAttempted = true;
+  function dismissWelcomeCard(shouldPlayAudio) {
+    if (welcomeDismissed) return;
+    welcomeDismissed = true;
+    autoStartPending = false;
+    if (dockEl) dockEl.classList.remove('is-hidden');
 
-    // Pre-warm segment 1/6 immediately while checking AudioContext autoplay permission
-    fetchStudioClip(KEYNOTE_SEGMENTS[0]).catch(function () {});
-
-    const ctx = ensureAudioGraph();
-    if (ctx && ctx.state === 'suspended') {
-      try { await ctx.resume(); } catch (_) {}
-    }
-
-    if (!document.querySelector('.hero-dawn-stage') || userManuallyStopped || voicePlaying || voiceLoading) return;
-
-    if (ctx && ctx.state === 'running') {
-      autoStartPending = false;
-      clearAutoGestureListeners();
+    if (shouldPlayAudio) {
+      userManuallyStopped = false;
+      // Synchronously unlock WebAudio inside tap gesture (100% Chrome / Safari / iPhone compliant)
+      ensureAudioGraph();
       startKeynoteNarration();
     } else {
-      // Browser requires a user gesture before audio autoplay -> unlock seamlessly on first tap!
-      autoStartPending = true;
-      setStatusCaption(
-        '✨ แตะหน้าจอเพื่อเปิดเสียงบรรยาย AI อัตโนมัติ (ไทย / EN) และเพลงอรุณรุ่ง',
-        'พร้อมเล่นคำแนะนำ organ cloud 2.0 ครบทั้ง 6 ช่วงทันทีเมื่อแตะหน้าจอค่ะ'
-      );
-      const onFirstGesture = function (ev) {
-        if (!autoStartPending || userManuallyStopped || !document.querySelector('.hero-dawn-stage')) {
-          clearAutoGestureListeners();
-          return;
-        }
-        const target = ev && ev.target && ev.target.closest
-          ? ev.target.closest('#rjKeynoteDock button, .btn-heartbeat-halo, header a, header button')
-          : null;
-        if (target) return;
-        autoStartPending = false;
-        clearAutoGestureListeners();
-        startKeynoteNarration();
-      };
-      window.addEventListener('pointerdown', onFirstGesture, { passive: true });
-      window.addEventListener('keydown', onFirstGesture);
-      cleanupAutoGesture = function () {
-        window.removeEventListener('pointerdown', onFirstGesture);
-        window.removeEventListener('keydown', onFirstGesture);
-      };
+      userManuallyStopped = true;
     }
+
+    if (welcomeOverlayEl) {
+      const el = welcomeOverlayEl;
+      welcomeOverlayEl = null;
+      el.classList.add('is-leaving');
+      setTimeout(function () {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }, 500);
+    }
+  }
+
+  function mountWelcomeCardOverlay() {
+    if (welcomeDismissed || welcomeOverlayEl) return;
+    welcomeOverlayEl = document.createElement('div');
+    welcomeOverlayEl.id = 'rjKeynoteWelcomeOverlay';
+    welcomeOverlayEl.setAttribute('role', 'dialog');
+    welcomeOverlayEl.setAttribute('aria-modal', 'true');
+    welcomeOverlayEl.setAttribute('aria-label', 'ต้อนรับสู่ e-Learning organ cloud 2.0');
+
+    const card = document.createElement('div');
+    card.id = 'rjKeynoteWelcomeCard';
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.innerHTML =
+      '<button type="button" class="kw-skip" id="rjKeynoteSkipBtn">ข้าม (ปิดเสียง)</button>' +
+      '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);font-family:JetBrains Mono,monospace;font-size:10px;letter-spacing:.08em;color:#fef3c7;">' +
+        '<span style="width:7px;height:7px;border-radius:9999px;background:#6ee7b7;box-shadow:0 0 8px #6ee7b7;"></span>' +
+        '<span>ORGAN CLOUD 2.0 • E-LEARNING</span>' +
+      '</div>' +
+      '<div style="font-size:38px;margin-top:12px;filter:drop-shadow(0 4px 14px rgba(251,182,206,0.65));">🌸</div>' +
+      '<div class="kw-word">welcome</div>' +
+      '<p style="margin:4px 0 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#fef3c7;font-weight:600;">RAJAVITHI HOSPITAL • STANDARD 2027</p>' +
+      '<p style="margin:6px 0 0;font-size:13px;color:rgba(255,255,255,0.90);line-height:1.5;">ระบบอีเลิร์นนิงการรับบริจาคและปลูกถ่ายอวัยวะ<br/>1 ชีวิตของผู้ให้ • ต่อลมหายใจได้ถึง 8 ชีวิต</p>' +
+      '<div class="kw-cta"><span>🔊</span><span>แตะเพื่อเริ่มต้น • เสียง AI (ไทย / EN)</span></div>';
+
+    card.addEventListener('click', function (ev) {
+      if (ev && ev.target && ev.target.id === 'rjKeynoteSkipBtn') {
+        ev.stopPropagation();
+        dismissWelcomeCard(false);
+        return;
+      }
+      dismissWelcomeCard(true);
+    });
+    card.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        dismissWelcomeCard(true);
+      }
+    });
+
+    welcomeOverlayEl.appendChild(card);
+    document.body.appendChild(welcomeOverlayEl);
+
+    // Pre-warm Edge ./audio/keynote-1.wav quietly in background while Welcome Card is shown
+    tryFetchEdgeAudio(KEYNOTE_SEGMENTS[0]).then(function (b) {
+      if (b) memAudioCache.set('kn_v48_' + KEYNOTE_SEGMENTS[0].key, b);
+    }).catch(function () {});
   }
 
   function mountDockIfNeeded() {
     const heroStage = document.querySelector('.hero-dawn-stage');
     if (!heroStage) {
-      clearAutoGestureListeners();
-      autoStartPending = false;
-      autoStartAttempted = false;
+      if (welcomeOverlayEl) {
+        welcomeOverlayEl.remove();
+        welcomeOverlayEl = null;
+      }
       if (dockEl) {
         stopAll();
         dockEl.remove();
@@ -982,6 +1036,7 @@
     injectStylesOnce();
     dockEl = document.createElement('div');
     dockEl.id = 'rjKeynoteDock';
+    if (!welcomeDismissed) dockEl.classList.add('is-hidden');
     dockEl.setAttribute('aria-label', 'ตัวควบคุมเสียงบรรยาย AI และเพลงบรรเลง e-Learning');
 
     const row = document.createElement('div');
@@ -992,7 +1047,6 @@
     btnVoiceEl.className = 'kn-btn';
     btnVoiceEl.addEventListener('click', function () {
       autoStartPending = false;
-      clearAutoGestureListeners();
       if (voicePlaying || voiceLoading) {
         userManuallyStopped = true;
         stopVoice();
@@ -1007,7 +1061,6 @@
     btnMusicEl.className = 'kn-btn';
     btnMusicEl.addEventListener('click', function () {
       autoStartPending = false;
-      clearAutoGestureListeners();
       if (musicOn) {
         userManuallyStopped = true;
         stopMusic();
@@ -1019,10 +1072,9 @@
     statusWrapEl = document.createElement('div');
     statusWrapEl.className = 'kn-status hidden';
     statusWrapEl.addEventListener('click', function () {
-      if (autoStartPending) {
+      if (autoStartPending || (!voicePlaying && !voiceLoading)) {
         autoStartPending = false;
         userManuallyStopped = false;
-        clearAutoGestureListeners();
         startKeynoteNarration();
       }
     });
@@ -1040,9 +1092,10 @@
     document.body.appendChild(dockEl);
     syncHudUi();
 
-    // Auto-start bilingual AI narration + Dawn Symphony shortly after hero renders
-    if (!prewarmed) prewarmed = true;
-    setTimeout(attemptAutoStartKeynote, 380);
+    // Show tap-to-unlock Welcome Card on Hero Dawn Stage (guaranteed 100% audio unlock!)
+    if (!welcomeDismissed) {
+      mountWelcomeCardOverlay();
+    }
   }
 
   // Watch React transitions between Hero Dawn Stage <-> Auth / Dashboard
@@ -1067,7 +1120,7 @@
   }
 
   global.RJCLOUD_KEYNOTE = {
-    version: '2027.49-glass-autostart',
+    version: '2027.51-welcome-card-studio',
     segments: KEYNOTE_SEGMENTS,
     start: startKeynoteNarration,
     stop: stopAll,
