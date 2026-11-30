@@ -40,7 +40,7 @@
               './data.js',
               './learning-core.js?v=202719',
               './cert-engine.js',
-              './keynote-launch.js?v=202752',
+              './keynote-launch.js?v=202753',
               './hero-peach-engine.js?v=202744'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -953,7 +953,7 @@
                 if (!window.__RJ_IS_REAL_HOST || !seg?.edgeFile || edgeMissCount >= 2) return null;
                 const exts = ['.wav', '.mp3'];
                 for (let i = 0; i < exts.length; i++) {
-                    const url = `${ELEARN_EDGE_AUDIO_BASE}${seg.edgeFile}${exts[i]}?v=202752`;
+                    const url = `${ELEARN_EDGE_AUDIO_BASE}${seg.edgeFile}${exts[i]}?v=202753`;
                     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
                     const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 2600) : null;
                     try {
@@ -2272,7 +2272,7 @@
                     if (!buf || audioSessionRef.current !== sid) continue;
 
                     setAudioState('playing');
-                    setAudioStatusLabel(seg.lang === 'en' ? 'English Summary (2/2)' : 'AI สรุปภาษาไทย (1/2)');
+                    setAudioStatusLabel('');
                     const ok = await engine.playBuffer(buf);
                     if (audioSessionRef.current !== sid) return;
                     if (ok) playedAny = true;
@@ -2853,7 +2853,7 @@
                                                 <div className="flex flex-wrap gap-2">
                                                     <button type="button" onClick={handlePlayLessonAudio} className={`neu-btn px-3.5 py-2 text-xs font-display font-bold text-[var(--neu-teal)] ${(audioState === 'playing' || audioState === 'loading') ? 'is-pressed' : ''}`}>
                                                         {audioState === 'playing' ? (
-                                                            <><span className="mini-eq"><span /><span /><span /></span><span>{audioStatusLabel || 'หยุดเสียง AI'}</span></>
+                                                            <><span className="mini-eq"><span /><span /><span /></span><span>หยุดเสียง AI</span></>
                                                         ) : audioState === 'loading' ? (
                                                             <><span className="mini-eq"><span /><span /><span /></span><span>สรุปบทเรียน AI (ไทย / EN)</span></>
                                                         ) : (
