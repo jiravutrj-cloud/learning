@@ -16,7 +16,7 @@
 (function (global) {
   'use strict';
 
-  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.51-welcome-card-studio') {
+  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.52-clean-pro-studio') {
     return;
   }
 
@@ -502,7 +502,7 @@
     if (!isRealHostEnv() || !seg || !seg.edgeFile || edgeMissCount >= 2) return null;
     const exts = ['.wav', '.mp3'];
     for (let i = 0; i < exts.length; i++) {
-      const url = EDGE_AUDIO_BASE + seg.edgeFile + exts[i] + '?v=202751';
+      const url = EDGE_AUDIO_BASE + seg.edgeFile + exts[i] + '?v=202752';
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 2600) : null;
       try {
@@ -598,16 +598,16 @@
           }
         }
 
-        // 4. Apps Script Studio Proxy with Fast Failover (Always Locks Sulafat Female!)
+        // 4. Apps Script Studio Proxy with Resilient Cold-Start Timeout (Always Locks Sulafat Female)
         const gasUrl = resolveAppsScriptUrl();
         const attempts = [
-          { d: 0,   body: { action: 'callGeminiTTS', text: seg.text, style: seg.style, voiceName: 'Sulafat' } },
-          { d: 750, body: { action: 'callGeminiTTS', text: seg.text, voiceName: 'Sulafat' } }
+          { d: 0,   timeout: 20000, body: { action: 'callGeminiTTS', text: seg.text, style: seg.style, voiceName: 'Sulafat' } },
+          { d: 900, timeout: 18000, body: { action: 'callGeminiTTS', text: seg.text, voiceName: 'Sulafat' } }
         ];
         for (let a = 0; a < attempts.length; a++) {
           if (attempts[a].d > 0) await new Promise(function (r) { setTimeout(r, attempts[a].d); });
           const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 11000) : null;
+          const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, attempts[a].timeout) : null;
           try {
             const res = await fetch(gasUrl, {
               method: 'POST',
@@ -763,7 +763,8 @@
     voiceLoading = true;
     lastTtsError = '';
     const total = KEYNOTE_SEGMENTS.length;
-    setStatusCaption('⏳ กำลังเตรียมเสียง AI Keynote 24kHz (1/' + total + ')...', KEYNOTE_SEGMENTS[0].caption);
+    // Keep status box completely hidden until audio is actually speaking (no unprofessional loading text)
+    setStatusCaption('', '');
     syncHudUi();
 
     const ensureIdx = function (idx) {
@@ -786,10 +787,7 @@
 
       if (!memAudioCache.has(key)) {
         voiceLoading = true;
-        setStatusCaption(
-          '⏳ กำลังโหลดเสียง ' + (isEn ? 'English' : 'ภาษาไทย') + ' (' + (i + 1) + '/' + total + ')...',
-          seg.caption
-        );
+        // Silently fetch in background while Dawn Symphony plays smoothly
         syncHudUi();
       }
 
@@ -803,7 +801,7 @@
       }
       consecutiveMiss = 0;
 
-      // Quota-Safe Single Lookahead: Pre-fetch ONLY the very next segment while current plays!
+      // Quota-Safe Single Lookahead: Pre-fetch ONLY the very next segment while current plays
       if (i + 1 < total) {
         setTimeout(function () {
           if (voiceSessionId === sid) ensureIdx(i + 1);
@@ -818,7 +816,7 @@
         voicePlaying = false;
         voiceLoading = false;
         autoStartPending = true;
-        setStatusCaption('✨ แตะปุ่มด้านบนเพื่อเริ่มเสียงบรรยาย AI (ไทย / EN)', seg.caption);
+        setStatusCaption('', '');
         syncHudUi();
         return;
       }
@@ -826,7 +824,7 @@
       voiceLoading = false;
       duckMusic(true);
       setStatusCaption(
-        (isEn ? '🔊 English Keynote' : '🔊 AI บรรยายไทย') + ' (' + (i + 1) + '/' + total + ')',
+        (isEn ? 'English Keynote' : 'เสียงบรรยาย AI') + ' (' + (i + 1) + '/' + total + ')',
         seg.caption
       );
       syncHudUi();
@@ -863,14 +861,10 @@
       voicePlaying = false;
       voiceLoading = false;
       duckMusic(false);
-      if (playedCount === 0) {
-        setStatusCaption(
-          '⚠️ เสียง AI ไม่ตอบสนองชั่วคราว' + (lastTtsError ? ' (' + lastTtsError + ')' : '') + ' • แตะปุ่มเพื่อลองใหม่',
-          ''
-        );
-      } else {
-        setStatusCaption('', '');
+      if (playedCount === 0 && lastTtsError) {
+        console.warn('[organ cloud 2.0 Keynote] Audio unavailable:', lastTtsError);
       }
+      setStatusCaption('', '');
       syncHudUi();
     }
   }
@@ -936,7 +930,7 @@
     if (btnVoiceEl) {
       const active = voicePlaying || voiceLoading;
       btnVoiceEl.classList.toggle('is-on', active);
-      btnVoiceEl.textContent = active ? '❚❚ หยุดเสียง AI (6 ช่วง)' : '🔊 ฟังแนะนำ e-Learning (ไทย / EN)';
+      btnVoiceEl.textContent = active ? '❚❚ หยุดเสียง AI' : '🔊 ฟังแนะนำ e-Learning (ไทย / EN)';
     }
     if (btnMusicEl) {
       btnMusicEl.classList.toggle('is-on', musicOn);
@@ -1120,7 +1114,7 @@
   }
 
   global.RJCLOUD_KEYNOTE = {
-    version: '2027.51-welcome-card-studio',
+    version: '2027.52-clean-pro-studio',
     segments: KEYNOTE_SEGMENTS,
     start: startKeynoteNarration,
     stop: stopAll,
