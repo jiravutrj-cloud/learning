@@ -16,7 +16,7 @@
 (function (global) {
   'use strict';
 
-  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.52-clean-pro-studio') {
+  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.53-no-subtitle-studio') {
     return;
   }
 
@@ -502,7 +502,7 @@
     if (!isRealHostEnv() || !seg || !seg.edgeFile || edgeMissCount >= 2) return null;
     const exts = ['.wav', '.mp3'];
     for (let i = 0; i < exts.length; i++) {
-      const url = EDGE_AUDIO_BASE + seg.edgeFile + exts[i] + '?v=202752';
+      const url = EDGE_AUDIO_BASE + seg.edgeFile + exts[i] + '?v=202753';
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 2600) : null;
       try {
@@ -744,7 +744,6 @@
       activeVoiceSrc = null;
     }
     duckMusic(false);
-    setStatusCaption('', '');
     syncHudUi();
   }
 
@@ -763,8 +762,6 @@
     voiceLoading = true;
     lastTtsError = '';
     const total = KEYNOTE_SEGMENTS.length;
-    // Keep status box completely hidden until audio is actually speaking (no unprofessional loading text)
-    setStatusCaption('', '');
     syncHudUi();
 
     const ensureIdx = function (idx) {
@@ -783,11 +780,9 @@
       if (voiceSessionId !== sid) return;
       const seg = KEYNOTE_SEGMENTS[i];
       const key = 'kn_v48_' + seg.key;
-      const isEn = seg.lang === 'en';
 
       if (!memAudioCache.has(key)) {
         voiceLoading = true;
-        // Silently fetch in background while Dawn Symphony plays smoothly
         syncHudUi();
       }
 
@@ -816,17 +811,12 @@
         voicePlaying = false;
         voiceLoading = false;
         autoStartPending = true;
-        setStatusCaption('', '');
         syncHudUi();
         return;
       }
 
       voiceLoading = false;
       duckMusic(true);
-      setStatusCaption(
-        (isEn ? 'English Keynote' : 'เสียงบรรยาย AI') + ' (' + (i + 1) + '/' + total + ')',
-        seg.caption
-      );
       syncHudUi();
 
       await new Promise(function (resolve) {
@@ -864,35 +854,29 @@
       if (playedCount === 0 && lastTtsError) {
         console.warn('[organ cloud 2.0 Keynote] Audio unavailable:', lastTtsError);
       }
-      setStatusCaption('', '');
       syncHudUi();
     }
   }
 
   // ==========================================================================
-  // 4. NON-INTRUSIVE FLOATING FROSTED-GLASS KEYNOTE BAR ON .hero-dawn-stage
-  // ==========================================================================
-  // 4. WELCOME CARD OVERLAY (TAP-TO-UNLOCK) + FROSTED-GLASS KEYNOTE BAR
+  // 4. WELCOME CARD OVERLAY (TAP-TO-UNLOCK) + FROSTED-GLASS KEYNOTE BAR (NO SUBTITLES)
   // ==========================================================================
   let dockEl = null;
   let welcomeOverlayEl = null;
   let btnVoiceEl = null;
   let btnMusicEl = null;
-  let statusWrapEl = null;
-  let statusTitleEl = null;
-  let statusCapEl = null;
   let welcomeDismissed = false;
   let autoStartPending = false;
   let userManuallyStopped = false;
 
   function injectStylesOnce() {
-    if (document.getElementById('rj-keynote-v51-style')) return;
-    ['rj-keynote-v48-style', 'rj-keynote-v49-style'].forEach(function (id) {
+    if (document.getElementById('rj-keynote-v53-style')) return;
+    ['rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style'].forEach(function (id) {
       const old = document.getElementById(id);
       if (old) old.remove();
     });
     const st = document.createElement('style');
-    st.id = 'rj-keynote-v51-style';
+    st.id = 'rj-keynote-v53-style';
     st.textContent =
       '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.55rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(94vw,560px);pointer-events:none;font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .35s ease;}' +
       '#rjKeynoteDock.is-hidden{opacity:0;pointer-events:none;}' +
@@ -900,9 +884,6 @@
       '#rjKeynoteDock .kn-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 16px;border-radius:9999px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.36);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 24px -6px rgba(6,12,28,0.34),inset 0 1px 0 rgba(255,255,255,0.38);color:#ffffff;text-shadow:0 1px 6px rgba(6,12,28,0.58);font-size:12px;font-weight:700;cursor:pointer;user-select:none;transition:transform .18s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;}' +
       '#rjKeynoteDock .kn-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,0.24);border-color:rgba(255,255,255,0.68);box-shadow:0 12px 28px -6px rgba(6,12,28,0.42),inset 0 1px 0 rgba(255,255,255,0.55);}' +
       '#rjKeynoteDock .kn-btn.is-on{background:rgba(255,255,255,0.25);border-color:rgba(255,255,255,0.82);box-shadow:0 10px 30px -6px rgba(6,12,28,0.44),0 0 18px rgba(255,255,255,0.26),inset 0 1px 1px rgba(255,255,255,0.62);color:#ffffff;}' +
-      '#rjKeynoteDock .kn-status{pointer-events:auto;padding:9px 18px;border-radius:20px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.34);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);color:#ffffff;text-shadow:0 1px 8px rgba(6,12,28,0.65);text-align:center;font-size:11.5px;line-height:1.45;box-shadow:0 12px 32px -8px rgba(6,12,28,0.38),inset 0 1px 0 rgba(255,255,255,0.38);cursor:pointer;}' +
-      '#rjKeynoteDock .kn-status.hidden{display:none;}' +
-      '#rjKeynoteDock .kn-cap{margin:3px 0 0;font-size:11px;font-weight:400;color:rgba(255,255,255,0.92);}' +
       '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 85% 75% at 50% 45%,rgba(14,22,44,0.48) 0%,rgba(8,13,28,0.72) 100%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .48s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1);}' +
       '#rjKeynoteWelcomeOverlay.is-leaving{opacity:0;transform:scale(1.04);pointer-events:none;}' +
       '#rjKeynoteWelcomeCard{position:relative;width:min(92vw,470px);border-radius:32px;padding:30px 26px 26px;text-align:center;color:#ffffff;cursor:pointer;user-select:none;background:linear-gradient(155deg,rgba(255,255,255,0.18) 0%,rgba(255,244,248,0.10) 48%,rgba(16,24,48,0.46) 100%);border:1px solid rgba(255,255,255,0.42);backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%);box-shadow:0 32px 80px -20px rgba(4,8,24,0.75),inset 0 1px 1px rgba(255,255,255,0.52);transition:transform .24s cubic-bezier(.22,1,.36,1),border-color .24s ease,box-shadow .24s ease;}' +
@@ -913,17 +894,6 @@
       '#rjKeynoteWelcomeCard .kw-skip:hover{background:rgba(255,255,255,0.24);color:#ffffff;}' +
       '@keyframes kwPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0.34),0 10px 26px -6px rgba(4,8,24,0.50);}50%{box-shadow:0 0 0 8px rgba(255,255,255,0),0 12px 30px -6px rgba(251,182,206,0.42);}}';
     document.head.appendChild(st);
-  }
-
-  function setStatusCaption(titleTxt, capTxt) {
-    if (!statusWrapEl) return;
-    const show = Boolean(titleTxt || capTxt);
-    statusWrapEl.classList.toggle('hidden', !show);
-    if (statusTitleEl) statusTitleEl.textContent = titleTxt || '';
-    if (statusCapEl) {
-      statusCapEl.textContent = capTxt || '';
-      statusCapEl.style.display = capTxt ? 'block' : 'none';
-    }
   }
 
   function syncHudUi() {
@@ -1063,26 +1033,9 @@
       }
     });
 
-    statusWrapEl = document.createElement('div');
-    statusWrapEl.className = 'kn-status hidden';
-    statusWrapEl.addEventListener('click', function () {
-      if (autoStartPending || (!voicePlaying && !voiceLoading)) {
-        autoStartPending = false;
-        userManuallyStopped = false;
-        startKeynoteNarration();
-      }
-    });
-    statusTitleEl = document.createElement('div');
-    statusTitleEl.style.fontWeight = '700';
-    statusCapEl = document.createElement('p');
-    statusCapEl.className = 'kn-cap';
-    statusWrapEl.appendChild(statusTitleEl);
-    statusWrapEl.appendChild(statusCapEl);
-
     row.appendChild(btnVoiceEl);
     row.appendChild(btnMusicEl);
     dockEl.appendChild(row);
-    dockEl.appendChild(statusWrapEl);
     document.body.appendChild(dockEl);
     syncHudUi();
 
@@ -1114,7 +1067,7 @@
   }
 
   global.RJCLOUD_KEYNOTE = {
-    version: '2027.52-clean-pro-studio',
+    version: '2027.53-no-subtitle-studio',
     segments: KEYNOTE_SEGMENTS,
     start: startKeynoteNarration,
     stop: stopAll,
