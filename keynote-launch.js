@@ -16,7 +16,7 @@
 (function (global) {
   'use strict';
 
-  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.48-bilingual-studio-24khz') {
+  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.49-glass-autostart') {
     return;
   }
 
@@ -863,20 +863,33 @@
   let statusTitleEl = null;
   let statusCapEl = null;
   let prewarmed = false;
+  let autoStartAttempted = false;
+  let autoStartPending = false;
+  let userManuallyStopped = false;
+  let cleanupAutoGesture = null;
+
+  function clearAutoGestureListeners() {
+    if (typeof cleanupAutoGesture === 'function') {
+      cleanupAutoGesture();
+      cleanupAutoGesture = null;
+    }
+  }
 
   function injectStylesOnce() {
-    if (document.getElementById('rj-keynote-v48-style')) return;
+    if (document.getElementById('rj-keynote-v49-style')) return;
+    const oldStyle = document.getElementById('rj-keynote-v48-style');
+    if (oldStyle) oldStyle.remove();
     const st = document.createElement('style');
-    st.id = 'rj-keynote-v48-style';
+    st.id = 'rj-keynote-v49-style';
     st.textContent =
       '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.55rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(94vw,560px);pointer-events:none;font-family:"Prompt","Anuphan",-apple-system,sans-serif;}' +
       '#rjKeynoteDock .kn-row{display:inline-flex;align-items:center;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center;}' +
-      '#rjKeynoteDock .kn-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:9999px;background:rgba(12,20,40,0.58);border:1px solid rgba(255,244,232,0.32);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);color:#fffbeb;font-size:12px;font-weight:700;cursor:pointer;user-select:none;transition:transform .18s ease,background .18s ease,border-color .18s ease;}' +
-      '#rjKeynoteDock .kn-btn:hover{transform:translateY(-1px);background:rgba(24,42,74,0.78);border-color:rgba(253,230,138,0.85);}' +
-      '#rjKeynoteDock .kn-btn.is-on{background:linear-gradient(135deg,rgba(36,120,112,0.88),rgba(217,72,107,0.80));border-color:rgba(253,230,138,0.95);color:#ffffff;}' +
-      '#rjKeynoteDock .kn-status{pointer-events:auto;padding:8px 16px;border-radius:18px;background:rgba(10,16,34,0.72);border:1px solid rgba(253,230,138,0.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fef3c7;text-align:center;font-size:11.5px;line-height:1.45;box-shadow:0 12px 28px -8px rgba(0,4,18,0.65);}' +
+      '#rjKeynoteDock .kn-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 16px;border-radius:9999px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.36);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 24px -6px rgba(6,12,28,0.34),inset 0 1px 0 rgba(255,255,255,0.38);color:#ffffff;text-shadow:0 1px 6px rgba(6,12,28,0.58);font-size:12px;font-weight:700;cursor:pointer;user-select:none;transition:transform .18s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;}' +
+      '#rjKeynoteDock .kn-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,0.24);border-color:rgba(255,255,255,0.68);box-shadow:0 12px 28px -6px rgba(6,12,28,0.42),inset 0 1px 0 rgba(255,255,255,0.55);}' +
+      '#rjKeynoteDock .kn-btn.is-on{background:rgba(255,255,255,0.25);border-color:rgba(255,255,255,0.82);box-shadow:0 10px 30px -6px rgba(6,12,28,0.44),0 0 18px rgba(255,255,255,0.26),inset 0 1px 1px rgba(255,255,255,0.62);color:#ffffff;}' +
+      '#rjKeynoteDock .kn-status{pointer-events:auto;padding:9px 18px;border-radius:20px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.34);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);color:#ffffff;text-shadow:0 1px 8px rgba(6,12,28,0.65);text-align:center;font-size:11.5px;line-height:1.45;box-shadow:0 12px 32px -8px rgba(6,12,28,0.38),inset 0 1px 0 rgba(255,255,255,0.38);cursor:pointer;}' +
       '#rjKeynoteDock .kn-status.hidden{display:none;}' +
-      '#rjKeynoteDock .kn-cap{margin:3px 0 0;font-size:11px;font-weight:400;color:rgba(224,242,254,0.92);}';
+      '#rjKeynoteDock .kn-cap{margin:3px 0 0;font-size:11px;font-weight:400;color:rgba(255,255,255,0.92);}';
     document.head.appendChild(st);
   }
 
@@ -903,9 +916,60 @@
     }
   }
 
+  async function attemptAutoStartKeynote() {
+    if (autoStartAttempted || userManuallyStopped || voicePlaying || voiceLoading) return;
+    if (!document.querySelector('.hero-dawn-stage')) return;
+    autoStartAttempted = true;
+
+    // Pre-warm segment 1/6 immediately while checking AudioContext autoplay permission
+    fetchStudioClip(KEYNOTE_SEGMENTS[0]).catch(function () {});
+
+    const ctx = ensureAudioGraph();
+    if (ctx && ctx.state === 'suspended') {
+      try { await ctx.resume(); } catch (_) {}
+    }
+
+    if (!document.querySelector('.hero-dawn-stage') || userManuallyStopped || voicePlaying || voiceLoading) return;
+
+    if (ctx && ctx.state === 'running') {
+      autoStartPending = false;
+      clearAutoGestureListeners();
+      startKeynoteNarration();
+    } else {
+      // Browser requires a user gesture before audio autoplay -> unlock seamlessly on first tap!
+      autoStartPending = true;
+      setStatusCaption(
+        '✨ แตะหน้าจอเพื่อเปิดเสียงบรรยาย AI อัตโนมัติ (ไทย / EN) และเพลงอรุณรุ่ง',
+        'พร้อมเล่นคำแนะนำ organ cloud 2.0 ครบทั้ง 6 ช่วงทันทีเมื่อแตะหน้าจอค่ะ'
+      );
+      const onFirstGesture = function (ev) {
+        if (!autoStartPending || userManuallyStopped || !document.querySelector('.hero-dawn-stage')) {
+          clearAutoGestureListeners();
+          return;
+        }
+        const target = ev && ev.target && ev.target.closest
+          ? ev.target.closest('#rjKeynoteDock button, .btn-heartbeat-halo, header a, header button')
+          : null;
+        if (target) return;
+        autoStartPending = false;
+        clearAutoGestureListeners();
+        startKeynoteNarration();
+      };
+      window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+      window.addEventListener('keydown', onFirstGesture);
+      cleanupAutoGesture = function () {
+        window.removeEventListener('pointerdown', onFirstGesture);
+        window.removeEventListener('keydown', onFirstGesture);
+      };
+    }
+  }
+
   function mountDockIfNeeded() {
     const heroStage = document.querySelector('.hero-dawn-stage');
     if (!heroStage) {
+      clearAutoGestureListeners();
+      autoStartPending = false;
+      autoStartAttempted = false;
       if (dockEl) {
         stopAll();
         dockEl.remove();
@@ -927,20 +991,41 @@
     btnVoiceEl.type = 'button';
     btnVoiceEl.className = 'kn-btn';
     btnVoiceEl.addEventListener('click', function () {
-      if (voicePlaying || voiceLoading) stopVoice();
-      else startKeynoteNarration();
+      autoStartPending = false;
+      clearAutoGestureListeners();
+      if (voicePlaying || voiceLoading) {
+        userManuallyStopped = true;
+        stopVoice();
+      } else {
+        userManuallyStopped = false;
+        startKeynoteNarration();
+      }
     });
 
     btnMusicEl = document.createElement('button');
     btnMusicEl.type = 'button';
     btnMusicEl.className = 'kn-btn';
     btnMusicEl.addEventListener('click', function () {
-      if (musicOn) stopMusic();
-      else startMusic();
+      autoStartPending = false;
+      clearAutoGestureListeners();
+      if (musicOn) {
+        userManuallyStopped = true;
+        stopMusic();
+      } else {
+        startMusic();
+      }
     });
 
     statusWrapEl = document.createElement('div');
     statusWrapEl.className = 'kn-status hidden';
+    statusWrapEl.addEventListener('click', function () {
+      if (autoStartPending) {
+        autoStartPending = false;
+        userManuallyStopped = false;
+        clearAutoGestureListeners();
+        startKeynoteNarration();
+      }
+    });
     statusTitleEl = document.createElement('div');
     statusTitleEl.style.fontWeight = '700';
     statusCapEl = document.createElement('p');
@@ -955,15 +1040,9 @@
     document.body.appendChild(dockEl);
     syncHudUi();
 
-    // Quota-Safe Pre-Warm ONLY segment 1/6 (never burst 6 requests at once!)
-    if (!prewarmed) {
-      prewarmed = true;
-      setTimeout(function () {
-        if (document.querySelector('.hero-dawn-stage')) {
-          fetchStudioClip(KEYNOTE_SEGMENTS[0]).catch(function () {});
-        }
-      }, 900);
-    }
+    // Auto-start bilingual AI narration + Dawn Symphony shortly after hero renders
+    if (!prewarmed) prewarmed = true;
+    setTimeout(attemptAutoStartKeynote, 380);
   }
 
   // Watch React transitions between Hero Dawn Stage <-> Auth / Dashboard
@@ -988,7 +1067,7 @@
   }
 
   global.RJCLOUD_KEYNOTE = {
-    version: '2027.48-bilingual-studio-24khz',
+    version: '2027.49-glass-autostart',
     segments: KEYNOTE_SEGMENTS,
     start: startKeynoteNarration,
     stop: stopAll,
