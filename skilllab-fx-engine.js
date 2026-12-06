@@ -442,8 +442,6 @@
         addScrim([8.5, 3.0, 3.2], [0, 1, 0], 10, 8, '#f5e4cd', '#6d5b4a', 1.06);
         addScrim([-4.5, 5.2, -7.8], [0, 1.1, 0], 8.5, 5.2, '#ffe8c4', '#524438', 1.38);
         addScrim([0, -5.5, 1.0], [0, 1, 0], 14, 14, '#846d57', '#3c3127', 0.78);
-        // แสงสะท้อนนุ่มๆ จากด้านหน้าเพื่อลดเงาอายแชโดว์สีน้ำตาลเข้มบนเปลือกตาโดยไม่เปลี่ยนสัดส่วนใบหน้า
-        addScrim([0.4, 1.8, 5.8], [0, 1.1, 0], 6.5, 4.2, '#fff5e6', '#c8b8a6', 0.95);
         const pmrem = new THREE.PMREMGenerator(renderer);
         pmrem.compileEquirectangularShader();
         scene.environment = pmrem.fromScene(envScene, 0.05).texture;
@@ -1758,7 +1756,13 @@
               }
               if (all.includes('hair') || all.includes('pony')) {
                 hasHairAlphaCard = true;
-                phys.aoMap = m.aoMap;
+              }
+              if (seenMats.has(m)) return seenMats.get(m);
+              const phys = m.isMeshPhysicalMaterial ? m : new THREE.MeshPhysicalMaterial();
+              if (!m.isMeshPhysicalMaterial) {
+                phys.name = m.name; phys.color.copy(m.color); phys.map = m.map; phys.normalMap = m.normalMap;
+                if (m.normalScale) phys.normalScale.copy(m.normalScale);
+                phys.roughnessMap = m.roughnessMap; phys.metalnessMap = m.metalnessMap; phys.aoMap = m.aoMap;
                 phys.alphaMap = m.alphaMap; phys.roughness = m.roughness; phys.metalness = m.metalness;
                 phys.transparent = m.transparent; phys.opacity = m.opacity; phys.alphaTest = m.alphaTest;
                 phys.side = m.side; phys.depthWrite = m.depthWrite;
@@ -1770,20 +1774,14 @@
                 phys.roughness = 0.02; phys.metalness = 0; phys.clearcoat = 1; corneaMats.push(phys);
               } else if (ml.includes('hed_eye') || (ml.includes('eye') && !ml.includes('brow') && !ml.includes('lash'))) {
                 phys.metalness = 0; phys.roughness = Math.min(0.14, phys.roughness);
-              } else if (all.includes('lash') || ml.includes('hed_las')) {
-                // ลดความทึบและเงาคล้ำของขนตาบนเล็กน้อย เพื่อไม่ให้ขอบขนตาดูดำทึบเกินไป
-                phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.55, phys.roughness);
-                if (phys.aoMap) phys.aoMapIntensity = 0.25;
-                if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.04; phys.depthWrite = false; }
-              } else if (all.includes('hair') || all.includes('pony') || all.includes('brow') || ml.includes('hed_brw')) {
+              } else if (all.includes('hair') || all.includes('pony') || all.includes('lash') || ml.includes('hed_las') || all.includes('brow') || ml.includes('hed_brw')) {
                 phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.46, phys.roughness);
                 if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.02; phys.depthWrite = false; }
               } else if (/(tshi|shirt|jean|shoe|tenni|sneak|coat|dress|skirt|cloth)/.test(all)) {
                 phys.side = THREE.DoubleSide; if (!phys.metalnessMap) phys.metalness = 0; phys.roughness = Math.max(0.68, phys.roughness);
               } else if (!/(teeth|tet|tongue)/.test(all)) {
                 attachSafeSSS(phys); phys.metalness = 0; phys.roughness = THREE.MathUtils.clamp(phys.roughness, 0.56, 0.78);
-                if (phys.aoMap) phys.aoMapIntensity = Math.min(phys.aoMapIntensity || 1.0, 0.48);
-                phys.envMapIntensity = 0.65; phys.specularIntensity = 0.34; phys.sheen = 0.22; phys.sheenRoughness = 0.74; phys.sheenColor = new THREE.Color(0xffd9ce);
+                phys.envMapIntensity = 0.62; phys.specularIntensity = 0.32; phys.sheen = 0.22; phys.sheenRoughness = 0.74; phys.sheenColor = new THREE.Color(0xffd9ce);
               }
               phys.needsUpdate = true; seenMats.set(m, phys); return phys;
             });
