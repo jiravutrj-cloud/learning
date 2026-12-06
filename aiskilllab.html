@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#e6ebf0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.80 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.81 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202780 -->
+  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202781 -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '202780';
+      window.__RJ_MODULE_VER = '202781';
       var h = window.location.hostname || '';
       var proto = window.location.protocol || '';
       var isRealHost = (proto === 'https:' || proto === 'http:') &&
@@ -426,7 +426,7 @@
           } catch (_) {}
 
           var ts = Date.now();
-          var ver = window.__RJ_MODULE_VER || '202780';
+          var ver = window.__RJ_MODULE_VER || '202781';
           for (var i = 0; i < modules.length; i++) {
             if (!modules[i].check()) {
               await loadScriptOnce('./' + modules[i].file + '?v=' + ver + '&r=' + ts + '_' + attempt, 7500);
@@ -472,9 +472,6 @@
         var defMem = function () {
           return { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'GRIEF', affectVA: { valence: -0.82, arousal: 0.56 }, emotionalTrajectory: [] };
         };
-        var defMem = function () {
-          return { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'GRIEF', emotionalTrajectory: [] };
-        };
         var fmt = function (tpl, id) {
           var i = id || defId();
           return String(tpl || '').replace(/\{ADDR\}/g, i.addressTerm || 'คุณ').replace(/\{ADDR_EN\}/g, i.addressTermEN || 'you');
@@ -492,7 +489,7 @@
           { step: 10, titleTH: 'เคารพสิทธิ์การตัดสินใจอย่างอิสระ', emotion: 'PEACEFUL', defaultAffect: { emotion: 'PEACEFUL', secondaryEmotion: 'GRIEF', intensity: 0.78, secondaryIntensity: 0.26, gazeMode: 'eye_contact', headGesture: 'nod' }, cueTH: 'เช็ดน้ำตาครั้งสุดท้าย มองผู้เรียนด้วยแววตาซาบซึ้ง', relativeLineTH: 'ขอบคุณ{ADDR}มากจริงๆ นะคะ ที่อธิบายทุกอย่างด้วยหัวใจและไม่กดดันฌิชาเลย ขอฌิชาออกไปคุยกับคุณแม่สักครู่นะคะ', relativeLineEN: 'Thank you, {ADDR_EN}, for never pressuring me. Let me talk with his mother.', hintTH: 'ยืนยันเคารพทุกการตัดสินใจของครอบครัว 100% และดูแลอย่างดีที่สุดเสมอ', hintEN: 'Affirm 100% respect for whatever the family decides.', keywords: ['เคารพ', 'ตัดสินใจ', 'ดูแล', 'เต็มที่'] }
         ];
         return {
-          version: 'preview-fallback-2027.80',
+          version: 'preview-fallback-2027.81',
           OFFICIAL_CASE: {
             id: 'RJ_NICHA_MDT_BD_32M',
             titleTH: 'กรณีศึกษาคุณฌิชา: ทีมสหวิชาชีพสื่อสารและให้ข้อมูลการบริจาคอวัยวะจากผู้เสียชีวิตภาวะสมองตาย',
@@ -720,7 +717,7 @@
           ctx.strokeRect(36, 36, 1008, 1278);
 
           ctx.fillStyle = '#5eead4'; ctx.font = 'bold 28px Prompt, sans-serif';
-          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.80)', 74, 108);
+          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.81)', 74, 108);
           ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 42px Prompt, sans-serif';
           ctx.fillText('รายงานผลฝึกสื่อสารคลินิก: กรณีคุณฌิชา', 74, 168);
 
@@ -1360,6 +1357,8 @@
             if (fxRef.current && fxRef.current.lookAtProp) fxRef.current.lookAtProp(normalizedKey);
             var propPool = SCENARIO.PROP_RESPONSES || FALLBACK_PROP_RESPONSES;
             var propCfg = propPool[normalizedKey] || FALLBACK_PROP_RESPONSES[normalizedKey] || FALLBACK_PROP_RESPONSES.coffee;
+            var rawProp = lang === 'en' ? (propCfg.en || propCfg.th) : propCfg.th;
+            var reply = SCENARIO.formatNichaLine ? SCENARIO.formatNichaLine(rawProp, learnerIdentity) : rawProp;
             var propBeats = Array.isArray(propCfg.emotionBeats) ? propCfg.emotionBeats : [];
             var propAffect = Object.assign({}, propCfg.affect || {
               emotion: normalizedKey === 'tissue' ? 'GRIEF' : 'CALM',
@@ -1765,7 +1764,7 @@
                       onClick: handleToggleLang,
                       className: 'neu-btn px-3 py-2 rounded-xl text-xs font-mono font-bold neu-teal'
                     }, isEn ? '🌐 EN' : '🌐 TH'),
-                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.80')
+                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.81')
                   )
                 ),
 
