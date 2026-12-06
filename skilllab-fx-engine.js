@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.64)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.65)
  * ----------------------------------------------------------------------------
  * 1. GPU Ultra Renderer: 4K Shadows (Desktop) / 2K (Mobile), 1024px PBR + Bump
  *    & Roughness (16x Anisotropy), UnrealBloom + Micro-Sharpen + Cinema Grade
@@ -485,18 +485,6 @@
         tex.needsUpdate = true;
       }
 
-      function makeSignTex(thText, enText) {
-        const c = document.createElement('canvas'); c.width = 512; c.height = 180; const ctx = c.getContext('2d');
-        ctx.fillStyle = '#24201c'; ctx.fillRect(0, 0, 512, 180);
-        ctx.strokeStyle = '#d4af72'; ctx.lineWidth = 6; ctx.strokeRect(10, 10, 492, 160);
-        ctx.fillStyle = '#f8ecd8'; ctx.font = 'bold 46px Prompt, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(thText, 256, 74);
-        ctx.fillStyle = '#d4af72'; ctx.font = '600 22px Inter, sans-serif';
-        ctx.fillText(enText, 256, 128);
-        const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
-        return tex;
-      }
-
       function makeGoldenSkyTex() {
         const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const ctx = c.getContext('2d');
         const g = ctx.createLinearGradient(0, 0, 0, 512);
@@ -834,7 +822,7 @@
 
         credGrp.position.set(-0.45, 0, -1.94); room.add(credGrp);
 
-        // 5. Door + Sign ("ห้องรับรองญาติ") + Privacy Glass + Closer
+        // 5. Door + Privacy Glass + Closer
         const doorGrp = new THREE.Group();
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.52 });
         const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.18, 0.06), new THREE.MeshStandardMaterial({ color: 0x8a6d52, roughness: 0.56 }));
@@ -847,8 +835,6 @@
         frostGlass.position.set(-0.22, 1.18, 0.025); doorGrp.add(frostGlass);
         const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.06), brassMat); handle.position.set(-0.36, 0.98, 0.05); doorGrp.add(handle);
         const closer = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.055, 0.055), closerMat); closer.position.set(0.14, 2.08, 0.05); doorGrp.add(closer);
-        const signFace = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.155), new THREE.MeshStandardMaterial({ map: makeSignTex('ห้องรับรองญาติ', 'FAMILY CONSULTATION ROOM'), roughness: 0.35 }));
-        signFace.position.set(0.08, 1.56, 0.032); doorGrp.add(signFace);
         doorGrp.position.set(1.08, 0, -2.18); room.add(doorGrp);
 
         // 6. Curtain Wall Window + Dual-Layer Pleated Drapes + Volumetric Golden Sunbeam
@@ -1668,7 +1654,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.64',
+    version: '2027.65',
     mode: 'consultation-room-bangkok-gpu-ultra',
     mount: mount
   };
