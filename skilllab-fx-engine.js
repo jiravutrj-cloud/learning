@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.69)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.71)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
  *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และระบบเฝ้าระวังเฟรมเรต
@@ -8,8 +8,8 @@
  * 2. GPU Ultra Renderer: 4K Shadows (Desktop) / 2K (Mobile), 1024px PBR + Bump
  *    & Roughness (16x Anisotropy), UnrealBloom + Micro-Sharpen + Cinema Grade
  *    with safe UnsignedByteType fallback & live Auto/Ultra/High switcher.
- * 3. ICU Family Consultation Room (Ceramic Coffee Set + Tissue) + Panoramic
- *    Bangkok Vista + Auto-Load Nicha.
+ * 3. ICU Family Consultation Room (Stitched Leather Chair + Ceramic Coffee Set
+ *    + Tissue) + Panoramic Bangkok Vista + Synced Lip-Sync Duration.
  * ============================================================================
  */
 (function (global) {
@@ -1094,6 +1094,71 @@
 
         const realTree = buildBotanicalTree(brassMat);
         realTree.position.set(treeWorldPos.x, 0, treeWorldPos.z); room.add(realTree);
+
+        // 8. Genuine Stitched Leather Swivel Chair (Auto-Fit under Nicha's SkinnedMesh hips)
+        const leatherMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff, map: leather.map, bumpMap: leather.bumpMap, bumpScale: 0.015,
+          roughness: 0.50, metalness: 0.06
+        });
+        const chairGrp = new THREE.Group();
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 4;
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.024, 0.038), brassMat);
+          leg.position.set(0, 0.026, 0); leg.rotation.y = a;
+          leg.castShadow = true; leg.receiveShadow = true; chairGrp.add(leg);
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.014, 14), closerMat);
+          pad.position.set(Math.cos(a) * 0.27, 0.007, Math.sin(a) * 0.27); chairGrp.add(pad);
+          const pad2 = pad.clone(); pad2.position.set(-Math.cos(a) * 0.27, 0.007, -Math.sin(a) * 0.27); chairGrp.add(pad2);
+        }
+        const stemMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 1.0, 24), brassMat);
+        stemMesh.position.y = 0.22; stemMesh.scale.y = 0.40; stemMesh.castShadow = true;
+        chairGrp.add(stemMesh);
+
+        const seatGrp = new THREE.Group();
+        seatGrp.position.y = 0.44;
+        const seatCushion = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.30, 0.085, 36), leatherMat);
+        seatCushion.scale.set(1.06, 1.0, 1.08);
+        seatCushion.position.set(0, -0.0425, 0.02);
+        seatCushion.castShadow = true; seatCushion.receiveShadow = true;
+        seatGrp.add(seatCushion);
+
+        const seatPiping = new THREE.Mesh(
+          new THREE.TorusGeometry(0.332, 0.009, 10, 42),
+          new THREE.MeshStandardMaterial({ color: 0x3f2b20, roughness: 0.45 })
+        );
+        seatPiping.rotation.x = Math.PI / 2; seatPiping.scale.set(1.06, 1.08, 1.0);
+        seatPiping.position.set(0, -0.005, 0.02);
+        seatGrp.add(seatPiping);
+
+        const backMat = leatherMat.clone();
+        backMat.side = THREE.DoubleSide;
+        const backShell = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.33, 0.64, 32, 1, true, Math.PI * 0.62, Math.PI * 0.76),
+          backMat
+        );
+        backShell.position.set(0, 0.27, -0.02);
+        backShell.castShadow = true; backShell.receiveShadow = true;
+        seatGrp.add(backShell);
+
+        const backTrim = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.358, 0.338, 0.64, 32, 1, true, Math.PI * 0.64, Math.PI * 0.72),
+          walnutMat
+        );
+        backTrim.position.set(0, 0.27, -0.024);
+        seatGrp.add(backTrim);
+
+        const lumbar = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18), leatherMat);
+        lumbar.scale.set(1.24, 0.56, 0.40);
+        lumbar.position.set(0, 0.16, -0.22);
+        lumbar.castShadow = true; lumbar.receiveShadow = true;
+        seatGrp.add(lumbar);
+
+        chairGrp.add(seatGrp);
+        room.add(chairGrp);
+        chairRig.group = chairGrp;
+        chairRig.seatGroup = seatGrp;
+        chairRig.stemMesh = stemMesh;
+
         // 9. 2-Tier Travertine Coffee Table + Brass Tray, Ceramic Coffee Mug & Saucer, Compact Coffee Server, Tissue, Notepad & Pen
         const tableGrp = new THREE.Group();
         const tTop = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.030, 0.48), travMat); tTop.position.y = 0.485; tTop.castShadow = true; tTop.receiveShadow = true; tableGrp.add(tTop);
@@ -1579,15 +1644,24 @@
           const seatY = Number.isFinite(minSeatY) ? THREE.MathUtils.clamp(minSeatY - 0.008, 0.26, 0.64) : 0.44;
           const seatX = hits > 8 ? (sumX / hits) : hipPos.x;
           const seatZ = hits > 8 ? (sumZ / hits) : hipPos.z;
-          chairRig.group.position.set(seatX, 0, seatZ - 0.02);
-          chairRig.seatGroup.position.y = seatY;
-          const stemH = Math.max(0.10, seatY - 0.10);
-          chairRig.stemMesh.scale.y = stemH; chairRig.stemMesh.position.y = 0.02 + stemH * 0.5;
+          if (chairRig.group && chairRig.seatGroup && chairRig.stemMesh) {
+            chairRig.group.position.set(seatX, 0, seatZ - 0.02);
+            chairRig.seatGroup.position.y = seatY;
+            const stemH = Math.max(0.10, seatY - 0.10);
+            chairRig.stemMesh.scale.y = stemH;
+            chairRig.stemMesh.position.y = 0.02 + stemH * 0.5;
+          }
 
           setCameraPreset(state.camPreset, true);
-          if (typeof opts.onModelLoaded === 'function') opts.onModelLoaded(true);
+          // รอเรนเดอร์จริง 2 เฟรมเพื่อให้ภาพห้องและคุณฌิชาขึ้นจอสมบูรณ์ก่อนส่งสัญญาณพร้อมเริ่มพูด
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(true);
+            });
+          });
         }, function (err) {
           console.warn('GLB parse error:', err);
+          if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
         });
       }
       apiRef.loadGlbBuffer = loadGlbBuffer;
@@ -1611,6 +1685,12 @@
             }
           } catch (_) {}
         }
+        // กรณีไม่พบไฟล์ .GLB ในเซิร์ฟเวอร์ ให้แจ้งระบบว่าฉากห้อง 3 มิติพร้อมแสดงผลแล้วเพื่อไม่ให้หน้าโหลดค้าง
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
+          });
+        });
       })();
 
       const clock = new THREE.Clock();
@@ -1867,17 +1947,24 @@
         statusEl.style.color = '#fda4af';
         statusEl.textContent = 'ไม่สามารถแสดงฉาก 3 มิติได้ชั่วคราว: ' + (err && err.message ? err.message : String(err));
       }
+      if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
     });
 
     return {
       setEmotion: function (emoKey) { if (EMOTIONS[emoKey]) state.emotion = emoKey; },
       setSpeaking: function (active) { state.speaking = Boolean(active); },
-      triggerSpeech: function (text) {
+      triggerSpeech: function (text, durationMs) {
         const toks = parseTextToVisemes(text);
+        let rawTotal = 0;
+        for (let i = 0; i < toks.length; i++) rawTotal += toks[i].dur;
+        const scale = (typeof durationMs === 'number' && durationMs > 300 && rawTotal > 0)
+          ? (durationMs / rawTotal)
+          : 1.0;
         let cur = 0;
         state.timeline = toks.map(function (tk) {
-          const s = cur; cur += tk.dur;
-          return { viseme: tk.viseme, weight: tk.weight, dur: tk.dur, start: s, end: cur };
+          const d = Math.max(25, tk.dur * scale);
+          const s = cur; cur += d;
+          return { viseme: tk.viseme, weight: tk.weight, dur: d, start: s, end: cur };
         });
         state.totalDurMs = cur;
         state.playStartMs = performance.now();
@@ -1909,7 +1996,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.69',
+    version: '2027.71',
     mode: 'consultation-room-bangkok-auto-webgpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
