@@ -353,6 +353,12 @@
 
     container.innerHTML = '';
 
+    // แสดงสถานะโหลดชั่วคราว (ลบออกทันทีเมื่อฉาก 3 มิติพร้อมแสดงผล ป้องกันจอดำเงียบๆ)
+    const statusEl = document.createElement('div');
+    statusEl.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:rgba(241,245,249,0.75);font-family:Anuphan,Prompt,sans-serif;font-size:13px;z-index:2;text-align:center;padding:24px;';
+    statusEl.textContent = 'กำลังเตรียมห้องรับรองญาติ 3 มิติ & วิวกรุงเทพฯ...';
+    container.appendChild(statusEl);
+
     loadThreeDeps().then(function (deps) {
       if (disposed) return;
       const THREE = deps.THREE;
@@ -386,7 +392,15 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
+      if (statusEl && statusEl.parentNode) statusEl.parentNode.removeChild(statusEl);
       container.appendChild(renderer.domElement);
+
+      // ป้องกันอาการจอดำเมื่อเบราว์เซอร์พักหน่วยความจำการ์ดจอ (WebGL Context Lost)
+      const onContextLost = function (ev) {
+        ev.preventDefault();
+        useComposer = false;
+      };
+      renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x28231e);
@@ -1219,27 +1233,41 @@
         bkkAnim.beaconMats.push(beaconMat);
         const poolGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 1.15, 1.32) });
 
+        // ใช้ชุดพื้นผิวอาคาร 4 สไตล์หมุนเวียน (ลด VRAM ลง ~10 เท่า ป้องกันจอดำ/ค้างบนเดสก์ท็อปและมือถือ)
+        const facadePool = [
+          makeBangkokFacadeTextures('#3b414a', '#243548', 5, 15, 1),
+          makeBangkokFacadeTextures('#4a4642', '#2c3d4f', 6, 18, 2),
+          makeBangkokFacadeTextures('#3e454e', '#203244', 4, 12, 3),
+          makeBangkokFacadeTextures('#343a44', '#1d2d3e', 5, 16, 4)
+        ].map(function (fx) {
+          return new THREE.MeshStandardMaterial({
+            map: fx.map,
+            emissive: new THREE.Color(1, 0.94, 0.85),
+            emissiveMap: fx.emissiveMap,
+            emissiveIntensity: 0.88,
+            roughnessMap: fx.roughnessMap,
+            roughness: 0.42,
+            metalness: 0.28
+          });
+        });
+
         [
-          { x: -38, z: -15, w: 9.5, h: 36, d: 9.5, base: '#3b414a', glass: '#243548', cols: 5, rows: 15, seed: 1, helipad: true },
-          { x: -47, z: -2,  w: 11,  h: 44, d: 11,  base: '#4a4642', glass: '#2c3d4f', cols: 6, rows: 18, seed: 2, spire: true },
-          { x: -32, z: 7.5, w: 8.2, h: 31, d: 8.2, base: '#3e454e', glass: '#203244', cols: 4, rows: 12, seed: 3, pool: true },
-          { x: -53, z: -19, w: 10.5,h: 49, d: 10.5,base: '#343a44', glass: '#1d2d3e', cols: 5, rows: 20, seed: 4, pixel: true },
-          { x: -43, z: 17,  w: 9.2, h: 34, d: 9.2, base: '#46413d', glass: '#273646', cols: 5, rows: 14, seed: 5 },
-          { x: -62, z: -8,  w: 11,  h: 40, d: 10,  base: '#3d4550', glass: '#233446', cols: 6, rows: 16, seed: 6, crane: true },
-          { x: -58, z: 12,  w: 10,  h: 37, d: 10,  base: '#4b453f', glass: '#2a3848', cols: 5, rows: 15, seed: 7, spire: true },
-          { x: -35, z: -29, w: 9.5, h: 33, d: 9.5, base: '#39404a', glass: '#213142', cols: 5, rows: 13, seed: 8 },
-          { x: -48, z: 29,  w: 10,  h: 36, d: 10,  base: '#434144', glass: '#253545', cols: 5, rows: 14, seed: 10 },
-          { x: -72, z: -26, w: 12,  h: 46, d: 12,  base: '#3c434d', glass: '#213040', cols: 6, rows: 18, seed: 11 },
-          { x: -74, z: 4,   w: 13,  h: 42, d: 12,  base: '#494542', glass: '#293746', cols: 6, rows: 17, seed: 12 },
-          { x: -70, z: 26,  w: 11,  h: 38, d: 11,  base: '#3e444e', glass: '#223242', cols: 5, rows: 15, seed: 13 },
-          { x: -29, z: -22, w: 8.5, h: 29, d: 8.5, base: '#44413e', glass: '#233242', cols: 4, rows: 12, seed: 14 },
-          { x: -55, z: -34, w: 11,  h: 41, d: 10,  base: '#3a414b', glass: '#203042', cols: 5, rows: 16, seed: 15 }
+          { x: -38, z: -15, w: 9.5, h: 36, d: 9.5, matIdx: 0, helipad: true },
+          { x: -47, z: -2,  w: 11,  h: 44, d: 11,  matIdx: 1, spire: true },
+          { x: -32, z: 7.5, w: 8.2, h: 31, d: 8.2, matIdx: 2, pool: true },
+          { x: -53, z: -19, w: 10.5,h: 49, d: 10.5,matIdx: 3, pixel: true },
+          { x: -43, z: 17,  w: 9.2, h: 34, d: 9.2, matIdx: 1 },
+          { x: -62, z: -8,  w: 11,  h: 40, d: 10,  matIdx: 0, crane: true },
+          { x: -58, z: 12,  w: 10,  h: 37, d: 10,  matIdx: 2, spire: true },
+          { x: -35, z: -29, w: 9.5, h: 33, d: 9.5, matIdx: 3 },
+          { x: -48, z: 29,  w: 10,  h: 36, d: 10,  matIdx: 0 },
+          { x: -72, z: -26, w: 12,  h: 46, d: 12,  matIdx: 1 },
+          { x: -74, z: 4,   w: 13,  h: 42, d: 12,  matIdx: 2 },
+          { x: -70, z: 26,  w: 11,  h: 38, d: 11,  matIdx: 3 },
+          { x: -29, z: -22, w: 8.5, h: 29, d: 8.5, matIdx: 2 },
+          { x: -55, z: -34, w: 11,  h: 41, d: 10,  matIdx: 0 }
         ].forEach(function (t) {
-          const fx = makeBangkokFacadeTextures(t.base, t.glass, t.cols, t.rows, t.seed);
-          const bldg = new THREE.Mesh(
-            new THREE.BoxGeometry(t.w, t.h, t.d),
-            new THREE.MeshStandardMaterial({ map: fx.map, emissive: new THREE.Color(1, 0.94, 0.85), emissiveMap: fx.emissiveMap, emissiveIntensity: 0.88, roughnessMap: fx.roughnessMap, roughness: 0.42, metalness: 0.28 })
-          );
+          const bldg = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), facadePool[t.matIdx % facadePool.length]);
           const roofY = -24 + t.h;
           bldg.position.set(t.x, -24 + t.h * 0.5, t.z); bkk.add(bldg);
           const parapet = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.25, 0.7, t.d + 0.25), darkTrim); parapet.position.set(t.x, roofY + 0.35, t.z); bkk.add(parapet);
@@ -1274,8 +1302,7 @@
 
         // Foreground Modern Condominium across BTS (Balconies + Clean Lit Rooms — NO Silhouettes)
         const condoGrp = new THREE.Group(), cW = 8.4, cH = 31.5, cD = 9.4;
-        const cTex = makeBangkokFacadeTextures('#47433e', '#223344', 4, 12, 9);
-        const cBody = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, cD), new THREE.MeshStandardMaterial({ map: cTex.map, emissive: new THREE.Color(1, 0.94, 0.84), emissiveMap: cTex.emissiveMap, emissiveIntensity: 0.86, roughnessMap: cTex.roughnessMap, roughness: 0.46, metalness: 0.22 }));
+        const cBody = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, cD), facadePool[2]);
         cBody.position.y = cH * 0.5; condoGrp.add(cBody);
         const balcMat = new THREE.MeshStandardMaterial({ color: 0x6e6860, roughness: 0.76 });
         const balcGlass = new THREE.MeshPhysicalMaterial({ color: 0xd8eaf8, roughness: 0.12, transparent: true, opacity: 0.36 });
@@ -1806,7 +1833,7 @@
         tmpSun.copy(sunLight.position).normalize().transformDirection(camera.matrixWorldInverse);
         sssUniforms.uSssLightDir.value.copy(tmpSun);
 
-        if (useComposer && composer) {
+        if (useComposer && composer && state.effectiveGpuQuality === 'ultra') {
           try { composer.render(); }
           catch (_) { useComposer = false; renderer.render(scene, camera); }
         } else {
@@ -1818,6 +1845,7 @@
 
       apiRef.cleanup = function () {
         window.removeEventListener('resize', onResize);
+        renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
         if (rafId) cancelAnimationFrame(rafId);
         if (activeMixer) activeMixer.stopAllAction();
         try { draco.dispose(); } catch (_) {}
@@ -1830,6 +1858,10 @@
       };
     }).catch(function (err) {
       console.error('SkillLab 3D Engine failed to load Three.js:', err);
+      if (statusEl && statusEl.parentNode) {
+        statusEl.style.color = '#fda4af';
+        statusEl.textContent = 'ไม่สามารถแสดงฉาก 3 มิติได้ชั่วคราว: ' + (err && err.message ? err.message : String(err));
+      }
     });
 
     return {
