@@ -1,19 +1,18 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.80)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.81)
  * ----------------------------------------------------------------------------
- * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
- *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และ Auto FPS Watchdog
+ * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
+ *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
  * 2. Ultimate Clinical Affective Engine:
  *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
  *    - Intra-Sentence Emotion Beats Timeline (เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค)
- *    - Full 52 ARKit Micro-Expressions (คางสั่นกลั้นน้ำตา, เม้มปากคิด, คิ้วเน้นคำ)
- *    - 5-Mode Clinical Gaze Psychology + หันศีรษะมองตามกล้องอัตโนมัติ ±39° ค้างมุม
- *    - Head Gestures (พยักหน้า, ส่ายหน้าช้าๆ, เอียงคอสงสัย, ถอนหายใจก้มหน้า)
+ *    - Balanced Eyelid/Brow Morphs & Shadow-Free Lash/Brow Cards (แก้ขอบตา/ใต้คิ้วดำ)
+ *    - Exact World-Down Finger Curl Axis (นิ้วมือทั้ง 2 ข้างโค้งลงโอบหัวเข่าธรรมชาติ ไม่กระดกขึ้น)
  *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
  * 3. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
- *    มองผ่านกระจกเห็นวิวอนุสาวรีย์ชัยสมรภูมิ, วงเวียนรถสัญจร, สวนสีเขียว,
- *    ทางยกระดับโค้งรถไฟฟ้า BTS 2 ขบวน และอาคารโดยรอบอนุสาวรีย์ชัยฯ
+ *    มองผ่านกระจกเห็นอนุสาวรีย์ชัยสมรภูมิ, สกายวอล์กวงเวียน, ป้ายรถเมล์หน้ารพ.,
+ *    รถเมล์น้ำเงิน/แท็กซี่รอบวงเวียน, ทางยกระดับโค้ง BTS 2 ขบวน และตึกใบหยก 2 ระยะไกล
  * ============================================================================
  */
 (function (global) {
@@ -45,17 +44,17 @@
   const VISEME_MAP = {};
   for (let vi = 0; vi < VRC_VISEMES.length; vi++) VISEME_MAP[VRC_VISEMES[vi].id] = VRC_VISEMES[vi];
 
-  // ตารางอารมณ์คลินิกขั้นสูง 9 สถานะ (ปลดล็อก 52 ARKit Micro-Expressions + สายตา/การหายใจ/การกะพริบตา)
+  // ตารางอารมณ์คลินิกขั้นสูง 9 สถานะ (ปรับสมดุลคิ้ว/เปลือกตาไม่ให้ดึงซ้อนจนคล้ำ + คง 52 ARKit ครบ)
   const EMOTIONS = {
     NEUTRAL:   { headPitch: 0.00,  headYaw: 0.00,  headRoll: 0.00,  pupilClose: 0.20, tearWet: 0.04, fingerTension: 0.00, breathRate: 1.00, blinkDur: 0.175, defaultGaze: 'eye_contact', morphs: {} },
-    SHOCK:     { headPitch: -0.01, headYaw: 0.02,  headRoll: 0.015, pupilClose: 0.08, tearWet: 0.48, fingerTension: 0.15, breathRate: 1.45, blinkDur: 0.160, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.24, eyeWideLeft: 0.22, eyeWideRight: 0.20, browInnerUp: 0.66, 'Brow.sad.up': 0.34, jawOpen: 0.06, mouthFrownLeft: 0.28, mouthFrownRight: 0.24, mouthStretchLeft: 0.08, mouthStretchRight: 0.06 } },
-    CONFUSED:  { headPitch: 0.02,  headYaw: 0.05,  headRoll: 0.045, pupilClose: 0.18, tearWet: 0.24, fingerTension: 0.09, breathRate: 1.15, blinkDur: 0.175, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.48, browDownLeft: 0.34, browDownRight: 0.12, browOuterUpRight: 0.36, eyeSquintLeft: 0.15, eyeSquintRight: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.14, mouthLeft: 0.08, mouthPressLeft: 0.14, mouthPressRight: 0.10 } },
-    GRIEF:     { headPitch: 0.12,  headYaw: -0.04, headRoll: -0.045,pupilClose: 0.10, tearWet: 1.00, fingerTension: 0.22, breathRate: 0.82, blinkDur: 0.280, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.88, browInnerUp: 0.86, browDownLeft: 0.16, browDownRight: 0.20, eyeSquintLeft: 0.34, eyeSquintRight: 0.30, eyeBlinkLeft: 0.14, eyeBlinkRight: 0.14, mouthFrownLeft: 0.62, mouthFrownRight: 0.56, mouthShrugLower: 0.40, mouthLowerDownLeft: 0.12, mouthLowerDownRight: 0.10, cheekSquintLeft: 0.18, cheekSquintRight: 0.16 } },
-    ANGRY:     { headPitch: -0.05, headYaw: -0.04, headRoll: -0.02, pupilClose: 0.42, tearWet: 0.18, fingerTension: 0.26, breathRate: 1.45, blinkDur: 0.145, defaultGaze: 'stare_intense', morphs: { 'Brow.angry': 0.76, browDownLeft: 0.70, browDownRight: 0.64, eyeSquintLeft: 0.24, eyeSquintRight: 0.20, noseSneerLeft: 0.24, noseSneerRight: 0.20, mouthFrownLeft: 0.44, mouthFrownRight: 0.40, mouthPressLeft: 0.36, mouthPressRight: 0.32, mouthShrugUpper: 0.14 } },
-    CALM:      { headPitch: 0.01,  headYaw: 0.01,  headRoll: 0.01,  pupilClose: 0.24, tearWet: 0.22, fingerTension: 0.02, breathRate: 0.92, blinkDur: 0.185, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.18, mouthSmileRight: 0.15, cheekSquintLeft: 0.08, cheekSquintRight: 0.06, browInnerUp: 0.08 } },
-    PEACEFUL:  { headPitch: 0.02,  headYaw: 0.02,  headRoll: 0.018, pupilClose: 0.20, tearWet: 0.40, fingerTension: 0.00, breathRate: 0.86, blinkDur: 0.200, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.44, mouthSmileRight: 0.40, cheekSquintLeft: 0.22, cheekSquintRight: 0.18, mouthDimpleLeft: 0.14, mouthDimpleRight: 0.12, browInnerUp: 0.14 } },
-    THINKING:  { headPitch: -0.01, headYaw: 0.04,  headRoll: 0.05,  pupilClose: 0.22, tearWet: 0.16, fingerTension: 0.05, breathRate: 0.95, blinkDur: 0.185, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.24, browDownLeft: 0.18, eyeSquintLeft: 0.12, eyeSquintRight: 0.10, mouthPressLeft: 0.28, mouthPressRight: 0.24, mouthRollLower: 0.20, mouthLeft: 0.12 } },
-    LISTENING: { headPitch: 0.02,  headYaw: 0.00,  headRoll: 0.025, pupilClose: 0.20, tearWet: 0.18, fingerTension: 0.03, breathRate: 0.94, blinkDur: 0.180, defaultGaze: 'listening',   morphs: { browInnerUp: 0.16, eyeWideLeft: 0.06, eyeWideRight: 0.06, mouthClose: 0.12 } }
+    SHOCK:     { headPitch: -0.01, headYaw: 0.02,  headRoll: 0.015, pupilClose: 0.08, tearWet: 0.48, fingerTension: 0.10, breathRate: 1.45, blinkDur: 0.160, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.22, eyeWideLeft: 0.20, eyeWideRight: 0.18, browInnerUp: 0.44, 'Brow.sad.up': 0.20, jawOpen: 0.06, mouthFrownLeft: 0.28, mouthFrownRight: 0.24, mouthStretchLeft: 0.08, mouthStretchRight: 0.06 } },
+    CONFUSED:  { headPitch: 0.02,  headYaw: 0.05,  headRoll: 0.045, pupilClose: 0.18, tearWet: 0.24, fingerTension: 0.06, breathRate: 1.15, blinkDur: 0.175, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.36, browDownLeft: 0.24, browDownRight: 0.10, browOuterUpRight: 0.30, eyeSquintLeft: 0.12, eyeSquintRight: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.14, mouthLeft: 0.08, mouthPressLeft: 0.14, mouthPressRight: 0.10 } },
+    GRIEF:     { headPitch: 0.10,  headYaw: -0.04, headRoll: -0.04, pupilClose: 0.10, tearWet: 0.94, fingerTension: 0.14, breathRate: 0.82, blinkDur: 0.260, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.36, browInnerUp: 0.48, browDownLeft: 0.08, browDownRight: 0.10, eyeSquintLeft: 0.22, eyeSquintRight: 0.20, eyeBlinkLeft: 0.08, eyeBlinkRight: 0.08, mouthFrownLeft: 0.54, mouthFrownRight: 0.48, mouthShrugLower: 0.32, mouthLowerDownLeft: 0.10, mouthLowerDownRight: 0.08, cheekSquintLeft: 0.14, cheekSquintRight: 0.12 } },
+    ANGRY:     { headPitch: -0.05, headYaw: -0.04, headRoll: -0.02, pupilClose: 0.42, tearWet: 0.18, fingerTension: 0.18, breathRate: 1.45, blinkDur: 0.145, defaultGaze: 'stare_intense', morphs: { 'Brow.angry': 0.42, browDownLeft: 0.38, browDownRight: 0.34, eyeSquintLeft: 0.18, eyeSquintRight: 0.16, noseSneerLeft: 0.22, noseSneerRight: 0.18, mouthFrownLeft: 0.42, mouthFrownRight: 0.38, mouthPressLeft: 0.34, mouthPressRight: 0.30, mouthShrugUpper: 0.12 } },
+    CALM:      { headPitch: 0.01,  headYaw: 0.01,  headRoll: 0.01,  pupilClose: 0.24, tearWet: 0.22, fingerTension: 0.02, breathRate: 0.92, blinkDur: 0.185, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.18, mouthSmileRight: 0.15, cheekSquintLeft: 0.08, cheekSquintRight: 0.06, browInnerUp: 0.06 } },
+    PEACEFUL:  { headPitch: 0.02,  headYaw: 0.02,  headRoll: 0.018, pupilClose: 0.20, tearWet: 0.40, fingerTension: 0.00, breathRate: 0.86, blinkDur: 0.200, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.44, mouthSmileRight: 0.40, cheekSquintLeft: 0.22, cheekSquintRight: 0.18, mouthDimpleLeft: 0.14, mouthDimpleRight: 0.12, browInnerUp: 0.10 } },
+    THINKING:  { headPitch: -0.01, headYaw: 0.04,  headRoll: 0.05,  pupilClose: 0.22, tearWet: 0.16, fingerTension: 0.04, breathRate: 0.95, blinkDur: 0.185, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.20, browDownLeft: 0.14, eyeSquintLeft: 0.10, eyeSquintRight: 0.08, mouthPressLeft: 0.26, mouthPressRight: 0.22, mouthRollLower: 0.18, mouthLeft: 0.10 } },
+    LISTENING: { headPitch: 0.02,  headYaw: 0.00,  headRoll: 0.025, pupilClose: 0.20, tearWet: 0.18, fingerTension: 0.02, breathRate: 0.94, blinkDur: 0.180, defaultGaze: 'listening',   morphs: { browInnerUp: 0.14, eyeWideLeft: 0.05, eyeWideRight: 0.05, mouthClose: 0.12 } }
   };
 
   const LEADING_TH = new Set(['เ', 'แ', 'โ', 'ไ', 'ใ']);
@@ -520,6 +519,7 @@
       }
 
       const fpsWatch = { elapsed: 0, frames: 0, checked: false };
+      let ultraExteriorGroup = null;
 
       function applyEffectiveGpu(effLevel) {
         state.effectiveGpuQuality = effLevel === 'high' ? 'high' : 'ultra';
@@ -527,6 +527,7 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isUltra ? (isMobile ? 1.75 : 2.0) : 1.15));
         if (bloomPass) bloomPass.enabled = isUltra;
         if (cinemaPass) cinemaPass.uniforms.uSharpness.value = isUltra ? 0.10 : 0.0;
+        if (ultraExteriorGroup) ultraExteriorGroup.visible = isUltra;
         const s = getSize();
         renderer.setSize(s.w, s.h);
         if (useComposer && composer) {
@@ -922,8 +923,10 @@
         beaconMats: [],
         rbCarsMesh: null,
         rbBusesMesh: null,
+        rbTaxisMesh: null,
         rbCarData: [],
         rbBusData: [],
+        rbTaxiData: [],
         rbCenterX: -36.5,
         rbCenterZ: -3.2,
         rbRoadY: -12.15,
@@ -1533,6 +1536,111 @@
           }
         });
 
+        // 10.7 กลุ่มรายละเอียดขั้นสูงสุด WebGPU Ultra (เปิดอัตโนมัติบนอุปกรณ์แรง / ซ่อนอัตโนมัติบนเครื่องสเปกต่ำ)
+        ultraExteriorGroup = new THREE.Group();
+        ultraExteriorGroup.visible = state.effectiveGpuQuality === 'ultra';
+
+        // (ก) ทางเดินลอยฟ้าสกายวอล์กอนุสาวรีย์ชัยสมรภูมิ (Elevated Pedestrian Skywalk Ring + หลังคาขาว + ตอม่อ)
+        const skywalkY = gndY + 4.85;
+        const skywalkDeck = new THREE.Mesh(
+          new THREE.RingGeometry(21.4, 24.4, 48, 1, -Math.PI * 0.65, Math.PI * 1.42),
+          concMat
+        );
+        skywalkDeck.rotation.x = -Math.PI / 2;
+        skywalkDeck.position.set(vmX, skywalkY, vmZ);
+        ultraExteriorGroup.add(skywalkDeck);
+
+        const skywalkRoof = new THREE.Mesh(
+          new THREE.RingGeometry(21.7, 24.1, 48, 1, -Math.PI * 0.65, Math.PI * 1.42),
+          new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.42, metalness: 0.16, side: THREE.DoubleSide })
+        );
+        skywalkRoof.rotation.x = -Math.PI / 2;
+        skywalkRoof.position.set(vmX, skywalkY + 2.65, vmZ);
+        ultraExteriorGroup.add(skywalkRoof);
+
+        const skywalkRailMat = new THREE.MeshPhysicalMaterial({ color: 0xd9ecff, roughness: 0.14, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+        const skywalkRail = new THREE.Mesh(
+          new THREE.CylinderGeometry(21.45, 21.45, 1.05, 42, 1, true, -Math.PI * 0.15, Math.PI * 1.42),
+          skywalkRailMat
+        );
+        skywalkRail.position.set(vmX, skywalkY + 0.55, vmZ);
+        ultraExteriorGroup.add(skywalkRail);
+
+        for (let sw = 0; sw <= 10; sw++) {
+          const sa = -Math.PI * 0.65 + (sw / 10) * Math.PI * 1.42;
+          const sx = vmX + Math.cos(sa) * 22.9, sz = vmZ + Math.sin(sa) * 22.9;
+          const swPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 4.9, 8), concMat);
+          swPillar.position.set(sx, gndY + 2.45, sz);
+          ultraExteriorGroup.add(swPillar);
+          const swPost = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.65, 6), darkTrim);
+          swPost.position.set(sx, skywalkY + 1.32, sz);
+          ultraExteriorGroup.add(swPost);
+        }
+
+        // (ข) ศาลาป้ายรถเมล์หลังคาเขียวหน้ารพ.ราชวิถี (ตามภาพอาคารอุบัติเหตุฉุกเฉิน) + เสาไฟรอบวงเวียน
+        const shelterRoofMat = new THREE.MeshStandardMaterial({ color: 0x1f6b56, roughness: 0.46, metalness: 0.22 });
+        [-11.5, -2.5, 6.5].forEach(function (bz) {
+          const sh = new THREE.Group();
+          const rf = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 6.4), shelterRoofMat);
+          rf.position.y = 2.65; sh.add(rf);
+          [-2.8, 0, 2.8].forEach(function (pz) {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.65, 6), darkTrim);
+            leg.position.set(0.8, 1.325, pz); sh.add(leg);
+          });
+          sh.position.set(-15.2, gndY, bz);
+          ultraExteriorGroup.add(sh);
+        });
+
+        const lampHeadMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.55, 1.25) });
+        for (let lp = 0; lp < 12; lp++) {
+          const la = (lp / 12) * Math.PI * 2;
+          const lx = vmX + Math.cos(la) * 12.0, lz = vmZ + Math.sin(la) * 12.0;
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 5.4, 6), darkTrim);
+          pole.position.set(lx, gndY + 2.7, lz); ultraExteriorGroup.add(pole);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.22), lampHeadMat);
+          head.position.set(lx + Math.cos(la) * 0.35, gndY + 5.35, lz + Math.sin(la) * 0.35);
+          head.rotation.y = -la; ultraExteriorGroup.add(head);
+        }
+
+        // (ค) พานพุ่มประดับฐานอนุสาวรีย์ชัยสมรภูมิ + เสาธงชาติรอบลาน
+        const urnMat = new THREE.MeshStandardMaterial({ color: 0x3f3c36, roughness: 0.45, metalness: 0.55 });
+        for (let u = 0; u < 4; u++) {
+          const ua = (u / 4) * Math.PI * 2 + Math.PI * 0.25;
+          const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.34, 0.72, 12), urnMat);
+          urn.position.set(vmX + Math.cos(ua) * 9.8, gndY + 2.45, vmZ + Math.sin(ua) * 9.8);
+          ultraExteriorGroup.add(urn);
+        }
+
+        // (ง) แท็กซี่กรุงเทพฯ สีเขียว-เหลือง / ชมพู วิ่งวนรอบวงเวียนเพิ่มชีวิตชีวา
+        const taxiGeo = new THREE.BoxGeometry(1.12, 0.82, 2.28);
+        const taxiMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.34, metalness: 0.28 });
+        bkkAnim.rbTaxisMesh = new THREE.InstancedMesh(taxiGeo, taxiMat, 8);
+        for (let ti = 0; ti < 8; ti++) {
+          bkkAnim.rbTaxiData.push({
+            angle: (ti / 8) * Math.PI * 2 + 0.22,
+            radius: 15.2 + (ti % 2) * 2.4,
+            speed: 0.125 + (ti % 3) * 0.02
+          });
+        }
+        ultraExteriorGroup.add(bkkAnim.rbTaxisMesh);
+
+        // (จ) แลนด์มาร์กเส้นขอบฟ้ากรุงเทพฯ ระยะไกล: ตึกใบหยก 2 (ฝั่งประตูน้ำ-ราชปรารภ)
+        const baiyokeGrp = new THREE.Group();
+        const byTex = makeVictoryAreaBuildingTextures('#c4cdd6', '#3d5872', 6, 22, 19);
+        const byMat = new THREE.MeshStandardMaterial({ map: byTex.map, roughness: 0.45, metalness: 0.28 });
+        const byTower = new THREE.Mesh(new THREE.BoxGeometry(11.5, 58, 11.5), byMat);
+        byTower.position.y = 29; baiyokeGrp.add(byTower);
+        const byDeck = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.2, 3.2, 18), darkTrim);
+        byDeck.position.y = 59.5; baiyokeGrp.add(byDeck);
+        const byMast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.52, 14.5, 8), darkTrim);
+        byMast.position.y = 68.0; baiyokeGrp.add(byMast);
+        const byBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), beaconMat);
+        byBeacon.position.y = 75.3; baiyokeGrp.add(byBeacon);
+        baiyokeGrp.position.set(-108, gndY, 18);
+        ultraExteriorGroup.add(baiyokeGrp);
+
+        vista.add(ultraExteriorGroup);
+
         room.add(vista);
         scene.add(room);
       })();
@@ -1637,11 +1745,19 @@
             obj.castShadow = true; obj.receiveShadow = true; obj.frustumCulled = false;
             if (obj.morphTargetDictionary && obj.morphTargetInfluences) morphMeshes.push(obj);
 
+            let hasFaceAlphaCard = false;
+            let hasHairAlphaCard = false;
             const orig = Array.isArray(obj.material) ? obj.material : [obj.material];
             const next = orig.map(function (m) {
               if (!m) return m;
-              if (seenMats.has(m)) return seenMats.get(m);
               const ml = (m.name || '').toLowerCase(), all = ml + ' ' + low;
+              if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear') || all.includes('lash') || ml.includes('hed_las') || all.includes('brow') || ml.includes('hed_brw')) {
+                hasFaceAlphaCard = true;
+              }
+              if (all.includes('hair') || all.includes('pony')) {
+                hasHairAlphaCard = true;
+              }
+              if (seenMats.has(m)) return seenMats.get(m);
               const phys = m.isMeshPhysicalMaterial ? m : new THREE.MeshPhysicalMaterial();
               if (!m.isMeshPhysicalMaterial) {
                 phys.name = m.name; phys.color.copy(m.color); phys.map = m.map; phys.normalMap = m.normalMap;
@@ -1670,24 +1786,12 @@
               phys.needsUpdate = true; seenMats.set(m, phys); return phys;
             });
             obj.material = Array.isArray(obj.material) ? next : next[0];
-          });
-
-          scene.add(root); activeRoot = root;
-          if (gltf.animations && gltf.animations.length > 0) {
-            activeMixer = new THREE.AnimationMixer(root);
-            const clip = gltf.animations.find(function (a) { return a.name.toLowerCase().includes('sit'); }) || gltf.animations[0];
-            activeClip = activeMixer.clipAction(clip); activeClip.reset().play(); activeMixer.update(0.02);
-          }
-
-          root.updateMatrixWorld(true);
-          const box = new THREE.Box3(), vTmp = new THREE.Vector3();
-          root.traverse(function (obj) {
-            if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
-            const pos = obj.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 1200));
-            for (let i = 0; i < pos.count; i += step) {
-              if (obj.isSkinnedMesh && obj.getVertexPosition) obj.getVertexPosition(i, vTmp); else vTmp.fromBufferAttribute(pos, i);
-              vTmp.applyMatrix4(obj.matrixWorld);
-              if (Number.isFinite(vTmp.y)) box.expandByPoint(vTmp);
+            // ปิดการทอดเงาของแผ่นขนตา/คิ้ว/กระจกตา/ผมโปร่งใส เพื่อไม่ให้เงาสี่เหลี่ยมดำทับเปลือกตาและใต้คิ้ว
+            if (hasFaceAlphaCard) {
+              obj.castShadow = false;
+              obj.receiveShadow = false;
+            } else if (hasHairAlphaCard) {
+              obj.castShadow = false;
             }
           });
           const ctr = new THREE.Vector3(); box.getCenter(ctr);
@@ -1703,33 +1807,11 @@
             if (!pelvis && /^(root\.x|root[_-]?x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
             if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
           });
-
-          const headPatterns = [/^head\.x$/, /^head[_-]?x$/, /^def[-_.]?head(\.x)?$/, /^c_head(\.x)?$/, /^head$/, /head/];
-          for (let hp = 0; hp < headPatterns.length && !tiaRig.head; hp++) {
-            for (let bi = 0; bi < bones.length; bi++) {
-              const bLo = (bones[bi].name || '').toLowerCase();
-              if (/(hair|pony|bang|strand|end|top|tip|ctrl|wgt|ik|ref|jaw|eye|lid|brow|ear)/.test(bLo)) continue;
-              if (headPatterns[hp].test(bLo)) { tiaRig.head = bones[bi]; break; }
-            }
-          }
-
-          const hipPos = new THREE.Vector3(0, 0.52, 0);
-          if (pelvis) pelvis.getWorldPosition(hipPos);
-          if (tiaRig.head) {
-            tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
-            tiaRig.headRestQ = tiaRig.head.quaternion.clone();
-            const invP = new THREE.Quaternion();
-            if (tiaRig.head.parent) tiaRig.head.parent.getWorldQuaternion(invP).invert();
-            tiaRig.headAxes = {
-              right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(),
-              up: new THREE.Vector3(0, 1, 0).applyQuaternion(invP).normalize(),
-              fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize()
-            };
-            if (tiaRig.ponyRoot) {
-              tiaRig.ponyRelMat = new THREE.Matrix4().multiplyMatrices(tiaRig.head.matrixWorld.clone().invert(), tiaRig.ponyRoot.matrixWorld);
-            }
-          }
-
+          const fPosA = new THREE.Vector3();
+          const fPosB = new THREE.Vector3();
+          const fDirW = new THREE.Vector3();
+          const fWorldQ = new THREE.Quaternion();
+          const worldDown = new THREE.Vector3(0, -1, 0);
           bones.forEach(function (b) {
             const lo = (b.name || '').toLowerCase();
             const invP = new THREE.Quaternion();
@@ -1737,8 +1819,30 @@
             if (/(spline|pony|bang|strand)/.test(lo) && !/(ctrl|wgt|ik|centerweight)/.test(lo)) {
               tiaRig.ponyChain.push({ bone: b, restQ: b.quaternion.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(), fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize() });
             } else if (/(thumb|index|middle|ring|pinky)/.test(lo) && !/(base|ctrl|wgt|ik|ref)/.test(lo)) {
-              const isL = /(\.l$|_l$|left)/.test(lo);
-              tiaRig.fingerChains.push({ bone: b, restQ: b.quaternion.clone(), curlAxis: new THREE.Vector3(isL ? 1 : -1, 0, 0).applyQuaternion(invP).normalize(), seg: lo.includes('3') ? 3 : (lo.includes('2') ? 2 : 1), isThumb: lo.includes('thumb') });
+              // คำนวณแกนหมุน "ลงด้านล่างจริงในแกนโลก" (fDir × Down) รายนิ้ว เพื่อให้นิ้วทั้งสองข้างโค้งลงโอบหัวเข่า ไม่กระดกขึ้น
+              const childBone = (b.children || []).find(function (ch) { return ch && ch.isBone; });
+              let hasDir = false;
+              if (childBone) {
+                b.getWorldPosition(fPosA);
+                childBone.getWorldPosition(fPosB);
+                fDirW.subVectors(fPosB, fPosA);
+                if (fDirW.lengthSq() > 1e-6) { fDirW.normalize(); hasDir = true; }
+              }
+              if (!hasDir) {
+                b.getWorldQuaternion(fWorldQ);
+                fDirW.set(0, 1, 0).applyQuaternion(fWorldQ).normalize();
+              }
+              const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
+              if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
+              else curlAxisW.normalize();
+              tiaRig.fingerChains.push({
+                bone: b,
+                restQ: b.quaternion.clone(),
+                curlAxis: curlAxisW.applyQuaternion(invP).normalize(),
+                seg: lo.includes('3') ? 3 : (lo.includes('2') ? 2 : 1),
+                isThumb: lo.includes('thumb'),
+                isPinky: lo.includes('pinky')
+              });
             }
           });
 
@@ -1919,6 +2023,22 @@
             bkkAnim.rbBusesMesh.setMatrixAt(i, carDum.matrix);
           }
           bkkAnim.rbBusesMesh.instanceMatrix.needsUpdate = true;
+        }
+        if (ultraExteriorGroup && ultraExteriorGroup.visible && bkkAnim.rbTaxisMesh && bkkAnim.rbTaxiData.length) {
+          for (let i = 0; i < bkkAnim.rbTaxiData.length; i++) {
+            const td = bkkAnim.rbTaxiData[i];
+            td.angle = (td.angle + dt * td.speed) % (Math.PI * 2);
+            carDum.position.set(
+              bkkAnim.rbCenterX + Math.cos(td.angle) * td.radius,
+              bkkAnim.rbRoadY + 0.02,
+              bkkAnim.rbCenterZ + Math.sin(td.angle) * td.radius
+            );
+            carDum.rotation.set(0, -td.angle, 0);
+            carDum.scale.set(1, 1, 1);
+            carDum.updateMatrix();
+            bkkAnim.rbTaxisMesh.setMatrixAt(i, carDum.matrix);
+          }
+          bkkAnim.rbTaxisMesh.instanceMatrix.needsUpdate = true;
         }
         for (let i = 0; i < bkkAnim.beaconMats.length; i++) {
           const p = Math.sin(t * 2.8 + i) > 0.1 ? 2.2 : 0.25;
@@ -2271,11 +2391,14 @@
           }
 
           if (tiaRig.fingerChains.length) {
-            const targetFinger = THREE.MathUtils.clamp(blendScalar('fingerTension', 0), 0, 0.30);
+            const targetFinger = THREE.MathUtils.clamp(blendScalar('fingerTension', 0), 0, 0.20);
             sim.fingerCur += (targetFinger - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
+            const baseDownRelax = 0.14;
             for (let i = 0; i < tiaRig.fingerChains.length; i++) {
               const f = tiaRig.fingerChains[i];
-              const ang = (sim.fingerCur + Math.sin(t * 1.4 + i * 0.45) * 0.016) * (f.isThumb ? 0.4 : (f.seg === 2 ? 1.1 : 0.8));
+              const segW = f.isThumb ? 0.28 : (f.seg === 1 ? 0.85 : (f.seg === 2 ? 1.15 : 0.95));
+              const pinkyMul = f.isPinky ? 1.22 : 1.0;
+              const ang = (baseDownRelax + sim.fingerCur + Math.sin(t * 1.2 + i * 0.45) * 0.010) * segW * pinkyMul;
               f.bone.quaternion.copy(f.restQ);
               if (Math.abs(ang) > 1e-4) { tmpQ.setFromAxisAngle(f.curlAxis, ang); f.bone.quaternion.premultiply(tmpQ); }
             }
@@ -2416,7 +2539,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.80',
+    version: '2027.81',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
