@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#e6ebf0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.78 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.79 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202778 -->
+  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202779 -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '202778';
+      window.__RJ_MODULE_VER = '202779';
       var h = window.location.hostname || '';
       var proto = window.location.protocol || '';
       var isRealHost = (proto === 'https:' || proto === 'http:') &&
@@ -192,13 +192,8 @@
       cursor: pointer;
       transition: transform 0.14s ease, box-shadow 0.18s ease, color 0.18s ease, border-color 0.18s ease;
     }
-    .neu-btn:hover {
-      border-color: var(--neu-teal-soft);
-    }
-    .neu-btn:active {
-      box-shadow: var(--shadow-pressed-sm);
-      transform: scale(0.985);
-    }
+    .neu-btn:hover { border-color: var(--neu-teal-soft); }
+    .neu-btn:active { box-shadow: var(--shadow-pressed-sm); transform: scale(0.985); }
     .neu-btn.is-pressed-teal {
       background: var(--neu-bg);
       color: var(--neu-teal);
@@ -256,7 +251,7 @@
     }
     html[data-theme="dark"] .neu-well-amber { border-color: rgba(253, 230, 138, 0.28); }
 
-    /* 3D Room Frameless HUD Styling (High-Readability over 3D Stage) */
+    /* 3D Room Frameless HUD Styling */
     .glass-neu-modal {
       background: var(--neu-nav-bg);
       color: var(--neu-text);
@@ -431,7 +426,7 @@
           } catch (_) {}
 
           var ts = Date.now();
-          var ver = window.__RJ_MODULE_VER || '202778';
+          var ver = window.__RJ_MODULE_VER || '202779';
           for (var i = 0; i < modules.length; i++) {
             if (!modules[i].check()) {
               await loadScriptOnce('./' + modules[i].file + '?v=' + ver + '&r=' + ts + '_' + attempt, 7500);
@@ -454,23 +449,34 @@
           '</div>';
       }
 
+      /* ค่าเริ่มต้นสีหน้าและอารมณ์เศร้า ร้องไห้ (GRIEF) ตามธรรมชาติมนุษย์เมื่อคนที่รักบาดเจ็บสาหัส */
+      var INITIAL_GRIEF_AFFECT = {
+        emotion: 'GRIEF',
+        secondaryEmotion: 'CONFUSED',
+        intensity: 0.94,
+        secondaryIntensity: 0.22,
+        gazeMode: 'avert_down',
+        headGesture: 'sigh_drop',
+        vocalDirection: 'น้ำเสียงโศกเศร้า ร้องไห้สะอื้นเบาๆ เสียงสั่นเครือด้วยความเสียใจอย่างหนักที่สามีบาดเจ็บสาหัส'
+      };
+
       /* สร้าง Scenario สำรองอัตโนมัติ (ใช้เฉพาะตอนกด Preview แบบเดี่ยวโดยไม่มีไฟล์ .js ข้างเคียง) */
       function buildPreviewFallbackScenario() {
         var defId = function () {
           return { introduced: false, name: '', addressTerm: 'คุณ', addressTermEN: 'you', roleId: 'unknown', roleLabelTH: 'ยังไม่ระบุวิชาชีพ', newlyDetectedRole: false };
         };
         var defMem = function () {
-          return { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
+          return { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'GRIEF', emotionalTrajectory: [] };
         };
         var fmt = function (tpl, id) {
           var i = id || defId();
           return String(tpl || '').replace(/\{ADDR\}/g, i.addressTerm || 'คุณ').replace(/\{ADDR_EN\}/g, i.addressTermEN || 'you');
         };
         var steps = [
-          { step: 1, titleTH: 'แนะนำตัวและแสดงความเสียใจ', emotion: 'SHOCK', defaultAffect: { emotion: 'SHOCK', secondaryEmotion: 'CONFUSED', intensity: 0.88, secondaryIntensity: 0.32, gazeMode: 'eye_contact', headGesture: 'tilt' }, cueTH: 'นั่งตัวเกร็ง มือเย็นกำกระดาษทิชชู่แน่น ขอบตาแดงก่ำ เสียงสั่นเครือ', relativeLineTH: 'คุณคือใครคะ... เมื่อกี้พยาบาลหน้าห้อง ICU บอกให้ฌิชามานั่งรอตรงนี้ พี่ภัทรเป็นยังไงบ้างคะ เมื่อเช้าพี่เขายังยิ้มบอกลาฌิชาไปทำงานอยู่เลย ทำไมรถยนต์ต้องมาชนพี่เขาแรงขนาดนี้คะ?', relativeLineEN: 'Who are you? The ICU nurse asked me to wait in here... How is Pat?', hintTH: 'ผู้เรียน (สหวิชาชีพ): แนะนำชื่อและบทบาทอาชีพ แสดงความเสียใจอย่างอบอุ่น และรับฟังคุณฌิชาก่อน', hintEN: 'Introduce your name & profession, express warm empathy, and listen first.', keywords: ['ชื่อ', 'หมอ', 'แพทย์', 'พยาบาล', 'เสียใจ', 'เข้าใจ'] },
-          { step: 2, titleTH: 'รับฟังและประเมินความเข้าใจ', emotion: 'CONFUSED', defaultAffect: { emotion: 'CONFUSED', secondaryEmotion: 'SHOCK', intensity: 0.80, secondaryIntensity: 0.30, gazeMode: 'avert_side', headGesture: 'tilt' }, cueTH: 'เงยหน้าขึ้นมองผู้เรียน แววตาสับสนปนหวังริบหรี่', relativeLineTH: 'เมื่อกี้คุณหมอในห้อง ICU พูดคำว่า “สมองตาย” กับฌิชาค่ะ... ตกลงพี่ภัทรแค่หลับลึกเหมือนคนโคม่า หรืออาการหนักขนาดไหนคะ?', relativeLineEN: 'The ICU doctor said “brain death”... Does it mean Pat is just in a coma?', hintTH: 'สะท้อนความรู้สึกสับสนอย่างอ่อนโยน และเตรียมอธิบายเรื่องภาวะสมองตายด้วยภาษาธรรมดา', hintEN: 'Reflect confusion gently and prepare to explain brain death clearly.', keywords: ['เข้าใจ', 'สับสน', 'สมองตาย', 'อธิบาย'] },
-          { step: 3, titleTH: 'อธิบายภาวะสมองตายและเครื่องช่วยหายใจ', emotion: 'CONFUSED', defaultAffect: { emotion: 'CONFUSED', secondaryEmotion: 'SHOCK', intensity: 0.82, secondaryIntensity: 0.42, gazeMode: 'eye_contact', headGesture: 'shake_slow' }, cueTH: 'ยกมือขึ้นกุมหน้าอก เสียงสั่น', relativeLineTH: 'แต่เมื่อสักครู่ฌิชาเพิ่งเข้าไปจับมือพี่ภัทรมา ตัวพี่เขายังอุ่นๆ อยู่เลย หน้าอกก็ยังขยับขึ้นลง... ยังมีปาฏิหาริย์ให้ฟื้นไหมคะ?', relativeLineEN: 'His body is still warm and his chest is rising... Could there still be a miracle?', hintTH: 'อธิบายว่าคณะแพทย์ 3 ท่านยืนยันครบ 2 ครั้งว่าก้านสมองหยุดทำงานถาวร ที่หน้าอกขยับเพราะเครื่องช่วยหายใจ', hintEN: 'Explain 3 doctors confirmed twice; brainstem stopped permanently and ventilator moves his chest.', keywords: ['ก้านสมอง', 'ถาวร', 'เครื่องช่วยหายใจ', 'เสียชีวิต'] },
-          { step: 4, titleTH: 'ยึดหลัก Decoupling และความเงียบเยียวยา', emotion: 'GRIEF', defaultAffect: { emotion: 'GRIEF', secondaryEmotion: 'SHOCK', intensity: 0.94, secondaryIntensity: 0.20, gazeMode: 'avert_down', headGesture: 'sigh_drop' }, cueTH: 'ไหล่สั่น น้ำตาไหลอาบแก้ม สะอื้นเบาๆ', relativeLineTH: 'ฮึก... แปลว่าพี่ภัทร... ไม่อยู่กับฌิชาแล้วจริงๆ เหรอคะ{ADDR}... เย็นนี้เรายังนัดกันไว้เลยว่าจะไปทานข้าวด้วยกัน...', relativeLineEN: 'So Pat is really gone, {ADDR_EN}?', hintTH: 'กดปุ่ม “🤫 เงียบ” เพื่อให้พื้นที่ฌิชาร้องไห้ และยังไม่เร่งถามเรื่องบริจาค', hintEN: 'Tap Silence first and stay beside her without rushing donation.', keywords: ['ร้องไห้', 'เต็มที่', 'ไม่เร่ง', 'เป็นเพื่อน'] },
+          { step: 1, titleTH: 'แนะนำตัวและแสดงความเสียใจ', emotion: 'GRIEF', defaultAffect: INITIAL_GRIEF_AFFECT, cueTH: 'ก้มหน้าร้องไห้สะอื้นเบาๆ ไหล่สั่น มือเย็นกำกระดาษทิชชู่ซับน้ำตา ขอบตาแดงก่ำ เสียงสั่นเครือด้วยความโศกเศร้า', relativeLineTH: 'ฮึก... คุณคือใครคะ... เมื่อกี้พยาบาลหน้าห้อง ICU บอกให้ฌิชามานั่งรอตรงนี้ พี่ภัทรเป็นยังไงบ้างคะ เมื่อเช้าพี่เขายังยิ้มบอกลาฌิชาไปทำงานอยู่เลย ทำไมรถยนต์ต้องมาชนพี่เขาแรงขนาดนี้คะ?', relativeLineEN: 'Who are you? The ICU nurse asked me to wait in here... How is Pat? He just smiled goodbye to me this morning...', hintTH: 'ผู้เรียน (สหวิชาชีพ): แนะนำชื่อและบทบาทอาชีพ แสดงความเสียใจอย่างอบอุ่น และรับฟังความเศร้าของคุณฌิชาก่อน', hintEN: 'Introduce your name & profession, express warm empathy, and listen to Nicha’s grief first.', keywords: ['ชื่อ', 'หมอ', 'แพทย์', 'พยาบาล', 'เสียใจ', 'เข้าใจ'] },
+          { step: 2, titleTH: 'รับฟังและประเมินความเข้าใจ', emotion: 'CONFUSED', defaultAffect: { emotion: 'CONFUSED', secondaryEmotion: 'GRIEF', intensity: 0.80, secondaryIntensity: 0.36, gazeMode: 'avert_side', headGesture: 'tilt' }, cueTH: 'เงยหน้าขึ้นมองผู้เรียนทั้งน้ำตา แววตาสับสนปนหวังริบหรี่', relativeLineTH: 'เมื่อกี้คุณหมอในห้อง ICU พูดคำว่า “สมองตาย” กับฌิชาค่ะ... ตกลงพี่ภัทรแค่หลับลึกเหมือนคนโคม่า หรืออาการหนักขนาดไหนคะ?', relativeLineEN: 'The ICU doctor said “brain death”... Does it mean Pat is just in a coma?', hintTH: 'สะท้อนความรู้สึกสับสนอย่างอ่อนโยน และเตรียมอธิบายเรื่องภาวะสมองตายด้วยภาษาธรรมดา', hintEN: 'Reflect confusion gently and prepare to explain brain death clearly.', keywords: ['เข้าใจ', 'สับสน', 'สมองตาย', 'อธิบาย'] },
+          { step: 3, titleTH: 'อธิบายภาวะสมองตายและเครื่องช่วยหายใจ', emotion: 'CONFUSED', defaultAffect: { emotion: 'CONFUSED', secondaryEmotion: 'GRIEF', intensity: 0.82, secondaryIntensity: 0.42, gazeMode: 'eye_contact', headGesture: 'shake_slow' }, cueTH: 'ยกมือขึ้นกุมหน้าอก เสียงสั่น', relativeLineTH: 'แต่เมื่อสักครู่ฌิชาเพิ่งเข้าไปจับมือพี่ภัทรมา ตัวพี่เขายังอุ่นๆ อยู่เลย หน้าอกก็ยังขยับขึ้นลง... ยังมีปาฏิหาริย์ให้ฟื้นไหมคะ?', relativeLineEN: 'His body is still warm and his chest is rising... Could there still be a miracle?', hintTH: 'อธิบายว่าคณะแพทย์ 3 ท่านยืนยันครบ 2 ครั้งว่าก้านสมองหยุดทำงานถาวร ที่หน้าอกขยับเพราะเครื่องช่วยหายใจ', hintEN: 'Explain 3 doctors confirmed twice; brainstem stopped permanently and ventilator moves his chest.', keywords: ['ก้านสมอง', 'ถาวร', 'เครื่องช่วยหายใจ', 'เสียชีวิต'] },
+          { step: 4, titleTH: 'ยึดหลัก Decoupling และความเงียบเยียวยา', emotion: 'GRIEF', defaultAffect: { emotion: 'GRIEF', secondaryEmotion: 'SHOCK', intensity: 0.96, secondaryIntensity: 0.18, gazeMode: 'avert_down', headGesture: 'sigh_drop' }, cueTH: 'ไหล่สั่น น้ำตาไหลอาบแก้ม สะอื้นเบาๆ', relativeLineTH: 'ฮึก... แปลว่าพี่ภัทร... ไม่อยู่กับฌิชาแล้วจริงๆ เหรอคะ{ADDR}... เย็นนี้เรายังนัดกันไว้เลยว่าจะไปทานข้าวด้วยกัน...', relativeLineEN: 'So Pat is really gone, {ADDR_EN}?', hintTH: 'กดปุ่ม “🤫 เงียบ” เพื่อให้พื้นที่ฌิชาร้องไห้ และยังไม่เร่งถามเรื่องบริจาค', hintEN: 'Tap Silence first and stay beside her without rushing donation.', keywords: ['ร้องไห้', 'เต็มที่', 'ไม่เร่ง', 'เป็นเพื่อน'] },
           { step: 5, titleTH: 'เปิดทางเลือกการบริจาคอวัยวะอย่างอ่อนโยน', emotion: 'CALM', defaultAffect: { emotion: 'CALM', secondaryEmotion: 'GRIEF', intensity: 0.66, secondaryIntensity: 0.36, gazeMode: 'eye_contact', headGesture: 'nod_slow' }, cueTH: 'ค่อยๆ เช็ดน้ำตา แววตาอบอุ่นเมื่อนึกถึงสามี', relativeLineTH: 'ขอบคุณ{ADDR}มากนะคะที่ไม่เร่งฌิชาเลย... พี่ภัทรเป็นคนดีมาก ชอบช่วยเหลือคนอื่น ฌิชาอยากทำให้ดีที่สุดเป็นครั้งสุดท้ายให้พี่เขาค่ะ', relativeLineEN: 'Thank you, {ADDR_EN}, for not rushing me... Pat was always so kind.', hintTH: 'ชื่นชมความเมตตาของคุณภัทร และค่อยเสนอการบริจาคอวัยวะเป็นอีกหนึ่งทางเลือกแห่งบุญกุศล', hintEN: 'Honor Pat’s kindness and gently offer organ donation as an option.', keywords: ['ทางเลือก', 'บริจาค', 'อวัยวะ', 'บุญ'] },
           { step: 6, titleTH: 'คลายกังวลเรื่องความสมบูรณ์ของร่าง', emotion: 'CONFUSED', defaultAffect: { emotion: 'CONFUSED', secondaryEmotion: 'GRIEF', intensity: 0.70, secondaryIntensity: 0.30, gazeMode: 'avert_side', headGesture: 'tilt' }, cueTH: 'ขมวดคิ้วเล็กน้อยด้วยความกังวลใจ', relativeLineTH: 'ถ้าบริจาคอวัยวะไปแล้ว ร่างกายพี่ภัทรจะเสียรูปหรือมีแผลน่ากลัวจนแต่งตัว รดน้ำศพไม่ได้ไหมคะ?', relativeLineEN: 'Will his body be disfigured so we cannot dress him for the funeral?', hintTH: 'ยืนยันศัลยแพทย์เย็บตกแต่งร่างอย่างประณีตสมเกียรติ แต่งตัวและจัดพิธีศพได้ตามปกติ', hintEN: 'Reassure surgeons prepare his body with utmost dignity for normal funeral rites.', keywords: ['ศัลยแพทย์', 'ประณีต', 'สมเกียรติ', 'ปกติ'] },
           { step: 7, titleTH: 'ชี้แจงความโปร่งใส สภากาชาดไทย และค่าใช้จ่าย', emotion: 'ANGRY', defaultAffect: { emotion: 'ANGRY', secondaryEmotion: 'CONFUSED', intensity: 0.64, secondaryIntensity: 0.30, gazeMode: 'stare_intense', headGesture: 'shake_slow' }, cueTH: 'สีหน้าจริงจังและตึงเครียดขึ้นเล็กน้อย', relativeLineTH: 'ขอถามตรงๆ นะคะ{ADDR}... ครอบครัวฌิชาต้องจ่ายค่าผ่าตัดเพิ่มไหมคะ? แล้วจะมั่นใจได้ยังไงว่าจะไม่เอาไปขายหรือให้คนมีเส้นสาย', relativeLineEN: 'Will our family pay extra fees? How can we trust it is transparent?', hintTH: 'ชี้แจงว่าไม่มีค่าใช้จ่ายเพิ่ม และจัดสรรโดยสภากาชาดไทยตามระบบคิวอย่างโปร่งใส', hintEN: 'Confirm zero extra fees and transparent Thai Red Cross allocation.', keywords: ['ฟรี', 'ไม่มีค่าใช้จ่าย', 'สภากาชาด', 'โปร่งใส'] },
@@ -479,7 +485,7 @@
           { step: 10, titleTH: 'เคารพสิทธิ์การตัดสินใจอย่างอิสระ', emotion: 'PEACEFUL', defaultAffect: { emotion: 'PEACEFUL', secondaryEmotion: 'GRIEF', intensity: 0.78, secondaryIntensity: 0.26, gazeMode: 'eye_contact', headGesture: 'nod' }, cueTH: 'เช็ดน้ำตาครั้งสุดท้าย มองผู้เรียนด้วยแววตาซาบซึ้ง', relativeLineTH: 'ขอบคุณ{ADDR}มากจริงๆ นะคะ ที่อธิบายทุกอย่างด้วยหัวใจและไม่กดดันฌิชาเลย ขอฌิชาออกไปคุยกับคุณแม่สักครู่นะคะ', relativeLineEN: 'Thank you, {ADDR_EN}, for never pressuring me. Let me talk with his mother.', hintTH: 'ยืนยันเคารพทุกการตัดสินใจของครอบครัว 100% และดูแลอย่างดีที่สุดเสมอ', hintEN: 'Affirm 100% respect for whatever the family decides.', keywords: ['เคารพ', 'ตัดสินใจ', 'ดูแล', 'เต็มที่'] }
         ];
         return {
-          version: 'preview-fallback',
+          version: 'preview-fallback-2027.79',
           OFFICIAL_CASE: {
             id: 'RJ_NICHA_MDT_BD_32M',
             titleTH: 'กรณีศึกษาคุณฌิชา: ทีมสหวิชาชีพสื่อสารและให้ข้อมูลการบริจาคอวัยวะจากผู้เสียชีวิตภาวะสมองตาย',
@@ -528,7 +534,7 @@
             var nm = Object.assign({}, m || defMem());
             nm.totalTurns = (nm.totalTurns || 0) + 1;
             nm.subTurnCount = info.shouldAdvance ? 0 : (nm.subTurnCount || 0) + 1;
-            nm.lastEmotion = info.emotion || 'CONFUSED';
+            nm.lastEmotion = info.emotion || 'GRIEF';
             return nm;
           },
           buildDynamicNichaFallback: function (uTxt, cur, nxt, an, diff, sil, id, mem, gate, lang) {
@@ -538,7 +544,7 @@
               cue: t.cueTH,
               emotion: an.prematureDonation ? 'ANGRY' : t.emotion,
               secondaryEmotion: null,
-              intensity: 0.82,
+              intensity: 0.85,
               secondaryIntensity: 0,
               gazeMode: 'auto',
               headGesture: 'none',
@@ -636,7 +642,7 @@
       var EN_VOCAL_STYLES = {
         NEUTRAL:  'Speak in natural English as a calm young Thai woman.',
         SHOCK:    'Speak in natural English as a shocked, trembling young Thai woman struggling to process sudden tragic news.',
-        GRIEF:    'Speak in natural English as a heartbroken young Thai woman with a fragile, softly tearful voice.',
+        GRIEF:    'Speak in natural English as a heartbroken young Thai woman weeping softly with a trembling, tearful voice.',
         CONFUSED: 'Speak in natural English as an anxious, confused young Thai woman urgently asking about her husband.',
         ANGRY:    'Speak in natural English as a tense, defensive young Thai woman protecting her husband’s dignity.',
         CALM:     'Speak in natural English as a calmer, warm young Thai woman listening thoughtfully.',
@@ -706,7 +712,7 @@
           ctx.strokeRect(36, 36, 1008, 1278);
 
           ctx.fillStyle = '#5eead4'; ctx.font = 'bold 28px Prompt, sans-serif';
-          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.78)', 74, 108);
+          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.79)', 74, 108);
           ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 42px Prompt, sans-serif';
           ctx.fillText('รายงานผลฝึกสื่อสารคลินิก: กรณีคุณฌิชา', 74, 168);
 
@@ -837,7 +843,7 @@
           var learnerIdentity = _identity[0], setLearnerIdentity = _identity[1];
 
           var _mem = useState(function () {
-            return SCENARIO.createSessionMemory ? SCENARIO.createSessionMemory() : { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
+            return SCENARIO.createSessionMemory ? SCENARIO.createSessionMemory() : { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'GRIEF', emotionalTrajectory: [] };
           });
           var sessionMemory = _mem[0], setSessionMemory = _mem[1];
 
@@ -851,9 +857,11 @@
           var isSpeaking = _speaking[0], setIsSpeaking = _speaking[1];
           var _mic = useState(false);
           var isMicListening = _mic[0], setIsMicListening = _mic[1];
-          var _emo = useState('NEUTRAL');
+
+          /* ค่าเริ่มต้นเป็นเศร้า ร้องไห้ (GRIEF) ตั้งแต่เปิดห้อง */
+          var _emo = useState('GRIEF');
           var currentEmotion = _emo[0], setCurrentEmotion = _emo[1];
-          var _aff = useState({ emotion: 'NEUTRAL', secondaryEmotion: null, intensity: 1.0, secondaryIntensity: 0.0, gazeMode: 'eye_contact', headGesture: 'none' });
+          var _aff = useState(INITIAL_GRIEF_AFFECT);
           var activeAffect = _aff[0], setActiveAffect = _aff[1];
           var _coachNote = useState('');
           var latestCoachNote = _coachNote[0], setLatestCoachNote = _coachNote[1];
@@ -964,13 +972,13 @@
             });
           }, []);
 
-          /* Mount ฉาก 3 มิติ GPU Ultra เมื่อเข้าสู่เฟสสนทนา */
+          /* Mount ฉาก 3 มิติ GPU Ultra เมื่อเข้าสู่เฟสสนทนา (เริ่มต้นสีหน้า GRIEF เศร้าร้องไห้) */
           useEffect(function () {
             if (phase !== 'negotiating' || !stageHostRef.current) return;
             modelReadyRef.current = false;
             if (FX_MOD && typeof FX_MOD.mount === 'function') {
               fxRef.current = FX_MOD.mount(stageHostRef.current, {
-                initialEmotion: 'NEUTRAL',
+                initialEmotion: 'GRIEF',
                 initialCam: 'sit',
                 gpuQuality: gpuMode,
                 getVoiceLevel: function () {
@@ -1043,12 +1051,12 @@
             var clean = String(text || '').trim();
             var o = opts || {};
             var targetLang = o.lang || lang;
-            var emoKey = o.emotion || currentEmotion || 'CALM';
+            var emoKey = o.emotion || currentEmotion || 'GRIEF';
             if (!clean || !voiceEnabled || !audioRef.current || !window.__RJ_IS_REAL_HOST) return null;
             try {
               var supportsDynamic = Boolean(AUDIO_MOD && typeof AUDIO_MOD.resolveVocalStyle === 'function');
               var styleOverride = (!supportsDynamic && targetLang === 'en')
-                ? (EN_VOCAL_STYLES[emoKey] || EN_VOCAL_STYLES.CALM)
+                ? (EN_VOCAL_STYLES[emoKey] || EN_VOCAL_STYLES.GRIEF)
                 : undefined;
               var clip = await audioRef.current.fetchClip(clean, {
                 emotion: emoKey,
@@ -1130,7 +1138,7 @@
               try {
                 var utt = new SpeechSynthesisUtterance(clean);
                 utt.lang = targetLang === 'en' ? 'en-US' : 'th-TH';
-                utt.rate = targetLang === 'en' ? 0.96 : 0.98;
+                utt.rate = targetLang === 'en' ? 0.94 : 0.96;
                 utt.pitch = 1.12;
                 var femVoice = pickFemaleBrowserVoice(targetLang);
                 if (femVoice) utt.voice = femVoice;
@@ -1210,7 +1218,7 @@
             });
           }, []);
 
-          /* เริ่มต้นเข้าพบคุณฌิชา: โหลดฉาก+เสียงให้พร้อม -> หน้านิ่ง NEUTRAL -> นับถอยหลัง 5.00s -> เข้าบท SHOCK พร้อมเสียง */
+          /* เริ่มต้นเข้าพบคุณฌิชา: เปิดฉากด้วยความเศร้า/ร้องไห้ (GRIEF) ตั้งแต่ช่วงนับถอยหลัง 5.00s ต่อเนื่องเข้าบทพูดสเต็ป 1 */
           var handleStart = useCallback(async function (overrideLang) {
             var activeLang = typeof overrideLang === 'string' ? overrideLang : lang;
             if (countdownCancelRef.current) countdownCancelRef.current(false);
@@ -1229,12 +1237,17 @@
               : { introduced: false, name: '', addressTerm: 'คุณ', addressTermEN: 'you', roleId: 'unknown', roleLabelTH: 'ยังไม่ระบุวิชาชีพ' };
             var freshMem = SCENARIO.createSessionMemory
               ? SCENARIO.createSessionMemory()
-              : { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
+              : { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'GRIEF', emotionalTrajectory: [] };
 
-            var s1 = TEN_STEPS[0] || { step: 1, emotion: 'SHOCK', relativeLineTH: '', cueTH: '' };
+            var s1 = TEN_STEPS[0] || { step: 1, emotion: 'GRIEF', relativeLineTH: '', cueTH: '' };
             var openLine = getStepSpeech(s1, activeLang, freshId);
             var alreadyMounted = phase === 'negotiating' && modelReadyRef.current;
-            var neutralAff = { emotion: 'NEUTRAL', secondaryEmotion: null, intensity: 1.0, secondaryIntensity: 0.0, gazeMode: 'eye_contact', headGesture: 'none' };
+            var openingGriefAff = (s1 && s1.defaultAffect && s1.defaultAffect.emotion === 'GRIEF')
+              ? s1.defaultAffect
+              : INITIAL_GRIEF_AFFECT;
+            var openVocalDir = activeLang === 'en'
+              ? 'Weeping softly with a trembling, heartbroken voice after her husband’s severe accident.'
+              : (openingGriefAff.vocalDirection || INITIAL_GRIEF_AFFECT.vocalDirection);
 
             setLearnerIdentity(freshId);
             setSessionMemory(freshMem);
@@ -1245,11 +1258,11 @@
             setInputText('');
             setIsAiThinking(false);
             setIsAudioPreparing(false);
-            setCurrentEmotion('NEUTRAL');
-            setActiveAffect(neutralAff);
+            setCurrentEmotion('GRIEF');
+            setActiveAffect(openingGriefAff);
             if (fxRef.current) {
-              if (typeof fxRef.current.setAffectiveState === 'function') fxRef.current.setAffectiveState(neutralAff);
-              else if (fxRef.current.setEmotion) fxRef.current.setEmotion('NEUTRAL');
+              if (typeof fxRef.current.setAffectiveState === 'function') fxRef.current.setAffectiveState(openingGriefAff);
+              else if (fxRef.current.setEmotion) fxRef.current.setEmotion('GRIEF');
             }
             setTrustScore(difficultyId === 'hard' ? 36 : 42);
             setSilenceCount(0);
@@ -1264,11 +1277,11 @@
             setStageReady(false);
             setPhase('negotiating');
 
-            var entryAffect = s1.defaultAffect || { emotion: s1.emotion || 'SHOCK', secondaryEmotion: 'CONFUSED', intensity: 0.88, secondaryIntensity: 0.32, gazeMode: 'eye_contact', headGesture: 'tilt' };
             var audioPromise = prepareNichaAudio(openLine, {
-              emotion: entryAffect.emotion,
-              intensity: entryAffect.intensity,
-              cacheTag: 'nicha_mdt_s1_' + activeLang,
+              emotion: 'GRIEF',
+              vocalDirection: openVocalDir,
+              intensity: openingGriefAff.intensity,
+              cacheTag: 'nicha_mdt_s1_grief_' + activeLang,
               lang: activeLang
             });
             var stagePromise = alreadyMounted ? Promise.resolve(true) : waitForStageModel(14000);
@@ -1282,17 +1295,18 @@
             if (!shouldProceed || myRunGen !== speakGenRef.current) return;
 
             speakNicha(openLine, {
-              emotion: entryAffect.emotion,
-              intensity: entryAffect.intensity,
-              cacheTag: 'nicha_mdt_s1_' + activeLang,
+              emotion: 'GRIEF',
+              vocalDirection: openVocalDir,
+              intensity: openingGriefAff.intensity,
+              cacheTag: 'nicha_mdt_s1_grief_' + activeLang,
               lang: activeLang,
               preloadedBuffer: preloadedBuf,
               onStart: function () {
-                setCurrentEmotion(entryAffect.emotion);
-                setActiveAffect(entryAffect);
+                setCurrentEmotion('GRIEF');
+                setActiveAffect(openingGriefAff);
                 setMessages([{ role: 'relative', step: 1, text: openLine }]);
                 setLatestCaption(openLine);
-                setLatestCue(s1.cueTH || '');
+                setLatestCue(s1.cueTH || 'ก้มหน้าร้องไห้สะอื้นเบาๆ มือเย็นกำกระดาษทิชชู่ซับน้ำตา เสียงสั่นเครือ');
               }
             });
           }, [lang, phase, difficultyId, stopVoice, getStepSpeech, prepareNichaAudio, waitForStageModel, runCinematicCountdown, speakNicha]);
@@ -1537,11 +1551,11 @@
               coachNote: parsedAi.coachNote || fallbackOut.coachNote || ''
             } : fallbackOut;
 
-            var finalEmo = aiOut.emotion || nextStep.emotion || 'CONFUSED';
+            var finalEmo = aiOut.emotion || nextStep.emotion || 'GRIEF';
             var nextAffect = {
               emotion: finalEmo,
               secondaryEmotion: aiOut.secondaryEmotion || null,
-              intensity: typeof aiOut.intensity === 'number' ? aiOut.intensity : 0.82,
+              intensity: typeof aiOut.intensity === 'number' ? aiOut.intensity : 0.84,
               secondaryIntensity: typeof aiOut.secondaryIntensity === 'number' ? aiOut.secondaryIntensity : 0.0,
               gazeMode: aiOut.gazeMode || 'auto',
               headGesture: aiOut.headGesture || 'none'
@@ -1681,7 +1695,6 @@
           if (phase === 'briefing') {
             return h('div', { className: 'min-h-screen w-full py-5 px-3 sm:px-6 flex justify-center' },
               h('div', { className: 'w-full max-w-3xl space-y-5 pb-12' },
-                /* Floating Neumorphic Top Nav Bar */
                 h('nav', { className: 'neu-nav rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 sticky top-3 z-20' },
                   h('button', {
                     type: 'button',
@@ -1700,16 +1713,14 @@
                       onClick: handleToggleLang,
                       className: 'neu-btn px-3 py-2 rounded-xl text-xs font-mono font-bold neu-teal'
                     }, isEn ? '🌐 EN' : '🌐 TH'),
-                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.78')
+                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.79')
                   )
                 ),
 
-                /* Toast ลอย (หน้า Briefing) */
                 toastText ? h('div', { className: 'fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none max-w-[92vw]' },
                   h('div', { className: 'neu-nav px-4 py-2 rounded-full text-xs font-bold neu-teal text-center' }, toastText)
                 ) : null,
 
-                /* Case Card (Raised Large Neumorphic) */
                 h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-4' },
                   h('div', { className: 'space-y-2' },
                     h('div', { className: 'inline-flex items-center gap-1.5 neu-inset-sm px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider neu-teal uppercase' }, 'AI SKILL LAB • 10-STEP MULTIDISCIPLINARY'),
@@ -1720,7 +1731,6 @@
                     h('div', { className: 'font-bold neu-teal' }, '📋 ข้อมูลส่งต่อจากหอผู้ป่วยวิกฤต (ICU Handover)'),
                     h('div', { className: 'neu-text-sub' }, OFFICIAL_CASE.patientSummary)
                   ),
-                  /* Vimeo Prototype Embed in Neumorphic Inset Well */
                   OFFICIAL_CASE.vimeoPrototypeId ? h('div', { className: 'space-y-2' },
                     h('div', { className: 'text-xs font-bold neu-text-sub' }, '🎬 วิดีโอตัวอย่างการสื่อสารต้นแบบ'),
                     h('div', { className: 'neu-inset p-1.5 rounded-2xl' },
@@ -1737,7 +1747,6 @@
                   ) : null
                 ),
 
-                /* Pre-Training Self-Efficacy + Mode Picker */
                 h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-5' },
                   h('div', { className: 'font-display font-bold text-sm sm:text-base neu-text' }, '🎯 ประเมินความมั่นใจก่อนเริ่มฝึก (Pre-Training Self-Efficacy)'),
                   h('div', { className: 'space-y-3.5' },
@@ -1839,7 +1848,6 @@
                   )
                 ),
 
-                /* Post-Training Self-Efficacy */
                 h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-5' },
                   h('div', { className: 'font-display font-bold text-sm sm:text-base neu-text' }, '📈 ประเมินความมั่นใจหลังฝึกเสร็จ (Post-Training Self-Efficacy)'),
                   h('div', { className: 'space-y-3.5' },
@@ -1906,8 +1914,8 @@
           var cdCometY = 110 + Math.sin(cdCometAng) * 86;
           var cdHintMap = {
             5: isEn ? 'Take a deep breath & center yourself' : 'สูดลมหายใจเข้าลึกๆ ตั้งสติให้สงบ',
-            4: isEn ? 'Prepare to introduce your name & role' : 'เตรียมแนะนำชื่อและบทบาทวิชาชีพของคุณ',
-            3: isEn ? 'Speak warmly with unhurried empathy' : 'สื่อสารอย่างอ่อนโยน ไม่เร่งรัด และรับฟังด้วยหัวใจ',
+            4: isEn ? 'Nicha is grieving deeply — prepare warm empathy' : 'คุณฌิชากำลังโศกเศร้าและร้องไห้ เตรียมรับฟังอย่างอ่อนโยน',
+            3: isEn ? 'Prepare to introduce your name & role' : 'เตรียมแนะนำชื่อและบทบาทวิชาชีพของคุณ',
             2: isEn ? 'Remember Decoupling before donation' : 'ยึดหลัก Decoupling ให้ญาติเข้าใจสมองตายก่อนเสมอ',
             1: isEn ? 'Entering consultation room...' : 'กำลังเริ่มบทสนทนากับคุณฌิชา...'
           };
@@ -2227,6 +2235,7 @@
         }
 
         var rootEl = document.getElementById('root');
+        if (!rootEl) return;
         if (ReactDOM.createRoot) {
           ReactDOM.createRoot(rootEl).render(h(SkillLabApp));
         } else {
