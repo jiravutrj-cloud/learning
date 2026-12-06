@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#e6ebf0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (พยาบาล TC) organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (พยาบาล TC) GPU Ultra | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีมและโหลดโมดูลแยกส่วนทั้งหมด -->
+  <!-- 1. ซิงค์ธีมและโหลดโมดูลแยกส่วนทั้งหมด (v202764) -->
   <script>
     (function () {
       window.__RJ_SCRIPT_ERRORS = [];
@@ -39,9 +39,9 @@
           [
             './data.js',
             './learning-core.js?v=202719',
-            './skilllab-fx-engine.js?v=202763',
-            './skilllab-scenario-data.js?v=202763',
-            './skilllab-audio-engine.js?v=202763'
+            './skilllab-fx-engine.js?v=202764',
+            './skilllab-scenario-data.js?v=202764',
+            './skilllab-audio-engine.js?v=202764'
           ].forEach(function (src) {
             const s = document.createElement('script');
             s.src = src;
@@ -107,7 +107,7 @@
       --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; min-height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', sans-serif; background: var(--neu-bg); color: var(--neu-text); overflow-x: hidden; -webkit-font-smoothing: antialiased; transition: background-color .3s ease, color .3s ease; }
     .touch-target { min-height: 44px; touch-action: manipulation; }
     .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
@@ -129,20 +129,91 @@
     .neu-step-pill.is-active { box-shadow: var(--shadow-pressed-deep); border-color: var(--neu-teal-soft); }
     .neu-icon-well { width: 44px; height: 44px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: var(--neu-bg); box-shadow: var(--shadow-pressed-sm); color: var(--neu-teal); flex-shrink: 0; }
 
-    .room-stage-bg { background: #1e1a16; }
-    .stage-hud-glass { background: linear-gradient(155deg, rgba(12,20,38,.74) 0%, rgba(7,12,26,.88) 100%); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,244,232,.24); box-shadow: 0 18px 46px -14px rgba(4,8,22,.76); color: #f8fafc; }
-    .qi-surge-toast { background: linear-gradient(95deg, rgba(20,32,54,.90) 0%, rgba(44,24,52,.92) 100%); border: 1px solid rgba(253,230,138,.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    /* FRAMELESS 100% CINEMATIC SUBTITLE HUD */
+    .room-stage-bg { background: #1a1816; }
+    .corner-scrim {
+      position: fixed; inset: 0; z-index: 15; pointer-events: none;
+      background: radial-gradient(ellipse 72% 76% at 92% 94%, rgba(8, 10, 15, 0.72) 0%, rgba(8, 10, 15, 0.34) 48%, rgba(8, 10, 15, 0.0) 80%);
+      transition: opacity 0.35s ease;
+    }
+    .corner-scrim.is-collapsed { opacity: 0; }
+    .text-halo { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.94), 0 0 3px rgba(0, 0, 0, 0.98); }
 
+    .ui-btn {
+      background: transparent; border: none; padding: 3px 6px;
+      color: rgba(241, 245, 249, 0.86); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.94), 0 0 3px rgba(0, 0, 0, 0.98);
+    }
+    .ui-btn:hover:not(:disabled) { color: #ffffff; }
+    .ui-btn:active:not(:disabled) { transform: scale(0.95); }
+    .ui-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .ui-btn.is-active {
+      color: #5eead4; font-weight: 700;
+      text-shadow: 0 0 12px rgba(94, 234, 212, 0.58), 0 1px 6px rgba(0, 0, 0, 0.96);
+    }
+    .ui-btn-hard.is-active {
+      color: #fda4af; font-weight: 700;
+      text-shadow: 0 0 12px rgba(251, 113, 133, 0.62), 0 1px 6px rgba(0, 0, 0, 0.96);
+    }
+    .ui-btn-primary {
+      color: #7dd3fc; font-weight: 700;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.58), 0 1px 6px rgba(0, 0, 0, 0.96);
+    }
+    .ui-btn-primary:hover:not(:disabled) { color: #e0f2fe; }
+
+    .sheet-soft {
+      background: rgba(12, 15, 22, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .side-dock {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      will-change: transform, opacity;
+    }
+    .side-dock.is-collapsed {
+      transform: translateX(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .dock-pull-tab {
+      position: fixed;
+      right: 12px;
+      bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+      z-index: 35;
+      display: flex; align-items: center; gap: 7px; padding: 6px 4px;
+      background: transparent; border: none; color: #99f6e4; cursor: pointer;
+      text-shadow: 0 0 14px rgba(45, 212, 191, 0.68), 0 2px 8px rgba(0, 0, 0, 0.96);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+    }
+    .dock-pull-tab.is-hidden { transform: translateX(130%); opacity: 0; pointer-events: none; }
+
+    @keyframes nudgeRight { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+    @keyframes nudgeLeft  { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-3px); } }
+    .chev-right { display: inline-block; animation: nudgeRight 1.8s ease-in-out infinite; }
+    .chev-left  { display: inline-block; animation: nudgeLeft 1.6s ease-in-out infinite; }
+
+    @keyframes waveBar { 0%, 100% { transform: scaleY(0.28); } 50% { transform: scaleY(1.0); } }
+    .voice-bar {
+      width: 3px; height: 15px; border-radius: 999px;
+      background: #5eead4; box-shadow: 0 0 8px rgba(94, 234, 212, 0.72);
+      transform-origin: center; transform: scaleY(0.28);
+    }
+    .is-speaking .voice-bar { animation: waveBar 0.72s ease-in-out infinite; }
+    .is-speaking .voice-bar:nth-child(2) { animation-delay: 0.12s; }
+    .is-speaking .voice-bar:nth-child(3) { animation-delay: 0.24s; }
+    .is-speaking .voice-bar:nth-child(4) { animation-delay: 0.36s; }
+    .is-speaking .voice-bar:nth-child(5) { animation-delay: 0.18s; }
+
+    @keyframes pulseMic { 0%, 100% { opacity: 1; transform: scale(1.08); } 50% { opacity: 0.6; transform: scale(0.95); } }
+    .mic-live { animation: pulseMic 0.9s ease-in-out infinite; color: #fb7185 !important; text-shadow: 0 0 14px rgba(244, 63, 94, 0.95) !important; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .oc-screen-enter { animation: ocSilkyIn .48s cubic-bezier(.16,1,.3,1) both; }
     @keyframes ocSilkyIn { 0% { opacity: 0; transform: translate3d(0,14px,0); } 100% { opacity: 1; transform: translate3d(0,0,0); } }
     @keyframes labSpin { to { transform: rotate(360deg); } }
-    @keyframes eqDance { 0%, 100% { transform: scaleY(.28); } 50% { transform: scaleY(1); } }
-    .mini-eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 12px; }
-    .mini-eq span { width: 2.5px; height: 100%; border-radius: 999px; background: linear-gradient(180deg, #fde68a, #5eead4, #fda4af); animation: eqDance .72s ease-in-out infinite; transform-origin: bottom; }
-    .mini-eq span:nth-child(2) { animation-delay: .16s; }
-    .mini-eq span:nth-child(3) { animation-delay: .32s; }
-    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148,163,184,.45); border-radius: 999px; }
   </style>
 
   <!-- 3. ESM Import Map -->
@@ -167,11 +238,11 @@
     <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e6ebf0;color:#1f2b38;font-family:-apple-system,'Anuphan','Prompt',sans-serif;gap:14px;padding:24px;text-align:center;">
       <div style="width:46px;height:46px;border:3px solid rgba(36,120,112,.2);border-top-color:#247870;border-right-color:#d9486b;border-radius:9999px;animation:labSpin .85s linear infinite;"></div>
       <div style="font-weight:800;font-size:17px;">กำลังเปิดห้องฝึกสื่อสาร AI Skill Lab — กรณีศึกษาคุณฌิชา...</div>
-      <div style="font-size:12px;color:#64768a;">organ cloud 2.0 • ห้องรับรองญาติ 3 มิติ + วิวกรุงเทพฯ</div>
+      <div style="font-size:12px;color:#64768a;">organ cloud 2.0 • ห้องรับรองญาติ 3 มิติ GPU Ultra + วิวกรุงเทพฯ</div>
     </div>
   </div>
 
-  <!-- 4. Global Error Guard & Boot Watchdog (ป้องกันอาการหมุนค้างเงียบๆ) -->
+  <!-- 4. Global Error Guard & Boot Watchdog -->
   <script>
     (function () {
       function showFatal(msg) {
@@ -222,7 +293,7 @@
     })();
   </script>
 
-  <!-- 5. LIGHTWEIGHT REACT UI (CONNECTS 3D ROOM FX, SCENARIO DATA & 24kHz AUDIO) -->
+  <!-- 5. FRAMELESS 100% REACT APPLICATION (GPU ULTRA SETTINGS + 3D ROOM FX + SCENARIO + 24kHz AUDIO) -->
   <script type="text/babel" data-type="module" data-presets="react">
     import React, { useState, useEffect, useRef, useCallback } from 'react';
     import { createRoot } from 'react-dom/client';
@@ -234,6 +305,8 @@
     const CORE = window.RJCLOUD_CORE || window.RJLearningCore || {};
     const STORAGE_KEY = 'rjcloud_organ_state_v2027';
     const SESSION_BACKUP_KEY = 'rjcloud_active_session_v2027';
+    const GPU_PREF_KEY = 'rjcloud_skilllab_gpu_quality_v1';
+
     const BUILTIN_CONFIG = {
       appId: 'rjcloud-organ-2027',
       theme: { storageKey: 'rjcloud_theme_v2' },
@@ -257,6 +330,17 @@
           appsScriptUrl: window.RJCLOUD_CONFIG?.appsScriptUrl || BUILTIN_CONFIG.appsScriptUrl
         };
     const THEME_KEY = CONFIG.theme?.storageKey || 'rjcloud_theme_v2';
+
+    const PROP_SPEECH = {
+      th: {
+        tissue: 'ขอบคุณนะคะคุณพยาบาล ขอฌิชาเช็ดน้ำตาสักครู่นะคะ',
+        water: 'ขอบคุณนะคะคุณพยาบาล น้ำอุ่นช่วยให้ใจฌิชาค่อยๆ นิ่งลงหน่อยค่ะ'
+      },
+      en: {
+        tissue: 'Thank you so much, Nurse. Let me wipe my tears for a moment.',
+        water: 'Thank you, Nurse. Warm water helps steady my breathing a little.'
+      }
+    };
 
     let fbAuth = null, fbDb = null;
     if (CONFIG.firebaseConfig?.apiKey && CONFIG.firebaseConfig?.projectId) {
@@ -293,24 +377,30 @@
     function connectFxStage(container, opts) {
       if (window.RJCLOUD_SKILLLAB_FX?.mount) return window.RJCLOUD_SKILLLAB_FX.mount(container, opts);
       let realCtrl = null, tries = 0;
-      const state = { ...opts, speaking: false, camPreset: opts.initialCam || 'sit' };
+      const st = {
+        ...opts,
+        speaking: false,
+        camPreset: opts.initialCam || 'sit',
+        gpuQuality: opts.gpuQuality === 'high' ? 'high' : 'ultra'
+      };
       const poll = window.__RJ_IS_REAL_HOST ? setInterval(() => {
         tries += 1;
         if (window.RJCLOUD_SKILLLAB_FX?.mount) {
           clearInterval(poll);
-          realCtrl = window.RJCLOUD_SKILLLAB_FX.mount(container, state);
-          realCtrl?.setSpeaking?.(state.speaking);
-          realCtrl?.setCameraPreset?.(state.camPreset);
+          realCtrl = window.RJCLOUD_SKILLLAB_FX.mount(container, st);
+          realCtrl?.setSpeaking?.(st.speaking);
+          realCtrl?.setCameraPreset?.(st.camPreset);
+          realCtrl?.setGpuQuality?.(st.gpuQuality);
         } else if (tries >= 90) clearInterval(poll);
       }, 120) : null;
 
       return {
-        setSpeaking: (s) => { state.speaking = Boolean(s); realCtrl?.setSpeaking?.(Boolean(s)); },
-        triggerSpeech: (txt) => { state.speaking = true; realCtrl?.triggerSpeech?.(txt); },
-        setEmotion: (e) => { state.initialEmotion = e; realCtrl?.setEmotion?.(e); },
-        setCameraPreset: (c) => { state.camPreset = c; realCtrl?.setCameraPreset?.(c); },
+        setSpeaking: (s) => { st.speaking = Boolean(s); realCtrl?.setSpeaking?.(Boolean(s)); },
+        triggerSpeech: (txt) => { st.speaking = true; realCtrl?.triggerSpeech?.(txt); },
+        setEmotion: (e) => { st.initialEmotion = e; realCtrl?.setEmotion?.(e); },
+        setCameraPreset: (c) => { st.camPreset = c; realCtrl?.setCameraPreset?.(c); },
+        setGpuQuality: (q) => { st.gpuQuality = q === 'high' ? 'high' : 'ultra'; realCtrl?.setGpuQuality?.(st.gpuQuality); },
         lookAtProp: (p) => realCtrl?.lookAtProp?.(p),
-        loadGlbFile: (f) => realCtrl?.loadGlbFile?.(f),
         destroy: () => { if (poll) clearInterval(poll); realCtrl?.destroy?.(); }
       };
     }
@@ -372,7 +462,6 @@
         const el = document.getElementById('skilllab-root');
         if (el) el.dataset.mounted = 'true';
         CORE.initSmoothTransitions?.();
-
         if (mods.scenario && mods.audio) return;
         let tries = 0;
         const iv = setInterval(() => {
@@ -405,15 +494,9 @@
           <div className="min-h-dvh flex items-center justify-center p-5 bg-[var(--neu-bg)] text-[var(--neu-text)]">
             <div className="neu-card max-w-md w-full p-6 text-center space-y-4">
               <h2 className="font-display font-extrabold text-lg text-[var(--neu-rose)] m-0">ไม่พบหรืออ่านไฟล์โมดูลไม่สำเร็จ</h2>
-              <p className="text-xs text-[var(--neu-text-sub)] leading-relaxed m-0">
-                กรุณาตรวจสอบไฟล์ต่อไปนี้ในโฟลเดอร์เดียวกับ <b>aiskilllab.html</b> บน GitHub ค่ะ:
-              </p>
+              <p className="text-xs text-[var(--neu-text-sub)] leading-relaxed m-0">กรุณาตรวจสอบไฟล์ต่อไปนี้ในโฟลเดอร์เดียวกับ <b>aiskilllab.html</b> บน GitHub ค่ะ:</p>
               <div className="neu-inset p-3 font-mono text-xs text-[var(--neu-teal)] font-bold">{missing.join(' , ')}</div>
-              {errs.length > 0 && (
-                <div className="neu-inset p-3 font-mono text-[11px] text-[var(--neu-rose)] break-words text-left">
-                  {errs.join(' | ')}
-                </div>
-              )}
+              {errs.length > 0 && <div className="neu-inset p-3 font-mono text-[11px] text-[var(--neu-rose)] break-words text-left">{errs.join(' | ')}</div>}
               <button type="button" onClick={() => window.location.reload()} className="neu-btn-teal touch-target w-full py-3 text-sm font-bold">ตรวจสอบใหม่</button>
             </div>
           </div>
@@ -434,10 +517,17 @@
         else { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem(THEME_KEY, theme); } catch (_) {} }
       }, [theme]);
 
+      const [gpuQuality, setGpuQuality] = useState(() => {
+        try { return localStorage.getItem(GPU_PREF_KEY) === 'high' ? 'high' : 'ultra'; } catch (_) { return 'ultra'; }
+      });
+      const [ttsEnabled, setTtsEnabled] = useState(true);
+      const [settingsOpen, setSettingsOpen] = useState(false);
+
       const [user, setUser] = useState(() => loadLearnerSession());
       const [appsScriptUrl, setAppsScriptUrl] = useState(CONFIG.appsScriptUrl);
       const [phase, setPhase] = useState('briefing');
       const [difficultyId, setDifficultyId] = useState('normal');
+      const [lang, setLang] = useState('th');
       const [preEff, setPreEff] = useState({ e1: 3, e2: 3, e3: 3 });
       const [postEff, setPostEff] = useState({ e1: 5, e2: 5, e3: 5 });
 
@@ -452,11 +542,11 @@
       const [silenceTimer, setSilenceTimer] = useState(0);
       const [recentSilence, setRecentSilence] = useState(false);
       const [triggerTotal, setTriggerTotal] = useState(0);
+
       const [camPreset, setCamPreset] = useState('sit');
-      const [hideHud, setHideHud] = useState(false);
-      const [qiBanner, setQiBanner] = useState('');
-      const [hintBanner, setHintBanner] = useState('');
+      const [dockCollapsed, setDockCollapsed] = useState(false);
       const [latestCaption, setLatestCaption] = useState('');
+      const [latestCue, setLatestCue] = useState(TEN_STEPS[0]?.cueTH || '');
       const [finalDecision, setFinalDecision] = useState(null);
       const [evalResult, setEvalResult] = useState(null);
       const [voicePhase, setVoicePhase] = useState('idle');
@@ -467,20 +557,15 @@
       const stageRef = useRef(null), fxRef = useRef(null), chatRef = useRef(null);
       const audioRef = useRef(null);
       if (!audioRef.current) audioRef.current = AUDIO_MOD.createEngine(CONFIG.appsScriptUrl);
-      const voiceSessionRef = useRef(0), latestVoiceMetaRef = useRef({ emotion: 'SHOCK', cacheTag: 'nicha_s1' });
-      const qiTimerRef = useRef(null), toastTimerRef = useRef(null), silenceIvRef = useRef(null);
+      const voiceSessionRef = useRef(0), latestVoiceMetaRef = useRef({ emotion: 'SHOCK', cacheTag: 'nicha_s1', lang: 'th' });
+      const toastTimerRef = useRef(null), silenceIvRef = useRef(null);
       const voiceBlobsRef = useRef([]), speechRecRef = useRef(null), mediaRecRef = useRef(null), micChunksRef = useRef([]), micStartRef = useRef(0);
+      const dockSwipeRef = useRef({ x: null, y: null }), edgeSwipeRef = useRef(null);
 
       const showToast = useCallback((text) => {
         setToast({ visible: true, text: String(text) });
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-        toastTimerRef.current = setTimeout(() => setToast(p => ({ ...p, visible: false })), 3400);
-      }, []);
-
-      const flashQiBanner = useCallback((msg) => {
-        setQiBanner(String(msg || ''));
-        if (qiTimerRef.current) clearTimeout(qiTimerRef.current);
-        qiTimerRef.current = setTimeout(() => setQiBanner(''), 4400);
+        toastTimerRef.current = setTimeout(() => setToast(p => ({ ...p, visible: false })), 3200);
       }, []);
 
       const revokeBlobs = useCallback(() => {
@@ -488,42 +573,88 @@
         voiceBlobsRef.current = [];
       }, []);
 
+      const handleSelectGpuQuality = useCallback((nextQ) => {
+        const cleanQ = nextQ === 'high' ? 'high' : 'ultra';
+        setGpuQuality(cleanQ);
+        try { localStorage.setItem(GPU_PREF_KEY, cleanQ); } catch (_) {}
+        fxRef.current?.setGpuQuality?.(cleanQ);
+        showToast(cleanQ === 'ultra'
+          ? '⚡ เปิดโหมด GPU Ultra (เงา 4K/2K + Bloom + Micro-Sharpen)'
+          : '⚡ เปิดโหมด High Performance (60 FPS ประหยัดแบตมือถือ)');
+      }, [showToast]);
+
       const stopVoice = useCallback(() => {
         voiceSessionRef.current += 1;
         audioRef.current?.stopActive();
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+        fxRef.current?.setSpeaking?.(false);
         setVoicePhase('idle');
+      }, []);
+
+      const speakFallbackWebSpeech = useCallback((text, targetLang, sid) => {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(text);
+          utt.lang = targetLang === 'en' ? 'en-US' : 'th-TH';
+          utt.rate = 0.97; utt.pitch = 1.08;
+          const v = window.speechSynthesis.getVoices().find(vv => (vv.lang || '').toLowerCase().startsWith(targetLang === 'en' ? 'en' : 'th'));
+          if (v) utt.voice = v;
+          utt.onstart = () => {
+            if (voiceSessionRef.current !== sid) return;
+            setVoicePhase('speaking');
+            fxRef.current?.triggerSpeech?.(text);
+          };
+          utt.onend = utt.onerror = () => {
+            if (voiceSessionRef.current !== sid) return;
+            setVoicePhase('idle');
+            fxRef.current?.setSpeaking?.(false);
+          };
+          window.speechSynthesis.speak(utt);
+        } catch (_) {
+          if (voiceSessionRef.current === sid) setVoicePhase('idle');
+        }
       }, []);
 
       const speakNicha = useCallback(async (rawText, opts = {}) => {
         const text = String(rawText || '').trim();
         if (!text || !audioRef.current) return;
+        const targetLang = opts.lang || lang;
+        latestVoiceMetaRef.current = { edgeFile: opts.edgeFile || null, emotion: opts.emotion || 'CALM', cacheTag: opts.cacheTag || null, lang: targetLang };
+        if (!ttsEnabled) {
+          fxRef.current?.triggerSpeech?.(text);
+          return;
+        }
         audioRef.current.unlock();
         stopVoice();
         const sid = ++voiceSessionRef.current;
-        latestVoiceMetaRef.current = { edgeFile: opts.edgeFile || null, emotion: opts.emotion || 'CALM', cacheTag: opts.cacheTag || null };
         setVoicePhase('loading');
         try {
-          const blob = await audioRef.current.fetchClip(text, opts, appsScriptUrl || CONFIG.appsScriptUrl);
-          if (voiceSessionRef.current !== sid || !blob || blob.size < AUDIO_MOD.MIN_AUDIO_BYTES) {
-            if (voiceSessionRef.current === sid) {
-              setVoicePhase('idle');
-              if (opts.userTriggered) showToast('เสียงคุณฌิชา 24kHz ไม่ตอบสนองชั่วคราว กดลองฟังอีกครั้งได้ค่ะ');
-            }
+          const blob = await audioRef.current.fetchClip(text, { ...opts, lang: targetLang }, appsScriptUrl || CONFIG.appsScriptUrl);
+          if (voiceSessionRef.current !== sid) return;
+          if (!blob || blob.size < AUDIO_MOD.MIN_AUDIO_BYTES) {
+            speakFallbackWebSpeech(text, targetLang, sid);
             return;
           }
-          const cacheKey = `nicha_v3_${opts.cacheTag || AUDIO_MOD.hashTextKey(text)}`;
+          const cacheKey = `nicha_v4_${targetLang}_${opts.cacheTag || AUDIO_MOD.hashTextKey(text)}`;
           const buf = await audioRef.current.decodeAndTrim(blob, cacheKey);
-          if (!buf || voiceSessionRef.current !== sid) { if (voiceSessionRef.current === sid) setVoicePhase('idle'); return; }
+          if (!buf || voiceSessionRef.current !== sid) {
+            if (voiceSessionRef.current === sid) speakFallbackWebSpeech(text, targetLang, sid);
+            return;
+          }
           setVoicePhase('speaking');
           fxRef.current?.triggerSpeech?.(text);
           await audioRef.current.playBuffer(buf);
-          if (voiceSessionRef.current === sid) setVoicePhase('idle');
+          if (voiceSessionRef.current === sid) {
+            setVoicePhase('idle');
+            fxRef.current?.setSpeaking?.(false);
+          }
         } catch (_) {
-          if (voiceSessionRef.current === sid) setVoicePhase('idle');
+          if (voiceSessionRef.current === sid) speakFallbackWebSpeech(text, targetLang, sid);
         }
-      }, [appsScriptUrl, stopVoice, showToast, AUDIO_MOD]);
+      }, [appsScriptUrl, stopVoice, speakFallbackWebSpeech, AUDIO_MOD, lang, ttsEnabled]);
 
-      useEffect(() => { if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight; }, [messages, isAiThinking]);
+      useEffect(() => { if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight; }, [messages]);
 
       useEffect(() => {
         if (!fbAuth || !fbDb) return;
@@ -543,7 +674,8 @@
         if (phase !== 'negotiating' || !stageRef.current) return;
         const ctrl = connectFxStage(stageRef.current, {
           initialCam: camPreset,
-          initialEmotion: currentEmotion
+          initialEmotion: currentEmotion,
+          gpuQuality: gpuQuality
         });
         fxRef.current = ctrl;
         return () => { ctrl.destroy(); if (fxRef.current === ctrl) fxRef.current = null; };
@@ -552,52 +684,81 @@
       useEffect(() => { fxRef.current?.setEmotion?.(currentEmotion); }, [currentEmotion]);
       useEffect(() => { fxRef.current?.setSpeaking?.(voicePhase === 'speaking'); }, [voicePhase]);
       useEffect(() => { fxRef.current?.setCameraPreset?.(camPreset); }, [camPreset]);
+      useEffect(() => { fxRef.current?.setGpuQuality?.(gpuQuality); }, [gpuQuality]);
 
       useEffect(() => {
         if (phase !== 'briefing') return;
         const tm = setTimeout(() => {
-          audioRef.current?.fetchClip(TEN_STEPS[0].relativeLineTH, { emotion: TEN_STEPS[0].emotion, cacheTag: 'nicha_s1' }, appsScriptUrl).catch(() => {});
+          audioRef.current?.fetchClip(TEN_STEPS[0].relativeLineTH, { emotion: TEN_STEPS[0].emotion, cacheTag: 'nicha_s1', lang: 'th' }, appsScriptUrl).catch(() => {});
         }, 700);
         return () => clearTimeout(tm);
       }, [phase, appsScriptUrl, TEN_STEPS]);
 
       useEffect(() => () => {
-        clearTimeout(qiTimerRef.current); clearTimeout(toastTimerRef.current); clearInterval(silenceIvRef.current);
+        clearTimeout(toastTimerRef.current); clearInterval(silenceIvRef.current);
         stopVoice(); revokeBlobs();
         try { speechRecRef.current?.stop(); } catch (_) {}
         try { if (mediaRecRef.current?.state !== 'inactive') mediaRecRef.current?.stop(); } catch (_) {}
       }, [stopVoice, revokeBlobs]);
 
-      const handleStart = useCallback(() => {
+      const getStepSpeech = useCallback((stepObj, targetLang) => {
+        if (!stepObj) return '';
+        return targetLang === 'en' ? (stepObj.relativeLineEN || stepObj.relativeLineTH) : stepObj.relativeLineTH;
+      }, []);
+
+      const handleStart = useCallback((langOverride) => {
+        const activeLang = typeof langOverride === 'string' ? langOverride : lang;
         audioRef.current?.unlock();
-        stopVoice();
-        clearInterval(silenceIvRef.current);
-        revokeBlobs();
+        stopVoice(); clearInterval(silenceIvRef.current); revokeBlobs();
         const s1 = TEN_STEPS[0];
+        const openLine = getStepSpeech(s1, activeLang);
         setStepIdx(0); setMatchedStepIds([]);
-        setMessages([{ role: 'relative', step: 1, text: s1.relativeLineTH, cue: s1.cueTH }]);
+        setMessages([{ role: 'relative', step: 1, text: openLine }]);
         setInputText(''); setIsAiThinking(false); setCurrentEmotion(s1.emotion);
         setTrustScore(difficultyId === 'hard' ? 36 : 42);
         setSilenceCount(0); setSilenceTimer(0); setRecentSilence(false); setTriggerTotal(0);
-        setCamPreset('sit'); setHideHud(false); setHintBanner(''); setFinalDecision(null); setEvalResult(null);
-        setLatestCaption(s1.relativeLineTH); setLearnerVoiceClips([]);
+        setCamPreset('sit'); setDockCollapsed(false); setSettingsOpen(false);
+        setFinalDecision(null); setEvalResult(null);
+        setLatestCaption(openLine); setLatestCue(s1.cueTH || ''); setLearnerVoiceClips([]);
         setPhase('negotiating');
-        flashQiBanner('🏥 พยาบาล ICU ประสานงานเสร็จสิ้น — เข้าพบคุณฌิชาในห้องรับรองญาติ (สเต็ป 1/10)');
-        speakNicha(s1.relativeLineTH, { emotion: s1.emotion, cacheTag: 'nicha_s1' });
-      }, [difficultyId, flashQiBanner, revokeBlobs, speakNicha, stopVoice, TEN_STEPS]);
+        speakNicha(openLine, { emotion: s1.emotion, cacheTag: `nicha_s1_${activeLang}`, lang: activeLang });
+      }, [lang, difficultyId, revokeBlobs, speakNicha, stopVoice, TEN_STEPS, getStepSpeech]);
+
+      const handleToggleLang = useCallback(() => {
+        const nextLang = lang === 'th' ? 'en' : 'th';
+        setLang(nextLang);
+        const curStepObj = TEN_STEPS[stepIdx] || TEN_STEPS[0];
+        const nextLine = getStepSpeech(curStepObj, nextLang);
+        setLatestCaption(nextLine);
+        showToast(nextLang === 'en' ? '🌐 Switched to English (Voice + Lip-Sync)' : '🌐 สลับเป็นภาษาไทย (เสียง + ลิปซิงค์)');
+        speakNicha(nextLine, { emotion: currentEmotion, cacheTag: `nicha_s${curStepObj.step}_${nextLang}`, lang: nextLang });
+      }, [lang, stepIdx, TEN_STEPS, getStepSpeech, currentEmotion, showToast, speakNicha]);
 
       const handleSilence = useCallback(() => {
         if (silenceTimer > 0 || finalDecision) return;
         setSilenceTimer(3); setSilenceCount(c => c + 1); setRecentSilence(true);
         setTrustScore(t => Math.min(100, t + 5));
-        flashQiBanner('🤫 เว้นความเงียบเยียวยา 2.5 วินาที — คุณฌิชาค่อยๆ สูดลมหายใจและรู้สึกปลอดภัยขึ้น (+5% Trust)');
+        showToast(lang === 'en' ? '🤫 Therapeutic silence 2.5s (+5% Trust)' : '🤫 เว้นความเงียบเยียวยา 2.5 วินาที (+5% Trust)');
         let left = 3;
         clearInterval(silenceIvRef.current);
         silenceIvRef.current = setInterval(() => {
           left -= 1; setSilenceTimer(left);
           if (left <= 0) clearInterval(silenceIvRef.current);
         }, 850);
-      }, [silenceTimer, finalDecision, flashQiBanner]);
+      }, [silenceTimer, finalDecision, showToast, lang]);
+
+      const handleGiveProp = useCallback((propKey) => {
+        if (finalDecision) return;
+        fxRef.current?.lookAtProp?.(propKey);
+        setTrustScore(t => Math.min(100, t + 5));
+        const reply = PROP_SPEECH[lang]?.[propKey] || PROP_SPEECH.th[propKey];
+        setLatestCaption(reply);
+        setLatestCue(propKey === 'tissue' ? 'รับกระดาษทิชชู่มาซับน้ำตาเบาๆ' : 'รับแก้วน้ำอุ่นมาถือไว้ด้วยสองมืออย่างค่อยๆ ผ่อนคลาย');
+        showToast(propKey === 'tissue'
+          ? (lang === 'en' ? '🧻 Handed tissues (+5% Trust)' : '🧻 ยื่นกระดาษทิชชู่ให้คุณฌิชา (+5% Trust)')
+          : (lang === 'en' ? '🥛 Offered warm water (+5% Trust)' : '🥛 ยื่นน้ำอุ่นให้คุณฌิชา (+5% Trust)'));
+        speakNicha(reply, { emotion: 'CALM', cacheTag: `prop_${propKey}_${lang}`, lang });
+      }, [finalDecision, lang, showToast, speakNicha]);
 
       const handleToggleMic = useCallback(async () => {
         if (isRecordingMic) {
@@ -622,12 +783,14 @@
           };
           rec.start();
         } catch (_) {
-          setIsRecordingMic(false); showToast('ไม่สามารถเปิดไมโครโฟนได้ ท่านสามารถพิมพ์สื่อสารได้ทันทีค่ะ'); return;
+          setIsRecordingMic(false);
+          showToast(lang === 'en' ? 'Cannot open microphone, please type instead' : 'ไม่สามารถเปิดไมโครโฟนได้ พิมพ์ข้อความแทนได้ทันทีค่ะ');
+          return;
         }
         try {
           const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           if (SR) {
-            const sr = new SR(); sr.lang = 'th-TH'; sr.interimResults = true;
+            const sr = new SR(); sr.lang = lang === 'en' ? 'en-US' : 'th-TH'; sr.interimResults = true;
             sr.onresult = (ev) => {
               let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
               if (t.trim()) setInputText(t.trim());
@@ -636,18 +799,19 @@
             speechRecRef.current = sr; sr.start();
           }
         } catch (_) {}
-      }, [isRecordingMic, showToast, stepIdx]);
+      }, [isRecordingMic, showToast, stepIdx, lang]);
 
-      const handleSend = useCallback(async (e) => {
+      const handleSend = useCallback(async (e, overrideText) => {
         e?.preventDefault?.();
-        const text = inputText.trim();
+        const text = String(overrideText !== undefined ? overrideText : inputText).trim();
         if (!text || isAiThinking || finalDecision) return;
-        audioRef.current?.unlock(); stopVoice(); setInputText(''); setHintBanner(''); setIsAiThinking(true);
+        audioRef.current?.unlock(); stopVoice(); setInputText(''); setIsAiThinking(true);
 
         const curStep = TEN_STEPS[stepIdx] || TEN_STEPS[0];
         const analysis = SCENARIO.analyzeClinicianTurn(text, curStep.step);
-        const hitKw = (curStep.keywords || []).filter(k => text.toLowerCase().includes(k.toLowerCase()));
-        const matched = analysis.hitsTrigger.length === 0 && !analysis.prematureDonation && (hitKw.length >= 1 || (analysis.hasEmpathy && text.length >= 20) || text.length >= 26);
+        const kws = lang === 'en' ? (curStep.keywordsEN || curStep.keywords || []) : (curStep.keywords || []);
+        const hitKw = kws.filter(k => text.toLowerCase().includes(k.toLowerCase()));
+        const matched = analysis.hitsTrigger.length === 0 && !analysis.prematureDonation && (hitKw.length >= 1 || (analysis.hasEmpathy && text.length >= 18) || text.length >= 24);
 
         let nextTrust = trustScore;
         if (analysis.hitsTrigger.length > 0 || analysis.prematureDonation) {
@@ -667,26 +831,26 @@
 
         if (stepIdx >= TEN_STEPS.length - 1) {
           const outcome = SCENARIO.resolveFinalDecision({ nextTrust, matchedCount: nextMatched.length, totalTriggers: triggerTotal + analysis.hitsTrigger.length, difficultyId });
+          const finalLine = lang === 'en' ? (outcome.speechEN || outcome.speechTH) : outcome.speechTH;
           setFinalDecision(outcome); setCurrentEmotion('PEACEFUL');
-          setMessages(prev => [...prev, { role: 'relative', step: 10, text: outcome.speechTH, cue: outcome.cueTH }]);
-          setLatestCaption(outcome.speechTH); setRecentSilence(false); setIsAiThinking(false);
-          flashQiBanner('✅ สื่อสารครบ 10 สเต็ปสมบูรณ์ — พร้อมเปิดรายงานประเมินสมรรถนะ 5 แกนค่ะ');
-          speakNicha(outcome.speechTH, { emotion: 'PEACEFUL', cacheTag: `nicha_dec_${outcome.code.toLowerCase()}` });
+          setMessages(prev => [...prev, { role: 'relative', step: 10, text: finalLine }]);
+          setLatestCaption(finalLine); setLatestCue(outcome.cueTH || ''); setRecentSilence(false); setIsAiThinking(false);
+          speakNicha(finalLine, { emotion: 'PEACEFUL', cacheTag: `nicha_dec_${outcome.code.toLowerCase()}_${lang}`, lang });
           return;
         }
 
         const nextIdx = stepIdx + 1, nextStep = TEN_STEPS[nextIdx];
         if (analysis.prematureDonation || analysis.hitsTrigger.length > 0) {
-          flashQiBanner(analysis.prematureDonation ? '⚠️ หลัก Decoupling: ยังไม่ควรเปิดเรื่องบริจาคก่อนคุณฌิชาเข้าใจภาวะสมองตายค่ะ' : `⚠️ พบถ้อยคำกดดัน (“${analysis.hitsTrigger[0]}”) — ปรับน้ำเสียงให้อ่อนโยนนะคะ`);
-        } else if (matched) {
-          flashQiBanner(`✨ สื่อสารได้อย่างอบอุ่นและชัดเจน (เข้าสู่สเต็ปที่ ${nextStep.step}/10)`);
+          showToast(analysis.prematureDonation
+            ? (lang === 'en' ? '⚠️ Decoupling: Clarify brain death before donation' : '⚠️ หลัก Decoupling: ยังไม่ควรเปิดเรื่องบริจาคก่อนคุณฌิชาเข้าใจภาวะสมองตาย')
+            : (lang === 'en' ? '⚠️ Tone felt rushed — stay gentle & unhurried' : `⚠️ พบถ้อยคำเร่งรัด (“${analysis.hitsTrigger[0]}”) — ปรับน้ำเสียงให้อ่อนโยนนะคะ`));
         }
 
         let aiOut = SCENARIO.buildDynamicNichaFallback(text, curStep, nextStep, analysis, difficultyId, recentSilence);
         if (window.__RJ_IS_REAL_HOST && (appsScriptUrl || CONFIG.appsScriptUrl)) {
           try {
             const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 9500);
-            const prompt = SCENARIO.buildNichaGeminiPrompt({ userText: text, curStep, nextStep, history: nextHistory, trustScore: nextTrust, difficultyId, recentSilence, analysis });
+            const prompt = SCENARIO.buildNichaGeminiPrompt({ userText: text, curStep, nextStep, history: nextHistory, trustScore: nextTrust, difficultyId, recentSilence, analysis, lang });
             const res = await fetch(appsScriptUrl || CONFIG.appsScriptUrl, {
               method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ action: 'callGemini', prompt }), signal: ctrl.signal
@@ -701,13 +865,14 @@
         }
 
         setStepIdx(nextIdx); setCurrentEmotion(aiOut.emotion);
-        setMessages(prev => [...prev, { role: 'relative', step: nextStep.step, text: aiOut.reply, cue: aiOut.cue }]);
-        setLatestCaption(aiOut.reply); setRecentSilence(false); setIsAiThinking(false);
-        speakNicha(aiOut.reply, { emotion: aiOut.emotion });
-      }, [inputText, isAiThinking, finalDecision, stopVoice, stepIdx, trustScore, difficultyId, matchedStepIds, messages, triggerTotal, recentSilence, flashQiBanner, speakNicha, appsScriptUrl, SCENARIO, TEN_STEPS]);
+        setMessages(prev => [...prev, { role: 'relative', step: nextStep.step, text: aiOut.reply }]);
+        setLatestCaption(aiOut.reply); setLatestCue(aiOut.cue || nextStep.cueTH || ''); setRecentSilence(false); setIsAiThinking(false);
+        speakNicha(aiOut.reply, { emotion: aiOut.emotion, lang });
+      }, [inputText, isAiThinking, finalDecision, stopVoice, stepIdx, trustScore, difficultyId, matchedStepIds, messages, triggerTotal, recentSilence, showToast, speakNicha, appsScriptUrl, SCENARIO, TEN_STEPS, lang]);
 
       const handleOpenDebrief = useCallback(() => {
         stopVoice();
+        setSettingsOpen(false);
         setEvalResult(SCENARIO.evaluateFiveAxisDebrief({ matchedStepIds, silenceCount, triggerTotal, trustScore, messages, finalDecision }));
         setPhase('result');
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
@@ -724,7 +889,7 @@
         ctx.fillStyle = '#0f172a'; ctx.font = '800 28px "Prompt", sans-serif';
         ctx.fillText(OFFICIAL_CASE.titleTH, 60, 126);
         ctx.fillStyle = '#475569'; ctx.font = '600 20px "Sarabun", sans-serif';
-        ctx.fillText(`ผู้ฝึก (TC): ${user?.name || '-'} (${user?.license || '-'}) • โหมด: ${difficultyId.toUpperCase()}`, 60, 166);
+        ctx.fillText(`ผู้ฝึก (TC): ${user?.name || '-'} (${user?.license || '-'}) • โหมด: ${difficultyId.toUpperCase()} • ${lang.toUpperCase()}`, 60, 166);
         ctx.fillStyle = '#247870'; ctx.font = '800 72px "JetBrains Mono", monospace';
         ctx.fillText(`${evalResult.score}/100`, 60, 266);
         RADAR_AXES.forEach((ax, idx) => {
@@ -737,7 +902,7 @@
         a.download = `SkillLab_Nicha_${String(user?.license || 'organcloud').replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         showToast('บันทึกใบสรุปผล AI Skill Lab (PNG) เรียบร้อยค่ะ');
-      }, [evalResult, user, difficultyId, showToast, OFFICIAL_CASE, RADAR_AXES]);
+      }, [evalResult, user, difficultyId, lang, showToast, OFFICIAL_CASE, RADAR_AXES]);
 
       const handleSaveAndGoPosttest = useCallback(async () => {
         if (!user?.id || !evalResult) return;
@@ -745,7 +910,7 @@
         const postAvg = Number(((postEff.e1 + postEff.e2 + postEff.e3) / 3).toFixed(2));
         const radarObj = Object.fromEntries((evalResult.radar || []).map(r => [r.key, r.value]));
         const entry = {
-          caseId: OFFICIAL_CASE.id, difficultyId, score: evalResult.score,
+          caseId: OFFICIAL_CASE.id, difficultyId, lang, score: evalResult.score,
           decisionCode: evalResult.decision?.code || 'THINKING', silenceCount, triggerTotal,
           preSelfEfficacyAvg: preAvg, postSelfEfficacyAvg: postAvg, radar: evalResult.radar,
           blindTranscript: messages.map((m, i) => ({ turn: i + 1, role: m.role, text: m.text })),
@@ -769,7 +934,25 @@
         }
         showToast('บันทึกผลฝึก AI Skill Lab เรียบร้อย กำลังพาไปทำ Post-test ค่ะ');
         if (window.__RJ_IS_REAL_HOST) setTimeout(() => navigateSmooth('./index.html?return=posttest', 'กำลังเปิดแบบทดสอบหลังเรียน...'), 550);
-      }, [user, evalResult, preEff, postEff, difficultyId, silenceCount, triggerTotal, messages, showToast, OFFICIAL_CASE]);
+      }, [user, evalResult, preEff, postEff, difficultyId, lang, silenceCount, triggerTotal, messages, showToast, OFFICIAL_CASE]);
+
+      const onDockTouchStart = (e) => {
+        if (e.touches.length === 1) dockSwipeRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      };
+      const onDockTouchEnd = (e) => {
+        const s = dockSwipeRef.current;
+        if (s.x === null || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - s.x;
+        const dy = Math.abs(e.changedTouches[0].clientY - s.y);
+        if (dx > 52 && dx > dy * 1.3) setDockCollapsed(true);
+        dockSwipeRef.current = { x: null, y: null };
+      };
+      const onEdgeTouchStart = (e) => { if (e.touches.length === 1) edgeSwipeRef.current = e.touches[0].clientX; };
+      const onEdgeTouchEnd = (e) => {
+        if (edgeSwipeRef.current === null || !e.changedTouches.length) return;
+        if (e.changedTouches[0].clientX - edgeSwipeRef.current < -35) setDockCollapsed(false);
+        edgeSwipeRef.current = null;
+      };
 
       if (!user) {
         return (
@@ -787,8 +970,12 @@
         );
       }
 
+      const isEn = lang === 'en';
       const curStep = TEN_STEPS[stepIdx] || TEN_STEPS[0];
       const emoMeta = EMOTION_META[currentEmotion] || EMOTION_META.CALM;
+      const emoText = isEn ? (emoMeta.labelEN || emoMeta.labelTH) : emoMeta.labelTH;
+      const hintText = isEn ? (curStep.hintEN || curStep.hintTH) : curStep.hintTH;
+      const userOnlyMessages = messages.filter(m => m.role === 'user');
       const effItems = [
         { k: 'e1', label: 'ความมั่นใจในการอธิบายภาวะสมองตายให้ญาติเข้าใจ' },
         { k: 'e2', label: 'ความมั่นใจในการใช้หลัก Decoupling และความเงียบเยียวยา' },
@@ -797,6 +984,7 @@
 
       return (
         <div className="min-h-dvh flex flex-col bg-[var(--neu-bg)] text-[var(--neu-text)]">
+          {/* ==================== PHASE 1: BRIEFING ==================== */}
           {phase === 'briefing' && (
             <div className="oc-screen-enter flex-1 flex flex-col">
               <header className="sticky top-0 z-30 neu-header pt-safe">
@@ -813,7 +1001,7 @@
               <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1 pb-safe">
                 <section className="neu-card p-5 sm:p-7 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-rose)]">TC NURSE SIMULATION • 3D CONSULTATION ROOM</span>
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-rose)]">TC NURSE • GPU ULTRA 3D LOUNGE</span>
                     <span className="font-mono text-[11px] font-bold text-[var(--neu-teal)]">PDPA 100% (เสียงเก็บใน RAM เท่านั้น)</span>
                   </div>
                   <h1 className="font-display font-extrabold text-xl sm:text-2xl leading-snug m-0">{OFFICIAL_CASE.titleTH}</h1>
@@ -839,7 +1027,7 @@
                     <div className="space-y-2.5">
                       <span className="font-display font-extrabold text-sm block">1. เลือกระดับความเข้มข้นทางอารมณ์ของคุณฌิชา</span>
                       <div className="grid grid-cols-2 gap-2.5 text-xs">
-                        {[{ id: 'normal', label: 'โหมดมาตรฐาน (Normal)', desc: 'โศกเศร้า สับสน เปิดรับเมื่ออธิบายชัดเจน' }, { id: 'hard', label: 'โหมดท้าทาย (Hard)', desc: 'อารมณ์เข้มข้น ซักถามลึก ไวต่อคำกดดัน' }].map(d => (
+                        {[{ id: 'normal', label: 'โหมดมาตรฐาน (Normal)', desc: 'มีแนวทาง TC และเกจ Trust กำกับ' }, { id: 'hard', label: 'โหมดท้าทาย (Hard)', desc: 'ซ่อนแนวทางและเกจ Trust อารมณ์เข้มข้น' }].map(d => (
                           <button key={d.id} type="button" onClick={() => setDifficultyId(d.id)} className={`neu-step-pill ${difficultyId === d.id ? 'is-active' : ''} p-3.5 text-left space-y-1`}>
                             <span className="font-display font-bold block">{d.label}</span>
                             <span className="text-[11px] text-[var(--neu-text-muted)] block">{d.desc}</span>
@@ -860,105 +1048,235 @@
                       ))}
                     </div>
 
-                    <button type="button" onClick={handleStart} className="neu-btn-teal touch-target w-full py-4 font-display font-extrabold text-sm sm:text-base">🏥 เข้าพบคุณฌิชาในห้องรับรองญาติ (สเต็ป 1/10) →</button>
+                    <button type="button" onClick={() => handleStart()} className="neu-btn-teal touch-target w-full py-4 font-display font-extrabold text-sm sm:text-base">🏥 เข้าพบคุณฌิชาในห้องรับรองญาติ (สเต็ป 1/10) →</button>
                   </section>
                 </div>
               </main>
             </div>
           )}
 
+          {/* ==================== PHASE 2: FRAMELESS 100% 3D GPU ULTRA ROOM ==================== */}
           {phase === 'negotiating' && (
-            <div className="room-stage-bg fixed inset-0 z-20 flex flex-col justify-between overflow-hidden select-none text-white">
+            <div className="room-stage-bg fixed inset-0 z-20 overflow-hidden select-none text-white">
               <div ref={stageRef} className="fixed inset-0 z-10 pointer-events-auto" />
-              {hideHud && <button type="button" onClick={() => setHideHud(false)} className="fixed top-4 right-4 z-40 stage-hud-glass px-4 py-2.5 rounded-full text-xs font-display font-bold text-amber-100 cursor-pointer">👁️ แสดงแผงสนทนา</button>}
+              <div className={`corner-scrim ${dockCollapsed ? 'is-collapsed' : ''}`} aria-hidden="true" />
+              <div
+                className="fixed top-[15%] right-0 bottom-0 w-7 z-25"
+                style={{ touchAction: 'pan-y' }}
+                onTouchStart={onEdgeTouchStart}
+                onTouchEnd={onEdgeTouchEnd}
+                aria-hidden="true"
+              />
 
-              {!hideHud && (
-                <header className="relative z-30 w-full max-w-5xl mx-auto px-3 sm:px-5 pt-[calc(.75rem+env(safe-area-inset-top,0px))] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                  <div className="flex items-center gap-2 pointer-events-auto">
-                    <button type="button" onClick={() => { stopVoice(); setPhase('briefing'); }} className="stage-hud-glass px-3 h-9 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><Icon name="ArrowLeft" size={14} /> ออก</button>
-                    <div className="stage-hud-glass px-3.5 h-9 rounded-xl flex items-center gap-2 text-xs font-mono">
-                      <span className="font-extrabold text-amber-200">STEP {curStep.step}/10</span>
-                      <span className="text-teal-200 font-bold">Trust {trustScore}%</span>
+              <button
+                type="button"
+                onClick={() => setDockCollapsed(false)}
+                onTouchStart={onEdgeTouchStart}
+                onTouchEnd={onEdgeTouchEnd}
+                className={`dock-pull-tab ${dockCollapsed ? '' : 'is-hidden'}`}
+                aria-label={isEn ? 'Open conversation' : 'เปิดแถบบทสนทนา'}
+              >
+                <span className="chev-left text-base font-bold">❮</span>
+                <span className="flex flex-col items-end leading-tight">
+                  <span className="text-xs font-bold tracking-wide">{isEn ? '💬 Chat' : '💬 บทสนทนา'}</span>
+                  <span className="text-[9.5px] text-teal-200/90">{isEn ? 'Swipe left / tap' : 'ปัดซ้ายหรือแตะเปิด'}</span>
+                </span>
+              </button>
+
+              {/* BOTTOM-RIGHT FRAMELESS 100% SWIPEABLE DOCK */}
+              <aside
+                onTouchStart={onDockTouchStart}
+                onTouchEnd={onDockTouchEnd}
+                className={`side-dock ${dockCollapsed ? 'is-collapsed' : ''} fixed right-3 sm:right-6 bottom-2.5 sm:bottom-4 z-30 w-[min(90vw,375px)] max-h-[72vh] flex flex-col gap-2 pb-safe`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className={`flex items-center gap-2 min-w-0 ${voicePhase === 'speaking' ? 'is-speaking' : ''}`}>
+                    <div className="flex items-center gap-[3px] h-4" aria-label="Nicha Voice Wave">
+                      <span className="voice-bar" /><span className="voice-bar" /><span className="voice-bar" /><span className="voice-bar" /><span className="voice-bar" />
                     </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 pointer-events-auto">
-                    <span className={`px-3 h-9 rounded-xl border text-[11px] font-display font-bold inline-flex items-center ${emoMeta.badgeCls}`}>คุณฌิชา: {emoMeta.labelTH}</span>
-                    <button
-                      type="button"
-                      onClick={() => setCamPreset(p => ['sit', 'face', 'tree', 'room'][(['sit', 'face', 'tree', 'room'].indexOf(p) + 1) % 4])}
-                      className="stage-hud-glass px-2.5 h-9 rounded-xl text-[11px] font-bold text-amber-100 cursor-pointer"
-                      title="สลับมุมกล้องห้องรับรองญาติ"
-                    >
-                      {camPreset === 'sit' ? '🪑 สนทนา' : camPreset === 'face' ? '🔍 ใบหน้า' : camPreset === 'tree' ? '🌿 ต้นไม้' : '🏙️ วิว กทม.'}
-                    </button>
-                    <button type="button" onClick={() => setHideHud(true)} className="stage-hud-glass px-2.5 h-9 rounded-xl text-[11px] font-bold text-sky-100 cursor-pointer">👁️ ชมห้อง</button>
-                  </div>
-                </header>
-              )}
-
-              {qiBanner && !hideHud && (
-                <div className="relative z-30 mx-auto px-4 mt-2 max-w-xl w-full pointer-events-none">
-                  <div className="qi-surge-toast rounded-full px-4 py-2 text-center text-xs font-display font-bold text-amber-100">{qiBanner}</div>
-                </div>
-              )}
-
-              {!hideHud && (
-                <section className="relative z-30 w-full max-w-4xl mx-auto px-3 sm:px-5 pb-[calc(.9rem+env(safe-area-inset-bottom,0px))] mt-auto">
-                  <div className="stage-hud-glass rounded-3xl p-3.5 sm:p-4 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10 text-[11px]">
-                      <span className="font-display font-bold text-amber-200">🎯 สเต็ป {curStep.step}: {curStep.titleTH}</span>
-                      <div className="flex items-center gap-1.5">
-                        {voicePhase === 'speaking' ? (
-                          <button type="button" onClick={stopVoice} className="px-2.5 py-1 rounded-full bg-teal-500/25 border border-teal-300/40 text-teal-100 font-bold inline-flex items-center gap-1.5 cursor-pointer"><span className="mini-eq"><span /><span /><span /></span><span>หยุดเสียง</span></button>
-                        ) : (
-                          <button type="button" onClick={() => speakNicha(latestCaption, { ...latestVoiceMetaRef.current, userTriggered: true })} className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-amber-100 font-bold cursor-pointer">{voicePhase === 'loading' ? '⏳ เตรียมเสียง...' : '🔊 ฟังเสียงคุณฌิชา'}</button>
-                        )}
-                        {!finalDecision && <button type="button" onClick={() => setHintBanner(h => (h ? '' : curStep.hintTH))} className="px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-300/40 text-pink-100 font-bold cursor-pointer">💡 แนวทาง TC</button>}
-                      </div>
-                    </div>
-
-                    {hintBanner && <div className="rounded-2xl bg-pink-500/15 border border-pink-300/35 px-3 py-2 text-[11.5px] text-pink-50">💡 {hintBanner}</div>}
-
-                    <div ref={chatRef} className="max-h-40 sm:max-h-48 overflow-y-auto custom-scrollbar space-y-2.5 pr-1 text-xs sm:text-sm">
-                      {messages.map((m, idx) => (
-                        <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                          <div className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl leading-relaxed ${m.role === 'user' ? 'bg-teal-600/85 border border-teal-300/40 text-white' : 'bg-slate-900/80 border border-white/15 text-amber-50'}`}>
-                            <span className="font-mono text-[9.5px] opacity-75 block mb-0.5">{m.role === 'user' ? `พยาบาล TC (สเต็ป ${m.step})` : `${OFFICIAL_CASE.relativeName} • สเต็ป ${m.step}`}</span>
-                            {m.cue && <span className="block text-[11px] italic text-sky-200/85 mb-1">({m.cue})</span>}
-                            <span>{m.text}</span>
-                          </div>
-                        </div>
-                      ))}
-                      {isAiThinking && <div className="text-xs text-amber-200 font-bold px-2 italic">คุณฌิชากำลังรับฟังและกลั่นความรู้สึก...</div>}
-                    </div>
-
-                    {finalDecision ? (
-                      <div className="pt-2 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <span className="font-mono text-[10px] font-bold text-emerald-300 block">✅ 10-STEP CONSULTATION COMPLETE</span>
-                          <p className="font-display font-bold text-xs sm:text-sm text-white m-0">{finalDecision.badgeTH}</p>
-                        </div>
-                        <button type="button" onClick={handleOpenDebrief} className="neu-btn-teal touch-target px-6 py-3 font-display font-extrabold text-xs sm:text-sm shrink-0">ดูผลประเมิน 5 แกน &amp; บันทึกผล →</button>
-                      </div>
+                    {voicePhase === 'speaking' ? (
+                      <button type="button" onClick={stopVoice} className="ui-btn text-[11px] font-semibold text-teal-200 shrink-0">
+                        ⏹ {isEn ? 'Stop' : 'หยุดเสียง'}
+                      </button>
                     ) : (
-                      <form onSubmit={handleSend} className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1">
-                        <button type="button" disabled={silenceTimer > 0} onClick={handleSilence} className="px-3 h-11 rounded-2xl bg-indigo-500/30 border border-indigo-300/45 text-indigo-100 text-xs font-display font-bold shrink-0 cursor-pointer disabled:opacity-60">{silenceTimer > 0 ? `🤫 เงียบ (${silenceTimer}s)` : '🤫 เงียบ 2.5s'}</button>
-                        <button type="button" onClick={handleToggleMic} className={`px-3 h-11 rounded-2xl border text-xs font-display font-bold shrink-0 cursor-pointer ${isRecordingMic ? 'bg-rose-500/80 border-rose-200 text-white animate-pulse' : 'bg-white/10 border-white/25 text-white'}`}>{isRecordingMic ? '⏹️ หยุดพูด' : '🎙️ พูด'}</button>
-                        <input value={inputText} onChange={e => setInputText(e.target.value)} placeholder={`พิมพ์คำพูดพยาบาล TC คุยกับคุณฌิชา (สเต็ป ${curStep.step}/10)...`} className="flex-1 min-w-[180px] h-11 px-4 rounded-2xl bg-slate-950/70 border border-white/25 text-white placeholder-slate-300/70 text-sm outline-none focus:border-amber-200" />
-                        <button type="submit" disabled={isAiThinking || !inputText.trim()} className="h-11 px-5 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-display font-extrabold text-xs sm:text-sm shrink-0 cursor-pointer disabled:opacity-45">ส่งคำพูด →</button>
-                      </form>
+                      <button
+                        type="button"
+                        onClick={() => speakNicha(latestCaption, { ...latestVoiceMetaRef.current, userTriggered: true, lang })}
+                        className="ui-btn text-[11px] font-semibold text-teal-200 shrink-0"
+                      >
+                        {voicePhase === 'loading' ? (isEn ? '⏳ Loading...' : '⏳ เตรียมเสียง...') : (isEn ? '🔁 Replay' : '🔁 ฟังซ้ำ')}
+                      </button>
                     )}
+                    {isAiThinking && <span className="text-[10.5px] italic text-amber-200 text-halo truncate">{isEn ? 'Listening...' : 'กำลังรับฟัง...'}</span>}
                   </div>
-                </section>
+
+                  <button type="button" onClick={() => setDockCollapsed(true)} className="ui-btn text-[11.5px] font-bold text-teal-200 shrink-0">
+                    <span>{isEn ? 'Hide' : 'พับเก็บ'}</span>
+                    <span className="chev-right text-xs">❯</span>
+                  </button>
+                </div>
+
+                {/* Non-Verbal Body Language Cue */}
+                {latestCue && (
+                  <div className="text-[11px] italic text-sky-200/95 leading-snug text-halo">({latestCue})</div>
+                )}
+
+                {/* Learner-Only Frameless Chat Log */}
+                {userOnlyMessages.length > 0 && (
+                  <div ref={chatRef} className="overflow-y-auto no-scrollbar max-h-[104px] space-y-1.5 text-[11.5px]">
+                    {userOnlyMessages.map((m, idx) => (
+                      <div key={idx} className="text-right text-sky-200 leading-snug text-halo">{m.text}</div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Normal Mode Trust & Coach Hint | Hard Mode Notice */}
+                {difficultyId === 'normal' ? (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[10.5px] text-halo">
+                      <span className="font-semibold text-slate-100">Trust · {curStep.step}/10</span>
+                      <span className="font-mono font-bold text-teal-300">{trustScore}%</span>
+                    </div>
+                    <div className="h-1 rounded-full bg-white/15 overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-sky-400 to-teal-300 transition-all duration-500" style={{ width: `${trustScore}%` }} />
+                    </div>
+                    <div className="text-[11px] text-teal-100 leading-snug text-halo">💡 {hintText}</div>
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-rose-200 leading-snug text-halo">
+                    🔥 {isEn ? 'Hard Mode: No hints, hidden Trust meter · Step ' : 'Hard Mode: ไม่มีแนวทางและซ่อนเกจ Trust • สเต็ป '}{curStep.step}/10
+                  </div>
+                )}
+
+                {/* Emotion + Therapeutic Silence + Room Props (Tissue & Warm Water) */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-amber-200 text-halo truncate">{emoText}</span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button type="button" disabled={silenceTimer > 0 || Boolean(finalDecision)} onClick={handleSilence} className="ui-btn text-[11px] font-semibold text-indigo-200">
+                      🤫 {silenceTimer > 0 ? `${silenceTimer}s` : (isEn ? '2.5s' : 'เงียบ')}
+                    </button>
+                    <button type="button" disabled={Boolean(finalDecision)} onClick={() => handleGiveProp('tissue')} className="ui-btn text-[11px] font-semibold">
+                      🧻 {isEn ? 'Tissue' : 'ทิชชู่'}
+                    </button>
+                    <button type="button" disabled={Boolean(finalDecision)} onClick={() => handleGiveProp('water')} className="ui-btn text-[11px] font-semibold">
+                      🥛 {isEn ? 'Water' : 'น้ำอุ่น'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Frameless Toolbar Row 1: Exit, Lang, Mode, Restart, GPU Settings ⚙️ */}
+                <div className="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onClick={() => { stopVoice(); setSettingsOpen(false); setPhase('briefing'); }} className="ui-btn text-[11px]">← {isEn ? 'Exit' : 'ออก'}</button>
+                    <button type="button" onClick={handleToggleLang} className="ui-btn is-active text-[11px] font-mono">🌐 {isEn ? 'EN' : 'TH'}</button>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button type="button" onClick={() => setDifficultyId('normal')} className={`ui-btn text-[10.5px] ${difficultyId === 'normal' ? 'is-active' : ''}`}>Normal</button>
+                    <button type="button" onClick={() => setDifficultyId('hard')} className={`ui-btn ui-btn-hard text-[10.5px] ${difficultyId === 'hard' ? 'is-active' : ''}`}>Hard</button>
+                    <button type="button" onClick={() => handleStart()} className="ui-btn text-[11px]" title={isEn ? 'Restart' : 'เริ่มใหม่'}>🔄</button>
+                    <button type="button" onClick={() => setSettingsOpen(true)} className={`ui-btn text-[11px] ${settingsOpen ? 'is-active' : ''}`} title={isEn ? 'GPU & Audio Settings' : 'ตั้งค่า GPU Ultra / High และเสียง'}>⚙️</button>
+                  </div>
+                </div>
+
+                {/* Frameless Toolbar Row 2: GPU Status + 4 Camera Angles */}
+                <div className="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
+                  <button type="button" onClick={() => setSettingsOpen(true)} className="ui-btn text-[10px] font-mono text-teal-200 shrink-0">
+                    ⚡ {gpuQuality === 'ultra' ? 'GPU ULTRA' : 'HIGH 60FPS'}
+                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {[
+                      { id: 'sit',  th: '🪑 สนทนา', en: '🪑 Talk' },
+                      { id: 'face', th: '🔍 หน้า',   en: '🔍 Face' },
+                      { id: 'tree', th: '🌿 ต้นไม้', en: '🌿 Tree' },
+                      { id: 'room', th: '🏙️ ห้อง',   en: '🏙️ Room' }
+                    ].map(c => (
+                      <button key={c.id} type="button" onClick={() => setCamPreset(c.id)} className={`ui-btn text-[10.5px] ${camPreset === c.id ? 'is-active' : ''}`}>
+                        {isEn ? c.en : c.th}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Step 10 Complete CTA OR Frameless Input Form */}
+                {finalDecision ? (
+                  <div className="pt-1 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-emerald-300 text-halo truncate">✅ {isEn ? (finalDecision.badgeEN || finalDecision.badgeTH) : finalDecision.badgeTH}</span>
+                    <button type="button" onClick={handleOpenDebrief} className="ui-btn is-active text-xs shrink-0">
+                      {isEn ? '5-Axis Report →' : 'ดูผล 5 แกน →'}
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSend} className="flex items-center gap-1.5 pt-0.5">
+                    <button type="button" onClick={handleToggleMic} className={`ui-btn text-sm shrink-0 ${isRecordingMic ? 'mic-live' : ''}`} title={isEn ? 'Voice input' : 'พูดด้วยเสียง (RAM PDPA)'}>🎙️</button>
+                    <input
+                      value={inputText}
+                      onChange={e => setInputText(e.target.value)}
+                      placeholder={isEn ? `Speak as TC Nurse (${curStep.step}/10)` : `พิมพ์หรือกดไมค์คุยกับคุณฌิชา (${curStep.step}/10)`}
+                      className="flex-1 min-w-0 bg-transparent border-0 px-1 py-1 text-xs text-white placeholder-slate-300/80 text-halo focus:outline-none"
+                    />
+                    <button type="submit" disabled={isAiThinking || !inputText.trim()} className="ui-btn ui-btn-primary text-xs shrink-0">{isEn ? 'Send' : 'ส่ง'}</button>
+                  </form>
+                )}
+              </aside>
+
+              {/* SETTINGS MODAL ⚙️ (GPU ULTRA / HIGH SWITCHER + AUDIO) */}
+              {settingsOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm" onClick={() => setSettingsOpen(false)}>
+                  <div className="sheet-soft max-w-sm w-full rounded-3xl p-5 space-y-4 shadow-2xl text-xs text-white" onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center justify-between">
+                      <div className="font-display font-bold text-sm text-teal-200">⚙️ ตั้งค่าระบบ AI Skill Lab</div>
+                      <button type="button" onClick={() => setSettingsOpen(false)} className="ui-btn text-xs">✕</button>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="font-semibold text-teal-200">⚡ ระดับกราฟิก 3 มิติ (GPU Quality)</div>
+                      <div className="grid grid-cols-1 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectGpuQuality('ultra')}
+                          className={`text-left p-3 rounded-2xl border transition cursor-pointer ${gpuQuality === 'ultra' ? 'bg-teal-500/20 border-teal-300/70 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
+                        >
+                          <div className="font-bold flex items-center justify-between">
+                            <span>✨ GPU Ultra (แนะนำ)</span>
+                            {gpuQuality === 'ultra' && <span className="font-mono text-[10px] text-teal-300">ACTIVE</span>}
+                          </div>
+                          <div className="text-[10.5px] text-slate-300 mt-0.5">เงา 4K/2K + PBR 1024px (16× Aniso) + Bloom + Micro-Sharpen + เกรดสีภาพยนตร์</div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleSelectGpuQuality('high')}
+                          className={`text-left p-3 rounded-2xl border transition cursor-pointer ${gpuQuality === 'high' ? 'bg-teal-500/20 border-teal-300/70 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
+                        >
+                          <div className="font-bold flex items-center justify-between">
+                            <span>🚀 High Performance</span>
+                            {gpuQuality === 'high' && <span className="font-mono text-[10px] text-teal-300">ACTIVE</span>}
+                          </div>
+                          <div className="text-[10.5px] text-slate-300 mt-0.5">ปิด Bloom &amp; Micro-Sharpen ประหยัดแบตเตอรี่มือถือ รันลื่น 60 FPS</div>
+                        </button>
+                      </div>
+                    </div>
+
+                    <label className="flex items-center justify-between gap-2 pt-1 cursor-pointer">
+                      <span>🔊 เสียงพูดคุณฌิชา (24kHz / TTS)</span>
+                      <input type="checkbox" checked={ttsEnabled} onChange={e => { setTtsEnabled(e.target.checked); if (!e.target.checked) stopVoice(); }} className="w-4 h-4 accent-teal-400 rounded" />
+                    </label>
+
+                    <div className="flex justify-end pt-1">
+                      <button type="button" onClick={() => setSettingsOpen(false)} className="ui-btn ui-btn-primary text-xs">เสร็จสิ้น</button>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           )}
 
+          {/* ==================== PHASE 3: 5-AXIS DEBRIEF ==================== */}
           {phase === 'result' && evalResult && (
             <div className="oc-screen-enter flex-1 flex flex-col">
               <header className="sticky top-0 z-30 neu-header pt-safe">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-                  <button type="button" onClick={handleStart} className="neu-btn px-3.5 py-2 text-xs font-display font-bold"><Icon name="RotateCcw" size={14} /> ฝึกใหม่อีกครั้ง</button>
+                  <button type="button" onClick={() => handleStart()} className="neu-btn px-3.5 py-2 text-xs font-display font-bold"><Icon name="RotateCcw" size={14} /> ฝึกใหม่อีกครั้ง</button>
                   <span className="font-display font-extrabold text-sm">รายงานประเมิน 5 แกน (คุณฌิชา)</span>
                   <button type="button" onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} className="neu-btn w-10 h-10 text-xs">{theme === 'dark' ? '☀️' : '🌙'}</button>
                 </div>
@@ -1030,9 +1348,14 @@
             </div>
           )}
 
+          {/* Frameless Floating Toast */}
           {toast.visible && (
-            <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[180] w-[92vw] max-w-md pointer-events-none">
-              <div className="neu-card px-5 py-3 rounded-full text-center text-xs sm:text-sm font-display font-bold border-[var(--neu-teal-soft)]">{toast.text}</div>
+            <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[180] w-[92vw] max-w-md pointer-events-none">
+              <div className={phase === 'negotiating'
+                ? 'px-3 py-1 text-center text-xs font-semibold text-teal-200 text-halo'
+                : 'neu-card px-5 py-3 rounded-full text-center text-xs sm:text-sm font-display font-bold border-[var(--neu-teal-soft)]'}>
+                {toast.text}
+              </div>
             </div>
           )}
         </div>
