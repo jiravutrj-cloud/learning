@@ -9,10 +9,10 @@
   <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีมและโหลดโมดูลแยกส่วนทั้งหมดพร้อมระบบล้างแคชและโหลดซ้ำอัตโนมัติ (v202772) -->
+  <!-- 1. ซิงค์ธีมและโหลดโมดูลแยกส่วนทั้งหมดพร้อมระบบล้างแคชอัตโนมัติ (v202776) -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '202772';
+      window.__RJ_MODULE_VER = '202776';
       window.__RJ_SCRIPT_ERRORS = [];
       window.addEventListener('error', function (ev) {
         if (ev && (ev.filename || ev.message)) {
@@ -200,7 +200,6 @@
       position: fixed; inset: 0; width: 100%; height: 100%;
       overflow: hidden; background: #1a1816; color: #f8fafc;
     }
-    /* เงาไล่ระดับด้านบนอ่อนๆ สำหรับแถบควบคุม 2 แถวกระชับ */
     .top-scrim {
       position: fixed; top: 0; left: 0; right: 0; height: 96px; z-index: 5; pointer-events: none;
       background: linear-gradient(to bottom, rgba(8, 10, 15, 0.72) 0%, rgba(8, 10, 15, 0.28) 64%, rgba(8, 10, 15, 0.0) 100%);
@@ -208,7 +207,6 @@
     }
     .top-scrim.is-hidden { opacity: 0; }
 
-    /* เงาไล่ระดับช่วงล่างสำหรับข้อความบทสนทนา */
     .corner-scrim {
       position: fixed; inset: 0; z-index: 5; pointer-events: none;
       background: linear-gradient(to top, rgba(8, 10, 15, 0.82) 0%, rgba(8, 10, 15, 0.42) 28%, rgba(8, 10, 15, 0.0) 52%);
@@ -294,6 +292,34 @@
     @keyframes pulseMic { 0%, 100% { opacity: 1; transform: scale(1.08); } 50% { opacity: 0.55; transform: scale(0.94); } }
     .mic-live { animation: pulseMic 0.9s ease-in-out infinite; color: #fb7185 !important; }
 
+    /* 5.00s Cinematic Chrono-Orb Countdown Animations (60 FPS) */
+    .chrono-overlay {
+      background: radial-gradient(circle at 50% 48%, rgba(10, 22, 34, 0.40) 0%, rgba(7, 11, 20, 0.72) 100%);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+    @keyframes chronoSpinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes chronoSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes chronoShockwave {
+      0% { transform: scale(0.76); opacity: 0.85; border-width: 3px; }
+      100% { transform: scale(1.52); opacity: 0; border-width: 1px; }
+    }
+    @keyframes chronoNumPop {
+      0% { transform: scale(1.36); opacity: 0.25; filter: blur(4px); }
+      45% { transform: scale(0.96); opacity: 1; filter: blur(0); }
+      100% { transform: scale(1); opacity: 1; filter: blur(0); }
+    }
+    @keyframes chronoBreath {
+      0%, 100% { opacity: 0.45; transform: scale(0.96); }
+      50% { opacity: 0.92; transform: scale(1.06); }
+    }
+    .chrono-spin-cw { animation: chronoSpinCW 14s linear infinite; transform-origin: 120px 120px; }
+    .chrono-spin-ccw { animation: chronoSpinCCW 10s linear infinite; transform-origin: 120px 120px; }
+    .chrono-shockwave { animation: chronoShockwave 0.96s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .chrono-num-pop { animation: chronoNumPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .chrono-aura { animation: chronoBreath 2.2s ease-in-out infinite; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .pt-safe { padding-top: max(8px, env(safe-area-inset-top)); }
@@ -348,10 +374,9 @@
         return checkFn();
       }
 
-      /* -----------------------------------------------------------------------
-       * คำกำกับอารมณ์เสียงผู้หญิงภาษาอังกฤษ (สำหรับ Sulafat 24kHz) + ตัวกรองเสียงผู้หญิง
-       * ----------------------------------------------------------------------- */
+      /* คำกำกับอารมณ์เสียงผู้หญิงภาษาอังกฤษ (สำหรับ Sulafat 24kHz) + ตัวกรองเสียงผู้หญิงของเบราว์เซอร์ */
       var EN_VOCAL_STYLES = {
+        NEUTRAL:  'Speak in natural English as a calm young Thai woman.',
         SHOCK:    'Speak in natural English as a shocked, trembling young Thai woman struggling to process sudden tragic news.',
         GRIEF:    'Speak in natural English as a heartbroken young woman with a fragile, softly tearful and grieving voice.',
         CONFUSED: 'Speak in natural English as an anxious, confused young woman urgently asking about her husband with worry.',
@@ -377,7 +402,6 @@
 
         var nonMale = langVoices.filter(function (v) { return !maleRx.test(v.name || ''); });
         var pool = nonMale.length ? nonMale : langVoices;
-
         for (var i = 0; i < pool.length; i++) {
           if (preferredFemaleRx.test(pool[i].name || '')) return pool[i];
         }
@@ -393,9 +417,44 @@
         } catch (_) {}
       }
 
-      /* -----------------------------------------------------------------------
-       * Standalone Fallback Scenario (ใช้เมื่อพรีวิวเดี่ยวโดยไม่มีไฟล์ .js ข้างเคียง)
-       * ----------------------------------------------------------------------- */
+      /* เสียงติ๊กแก้วคริสตัลนุ่มนวลระหว่างนับถอยหลัง 5 → 0 (WebAudio ล้วน) */
+      function playCountdownTick(secNum, enabled) {
+        if (!enabled) return;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!window.__RJ_TICK_AC) window.__RJ_TICK_AC = new AC();
+          var ctx = window.__RJ_TICK_AC;
+          if (ctx.state === 'suspended') ctx.resume();
+          var now = ctx.currentTime;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          if (secNum === 0) {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.14);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.085, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.46);
+          } else {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(secNum === 1 ? 880 : 660, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.05, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+          }
+        } catch (_) {}
+      }
+
+      /* Standalone Fallback Scenario (ใช้เมื่อเปิดพรีวิวเดี่ยวโดยไม่มีไฟล์ .js ข้างเคียง) */
       var FALLBACK_PROP_RESPONSES = {
         tissue: {
           th: 'ขอบคุณนะคะ{ADDR} ขอฌิชาเช็ดน้ำตาสักครู่นะคะ',
@@ -469,7 +528,7 @@
           { step: 10, titleTH: 'เคารพสิทธิ์การตัดสินใจอย่างอิสระ', emotion: 'PEACEFUL', cueTH: 'เช็ดน้ำตาครั้งสุดท้าย มองด้วยแววตาซาบซึ้ง', relativeLineTH: 'ขอบคุณ{ADDR}มากจริงๆ นะคะ ที่ไม่กดดันฌิชาเลย ขอฌิชาออกไปคุยกับคุณแม่สักครู่นะคะ', relativeLineEN: 'Thank you so much, {ADDR_EN}. Let me speak with his mother.', hintTH: 'ยืนยันเคารพทุกการตัดสินใจของครอบครัว 100% พร้อมดูแลคุณภัทรอย่างดีที่สุดเสมอ', hintEN: 'Affirm 100% respect for the family decision.', keywords: ['เคารพ', 'ตัดสินใจ', 'ปรึกษา', 'ดูแล', 'เต็มที่'] }
         ];
         return {
-          version: '2027.74-preview',
+          version: '2027.76-preview',
           OFFICIAL_CASE: {
             id: 'RJ_NICHA_MDT_BD_32M',
             titleTH: 'กรณีศึกษาคุณฌิชา: ทีมสหวิชาชีพสื่อสารและให้ข้อมูลการบริจาคอวัยวะจากผู้เสียชีวิตภาวะสมองตาย',
@@ -479,11 +538,12 @@
             vimeoPrototypeId: '1248608457'
           },
           EMOTION_META: {
-            SHOCK: { labelTH: 'ช็อก / ทำใจไม่ทัน', labelEN: 'Shocked' },
+            NEUTRAL:  { labelTH: 'ปกติ / รอเริ่มสนทนา', labelEN: 'Neutral' },
+            SHOCK:    { labelTH: 'ช็อก / ทำใจไม่ทัน', labelEN: 'Shocked' },
             CONFUSED: { labelTH: 'สับสนเรื่องสมองตาย', labelEN: 'Confused' },
-            GRIEF: { labelTH: 'โศกเศร้าสะเทือนใจ', labelEN: 'Grieving' },
-            ANGRY: { labelTH: 'ตึงเครียด / ตั้งรับสูง', labelEN: 'Defensive' },
-            CALM: { labelTH: 'เริ่มสงบและเปิดรับฟัง', labelEN: 'Calmer' },
+            GRIEF:    { labelTH: 'โศกเศร้าสะเทือนใจ', labelEN: 'Grieving' },
+            ANGRY:    { labelTH: 'ตึงเครียด / ตั้งรับสูง', labelEN: 'Defensive' },
+            CALM:     { labelTH: 'เริ่มสงบและเปิดรับฟัง', labelEN: 'Calmer' },
             PEACEFUL: { labelTH: 'สงบซาบซึ้งและเข้าใจ', labelEN: 'Peaceful' }
           },
           PROP_RESPONSES: FALLBACK_PROP_RESPONSES,
@@ -552,9 +612,7 @@
         };
       }
 
-      /* -----------------------------------------------------------------------
-       * ฟังก์ชันสร้างและเมาท์แอป React 18 (Pure JavaScript — Zero Babel)
-       * ----------------------------------------------------------------------- */
+      /* ฟังก์ชันสร้างและเมาท์แอป React 18 (Pure JavaScript — Zero Babel) */
       function mountSkillLabApp() {
         var React = window.React;
         var ReactDOM = window.ReactDOM;
@@ -674,7 +732,7 @@
           var inputText = _inputText[0], setInputText = _inputText[1];
           var _thinking = useState(false);
           var isAiThinking = _thinking[0], setIsAiThinking = _thinking[1];
-          var _emo = useState('SHOCK');
+          var _emo = useState('NEUTRAL');
           var currentEmotion = _emo[0], setCurrentEmotion = _emo[1];
           var _trust = useState(42);
           var trustScore = _trust[0], setTrustScore = _trust[1];
@@ -721,6 +779,8 @@
           var stagePrepMsg = _stgMsg[0], setStagePrepMsg = _stgMsg[1];
           var _audPrep = useState(false);
           var isAudioPreparing = _audPrep[0], setIsAudioPreparing = _audPrep[1];
+          var _cdMs = useState(null);
+          var countdownMs = _cdMs[0], setCountdownMs = _cdMs[1];
 
           var _finalDec = useState(null);
           var finalDecision = _finalDec[0], setFinalDecision = _finalDec[1];
@@ -741,6 +801,8 @@
           var swipeStartRef = useRef({ x: null, y: null });
           var modelReadyRef = useRef(false);
           var stageWaitersRef = useRef([]);
+          var countdownRafRef = useRef(null);
+          var skipCountdownRef = useRef(null);
 
           var user = useMemo(function () {
             try {
@@ -779,6 +841,7 @@
             return function () {
               clearInterval(silenceIvRef.current);
               clearTimeout(toastTmRef.current);
+              if (countdownRafRef.current) cancelAnimationFrame(countdownRafRef.current);
               if (audioRef.current) audioRef.current.stopActive();
               if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
             };
@@ -819,7 +882,7 @@
             setModelReady(false);
             if (fxMod && typeof fxMod.mount === 'function') {
               fxRef.current = fxMod.mount(stageHostRef.current, {
-                initialEmotion: currentEmotion,
+                initialEmotion: 'NEUTRAL',
                 initialCam: 'sit',
                 gpuQuality: gpuMode,
                 onGpuDetected: function (info) { setGpuProfile(info); },
@@ -852,6 +915,16 @@
 
           var stopVoice = useCallback(function () {
             speakGenRef.current += 1;
+            if (countdownRafRef.current) {
+              cancelAnimationFrame(countdownRafRef.current);
+              countdownRafRef.current = null;
+            }
+            if (typeof skipCountdownRef.current === 'function') {
+              var cancelCd = skipCountdownRef.current;
+              skipCountdownRef.current = null;
+              cancelCd(true);
+            }
+            setCountdownMs(null);
             if (audioRef.current) audioRef.current.stopActive();
             if ('speechSynthesis' in window) {
               try { window.speechSynthesis.cancel(); } catch (_) {}
@@ -861,7 +934,51 @@
             if (fxRef.current && fxRef.current.setSpeaking) fxRef.current.setSpeaking(false);
           }, []);
 
-          /* ใช้เสียงผู้หญิง Sulafat 24kHz ได้ทั้งภาษาไทย (TH) และอังกฤษ (EN) */
+          /* นับถอยหลัง 5.00 วินาทีแบบ 60 FPS พร้อมเศษวินาที (ระหว่างนี้คุณฌิชาหน้านิ่ง NEUTRAL) */
+          var runCinematicCountdown = useCallback(function (durationMs, runGen) {
+            return new Promise(function (resolve) {
+              var finished = false;
+              var startTs = performance.now();
+              var lastSec = Math.ceil(durationMs / 1000);
+              setCountdownMs(durationMs);
+              playCountdownTick(lastSec, voiceEnabled);
+
+              var done = function (aborted) {
+                if (finished) return;
+                finished = true;
+                if (countdownRafRef.current) {
+                  cancelAnimationFrame(countdownRafRef.current);
+                  countdownRafRef.current = null;
+                }
+                skipCountdownRef.current = null;
+                setCountdownMs(null);
+                if (!aborted) playCountdownTick(0, voiceEnabled);
+                resolve(!aborted);
+              };
+
+              skipCountdownRef.current = function (aborted) { done(Boolean(aborted)); };
+
+              var stepFrame = function (now) {
+                if (finished) return;
+                if (runGen !== speakGenRef.current) { done(true); return; }
+                var remain = Math.max(0, durationMs - (now - startTs));
+                setCountdownMs(remain);
+                var curSec = Math.ceil(remain / 1000);
+                if (curSec < lastSec && curSec >= 1) {
+                  lastSec = curSec;
+                  playCountdownTick(curSec, voiceEnabled);
+                }
+                if (remain <= 0) {
+                  done(false);
+                } else {
+                  countdownRafRef.current = requestAnimationFrame(stepFrame);
+                }
+              };
+              countdownRafRef.current = requestAnimationFrame(stepFrame);
+            });
+          }, [voiceEnabled]);
+
+          /* เตรียมเสียงผู้หญิง Sulafat 24kHz ทั้ง TH และ EN */
           var prepareNichaAudio = useCallback(async function (text, opts) {
             var clean = String(text || '').trim();
             var o = opts || {};
@@ -939,7 +1056,7 @@
 
             if (myGen !== speakGenRef.current) return;
 
-            /* สำรองของเบราว์เซอร์: คัดเฉพาะเสียงผู้หญิง ตัดเสียงผู้ชาย (David/Mark/Daniel) ออก 100% */
+            /* เสียงสำรองของเบราว์เซอร์: คัดเฉพาะเสียงผู้หญิง ตัดเสียงผู้ชายออก 100% */
             if ('speechSynthesis' in window) {
               try {
                 var utt = new SpeechSynthesisUtterance(clean);
@@ -1017,7 +1134,8 @@
             setInputText('');
             setIsAiThinking(false);
             setIsAudioPreparing(false);
-            setCurrentEmotion(s1.emotion || 'SHOCK');
+            setCurrentEmotion('NEUTRAL');
+            if (fxRef.current && fxRef.current.setEmotion) fxRef.current.setEmotion('NEUTRAL');
             setTrustScore(difficultyId === 'hard' ? 36 : 42);
             setSilenceCount(0);
             setSilenceTimer(0);
@@ -1051,51 +1169,53 @@
             var preloadedBuf = results[1] || null;
             setStageReady(true);
 
-            setTimeout(function () {
-              if (myRunGen !== speakGenRef.current) return;
-              speakNicha(openLine, {
-                emotion: s1.emotion,
-                cacheTag: 'nicha_mdt_s1_' + activeLang,
-                lang: activeLang,
-                preloadedBuffer: preloadedBuf,
-                onStart: function () {
-                  setMessages([{ role: 'relative', step: 1, text: openLine }]);
-                  setLatestCaption(openLine);
-                  setLatestCue(s1.cueTH || '');
-                }
-              });
-            }, 240);
-          }, [lang, phase, difficultyId, stopVoice, SCENARIO, TEN_STEPS, getStepSpeech, prepareNichaAudio, waitForStageModel, speakNicha]);
+            /* นับถอยหลัง 5.00 วินาทีแบบ Chrono-Orb ขณะคุณฌิชาหน้านิ่งปกติ (NEUTRAL) */
+            var shouldProceed = await runCinematicCountdown(5000, myRunGen);
+            if (!shouldProceed || myRunGen !== speakGenRef.current) return;
+
+            /* พอครบ 0.00 วินาที ค่อยเปลี่ยนสีหน้าเข้าบท (SHOCK) พร้อมเสียงพูดและข้อความพร้อมกัน */
+            var entryEmotion = s1.emotion || 'SHOCK';
+            speakNicha(openLine, {
+              emotion: entryEmotion,
+              cacheTag: 'nicha_mdt_s1_' + activeLang,
+              lang: activeLang,
+              preloadedBuffer: preloadedBuf,
+              onStart: function () {
+                setCurrentEmotion(entryEmotion);
+                setMessages([{ role: 'relative', step: 1, text: openLine }]);
+                setLatestCaption(openLine);
+                setLatestCue(s1.cueTH || '');
+              }
+            });
+          }, [lang, phase, difficultyId, stopVoice, SCENARIO, TEN_STEPS, getStepSpeech, prepareNichaAudio, waitForStageModel, runCinematicCountdown, speakNicha]);
 
           var handleToggleLang = useCallback(function () {
             var nextLang = lang === 'th' ? 'en' : 'th';
             setLang(nextLang);
-            var curStepObj = TEN_STEPS[stepIdx] || TEN_STEPS[0];
-            var nextLine = getStepSpeech(curStepObj, nextLang, learnerIdentity);
-            showToast(nextLang === 'en' ? '🌐 Switched to English (Female Voice + Lip-Sync)' : '🌐 สลับเป็นภาษาไทย (เสียง + ลิปซิงค์)');
-            speakNicha(nextLine, {
-              emotion: currentEmotion,
-              cacheTag: learnerIdentity.name ? null : ('nicha_mdt_s' + curStepObj.step + '_' + nextLang),
-              lang: nextLang,
-              onStart: function () { setLatestCaption(nextLine); }
-            });
-          }, [lang, stepIdx, TEN_STEPS, getStepSpeech, learnerIdentity, currentEmotion, showToast, speakNicha]);
+            showToast(nextLang === 'en' ? '🌐 Switched to English (Female Voice)' : '🌐 สลับเป็นภาษาไทย (เสียงคุณฌิชา)');
+            if (phase === 'negotiating') {
+              handleStart(nextLang);
+            }
+          }, [lang, phase, showToast, handleStart]);
 
           var handleSilence = useCallback(function () {
             if (silenceTimer > 0 || finalDecision) return;
-            setSilenceTimer(3);
+            stopVoice();
             setSilenceCount(function (c) { return c + 1; });
             setRecentSilence(true);
-            setTrustScore(function (t) { return Math.min(100, t + 5); });
-            showToast(lang === 'en' ? '🤫 Therapeutic silence 2.5s (+5% Trust)' : '🤫 เว้นความเงียบเยียวยา 2.5 วินาที (+5% Trust)');
+            setTrustScore(function (t) { return Math.min(100, t + 6); });
             var left = 3;
+            setSilenceTimer(left);
+            showToast(lang === 'en'
+              ? '🤫 Therapeutic silence (2.5s) — giving Nicha gentle breathing space (+6% Trust)'
+              : '🤫 เว้นความเงียบเยียวยา 2.5 วินาที — ให้พื้นที่คุณฌิชาพักหายใจ (+6% Trust)');
             clearInterval(silenceIvRef.current);
             silenceIvRef.current = setInterval(function () {
               left -= 1;
-              setSilenceTimer(left);
+              setSilenceTimer(left > 0 ? left : 0);
               if (left <= 0) clearInterval(silenceIvRef.current);
             }, 850);
-          }, [silenceTimer, finalDecision, showToast, lang]);
+          }, [silenceTimer, finalDecision, stopVoice, lang, showToast]);
 
           var handleGiveProp = useCallback(function (propKey) {
             if (finalDecision) return;
@@ -1103,15 +1223,15 @@
             if (fxRef.current && fxRef.current.lookAtProp) {
               fxRef.current.lookAtProp(normalizedKey);
             }
-            setTrustScore(function (t) { return Math.min(100, t + 5); });
-            var propDict = SCENARIO.PROP_RESPONSES || FALLBACK_PROP_RESPONSES;
-            var propItem = propDict[normalizedKey] || FALLBACK_PROP_RESPONSES[normalizedKey] || FALLBACK_PROP_RESPONSES.coffee;
-            var rawReply = lang === 'en' ? (propItem.en || propItem.th) : propItem.th;
+            var propPool = (SCENARIO && SCENARIO.PROP_RESPONSES) ? SCENARIO.PROP_RESPONSES : FALLBACK_PROP_RESPONSES;
+            var propCfg = propPool[normalizedKey] || FALLBACK_PROP_RESPONSES[normalizedKey] || FALLBACK_PROP_RESPONSES.coffee;
+            var rawReply = lang === 'en' ? (propCfg.en || propCfg.th) : propCfg.th;
             var reply = SCENARIO.formatNichaLine ? SCENARIO.formatNichaLine(rawReply, learnerIdentity) : rawReply;
-            var propCue = propItem.cueTH || (normalizedKey === 'tissue' ? 'รับกระดาษทิชชู่มาซับน้ำตาเบาๆ' : 'รับแก้วกาแฟอุ่นมาประคองไว้ด้วยสองมืออย่างค่อยๆ ผ่อนคลาย');
+            var propCue = propCfg.cueTH || '';
+            setTrustScore(function (t) { return Math.min(100, t + 5); });
             showToast(normalizedKey === 'tissue'
-              ? (lang === 'en' ? '🧻 Handed tissues (+5% Trust)' : '🧻 ยื่นกระดาษทิชชู่ให้คุณฌิชา (+5% Trust)')
-              : (lang === 'en' ? '☕ Offered warm coffee (+5% Trust)' : '☕ ยื่นกาแฟให้คุณฌิชา (+5% Trust)'));
+              ? (lang === 'en' ? '🧻 Handed tissues to Nicha (+5% Trust)' : '🧻 ยื่นกระดาษทิชชู่ให้คุณฌิชา (+5% Trust)')
+              : (lang === 'en' ? '☕ Offered warm coffee to Nicha (+5% Trust)' : '☕ ยื่นกาแฟอุ่นให้คุณฌิชา (+5% Trust)'));
             speakNicha(reply, {
               emotion: 'CALM',
               cacheTag: learnerIdentity.name ? null : ('prop_' + normalizedKey + '_' + learnerIdentity.roleId + '_' + lang),
@@ -1485,10 +1605,59 @@
           }
 
           /* ===================================================================
-           * PHASE 2: NEGOTIATING (CLEAN 2-ROW TOP BAR + CLEAR FACE + BOTTOM DOCK)
+           * PHASE 2: NEGOTIATING (NEUTRAL START + 5.00s CHRONO-ORB + 2-ROW BAR)
            * =================================================================== */
           if (phase === 'negotiating') {
             var learnerMsgs = messages.filter(function (m) { return m.role === 'user'; });
+            var isCountingDown = countdownMs !== null;
+            var uiInteractive = stageReady && !isCountingDown;
+
+            var cdTotalMs = 5000;
+            var cdProgress = isCountingDown ? Math.max(0, Math.min(1, countdownMs / cdTotalMs)) : 0;
+            var cdWholeSec = isCountingDown ? Math.max(1, Math.ceil(countdownMs / 1000)) : 0;
+            var cdSecFloat = isCountingDown ? (countdownMs / 1000) : 0;
+            var cdFormatted = (cdSecFloat < 10 ? '0' : '') + cdSecFloat.toFixed(2);
+            var cdRadius = 96;
+            var cdCircum = 2 * Math.PI * cdRadius;
+            var cdDashOffset = cdCircum * (1 - cdProgress);
+            var cdCometAng = -Math.PI / 2 + cdProgress * Math.PI * 2;
+            var cdCometX = 120 + Math.cos(cdCometAng) * cdRadius;
+            var cdCometY = 120 + Math.sin(cdCometAng) * cdRadius;
+
+            var cdSubtitlesTH = {
+              5: 'สูดลมหายใจเข้าลึกๆ เตรียมความพร้อมก่อนเข้าพบคุณฌิชา...',
+              4: 'วางความเร่งรีบลง เปิดพื้นที่ปลอดภัยด้วยความอ่อนโยน...',
+              3: 'เตรียมแนะนำชื่อและบทบาทวิชาชีพของท่านอย่างอบอุ่น...',
+              2: 'สังเกตสีหน้าและภาษากายของคุณฌิชาตรงหน้า...',
+              1: 'กำลังเริ่มการสนทนาในห้องรับรองญาติ...'
+            };
+            var cdSubtitlesEN = {
+              5: 'Take a slow, steady breath before meeting Nicha...',
+              4: 'Set aside haste and create a calm, safe space...',
+              3: 'Prepare to warmly introduce your name and profession...',
+              2: 'Notice Nicha’s expression and body language...',
+              1: 'Entering the consultation room...'
+            };
+
+            var cdTickMarks = [];
+            if (isCountingDown) {
+              for (var ti = 0; ti < 60; ti++) {
+                var tAng = (ti * 6) * Math.PI / 180;
+                var isMajor = ti % 5 === 0;
+                var r1 = isMajor ? 105 : 108;
+                var r2 = 113;
+                cdTickMarks.push(h('line', {
+                  key: ti,
+                  x1: (120 + Math.cos(tAng) * r1).toFixed(2),
+                  y1: (120 + Math.sin(tAng) * r1).toFixed(2),
+                  x2: (120 + Math.cos(tAng) * r2).toFixed(2),
+                  y2: (120 + Math.sin(tAng) * r2).toFixed(2),
+                  stroke: isMajor ? 'rgba(94, 234, 212, 0.85)' : 'rgba(148, 163, 184, 0.35)',
+                  strokeWidth: isMajor ? '2' : '1'
+                }));
+              }
+            }
+
             return h('div', { className: 'stage-lock' },
               /* Fullscreen 3D Viewport Host */
               h('div', { ref: stageHostRef, className: 'fixed inset-0 w-full h-full z-[1]' },
@@ -1500,8 +1669,8 @@
               ),
 
               /* Soft Top & Bottom Scrims */
-              h('div', { className: 'top-scrim' + (!stageReady ? ' is-hidden' : '') }),
-              h('div', { className: 'corner-scrim' + (dockCollapsed || !stageReady ? ' is-collapsed' : '') }),
+              h('div', { className: 'top-scrim' + (!uiInteractive ? ' is-hidden' : '') }),
+              h('div', { className: 'corner-scrim' + (dockCollapsed || !uiInteractive ? ' is-collapsed' : '') }),
 
               /* Fullscreen Synchronized Preparation Curtain */
               !stageReady ? h('div', { className: 'fixed inset-0 z-40 flex flex-col items-center justify-center p-6 text-center bg-[#151820]/95 backdrop-blur-md transition-opacity duration-300' },
@@ -1511,6 +1680,71 @@
                   h('div', null, modelReady ? '✅ ฉาก 3 มิติและคุณฌิชาพร้อมแล้ว' : '⏳ กำลังโหลดห้องรับรองญาติและคุณฌิชา...'),
                   h('div', null, '🔊 กำลังเตรียมเสียงพูดและบทสนทนาให้ตรงจังหวะ...')
                 )
+              ) : null,
+
+              /* 5.00s CINEMATIC CHRONO-ORB COUNTDOWN OVERLAY */
+              (stageReady && isCountingDown) ? h('div', { className: 'chrono-overlay fixed inset-0 z-40 flex flex-col items-center justify-center p-6 text-center select-none' },
+                h('div', { className: 'font-mono text-[11px] sm:text-xs font-bold tracking-[0.28em] text-teal-300 uppercase mb-4 text-halo' },
+                  isEn ? 'PREPARING CONSULTATION' : 'เตรียมความพร้อมเข้าพบคุณฌิชา'
+                ),
+                h('div', { className: 'relative w-[240px] h-[240px] sm:w-[272px] sm:h-[272px] flex items-center justify-center' },
+                  h('div', {
+                    className: 'chrono-aura absolute inset-6 rounded-full pointer-events-none',
+                    style: { background: 'radial-gradient(circle, rgba(45,212,191,0.26) 0%, rgba(56,189,248,0.12) 48%, rgba(0,0,0,0) 74%)' }
+                  }),
+                  h('div', {
+                    key: 'wave-' + cdWholeSec,
+                    className: 'chrono-shockwave absolute inset-4 rounded-full border border-teal-300/80 pointer-events-none'
+                  }),
+                  h('svg', { viewBox: '0 0 240 240', className: 'w-full h-full overflow-visible drop-shadow-[0_0_24px_rgba(45,212,191,0.42)]' },
+                    h('defs', null,
+                      h('linearGradient', { id: 'chronoGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
+                        h('stop', { offset: '0%', stopColor: '#5eead4' }),
+                        h('stop', { offset: '55%', stopColor: '#38bdf8' }),
+                        h('stop', { offset: '100%', stopColor: '#fcd34d' })
+                      )
+                    ),
+                    h('circle', {
+                      cx: '120', cy: '120', r: '117',
+                      fill: 'none', stroke: 'rgba(148, 163, 184, 0.26)', strokeWidth: '1.2',
+                      strokeDasharray: '6 8', className: 'chrono-spin-cw'
+                    }),
+                    h('g', { className: 'chrono-spin-ccw' }, cdTickMarks),
+                    h('circle', {
+                      cx: '120', cy: '120', r: String(cdRadius),
+                      fill: 'rgba(10, 18, 28, 0.42)', stroke: 'rgba(255, 255, 255, 0.12)', strokeWidth: '5'
+                    }),
+                    h('circle', {
+                      cx: '120', cy: '120', r: String(cdRadius),
+                      fill: 'none', stroke: 'url(#chronoGrad)', strokeWidth: '5.5', strokeLinecap: 'round',
+                      strokeDasharray: cdCircum.toFixed(2),
+                      strokeDashoffset: cdDashOffset.toFixed(2),
+                      transform: 'rotate(-90 120 120)'
+                    }),
+                    h('circle', {
+                      cx: cdCometX.toFixed(2), cy: cdCometY.toFixed(2), r: '5.5',
+                      fill: '#ffffff', stroke: '#5eead4', strokeWidth: '3'
+                    })
+                  ),
+                  h('div', { className: 'absolute inset-0 flex flex-col items-center justify-center pointer-events-none' },
+                    h('div', {
+                      key: 'num-' + cdWholeSec,
+                      className: 'chrono-num-pop font-display font-extrabold text-6xl sm:text-7xl leading-none text-white',
+                      style: { textShadow: '0 0 28px rgba(94, 234, 212, 0.72), 0 4px 16px rgba(0, 0, 0, 0.85)' }
+                    }, String(cdWholeSec)),
+                    h('div', {
+                      className: 'mt-2 px-3 py-0.5 rounded-full bg-black/45 border border-teal-300/35 font-mono text-xs sm:text-sm font-bold text-teal-200 tabular-nums tracking-wider'
+                    }, cdFormatted + ' SEC')
+                  )
+                ),
+                h('div', { className: 'mt-5 max-w-sm text-xs sm:text-sm font-medium text-slate-100 leading-relaxed text-halo min-h-[2.4em]' },
+                  (isEn ? cdSubtitlesEN[cdWholeSec] : cdSubtitlesTH[cdWholeSec]) || ''
+                ),
+                h('button', {
+                  type: 'button',
+                  onClick: function () { if (skipCountdownRef.current) skipCountdownRef.current(false); },
+                  className: 'mt-4 px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-teal-200 transition cursor-pointer backdrop-blur-md'
+                }, isEn ? 'Start Immediately ⏭' : 'เริ่มสนทนาทันที ⏭')
               ) : null,
 
               /* Hidden Local .GLB Picker */
@@ -1529,9 +1763,8 @@
                 }
               }),
 
-              /* CLEAN 2-ROW TOP BAR (ลบป้ายอารมณ์ Shocked และปุ่มมุมกล้อง 4 ปุ่มออก ขยับ 2.5s / Tissue / Coffee ขึ้นแถว 2) */
-              stageReady ? h('header', { className: 'fixed top-0 left-0 right-0 z-20 px-2.5 sm:px-5 pt-safe pb-1 flex flex-col gap-0.5' },
-                /* Row 1: ออก / ภาษา / .GLB | Normal / Hard / รีเซ็ต / ตั้งค่า */
+              /* CLEAN 2-ROW TOP BAR */
+              uiInteractive ? h('header', { className: 'fixed top-0 left-0 right-0 z-20 px-2.5 sm:px-5 pt-safe pb-1 flex flex-col gap-0.5' },
                 h('div', { className: 'flex items-center justify-between gap-1 overflow-x-auto no-scrollbar' },
                   h('div', { className: 'flex items-center gap-1 shrink-0' },
                     h('button', { type: 'button', onClick: function () { stopVoice(); setPhase('briefing'); }, className: 'ui-btn text-[11px]' }, '← ออก'),
@@ -1545,8 +1778,6 @@
                     h('button', { type: 'button', onClick: function () { setSettingsOpen(true); }, className: 'ui-btn text-[12px]', title: 'ตั้งค่ากราฟิกและเสียง' }, '⚙️')
                   )
                 ),
-
-                /* Row 2: GPU Status | 🤫 เงียบ (2.5s) / 🧻 ทิชชู่ (Tissue) / ☕ กาแฟ (Coffee) */
                 h('div', { className: 'flex items-center justify-between gap-1 overflow-x-auto no-scrollbar' },
                   h('button', { type: 'button', onClick: function () { setSettingsOpen(true); }, className: 'ui-btn is-active text-[10px] font-mono shrink-0' }, '⚡ ' + effectiveGpuLabel),
                   h('div', { className: 'flex items-center gap-1 shrink-0' },
@@ -1572,7 +1803,7 @@
               h('button', {
                 type: 'button',
                 onClick: function () { setDockCollapsed(false); },
-                className: 'dock-pull-tab' + (dockCollapsed && stageReady ? '' : ' is-hidden'),
+                className: 'dock-pull-tab' + (dockCollapsed && uiInteractive ? '' : ' is-hidden'),
                 'aria-label': 'เปิดแถบบทสนทนา'
               },
                 h('span', { className: 'text-base font-bold' }, '❮'),
@@ -1597,7 +1828,7 @@
                   if (dx > 52 && dx > dy * 1.3) setDockCollapsed(true);
                   swipeStartRef.current = { x: null, y: null };
                 },
-                className: 'side-dock fixed right-3 sm:right-6 bottom-2 sm:bottom-4 z-20 w-[min(94vw,410px)] max-h-[48vh] flex flex-col gap-1.5 pb-safe' + (dockCollapsed || !stageReady ? ' is-collapsed' : '')
+                className: 'side-dock fixed right-3 sm:right-6 bottom-2 sm:bottom-4 z-20 w-[min(94vw,410px)] max-h-[48vh] flex flex-col gap-1.5 pb-safe' + (dockCollapsed || !uiInteractive ? ' is-collapsed' : '')
               },
                 /* Voice Waveform + Stop/Replay + Collapse */
                 h('div', { className: 'flex items-center justify-between gap-2 shrink-0' },
@@ -1697,7 +1928,6 @@
                     h('div', { className: 'font-display font-bold text-sm text-teal-200' }, '⚙️ ตั้งค่าห้องฝึก AI Skill Lab'),
                     h('button', { type: 'button', onClick: function () { setSettingsOpen(false); }, className: 'ui-btn text-sm' }, '✕')
                   ),
-
                   h('div', { className: 'rounded-2xl bg-white/5 p-3 space-y-1 text-[11px]' },
                     h('div', { className: 'font-bold text-teal-300' }, '🖥️ ผลตรวจจับฮาร์ดแวร์: ' + ((gpuProfile && gpuProfile.apiLabel) || 'กำลังตรวจจับ...')),
                     gpuProfile ? h(React.Fragment, null,
@@ -1708,7 +1938,6 @@
                       h('div', { className: 'text-teal-200/90 pt-0.5' }, gpuProfile.reasonTH)
                     ) : null
                   ),
-
                   h('div', { className: 'space-y-1.5' },
                     h('div', { className: 'font-semibold text-slate-200' }, '⚡ โหมดเรนเดอร์กราฟิก 3 มิติ'),
                     h('div', { className: 'grid grid-cols-1 gap-1.5' },
@@ -1729,7 +1958,6 @@
                       })
                     )
                   ),
-
                   h('label', { className: 'flex items-center justify-between gap-2 cursor-pointer pt-1' },
                     h('span', null, '🔊 เปิดเสียงพูดคุณฌิชา (24kHz / TTS)'),
                     h('input', { type: 'checkbox', checked: voiceEnabled, onChange: function (e) { setVoiceEnabled(e.target.checked); }, className: 'w-4 h-4 accent-teal-400' })
@@ -1738,7 +1966,6 @@
                     h('span', null, '💬 แสดงคำบรรยายคำพูดคุณฌิชาบนหน้าจอ'),
                     h('input', { type: 'checkbox', checked: showCaption, onChange: function (e) { setShowCaption(e.target.checked); }, className: 'w-4 h-4 accent-teal-400' })
                   ),
-
                   h('div', { className: 'flex justify-end' },
                     h('button', { type: 'button', onClick: function () { setSettingsOpen(false); }, className: 'neu-btn-primary px-5 py-2 text-xs font-bold' }, 'เสร็จสิ้น')
                   )
@@ -1805,7 +2032,6 @@
                   h('b', { className: 'text-[var(--neu-rose)] block' }, '💡 จุดพัฒนาต่อยอด (Turning Point)'),
                   h('p', { className: 'm-0 leading-relaxed' }, evalResult ? evalResult.turningPoint : '')
                 ),
-
                 h('div', { className: 'space-y-2' },
                   h('b', { className: 'font-display text-xs block' }, 'ประเมินความมั่นใจหลังฝึก (Post Self-Efficacy: 1–5)'),
                   postQuestions.map(function (q, qi) {
@@ -1826,7 +2052,6 @@
                     );
                   })
                 ),
-
                 h('div', { className: 'flex flex-wrap gap-2 pt-2' },
                   h('button', { type: 'button', onClick: handleExportPng, className: 'neu-btn px-4 py-2.5 text-xs font-bold flex-1' }, '🖼️ ส่งออก PNG'),
                   h('button', { type: 'button', onClick: function () { handleStart(lang); }, className: 'neu-btn px-4 py-2.5 text-xs font-bold flex-1' }, '🔄 ฝึกใหม่อีกครั้ง'),
@@ -1878,7 +2103,7 @@
                   await window.__RJ_PURGE_SKILLLAB_CACHE();
                 }
                 var ts = Date.now();
-                var ver = window.__RJ_MODULE_VER || '202772';
+                var ver = window.__RJ_MODULE_VER || '202776';
                 for (var i = 0; i < modules.length; i++) {
                   var m = modules[i];
                   if (!window[m.globalKey] && typeof window.__RJ_LOAD_SCRIPT === 'function') {
