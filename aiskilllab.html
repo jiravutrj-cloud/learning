@@ -39,7 +39,7 @@
           [
             './data.js',
             './learning-core.js?v=202719',
-            './skilllab-fx-engine.js?v=202765',
+            './skilllab-fx-engine.js?v=202766',
             './skilllab-scenario-data.js?v=202764',
             './skilllab-audio-engine.js?v=202764'
           ].forEach(function (src) {
@@ -381,7 +381,7 @@
         ...opts,
         speaking: false,
         camPreset: opts.initialCam || 'sit',
-        gpuQuality: opts.gpuQuality === 'high' ? 'high' : 'ultra'
+        gpuQuality: opts.gpuQuality === 'ultra' || opts.gpuQuality === 'high' ? opts.gpuQuality : 'auto'
       };
       const poll = window.__RJ_IS_REAL_HOST ? setInterval(() => {
         tries += 1;
@@ -399,7 +399,10 @@
         triggerSpeech: (txt) => { st.speaking = true; realCtrl?.triggerSpeech?.(txt); },
         setEmotion: (e) => { st.initialEmotion = e; realCtrl?.setEmotion?.(e); },
         setCameraPreset: (c) => { st.camPreset = c; realCtrl?.setCameraPreset?.(c); },
-        setGpuQuality: (q) => { st.gpuQuality = q === 'high' ? 'high' : 'ultra'; realCtrl?.setGpuQuality?.(st.gpuQuality); },
+        setGpuQuality: (q) => {
+          st.gpuQuality = q === 'ultra' || q === 'high' ? q : 'auto';
+          realCtrl?.setGpuQuality?.(st.gpuQuality);
+        },
         lookAtProp: (p) => realCtrl?.lookAtProp?.(p),
         destroy: () => { if (poll) clearInterval(poll); realCtrl?.destroy?.(); }
       };
@@ -518,8 +521,13 @@
       }, [theme]);
 
       const [gpuQuality, setGpuQuality] = useState(() => {
-        try { return localStorage.getItem(GPU_PREF_KEY) === 'high' ? 'high' : 'ultra'; } catch (_) { return 'ultra'; }
+        try {
+          const saved = localStorage.getItem(GPU_PREF_KEY);
+          return saved === 'ultra' || saved === 'high' ? saved : 'auto';
+        } catch (_) { return 'auto'; }
       });
+      const [gpuProfile, setGpuProfile] = useState(null);
+      const [effectiveGpu, setEffectiveGpu] = useState('ultra');
       const [ttsEnabled, setTtsEnabled] = useState(true);
       const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -574,21 +582,56 @@
       }, []);
 
       const handleSelectGpuQuality = useCallback((nextQ) => {
-        const cleanQ = nextQ === 'high' ? 'high' : 'ultra';
+        const cleanQ = nextQ === 'ultra' || nextQ === 'high' ? nextQ : 'auto';
         setGpuQuality(cleanQ);
         try { localStorage.setItem(GPU_PREF_KEY, cleanQ); } catch (_) {}
+        if (cleanQ !== 'auto') setEffectiveGpu(cleanQ);
+        else if (gpuProfile?.recommendedQuality) setEffectiveGpu(gpuProfile.recommendedQuality);
         fxRef.current?.setGpuQuality?.(cleanQ);
-        showToast(cleanQ === 'ultra'
-          ? '⚡ เปิดโหมด GPU Ultra (เงา 4K/2K + Bloom + Micro-Sharpen)'
-          : '⚡ เปิดโหมด High Performance (60 FPS ประหยัดแบตมือถือ)');
-      }, [showToast]);
+        if (cleanQ === 'auto') {
+          const autoEff = gpuProfile?.recommendedQuality || 'ultra';
+          showToast(autoEff === 'ultra'
+            ? (gpuProfile?.webgpuSupported ? '🤖 อัตโนมัติ: เปิด WebGPU Ultra ตามสเปกอุปกรณ์ค่ะ' : '🤖 อัตโนมัติ: เปิด GPU Ultra ตามสเปกอุปกรณ์ค่ะ')
+            : '🤖 อัตโนมัติ: ปรับเป็น High 60FPS ให้เหมาะกับอุปกรณ์ค่ะ');
+        } else {
+          showToast(cleanQ === 'ultra'
+            ? '⚡ บังคับโหมด GPU Ultra (เงา 4K/2K + Bloom + Micro-Sharpen)'
+            : '⚡ บังคับโหมด High Performance (60 FPS ประหยัดแบตมือถือ)');
+        }
+      }, [showToast, gpuProfile]);
 
-      const stopVoice = useCallback(() => {
-        voiceSessionRef.current += 1;
-        audioRef.current?.stopActive();
-        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
-        fxRef.current?.setSpeaking?.(false);
-        setVoicePhase('idle');
+      const onGpuDetectedRef = useRef(null);
+      onGpuDetectedRef.current = (info) => {
+        if (!info) return;
+        setGpuProfile(info);
+        const eff = info.effectiveQuality || (gpuQuality === 'auto' ? info.recommendedQuality : gpuQuality) || 'ultra';
+        setEffectiveGpu(eff);
+        if (info.autoDownshifted) {
+          showToast('⚡ ปรับเป็น High 60FPS อัตโนมัติเพื่อให้ภาพลื่นบนอุปกรณ์นี้ค่ะ');
+        }
+      };
+
+      // Pre-detect WebGPU & Device Hardware on initial load
+      useEffect(() => {
+        let active = true;
+        const runProbe = () => {
+          if (!window.RJCLOUD_SKILLLAB_FX?.detectDeviceGpuProfile) return false;
+          window.RJCLOUD_SKILLLAB_FX.detectDeviceGpuProfile().then((prof) => {
+            if (!active || !prof) return;
+            setGpuProfile(prof);
+            setEffectiveGpu((prev) => (gpuQuality === 'auto' ? prof.recommendedQuality : prev));
+          }).catch(() => {});
+          return true;
+        };
+        if (!runProbe()) {
+          let tries = 0;
+          const iv = setInterval(() => {
+            tries += 1;
+            if (runProbe() || tries >= 25) clearInterval(iv);
+          }, 150);
+          return () => { active = false; clearInterval(iv); };
+        }
+        return () => { active = false; };
       }, []);
 
       const speakFallbackWebSpeech = useCallback((text, targetLang, sid) => {
@@ -675,7 +718,8 @@
         const ctrl = connectFxStage(stageRef.current, {
           initialCam: camPreset,
           initialEmotion: currentEmotion,
-          gpuQuality: gpuQuality
+          gpuQuality: gpuQuality,
+          onGpuDetected: (info) => onGpuDetectedRef.current?.(info)
         });
         fxRef.current = ctrl;
         return () => { ctrl.destroy(); if (fxRef.current === ctrl) fxRef.current = null; };
@@ -1174,14 +1218,14 @@
                     <button type="button" onClick={() => setDifficultyId('normal')} className={`ui-btn text-[10.5px] ${difficultyId === 'normal' ? 'is-active' : ''}`}>Normal</button>
                     <button type="button" onClick={() => setDifficultyId('hard')} className={`ui-btn ui-btn-hard text-[10.5px] ${difficultyId === 'hard' ? 'is-active' : ''}`}>Hard</button>
                     <button type="button" onClick={() => handleStart()} className="ui-btn text-[11px]" title={isEn ? 'Restart' : 'เริ่มใหม่'}>🔄</button>
-                    <button type="button" onClick={() => setSettingsOpen(true)} className={`ui-btn text-[11px] ${settingsOpen ? 'is-active' : ''}`} title={isEn ? 'GPU & Audio Settings' : 'ตั้งค่า GPU Ultra / High และเสียง'}>⚙️</button>
-                  </div>
-                </div>
-
-                {/* Frameless Toolbar Row 2: GPU Status + 4 Camera Angles */}
+                {/* Frameless Toolbar Row 2: Auto WebGPU Status + 4 Camera Angles */}
                 <div className="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
-                  <button type="button" onClick={() => setSettingsOpen(true)} className="ui-btn text-[10px] font-mono text-teal-200 shrink-0">
-                    ⚡ {gpuQuality === 'ultra' ? 'GPU ULTRA' : 'HIGH 60FPS'}
+                  <button type="button" onClick={() => setSettingsOpen(true)} className="ui-btn text-[10px] font-mono text-teal-200 shrink-0" title={gpuProfile?.reasonTH || 'ตั้งค่าระบบตรวจจับ WebGPU อัตโนมัติ'}>
+                    ⚡ {gpuQuality === 'auto'
+                      ? (effectiveGpu === 'ultra'
+                          ? (gpuProfile?.webgpuSupported ? 'AUTO • WEBGPU ULTRA' : 'AUTO • GPU ULTRA')
+                          : 'AUTO • HIGH 60FPS')
+                      : (gpuQuality === 'ultra' ? 'GPU ULTRA' : 'HIGH 60FPS')}
                   </button>
                   <div className="flex items-center gap-1 shrink-0">
                     {[
@@ -1229,15 +1273,50 @@
                     </div>
 
                     <div className="space-y-2">
-                      <div className="font-semibold text-teal-200">⚡ ระดับกราฟิก 3 มิติ (GPU Quality)</div>
+                      <div className="font-semibold text-teal-200">⚡ ระบบตรวจจับอุปกรณ์ &amp; WebGPU Ultra</div>
+
+                      {/* Hardware & WebGPU Detection Status Card */}
+                      <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-1 text-[10.5px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-white">
+                            {gpuProfile?.webgpuSupported ? '✅ รองรับ WebGPU Hardware' : (gpuProfile?.webgl2Supported ? '⚡ รองรับ WebGL2 Hardware' : '🔍 กำลังตรวจจับอุปกรณ์...')}
+                          </span>
+                          {gpuProfile && (
+                            <span className={`font-mono text-[9.5px] px-2 py-0.5 rounded-full ${effectiveGpu === 'ultra' ? 'bg-teal-500/25 text-teal-200' : 'bg-sky-500/25 text-sky-200'}`}>
+                              {effectiveGpu === 'ultra' ? 'ULTRA' : 'HIGH 60FPS'}
+                            </span>
+                          )}
+                        </div>
+                        {gpuProfile && (
+                          <>
+                            <div className="font-mono text-[10px] text-slate-300 truncate" title={gpuProfile.gpuName}>
+                              GPU: {gpuProfile.gpuName}{gpuProfile.deviceMemoryGB ? ` • RAM ${gpuProfile.deviceMemoryGB}GB` : ''}{gpuProfile.cpuCores ? ` • ${gpuProfile.cpuCores} Cores` : ''}
+                            </div>
+                            <div className="text-teal-200/90 leading-snug">{gpuProfile.reasonTH}</div>
+                          </>
+                        )}
+                      </div>
+
                       <div className="grid grid-cols-1 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectGpuQuality('auto')}
+                          className={`text-left p-3 rounded-2xl border transition cursor-pointer ${gpuQuality === 'auto' ? 'bg-teal-500/20 border-teal-300/70 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
+                        >
+                          <div className="font-bold flex items-center justify-between">
+                            <span>🤖 อัตโนมัติ (Auto WebGPU Ultra — แนะนำ)</span>
+                            {gpuQuality === 'auto' && <span className="font-mono text-[10px] text-teal-300">ACTIVE</span>}
+                          </div>
+                          <div className="text-[10.5px] text-slate-300 mt-0.5">ตรวจจับ WebGPU/ฮาร์ดแวร์ และปรับเฟรมเรตอัตโนมัติให้สวยและลื่นที่สุด</div>
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => handleSelectGpuQuality('ultra')}
                           className={`text-left p-3 rounded-2xl border transition cursor-pointer ${gpuQuality === 'ultra' ? 'bg-teal-500/20 border-teal-300/70 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
                         >
                           <div className="font-bold flex items-center justify-between">
-                            <span>✨ GPU Ultra (แนะนำ)</span>
+                            <span>✨ บังคับ GPU Ultra</span>
                             {gpuQuality === 'ultra' && <span className="font-mono text-[10px] text-teal-300">ACTIVE</span>}
                           </div>
                           <div className="text-[10.5px] text-slate-300 mt-0.5">เงา 4K/2K + PBR 1024px (16× Aniso) + Bloom + Micro-Sharpen + เกรดสีภาพยนตร์</div>
@@ -1249,7 +1328,7 @@
                           className={`text-left p-3 rounded-2xl border transition cursor-pointer ${gpuQuality === 'high' ? 'bg-teal-500/20 border-teal-300/70 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
                         >
                           <div className="font-bold flex items-center justify-between">
-                            <span>🚀 High Performance</span>
+                            <span>🚀 บังคับ High Performance</span>
                             {gpuQuality === 'high' && <span className="font-mono text-[10px] text-teal-300">ACTIVE</span>}
                           </div>
                           <div className="text-[10.5px] text-slate-300 mt-0.5">ปิด Bloom &amp; Micro-Sharpen ประหยัดแบตเตอรี่มือถือ รันลื่น 60 FPS</div>
