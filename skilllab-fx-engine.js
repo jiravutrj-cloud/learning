@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.66)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.67)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
  *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และระบบเฝ้าระวังเฟรมเรต
@@ -15,7 +15,154 @@
   'use strict';
 
   const AUTO_GLB_CANDIDATES = [
-      return threeDepsPromise;
+    './Tia_Nicha_CasualSit_BlackHair_20MB.glb',
+    './assets/Tia_Nicha_CasualSit_BlackHair_20MB.glb',
+    './models/Tia_Nicha_CasualSit_BlackHair_20MB.glb'
+  ];
+
+  const VRC_VISEMES = [
+    { id: 'vrc.v_sil', arkit: {} },
+    { id: 'vrc.v_pp',  arkit: { mouthClose: 0.42, mouthPressLeft: 0.30, mouthPressRight: 0.30 } },
+    { id: 'vrc.v_ff',  arkit: { mouthRollLower: 0.25, mouthUpperUpLeft: 0.14, mouthUpperUpRight: 0.14 } },
+    { id: 'vrc.v_th',  arkit: { jawOpen: 0.12, tongueOut: 0.14 } },
+    { id: 'vrc.v_dd',  arkit: { jawOpen: 0.15 } },
+    { id: 'vrc.v_kk',  arkit: { jawOpen: 0.18 } },
+    { id: 'vrc.v_ch',  arkit: { mouthFunnel: 0.26, jawOpen: 0.12 } },
+    { id: 'vrc.v_ss',  arkit: { mouthStretchLeft: 0.20, mouthStretchRight: 0.20, jawOpen: 0.08 } },
+    { id: 'vrc.v_nn',  arkit: { jawOpen: 0.12 } },
+    { id: 'vrc.v_rr',  arkit: { mouthFunnel: 0.22, jawOpen: 0.14 } },
+    { id: 'vrc.v_aa',  arkit: { jawOpen: 0.40 } },
+    { id: 'vrc.v_ee',  arkit: { mouthStretchLeft: 0.26, mouthStretchRight: 0.26, jawOpen: 0.14 } },
+    { id: 'vrc.v_ih',  arkit: { jawOpen: 0.14, mouthStretchLeft: 0.12, mouthStretchRight: 0.12 } },
+    { id: 'vrc.v_oh',  arkit: { mouthFunnel: 0.46, jawOpen: 0.28 } },
+    { id: 'vrc.v_ou',  arkit: { mouthPucker: 0.62, mouthFunnel: 0.24, jawOpen: 0.12 } }
+  ];
+  const VISEME_MAP = {};
+  for (let vi = 0; vi < VRC_VISEMES.length; vi++) VISEME_MAP[VRC_VISEMES[vi].id] = VRC_VISEMES[vi];
+
+  const EMOTIONS = {
+    SHOCK:    { headPitch: -0.02, headYaw: 0.03, pupilClose: 0.05, tearWet: 0.38, fingerTension: 0.14, morphs: { 'Eye.shock': 0.44, eyeWideLeft: 0.42, eyeWideRight: 0.42, browInnerUp: 0.60, 'Brow.sad.up': 0.20, jawOpen: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.22 } },
+    CONFUSED: { headPitch: 0.02,  headYaw: 0.06, pupilClose: 0.18, tearWet: 0.22, fingerTension: 0.08, morphs: { browInnerUp: 0.44, browDownLeft: 0.30, browOuterUpRight: 0.34, eyeSquintLeft: 0.12, mouthFrownLeft: 0.20 } },
+    GRIEF:    { headPitch: 0.09,  headYaw: -0.04, pupilClose: 0.10, tearWet: 0.92, fingerTension: 0.18, morphs: { 'Brow.sad.up': 0.76, browInnerUp: 0.72, browDownLeft: 0.14, browDownRight: 0.14, eyeSquintLeft: 0.18, eyeSquintRight: 0.18, mouthFrownLeft: 0.54, mouthFrownRight: 0.54 } },
+    ANGRY:    { headPitch: -0.04, headYaw: -0.05, pupilClose: 0.38, tearWet: 0.18, fingerTension: 0.24, morphs: { 'Brow.angry': 0.72, browDownLeft: 0.66, browDownRight: 0.66, eyeSquintLeft: 0.22, eyeSquintRight: 0.22, noseSneerLeft: 0.20, noseSneerRight: 0.20, mouthFrownLeft: 0.44, mouthFrownRight: 0.44, mouthPressLeft: 0.32, mouthPressRight: 0.32 } },
+    CALM:     { headPitch: 0.01,  headYaw: 0.01, pupilClose: 0.24, tearWet: 0.20, fingerTension: 0.02, morphs: { mouthSmileLeft: 0.16, mouthSmileRight: 0.16, cheekSquintLeft: 0.06, cheekSquintRight: 0.06 } },
+    PEACEFUL: { headPitch: 0.02,  headYaw: 0.02, pupilClose: 0.20, tearWet: 0.38, fingerTension: 0.00, morphs: { mouthSmileLeft: 0.42, mouthSmileRight: 0.42, cheekSquintLeft: 0.18, cheekSquintRight: 0.18, browInnerUp: 0.12 } }
+  };
+
+  const LEADING_TH = new Set(['เ', 'แ', 'โ', 'ไ', 'ใ']);
+  const IGNORE_TH = new Set(['่', '้', '๊', '๋', '์', '็', 'ๆ', 'ฯ']);
+  const TH_CONS = new Set('กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ'.split(''));
+
+  function mapThaiCons(ch) {
+    if ('มปพผบภ'.includes(ch)) return { viseme: 'vrc.v_pp', weight: 0.90, dur: 82 };
+    if ('ฟฝ'.includes(ch))     return { viseme: 'vrc.v_ff', weight: 0.92, dur: 94 };
+    if ('ซสศษ'.includes(ch))   return { viseme: 'vrc.v_ss', weight: 0.84, dur: 90 };
+    if ('จชฉฌ'.includes(ch))   return { viseme: 'vrc.v_ch', weight: 0.84, dur: 88 };
+    if ('ดตทถธฎฏฐฑฒ'.includes(ch)) return { viseme: 'vrc.v_dd', weight: 0.78, dur: 80 };
+    if ('นณลฬ'.includes(ch))   return { viseme: 'vrc.v_nn', weight: 0.76, dur: 80 };
+    if (ch === 'ร')            return { viseme: 'vrc.v_rr', weight: 0.80, dur: 84 };
+    if ('กขฃคฅฆงหฮ'.includes(ch)) return { viseme: 'vrc.v_kk', weight: 0.74, dur: 76 };
+    if (ch === 'ว')            return { viseme: 'vrc.v_ou', weight: 0.84, dur: 96 };
+    if ('ยญ'.includes(ch))     return { viseme: 'vrc.v_ee', weight: 0.76, dur: 84 };
+    if (ch === 'อ')            return { viseme: 'vrc.v_oh', weight: 0.74, dur: 90 };
+    return null;
+  }
+
+  function parseTextToVisemes(text) {
+    const chars = Array.from(String(text || '').trim());
+    const out = [];
+    let i = 0;
+    const push = function (viseme, weight, dur) { out.push({ viseme: viseme, weight: weight, dur: dur }); };
+    while (i < chars.length) {
+      const ch = chars[i];
+      if (/\s/.test(ch)) { if (out.length && out[out.length - 1].viseme !== 'vrc.v_sil') push('vrc.v_sil', 0, 95); i++; continue; }
+      if (/[.,!?…]/.test(ch)) { push('vrc.v_sil', 0, 175); i++; continue; }
+      if (IGNORE_TH.has(ch)) { i++; continue; }
+      if (LEADING_TH.has(ch) && i + 1 < chars.length && TH_CONS.has(chars[i + 1])) {
+        const lv = ch;
+        let c1 = chars[i + 1], step = 2, speakC = c1;
+        if (c1 === 'ห' && i + 2 < chars.length && 'มนลรวยงญ'.includes(chars[i + 2])) { speakC = chars[i + 2]; step = 3; }
+        while (i + step < chars.length && IGNORE_TH.has(chars[i + step])) step++;
+        const cm = mapThaiCons(speakC);
+        if (cm && speakC !== 'อ') push(cm.viseme, cm.weight, cm.dur);
+        if (lv === 'เ') push('vrc.v_ee', 0.86, 130);
+        else if (lv === 'แ') push('vrc.v_aa', 0.88, 138);
+        else if (lv === 'โ') push('vrc.v_oh', 0.90, 138);
+        else { push('vrc.v_aa', 0.84, 96); push('vrc.v_ih', 0.76, 96); }
+        i += step; continue;
+      }
+      if (ch === 'ห' && i + 1 < chars.length && 'มนลรวยงญ'.includes(chars[i + 1])) {
+        const m2 = mapThaiCons(chars[i + 1]);
+        if (m2) push(m2.viseme, m2.weight, m2.dur);
+        i += 2; continue;
+      }
+      if (ch === 'า' || ch === 'ะ' || ch === 'ั') { push('vrc.v_aa', 0.90, ch === 'า' ? 140 : 105); i++; continue; }
+      if (ch === 'ำ') { push('vrc.v_aa', 0.84, 95); push('vrc.v_pp', 0.88, 82); i++; continue; }
+      if (ch === 'ี') { push('vrc.v_ee', 0.90, 135); i++; continue; }
+      if (ch === 'ิ' || ch === 'ื' || ch === 'ึ') { push('vrc.v_ih', 0.82, 112); i++; continue; }
+      if (ch === 'ู' || ch === 'ุ') { push('vrc.v_ou', 0.90, ch === 'ู' ? 145 : 112); i++; continue; }
+      if (TH_CONS.has(ch)) { const cm = mapThaiCons(ch); if (cm) push(cm.viseme, cm.weight, cm.dur); i++; continue; }
+      const lo = ch.toLowerCase();
+      if ('mbp'.includes(lo)) push('vrc.v_pp', 0.88, 78);
+      else if ('fv'.includes(lo)) push('vrc.v_ff', 0.90, 86);
+      else if ('sz'.includes(lo)) push('vrc.v_ss', 0.82, 84);
+      else if ('td'.includes(lo)) push('vrc.v_dd', 0.78, 76);
+      else if ('nl'.includes(lo)) push('vrc.v_nn', 0.76, 76);
+      else if (lo === 'r') push('vrc.v_rr', 0.80, 82);
+      else if ('ckgqh'.includes(lo)) push('vrc.v_kk', 0.74, 74);
+      else if (lo === 'a') push('vrc.v_aa', 0.88, 118);
+      else if (lo === 'e') push('vrc.v_ee', 0.84, 112);
+      else if ('iy'.includes(lo)) push('vrc.v_ih', 0.80, 108);
+      else if (lo === 'o') push('vrc.v_oh', 0.88, 122);
+      else if ('uw'.includes(lo)) push('vrc.v_ou', 0.88, 120);
+      i++;
+    }
+    push('vrc.v_sil', 0, 160);
+    return out;
+  }
+
+  let threeDepsPromise = null;
+  function loadThreeDeps() {
+    if (threeDepsPromise) return threeDepsPromise;
+    const cdnBase = 'https://cdn.jsdelivr.net/npm/three@0.165.0/';
+    const tryImport = function (primary, fallback) {
+      return import(primary).catch(function () { return import(fallback); });
+    };
+    threeDepsPromise = (async function () {
+      const coreMods = await Promise.all([
+        tryImport('three', cdnBase + 'build/three.module.js'),
+        tryImport('three/addons/controls/OrbitControls.js', cdnBase + 'examples/jsm/controls/OrbitControls.js'),
+        tryImport('three/addons/loaders/GLTFLoader.js', cdnBase + 'examples/jsm/loaders/GLTFLoader.js'),
+        tryImport('three/addons/loaders/DRACOLoader.js', cdnBase + 'examples/jsm/loaders/DRACOLoader.js')
+      ]);
+      let post = null;
+      try {
+        const pp = await Promise.all([
+          tryImport('three/addons/postprocessing/EffectComposer.js', cdnBase + 'examples/jsm/postprocessing/EffectComposer.js'),
+          tryImport('three/addons/postprocessing/RenderPass.js', cdnBase + 'examples/jsm/postprocessing/RenderPass.js'),
+          tryImport('three/addons/postprocessing/UnrealBloomPass.js', cdnBase + 'examples/jsm/postprocessing/UnrealBloomPass.js'),
+          tryImport('three/addons/postprocessing/ShaderPass.js', cdnBase + 'examples/jsm/postprocessing/ShaderPass.js'),
+          tryImport('three/addons/postprocessing/OutputPass.js', cdnBase + 'examples/jsm/postprocessing/OutputPass.js')
+        ]);
+        post = {
+          EffectComposer: pp[0].EffectComposer,
+          RenderPass: pp[1].RenderPass,
+          UnrealBloomPass: pp[2].UnrealBloomPass,
+          ShaderPass: pp[3].ShaderPass,
+          OutputPass: pp[4].OutputPass
+        };
+      } catch (_) {
+        post = null;
+      }
+      return {
+        THREE: coreMods[0],
+        OrbitControls: coreMods[1].OrbitControls,
+        GLTFLoader: coreMods[2].GLTFLoader,
+        DRACOLoader: coreMods[3].DRACOLoader,
+        post: post
+      };
+    })();
+    return threeDepsPromise;
   }
 
   // --- Auto WebGPU & Hardware Tier Detector (Cached Across Mounts) ---
@@ -307,6 +454,39 @@
           composer = new deps.post.EffectComposer(renderer, rt);
           composer.addPass(new deps.post.RenderPass(scene, camera));
           bloomPass = new deps.post.UnrealBloomPass(new THREE.Vector2(sz0.w, sz0.h), 0.19, 0.62, 1.06);
+          composer.addPass(bloomPass);
+          cinemaPass = new deps.post.ShaderPass({
+            uniforms: {
+              tDiffuse: { value: null },
+              uVignette: { value: 0.22 },
+              uSharpness: { value: 0.10 },
+              uResolution: { value: new THREE.Vector2(sz0.w, sz0.h) }
+            },
+            vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader:
+              'uniform sampler2D tDiffuse; uniform float uVignette; uniform float uSharpness; uniform vec2 uResolution; varying vec2 vUv;\n' +
+              'void main() {\n' +
+              '  vec2 texel = 1.0 / max(uResolution, vec2(1.0));\n' +
+              '  vec4 col = texture2D(tDiffuse, vUv);\n' +
+              '  vec3 blur = (texture2D(tDiffuse, vUv + vec2(0.0, texel.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, texel.y)).rgb +\n' +
+              '               texture2D(tDiffuse, vUv + vec2(texel.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(texel.x, 0.0)).rgb) * 0.25;\n' +
+              '  vec3 rgb = max(col.rgb + (col.rgb - blur) * uSharpness, vec3(0.0));\n' +
+              '  float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));\n' +
+              '  rgb *= mix(vec3(0.96, 0.98, 1.03), vec3(1.03, 1.00, 0.96), smoothstep(0.14, 0.86, luma));\n' +
+              '  rgb = rgb * 0.975 + vec3(0.007, 0.006, 0.008);\n' +
+              '  vec2 d = vUv - vec2(0.5);\n' +
+              '  rgb *= clamp(1.0 - dot(d, d) * uVignette, 0.76, 1.0);\n' +
+              '  gl_FragColor = vec4(rgb, col.a);\n' +
+              '}'
+          });
+          composer.addPass(cinemaPass);
+          composer.addPass(new deps.post.OutputPass());
+          useComposer = true;
+        } catch (_) {
+          useComposer = false;
+        }
+      }
+
       // Live FPS Watchdog state (active only in 'auto' mode when running Ultra)
       const fpsWatch = { elapsed: 0, frames: 0, checked: false };
 
@@ -1692,7 +1872,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.66',
+    version: '2027.67',
     mode: 'consultation-room-bangkok-auto-webgpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
