@@ -1,9 +1,14 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 24kHz STUDIO AUDIO ENGINE (v2027.63)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 24kHz STUDIO AUDIO ENGINE (v2027.77)
  * ----------------------------------------------------------------------------
- * แยกภาระระบบเสียง TTS 24kHz (Sulafat), แคช IndexedDB, ตัวถอดรหัส PCM16/WAV,
- * ตัดช่วงเงียบอัตโนมัติ และ WebAudio Mastering Chain ออกจาก aiskilllab.html
+ * 1. เสียงพากย์ผู้หญิง 24kHz (Sulafat) รองรับทั้งภาษาไทย (TH) และภาษาอังกฤษ (EN)
+ * 2. Dynamic Prosody Direction: รองรับคำกำกับน้ำเสียงเฉพาะประโยค (vocalDirection)
+ *    และระดับความเข้มอารมณ์ (intensity) จากสมอง AI คุณฌิชาโดยตรง
+ * 3. Real-Time Audio RMS Envelope (AnalyserNode -> getLiveVoiceLevel):
+ *    ส่งสัญญาณความดังเสียงจริงทุกเฟรม (60 FPS) ให้ skilllab-fx-engine.js
+ *    ขับลิปซิงค์แบบ Hybrid (ปิด-เปิดปากตรงจังหวะหายใจและสะอื้นเป๊ะ)
+ * 4. แคช IndexedDB + Edge Audio + PCM16/WAV Decoder + Auto Silence Trim
  * ============================================================================
  */
 (function (global) {
@@ -13,13 +18,60 @@
   const MIN_AUDIO_BYTES = 4800;
 
   const EMOTION_VOCAL_STYLES = {
-    SHOCK:    'พูดภาษาไทยด้วยน้ำเสียงภรรยาสาวที่กำลังช็อก ตกใจ เสียงสั่นเครือและหายใจไม่ทั่วท้องอย่างสมจริง',
-    GRIEF:    'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่โศกเศร้า สะอื้นเบาๆ อ่อนล้า เปราะบางและสะเทือนใจอย่างเป็นธรรมชาติ',
-    CONFUSED: 'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่สับสน กังวล และตั้งคำถามอย่างจริงจังด้วยความห่วงใยสามี',
-    ANGRY:    'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่ตึงเครียด ปวดใจ และตั้งรับเพื่อปกป้องศักดิ์ศรีของสามีอย่างสมจริง',
-    CALM:     'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่เริ่มสงบ ผ่อนคลาย อบอุ่น และตั้งใจรับฟังด้วยความไว้วางใจ',
-    PEACEFUL: 'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่สงบ อ่อนโยน ซาบซึ้ง และเปี่ยมด้วยความเข้าใจอย่างลึกซึ้ง'
+    NEUTRAL:   'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงวัยทำงานที่สุภาพ นิ่ง และเป็นธรรมชาติ',
+    SHOCK:     'พูดภาษาไทยด้วยน้ำเสียงภรรยาสาวที่กำลังช็อก ตกใจ เสียงสั่นเครือและหายใจไม่ทั่วท้องอย่างสมจริง',
+    GRIEF:     'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่โศกเศร้า สะอื้นเบาๆ อ่อนล้า เปราะบางและสะเทือนใจอย่างเป็นธรรมชาติ',
+    CONFUSED:  'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่สับสน กังวล และตั้งคำถามอย่างจริงจังด้วยความห่วงใยสามี',
+    ANGRY:     'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่ตึงเครียด ปวดใจ และตั้งรับเพื่อปกป้องศักดิ์ศรีของสามีอย่างสมจริง',
+    CALM:      'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่เริ่มสงบ ผ่อนคลาย อบอุ่น และตั้งใจรับฟังด้วยความไว้วางใจ',
+    PEACEFUL:  'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่สงบ อ่อนโยน ซาบซึ้ง และเปี่ยมด้วยความเข้าใจอย่างลึกซึ้ง',
+    THINKING:  'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่กำลังครุ่นคิด ชะลอจังหวะเล็กน้อยและถามด้วยความสงสัยอย่างสุภาพ',
+    LISTENING: 'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่อ่อนโยนและตั้งใจรับฟังอย่างสงบ'
   };
+
+  const EMOTION_VOCAL_STYLES_EN = {
+    NEUTRAL:   'Speak in natural English as a calm young Thai woman.',
+    SHOCK:     'Speak in natural English as a shocked, trembling young Thai woman struggling to process sudden tragic news.',
+    GRIEF:     'Speak in natural English as a heartbroken young Thai woman with a fragile, softly tearful and grieving voice.',
+    CONFUSED:  'Speak in natural English as an anxious, confused young Thai woman urgently asking about her husband with worry.',
+    ANGRY:     'Speak in natural English as a tense, defensive young Thai woman trying to protect her husband’s dignity.',
+    CALM:      'Speak in natural English as a calmer, warm young Thai woman listening thoughtfully with growing trust.',
+    PEACEFUL:  'Speak in natural English as a gentle, deeply grateful young Thai woman speaking with quiet peace.',
+    THINKING:  'Speak in natural English as a thoughtful young Thai woman pausing gently to ask a sincere question.',
+    LISTENING: 'Speak in natural English as an attentive, gentle young Thai woman.'
+  };
+
+  function resolveVocalStyle(opts) {
+    const o = opts || {};
+    const lang = o.lang === 'en' ? 'en' : 'th';
+    const emo = o.emotion || 'CALM';
+    if (typeof o.style === 'string' && o.style.trim()) {
+      return o.style.trim();
+    }
+    const baseMap = lang === 'en' ? EMOTION_VOCAL_STYLES_EN : EMOTION_VOCAL_STYLES;
+    const baseStyle = baseMap[emo] || baseMap.CALM;
+    const dir = typeof o.vocalDirection === 'string' ? o.vocalDirection.trim() : '';
+    const intensity = typeof o.intensity === 'number' ? o.intensity : null;
+
+    let intensityHint = '';
+    if (intensity !== null) {
+      if (lang === 'en') {
+        if (intensity >= 0.85) intensityHint = ' Deliver with deeply felt emotional intensity.';
+        else if (intensity <= 0.45) intensityHint = ' Keep the emotional tone subtle and restrained.';
+      } else {
+        if (intensity >= 0.85) intensityHint = ' ถ่ายทอดอารมณ์อย่างเข้มข้นสะเทือนใจแต่ยังฟังชัดเจน';
+        else if (intensity <= 0.45) intensityHint = ' ถ่ายทอดอารมณ์อย่างนุ่มนวลและเก็บความรู้สึกไว้พอประมาณ';
+      }
+    }
+
+    if (dir) {
+      if (lang === 'en') {
+        return 'Speak in natural English as a young Thai woman (Nicha). ' + dir + intensityHint;
+      }
+      return 'พูดภาษาไทยด้วยน้ำเสียงผู้หญิง (คุณฌิชา): ' + dir + intensityHint;
+    }
+    return baseStyle + intensityHint;
+  }
 
   function detectAudioMime(raw) {
     if (!raw || raw.length < 12) return '';
@@ -105,7 +157,13 @@
   }
 
   function createEngine(defaultGasUrl) {
-    let ctx = null, voiceIn = null, activeSrc = null;
+    let ctx = null;
+    let voiceIn = null;
+    let analyser = null;
+    let rmsFloatBuf = null;
+    let rmsByteBuf = null;
+    let activeSrc = null;
+    let isPlayingActive = false;
     let edgeMissCount = 0;
     let lastError = '';
     const memCache = new Map();
@@ -120,17 +178,56 @@
         const lim = ctx.createDynamicsCompressor();
         lim.threshold.value = -14; lim.knee.value = 16; lim.ratio.value = 3.5; lim.attack.value = 0.008; lim.release.value = 0.22;
         lim.connect(ctx.destination);
+
         const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 85;
         const warm = ctx.createBiquadFilter(); warm.type = 'lowshelf'; warm.frequency.value = 220; warm.gain.value = 1.8;
         const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 1.0; pres.gain.value = 2.6;
         const comp = ctx.createDynamicsCompressor();
         comp.threshold.value = -18; comp.knee.value = 14; comp.ratio.value = 2.8; comp.attack.value = 0.006; comp.release.value = 0.16;
         const gain = ctx.createGain(); gain.gain.value = 1.12;
-        hp.connect(warm); warm.connect(pres); pres.connect(comp); comp.connect(gain); gain.connect(lim);
+
+        // Real-Time AnalyserNode ในสายเสียงจริง (รองรับทั้ง Chrome/Safari/iOS เพื่อไม่ให้เงียบ)
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.22;
+        rmsFloatBuf = new Float32Array(analyser.fftSize);
+        rmsByteBuf = new Uint8Array(analyser.fftSize);
+
+        hp.connect(warm);
+        warm.connect(pres);
+        pres.connect(comp);
+        comp.connect(gain);
+        gain.connect(analyser);
+        analyser.connect(lim);
         voiceIn = hp;
       }
       if (ctx.state === 'suspended') { try { ctx.resume(); } catch (_) {} }
       return ctx;
+    }
+
+    // คืนค่าระดับความดังเสียง RMS แบบเรียลไทม์ (0.00 - 1.00) เมื่อเล่นเสียง 24kHz อยู่ หรือ -1 เมื่อไม่ได้เล่นผ่าน WebAudio
+    function getLiveVoiceLevel() {
+      if (!isPlayingActive || !analyser) return -1;
+      try {
+        let sumSq = 0;
+        if (typeof analyser.getFloatTimeDomainData === 'function' && rmsFloatBuf) {
+          analyser.getFloatTimeDomainData(rmsFloatBuf);
+          for (let i = 0; i < rmsFloatBuf.length; i++) {
+            const s = rmsFloatBuf[i];
+            sumSq += s * s;
+          }
+          return Math.min(1.0, Math.sqrt(sumSq / rmsFloatBuf.length));
+        }
+        if (rmsByteBuf) {
+          analyser.getByteTimeDomainData(rmsByteBuf);
+          for (let i = 0; i < rmsByteBuf.length; i++) {
+            const s = (rmsByteBuf[i] - 128) / 128;
+            sumSq += s * s;
+          }
+          return Math.min(1.0, Math.sqrt(sumSq / rmsByteBuf.length));
+        }
+      } catch (_) {}
+      return -1;
     }
 
     function openDb() {
@@ -187,7 +284,7 @@
       if (!global.__RJ_IS_REAL_HOST || !edgeFile || edgeMissCount >= 2) return null;
       const exts = ['.wav', '.mp3'];
       for (let i = 0; i < exts.length; i++) {
-        const url = EDGE_AUDIO_BASE + edgeFile + exts[i] + '?v=202763';
+        const url = EDGE_AUDIO_BASE + edgeFile + exts[i] + '?v=202777';
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 2200) : null;
         try {
@@ -206,9 +303,9 @@
       const cleanText = String(text || '').trim();
       if (!cleanText) return Promise.resolve(null);
       const o = opts || {};
-      const emotion = o.emotion || 'CALM';
-      const style = o.style || EMOTION_VOCAL_STYLES[emotion] || EMOTION_VOCAL_STYLES.CALM;
-      const cacheKey = 'nicha_v3_' + (o.cacheTag || hashTextKey(cleanText));
+      const style = resolveVocalStyle(o);
+      const styleHash = o.vocalDirection ? ('_' + hashTextKey(style).slice(0, 5)) : '';
+      const cacheKey = 'nicha_v4_' + (o.cacheTag || (hashTextKey(cleanText) + styleHash));
       if (memCache.has(cacheKey)) return Promise.resolve(memCache.get(cacheKey));
       if (inflight.has(cacheKey)) return inflight.get(cacheKey);
 
@@ -226,7 +323,7 @@
 
           const attempts = [
             { d: 0, body: { action: 'callGeminiTTS', text: cleanText, style: style, voiceName: 'Sulafat' } },
-            { d: 900, body: { action: 'callGeminiTTS', text: cleanText, voiceName: 'Sulafat' } }
+            { d: 850, body: { action: 'callGeminiTTS', text: cleanText, voiceName: 'Sulafat' } }
           ];
           for (let i = 0; i < attempts.length; i++) {
             const att = attempts[i];
@@ -339,6 +436,7 @@
     }
 
     function stopActive() {
+      isPlayingActive = false;
       if (activeSrc) {
         try { activeSrc.onended = null; activeSrc.stop(); activeSrc.disconnect(); } catch (_) {}
         activeSrc = null;
@@ -353,11 +451,27 @@
       return new Promise(function (resolve) {
         try {
           const src = c.createBufferSource();
-          src.buffer = buf; src.connect(voiceIn); activeSrc = src;
-          const guard = setTimeout(function () { if (activeSrc === src) activeSrc = null; resolve(true); }, Math.ceil(buf.duration * 1000) + 1000);
-          src.onended = function () { clearTimeout(guard); if (activeSrc === src) activeSrc = null; resolve(true); };
+          src.buffer = buf;
+          src.connect(voiceIn);
+          activeSrc = src;
+          isPlayingActive = true;
+          const finish = function () {
+            if (activeSrc === src) {
+              activeSrc = null;
+              isPlayingActive = false;
+            }
+            resolve(true);
+          };
+          const guard = setTimeout(finish, Math.ceil(buf.duration * 1000) + 1000);
+          src.onended = function () {
+            clearTimeout(guard);
+            finish();
+          };
           src.start(0);
-        } catch (_) { resolve(false); }
+        } catch (_) {
+          isPlayingActive = false;
+          resolve(false);
+        }
       });
     }
 
@@ -367,14 +481,18 @@
       decodeAndTrim: decodeAndTrim,
       playBuffer: playBuffer,
       stopActive: stopActive,
+      getLiveVoiceLevel: getLiveVoiceLevel,
+      isPlaying: function () { return isPlayingActive; },
       getLastError: function () { return lastError; }
     };
   }
 
   global.RJCLOUD_SKILLLAB_AUDIO = {
-    version: '2027.63',
+    version: '2027.77',
     MIN_AUDIO_BYTES: MIN_AUDIO_BYTES,
     EMOTION_VOCAL_STYLES: EMOTION_VOCAL_STYLES,
+    EMOTION_VOCAL_STYLES_EN: EMOTION_VOCAL_STYLES_EN,
+    resolveVocalStyle: resolveVocalStyle,
     hashTextKey: hashTextKey,
     createEngine: createEngine
   };
