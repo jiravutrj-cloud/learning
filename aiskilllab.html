@@ -13,6 +13,7 @@
   <!-- 1. ซิงค์ธีมและโหลดโมดูลแยกส่วนทั้งหมด -->
   <script>
     (function () {
+      window.__RJ_SCRIPT_ERRORS = [];
       try {
         const mode = localStorage.getItem('rjcloud_theme_v2') === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', mode);
@@ -38,13 +39,16 @@
           [
             './data.js',
             './learning-core.js?v=202719',
-            './skilllab-fx-engine.js?v=202761',
-            './skilllab-scenario-data.js?v=202761',
-            './skilllab-audio-engine.js?v=202761'
+            './skilllab-fx-engine.js?v=202762',
+            './skilllab-scenario-data.js?v=202762',
+            './skilllab-audio-engine.js?v=202762'
           ].forEach(function (src) {
             const s = document.createElement('script');
             s.src = src;
             s.async = false;
+            s.onerror = function () {
+              window.__RJ_SCRIPT_ERRORS.push('โหลดไฟล์ไม่สำเร็จ: ' + src);
+            };
             document.head.appendChild(s);
           });
         }
@@ -167,7 +171,7 @@
     </div>
   </div>
 
-  <!-- 4. Global Error Guard -->
+  <!-- 4. Global Error Guard & Boot Watchdog (ป้องกันอาการหมุนค้างเงียบๆ) -->
   <script>
     (function () {
       function showFatal(msg) {
@@ -184,13 +188,29 @@
       }
       window.addEventListener('error', function (ev) {
         const src = String(ev.filename || (ev.target && ev.target.src) || '');
-        if (/(data|learning-core|skilllab-fx-engine|skilllab-scenario-data|skilllab-audio-engine)\.js/i.test(src)) return;
+        if (/(data|learning-core|skilllab-fx-engine|skilllab-scenario-data|skilllab-audio-engine)\.js/i.test(src)) {
+          window.__RJ_SCRIPT_ERRORS.push((src.split('/').pop() || 'script') + ': ' + (ev.message || 'SyntaxError'));
+          return;
+        }
         if (ev.message) showFatal(ev.message);
       });
       window.addEventListener('unhandledrejection', function (ev) {
         const root = document.getElementById('skilllab-root');
         if (root && !root.dataset.mounted) showFatal(ev.reason && ev.reason.message ? ev.reason.message : ev.reason);
       });
+      setTimeout(function () {
+        const root = document.getElementById('skilllab-root');
+        if (root && !root.dataset.mounted) {
+          const info = [
+            'Babel: ' + (window.Babel ? 'พร้อม' : 'โหลดไม่สำเร็จ'),
+            'Scenario: ' + (window.RJCLOUD_SKILLLAB_SCENARIO ? 'พร้อม' : 'ยังไม่พร้อม'),
+            'Audio: ' + (window.RJCLOUD_SKILLLAB_AUDIO ? 'พร้อม' : 'ยังไม่พร้อม'),
+            'FX 3D: ' + (window.RJCLOUD_SKILLLAB_FX ? 'พร้อม' : 'ยังไม่พร้อม')
+          ];
+          if (window.__RJ_SCRIPT_ERRORS.length) info.push('ข้อผิดพลาด: ' + window.__RJ_SCRIPT_ERRORS.join(' | '));
+          showFatal('ใช้เวลาโหลดนานกว่าปกติ (' + info.join(' • ') + ')');
+        }
+      }, 12000);
       document.addEventListener('pointerdown', function (e) {
         const el = e.target && e.target.closest ? e.target.closest('.neu-btn, .neu-btn-teal, .neu-step-pill') : null;
         if (!el || el.disabled) return;
@@ -341,7 +361,6 @@
       );
     }
 
-    // Bootstrap Wrapper: รอโหลดโมดูลแยกส่วนบนมือถือ/GitHub Pages อย่างปลอดภัยก่อนเรนเดอร์ Hooks
     function SkillLabBootstrap() {
       const [mods, setMods] = useState(() => ({
         scenario: window.RJCLOUD_SKILLLAB_SCENARIO || null,
@@ -360,10 +379,7 @@
           tries += 1;
           const sc = window.RJCLOUD_SKILLLAB_SCENARIO || null;
           const au = window.RJCLOUD_SKILLLAB_AUDIO || null;
-          if (sc && au) {
-            clearInterval(iv);
-            setMods({ scenario: sc, audio: au, checked: true });
-          } else if (tries >= 25) {
+          if ((sc && au) || tries >= 25) {
             clearInterval(iv);
             setMods({ scenario: sc, audio: au, checked: true });
           }
@@ -384,14 +400,20 @@
 
       if (!mods.scenario || !mods.audio) {
         const missing = [!mods.scenario && 'skilllab-scenario-data.js', !mods.audio && 'skilllab-audio-engine.js'].filter(Boolean);
+        const errs = Array.isArray(window.__RJ_SCRIPT_ERRORS) ? window.__RJ_SCRIPT_ERRORS : [];
         return (
           <div className="min-h-dvh flex items-center justify-center p-5 bg-[var(--neu-bg)] text-[var(--neu-text)]">
             <div className="neu-card max-w-md w-full p-6 text-center space-y-4">
-              <h2 className="font-display font-extrabold text-lg text-[var(--neu-rose)] m-0">ไม่พบไฟล์โมดูลแยกส่วน</h2>
+              <h2 className="font-display font-extrabold text-lg text-[var(--neu-rose)] m-0">ไม่พบหรืออ่านไฟล์โมดูลไม่สำเร็จ</h2>
               <p className="text-xs text-[var(--neu-text-sub)] leading-relaxed m-0">
-                กรุณาอัปโหลดไฟล์ต่อไปนี้ไว้ในโฟลเดอร์เดียวกับ <b>aiskilllab.html</b> บน GitHub ค่ะ:
+                กรุณาตรวจสอบไฟล์ต่อไปนี้ในโฟลเดอร์เดียวกับ <b>aiskilllab.html</b> บน GitHub ค่ะ:
               </p>
               <div className="neu-inset p-3 font-mono text-xs text-[var(--neu-teal)] font-bold">{missing.join(' , ')}</div>
+              {errs.length > 0 && (
+                <div className="neu-inset p-3 font-mono text-[11px] text-[var(--neu-rose)] break-words text-left">
+                  {errs.join(' | ')}
+                </div>
+              )}
               <button type="button" onClick={() => window.location.reload()} className="neu-btn-teal touch-target w-full py-3 text-sm font-bold">ตรวจสอบใหม่</button>
             </div>
           </div>
@@ -775,7 +797,6 @@
 
       return (
         <div className="min-h-dvh flex flex-col bg-[var(--neu-bg)] text-[var(--neu-text)]">
-          {/* PHASE 1: BRIEFING */}
           {phase === 'briefing' && (
             <div className="oc-screen-enter flex-1 flex flex-col">
               <header className="sticky top-0 z-30 neu-header pt-safe">
@@ -846,7 +867,6 @@
             </div>
           )}
 
-          {/* PHASE 2: NEGOTIATING IN 3D CONSULTATION ROOM */}
           {phase === 'negotiating' && (
             <div className="room-stage-bg fixed inset-0 z-20 flex flex-col justify-between overflow-hidden select-none text-white">
               <div ref={stageRef} className="fixed inset-0 z-10 pointer-events-auto" />
@@ -934,7 +954,6 @@
             </div>
           )}
 
-          {/* PHASE 3: 5-AXIS DEBRIEF */}
           {phase === 'result' && evalResult && (
             <div className="oc-screen-enter flex-1 flex flex-col">
               <header className="sticky top-0 z-30 neu-header pt-safe">
@@ -1023,7 +1042,7 @@
     createRoot(document.getElementById('skilllab-root')).render(<SkillLabErrorBoundary><SkillLabBootstrap /></SkillLabErrorBoundary>);
   </script>
 
-  <!-- 6. @babel/standalone (crossorigin เพื่อให้รายงาน Error ชัดเจนไม่ขึ้น Script error.) -->
+  <!-- 6. @babel/standalone -->
   <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js" onerror="(function(){var s=document.createElement('script');s.crossOrigin='anonymous';s.src='https://unpkg.com/@babel/standalone@7.24.7/babel.min.js';s.onload=function(){if(window.Babel&&window.Babel.transformScriptTags)window.Babel.transformScriptTags();};document.body.appendChild(s);})();"></script>
 </body>
 </html>
