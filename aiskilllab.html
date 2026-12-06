@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#e6ebf0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.77 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.78 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีม ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202777 -->
+  <!-- 1. ซิงค์ธีม ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202778 -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '202777';
+      window.__RJ_MODULE_VER = '202778';
       var h = window.location.hostname || '';
       var proto = window.location.protocol || '';
       var isRealHost = (proto === 'https:' || proto === 'http:') &&
@@ -281,7 +281,7 @@
           } catch (_) {}
 
           var ts = Date.now();
-          var ver = window.__RJ_MODULE_VER || '202777';
+          var ver = window.__RJ_MODULE_VER || '202778';
           for (var i = 0; i < modules.length; i++) {
             if (!modules[i].check()) {
               await loadScriptOnce('./' + modules[i].file + '?v=' + ver + '&r=' + ts + '_' + attempt, 7500);
@@ -553,7 +553,7 @@
           ctx.strokeRect(36, 36, 1008, 1278);
 
           ctx.fillStyle = '#5eead4'; ctx.font = 'bold 28px Prompt, sans-serif';
-          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.77)', 74, 108);
+          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.78)', 74, 108);
           ctx.fillStyle = '#ffffff'; ctx.font = 'bold 42px Prompt, sans-serif';
           ctx.fillText('รายงานผลฝึกสื่อสารคลินิก: กรณีคุณฌิชา', 74, 168);
 
@@ -1271,6 +1271,10 @@
             if (gate.causedRupture) {
               nextTrust = Math.max(10, nextTrust - (difficultyId === 'hard' ? 15 : 10) * Math.max(1, analysis.hitsTrigger.length));
               setTriggerTotal(function (p) { return p + Math.max(1, analysis.hitsTrigger.length); });
+            } else if (gate.holdReason === 'off_topic') {
+              nextTrust = Math.max(12, nextTrust - 3);
+            } else if (gate.holdReason === 'lore_answered') {
+              nextTrust = Math.min(100, nextTrust + 2);
             } else if (gate.repairedRupture) {
               nextTrust = Math.min(100, nextTrust + 8);
               showToast(lang === 'en' ? '💚 Trust repaired — Nicha feels safer talking now' : '💚 ซ่อมความไว้วางใจได้สำเร็จ คุณฌิชาเริ่มผ่อนคลายลงค่ะ');
@@ -1334,6 +1338,10 @@
               showToast(analysis.prematureDonation
                 ? (lang === 'en' ? '⚠️ Decoupling: Clarify brain death before donation' : '⚠️ หลัก Decoupling: ยังไม่ควรเปิดเรื่องบริจาคก่อนคุณฌิชาเข้าใจภาวะสมองตาย')
                 : (lang === 'en' ? '⚠️ Tone felt rushed — stay gentle & unhurried' : '⚠️ พบถ้อยคำเร่งรัด (“' + analysis.hitsTrigger[0] + '”) — ปรับน้ำเสียงให้อ่อนโยนนะคะ'));
+            } else if (gate.holdReason === 'off_topic') {
+              showToast(lang === 'en' ? '🏥 Stay in clinical context — Nicha is worried about Pat in the ICU' : '🏥 กรุณากลับเข้าบริบทคลินิก คุณฌิชากำลังกังวลเรื่องพี่ภัทรในห้อง ICU ค่ะ');
+            } else if (gate.holdReason === 'lore_answered') {
+              showToast(lang === 'en' ? '📋 Nicha shared Pat’s background — continue guiding this step' : '📋 คุณฌิชาตอบข้อมูลประวัติพี่ภัทรแล้ว — สื่อสารประเด็นหลักต่อได้เลยค่ะ');
             } else if (!gate.shouldAdvance && gate.holdReason === 'missing_identity') {
               showToast(lang === 'en' ? '❓ Nicha wants to know your name and profession first' : '❓ คุณฌิชายังไม่รู้ว่าคุณคือใคร ลองแนะนำชื่อและอาชีพก่อนนะคะ');
             } else if (!gate.shouldAdvance && gate.holdReason === 'needs_repair') {
@@ -1371,6 +1379,7 @@
               setSessionMemory(SCENARIO.updateSessionMemory(sessionMemory, {
                 analysis: analysis,
                 aiExplainedFacts: parsedAi ? parsedAi.explainedFactsDetected : [],
+                aiNewLoreFact: parsedAi ? parsedAi.newLoreFact : '',
                 askedTopic: fallbackOut.askedTopic || '',
                 unresolvedDoubt: (parsedAi && parsedAi.unresolvedDoubt) || fallbackOut.unresolvedDoubt || '',
                 causedRupture: gate.causedRupture,
@@ -1512,7 +1521,7 @@
                       onClick: handleToggleLang,
                       className: 'px-3 py-2 rounded-2xl neu-card text-xs font-mono font-bold text-teal-700 dark:text-teal-300 cursor-pointer'
                     }, isEn ? '🌐 EN' : '🌐 TH'),
-                    h('span', { className: 'px-3 py-2 rounded-2xl neu-card text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300' }, 'v2027.77')
+                    h('span', { className: 'px-3 py-2 rounded-2xl neu-card text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300' }, 'v2027.78')
                   )
                 ),
 
