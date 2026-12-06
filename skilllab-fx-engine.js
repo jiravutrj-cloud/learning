@@ -1794,6 +1794,32 @@
               obj.castShadow = false;
             }
           });
+
+          scene.add(root);
+          activeRoot = root;
+
+          if (gltf.animations && gltf.animations.length > 0) {
+            activeMixer = new THREE.AnimationMixer(root);
+            const sitClip = gltf.animations.find(function (a) { return (a.name || '').toLowerCase().includes('sit'); }) || gltf.animations[0];
+            if (sitClip) {
+              activeClip = activeMixer.clipAction(sitClip);
+              activeClip.reset().play();
+              activeMixer.update(0.02);
+            }
+          }
+
+          root.updateMatrixWorld(true);
+          const box = new THREE.Box3(), vTmp = new THREE.Vector3();
+          root.traverse(function (obj) {
+            if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
+            const pos = obj.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 1000));
+            for (let i = 0; i < pos.count; i += step) {
+              if (obj.isSkinnedMesh && obj.getVertexPosition) obj.getVertexPosition(i, vTmp); else vTmp.fromBufferAttribute(pos, i);
+              vTmp.applyMatrix4(obj.matrixWorld);
+              if (Number.isFinite(vTmp.y)) box.expandByPoint(vTmp);
+            }
+          });
+          if (box.isEmpty()) box.setFromObject(root);
           const ctr = new THREE.Vector3(); box.getCenter(ctr);
           root.position.set(-ctr.x, -box.min.y, -ctr.z);
           root.updateMatrixWorld(true);
@@ -1805,8 +1831,26 @@
             bones.push(o);
             const lo = (o.name || '').toLowerCase();
             if (!pelvis && /^(root\.x|root[_-]?x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
+            if (!tiaRig.head && /^(head\.x|def[-_.]head|head)$/.test(lo)) tiaRig.head = o;
             if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
           });
+
+          const hipPos = new THREE.Vector3(0, 0.52, 0);
+          if (pelvis) pelvis.getWorldPosition(hipPos);
+          if (tiaRig.head) {
+            tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
+            tiaRig.headRestQ = tiaRig.head.quaternion.clone();
+            const invHeadP = new THREE.Quaternion();
+            if (tiaRig.head.parent) tiaRig.head.parent.getWorldQuaternion(invHeadP).invert();
+            tiaRig.headAxes = {
+              right: new THREE.Vector3(1, 0, 0).applyQuaternion(invHeadP).normalize(),
+              up:    new THREE.Vector3(0, 1, 0).applyQuaternion(invHeadP).normalize(),
+              fwd:   new THREE.Vector3(0, 0, 1).applyQuaternion(invHeadP).normalize()
+            };
+            if (tiaRig.ponyRoot) {
+              tiaRig.ponyRelMat = new THREE.Matrix4().multiplyMatrices(tiaRig.head.matrixWorld.clone().invert(), tiaRig.ponyRoot.matrixWorld);
+            }
+          }
           const fPosA = new THREE.Vector3();
           const fPosB = new THREE.Vector3();
           const fDirW = new THREE.Vector3();
