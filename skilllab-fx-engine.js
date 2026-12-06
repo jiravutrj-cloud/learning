@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.77)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.79)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
  *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และ Auto FPS Watchdog
@@ -45,9 +45,9 @@
   // ตารางอารมณ์คลินิกขั้นสูง 9 สถานะ (ปลดล็อก 52 ARKit Micro-Expressions + ค่าสายตา/การหายใจ/การกะพริบตา)
   const EMOTIONS = {
     NEUTRAL:   { headPitch: 0.00,  headYaw: 0.00,  headRoll: 0.00,  pupilClose: 0.20, tearWet: 0.04, fingerTension: 0.00, breathRate: 1.00, blinkDur: 0.175, defaultGaze: 'eye_contact', morphs: {} },
-    SHOCK:     { headPitch: -0.02, headYaw: 0.03,  headRoll: 0.015, pupilClose: 0.04, tearWet: 0.42, fingerTension: 0.15, breathRate: 1.55, blinkDur: 0.150, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.46, eyeWideLeft: 0.44, eyeWideRight: 0.40, browInnerUp: 0.64, 'Brow.sad.up': 0.22, jawOpen: 0.08, mouthFrownLeft: 0.24, mouthFrownRight: 0.20, mouthStretchLeft: 0.10, mouthStretchRight: 0.08 } },
+    SHOCK:     { headPitch: -0.01, headYaw: 0.02,  headRoll: 0.015, pupilClose: 0.08, tearWet: 0.48, fingerTension: 0.15, breathRate: 1.45, blinkDur: 0.160, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.24, eyeWideLeft: 0.22, eyeWideRight: 0.20, browInnerUp: 0.66, 'Brow.sad.up': 0.34, jawOpen: 0.06, mouthFrownLeft: 0.28, mouthFrownRight: 0.24, mouthStretchLeft: 0.08, mouthStretchRight: 0.06 } },
     CONFUSED:  { headPitch: 0.02,  headYaw: 0.05,  headRoll: 0.045, pupilClose: 0.18, tearWet: 0.24, fingerTension: 0.09, breathRate: 1.15, blinkDur: 0.175, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.48, browDownLeft: 0.34, browDownRight: 0.12, browOuterUpRight: 0.36, eyeSquintLeft: 0.15, eyeSquintRight: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.14, mouthLeft: 0.08, mouthPressLeft: 0.14, mouthPressRight: 0.10 } },
-    GRIEF:     { headPitch: 0.11,  headYaw: -0.04, headRoll: -0.035,pupilClose: 0.09, tearWet: 0.96, fingerTension: 0.20, breathRate: 0.85, blinkDur: 0.255, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.80, browInnerUp: 0.78, browDownLeft: 0.14, browDownRight: 0.18, eyeSquintLeft: 0.24, eyeSquintRight: 0.20, mouthFrownLeft: 0.56, mouthFrownRight: 0.50, mouthShrugLower: 0.34, mouthLowerDownLeft: 0.10, mouthLowerDownRight: 0.08, cheekSquintLeft: 0.12, cheekSquintRight: 0.10 } },
+    GRIEF:     { headPitch: 0.12,  headYaw: -0.04, headRoll: -0.045,pupilClose: 0.10, tearWet: 1.00, fingerTension: 0.22, breathRate: 0.82, blinkDur: 0.280, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.88, browInnerUp: 0.86, browDownLeft: 0.16, browDownRight: 0.20, eyeSquintLeft: 0.34, eyeSquintRight: 0.30, eyeBlinkLeft: 0.14, eyeBlinkRight: 0.14, mouthFrownLeft: 0.62, mouthFrownRight: 0.56, mouthShrugLower: 0.40, mouthLowerDownLeft: 0.12, mouthLowerDownRight: 0.10, cheekSquintLeft: 0.18, cheekSquintRight: 0.16 } },
     ANGRY:     { headPitch: -0.05, headYaw: -0.04, headRoll: -0.02, pupilClose: 0.42, tearWet: 0.18, fingerTension: 0.26, breathRate: 1.45, blinkDur: 0.145, defaultGaze: 'stare_intense', morphs: { 'Brow.angry': 0.76, browDownLeft: 0.70, browDownRight: 0.64, eyeSquintLeft: 0.24, eyeSquintRight: 0.20, noseSneerLeft: 0.24, noseSneerRight: 0.20, mouthFrownLeft: 0.44, mouthFrownRight: 0.40, mouthPressLeft: 0.36, mouthPressRight: 0.32, mouthShrugUpper: 0.14 } },
     CALM:      { headPitch: 0.01,  headYaw: 0.01,  headRoll: 0.01,  pupilClose: 0.24, tearWet: 0.22, fingerTension: 0.02, breathRate: 0.92, blinkDur: 0.185, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.18, mouthSmileRight: 0.15, cheekSquintLeft: 0.08, cheekSquintRight: 0.06, browInnerUp: 0.08 } },
     PEACEFUL:  { headPitch: 0.02,  headYaw: 0.02,  headRoll: 0.018, pupilClose: 0.20, tearWet: 0.40, fingerTension: 0.00, breathRate: 0.86, blinkDur: 0.200, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.44, mouthSmileRight: 0.40, cheekSquintLeft: 0.22, cheekSquintRight: 0.18, mouthDimpleLeft: 0.14, mouthDimpleRight: 0.12, browInnerUp: 0.14 } },
@@ -329,9 +329,9 @@
     };
 
     const state = {
-      emotion: opts.initialEmotion || 'NEUTRAL',
+      emotion: opts.initialEmotion || 'GRIEF',
       secondaryEmotion: null,
-      intensity: 1.0,
+      intensity: 0.92,
       secondaryIntensity: 0.0,
       gazeMode: 'auto',
       thinking: false,
@@ -585,8 +585,8 @@
           rCtx.fillStyle = 'rgb(' + rv + ',' + rv + ',' + rv + ')';
           rCtx.fillRect(0, y + 1, w, ph - 2);
           for (let g = 0; g < 36; g++) {
-            const gy = y + 2 + Math.random() * (ph - 4), alpha = 0.08 + Math.random() * 0.14;
-            ctx.fillStyle = g % 2 === 0 ? 'rgba(58,36,20,' + alpha + ')' : 'rgba(205,172,132,' + (alpha * 0.7) + ')';
+            const gy = y + 2 + Math.random() * (ph - 4), a = 0.08 + Math.random() * 0.14;
+            ctx.fillStyle = g % 2 === 0 ? 'rgba(58,36,20,' + a + ')' : 'rgba(205,172,132,' + (a * 0.7) + ')';
             ctx.fillRect(0, gy, w, 1 + Math.random() * 2.2);
             bCtx.fillStyle = g % 2 === 0 ? 'rgba(95,95,95,0.28)' : 'rgba(170,170,170,0.22)';
             bCtx.fillRect(0, gy, w, 1.5);
@@ -1843,20 +1843,20 @@
             for (const mk in morphMap) {
               target[mk] = Math.min(1.0, (target[mk] || 0) + morphMap[mk] * scale);
             }
-          };
-          addMorphSet(priEm.morphs, priI);
-          if (secEm && secI > 0.01) addMorphSet(secEm.morphs, secI);
-          if (thinkW > 0) addMorphSet(EMOTIONS.THINKING.morphs, thinkW);
-          if (listenW > 0) addMorphSet(EMOTIONS.LISTENING.morphs, listenW);
-
-          // 3. อาการคางสั่นกลั้นน้ำตา (Grief Chin & Inner-Brow Micro-Tremor)
+          // 3. อาการคางสั่นกลั้นน้ำตาและสะอื้นเบาๆ (Grief Chin, Eyelid & Sobbing Breath Micro-Tremor)
           const griefPower = (state.emotion === 'GRIEF' ? priI : 0) + (state.secondaryEmotion === 'GRIEF' ? secI : 0);
+          let griefSobPitch = 0;
           if (griefPower > 0.25) {
-            const quiver = (Math.sin(t * 25.0) * 0.5 + Math.sin(t * 17.3) * 0.5) * 0.065 * Math.min(1.0, griefPower);
-            target.mouthShrugLower = THREE.MathUtils.clamp((target.mouthShrugLower || 0) + Math.max(0, quiver * 1.4), 0, 0.85);
-            target.mouthLowerDownLeft = THREE.MathUtils.clamp((target.mouthLowerDownLeft || 0) + Math.abs(quiver), 0, 0.45);
-            target.mouthLowerDownRight = THREE.MathUtils.clamp((target.mouthLowerDownRight || 0) + Math.abs(quiver) * 0.88, 0, 0.45);
-            target.browInnerUp = THREE.MathUtils.clamp((target.browInnerUp || 0) + Math.sin(t * 5.2) * 0.04 * griefPower, 0, 0.95);
+            const gClamp = Math.min(1.0, griefPower);
+            const quiver = (Math.sin(t * 25.0) * 0.5 + Math.sin(t * 17.3) * 0.5) * 0.072 * gClamp;
+            const sobCycle = Math.pow(Math.max(0, Math.sin(t * 1.95)), 6.0) * gClamp;
+            griefSobPitch = sobCycle * 0.032;
+            target.mouthShrugLower = THREE.MathUtils.clamp((target.mouthShrugLower || 0) + Math.max(0, quiver * 1.45) + sobCycle * 0.12, 0, 0.90);
+            target.mouthLowerDownLeft = THREE.MathUtils.clamp((target.mouthLowerDownLeft || 0) + Math.abs(quiver), 0, 0.48);
+            target.mouthLowerDownRight = THREE.MathUtils.clamp((target.mouthLowerDownRight || 0) + Math.abs(quiver) * 0.88, 0, 0.48);
+            target.browInnerUp = THREE.MathUtils.clamp((target.browInnerUp || 0) + Math.sin(t * 5.2) * 0.045 * gClamp + sobCycle * 0.08, 0, 0.98);
+            target.eyeSquintLeft = THREE.MathUtils.clamp((target.eyeSquintLeft || 0) + sobCycle * 0.10, 0, 0.62);
+            target.eyeSquintRight = THREE.MathUtils.clamp((target.eyeSquintRight || 0) + sobCycle * 0.09, 0, 0.62);
           }
 
           // 4. ความไม่สมมาตรธรรมชาติของใบหน้ามนุษย์ (Natural Asymmetry ~8-10%)
@@ -2097,7 +2097,7 @@
             const baseEmYaw = blendScalar('headYaw', 0);
             const baseEmRoll = blendScalar('headRoll', 0);
 
-            const targetPitch = THREE.MathUtils.clamp(baseEmPitch * (0.45 + 0.55 * emoFade) + headGoalPitch + nodP + gestPitch, -0.34, 0.46);
+            const targetPitch = THREE.MathUtils.clamp(baseEmPitch * (0.45 + 0.55 * emoFade) + headGoalPitch + nodP + gestPitch + griefSobPitch, -0.34, 0.46);
             const targetYaw = THREE.MathUtils.clamp(baseEmYaw * emoFade + headGoalYaw + nodY * 0.6 + gestYaw, -HEAD_MAX_YAW - 0.06, HEAD_MAX_YAW + 0.06);
             const targetRoll = THREE.MathUtils.clamp(baseEmRoll + Math.sin(t * 0.44) * 0.018 + gestRoll, -0.18, 0.18);
 
@@ -2264,7 +2264,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.77',
+    version: '2027.79',
     mode: 'consultation-room-bangkok-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
