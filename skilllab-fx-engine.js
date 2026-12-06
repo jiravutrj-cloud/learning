@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.67)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.69)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
  *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และระบบเฝ้าระวังเฟรมเรต
@@ -8,7 +8,8 @@
  * 2. GPU Ultra Renderer: 4K Shadows (Desktop) / 2K (Mobile), 1024px PBR + Bump
  *    & Roughness (16x Anisotropy), UnrealBloom + Micro-Sharpen + Cinema Grade
  *    with safe UnsignedByteType fallback & live Auto/Ultra/High switcher.
- * 3. ICU Family Consultation Room + Panoramic Bangkok Vista + Auto-Load Nicha.
+ * 3. ICU Family Consultation Room (Ceramic Coffee Set + Tissue) + Panoramic
+ *    Bangkok Vista + Auto-Load Nicha.
  * ============================================================================
  */
 (function (global) {
@@ -899,7 +900,11 @@
         clockCtx: null, clockTex: null, lastClockMin: -1
       };
       const chairRig = { group: null, seatGroup: null, stemMesh: null };
-      const propTargets = { tissuePos: new THREE.Vector3(0.22, 0.60, 0.88), waterPos: new THREE.Vector3(-0.10, 0.58, 0.95) };
+      const propTargets = {
+        tissuePos: new THREE.Vector3(0.22, 0.60, 0.88),
+        coffeePos: new THREE.Vector3(-0.10, 0.58, 0.95),
+        waterPos: new THREE.Vector3(-0.10, 0.58, 0.95)
+      };
       const treeWorldPos = new THREE.Vector3(-1.66, 1.02, -1.36);
 
       (function buildConsultationRoomAndBangkok() {
@@ -1089,37 +1094,7 @@
 
         const realTree = buildBotanicalTree(brassMat);
         realTree.position.set(treeWorldPos.x, 0, treeWorldPos.z); room.add(realTree);
-
-        // 8. Genuine Stitched Leather & Walnut Swivel Chair (Auto-Fit Ready)
-        const leatherMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: leather.map, bumpMap: leather.bumpMap, bumpScale: 0.015, roughness: 0.50, metalness: 0.06 });
-        const chairGrp = new THREE.Group();
-        for (let i = 0; i < 4; i++) {
-          const a = (i * Math.PI) / 4;
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.024, 0.038), brassMat);
-          leg.position.set(0, 0.026, 0); leg.rotation.y = a; leg.castShadow = true; leg.receiveShadow = true; chairGrp.add(leg);
-          const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.014, 14), closerMat);
-          pad.position.set(Math.cos(a) * 0.27, 0.007, Math.sin(a) * 0.27); chairGrp.add(pad);
-          const pad2 = pad.clone(); pad2.position.set(-Math.cos(a) * 0.27, 0.007, -Math.sin(a) * 0.27); chairGrp.add(pad2);
-        }
-        const stemMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 1.0, 24), brassMat);
-        stemMesh.position.y = 0.22; stemMesh.scale.y = 0.40; stemMesh.castShadow = true; chairGrp.add(stemMesh);
-
-        const seatGrp = new THREE.Group(); seatGrp.position.y = 0.44;
-        const seatCushion = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.30, 0.085, 36), leatherMat);
-        seatCushion.scale.set(1.06, 1.0, 1.08); seatCushion.position.set(0, -0.0425, 0.02); seatCushion.castShadow = true; seatCushion.receiveShadow = true; seatGrp.add(seatCushion);
-        const seatPiping = new THREE.Mesh(new THREE.TorusGeometry(0.332, 0.009, 10, 42), new THREE.MeshStandardMaterial({ color: 0x3f2b20, roughness: 0.45 }));
-        seatPiping.rotation.x = Math.PI / 2; seatPiping.scale.set(1.06, 1.08, 1.0); seatPiping.position.set(0, -0.005, 0.02); seatGrp.add(seatPiping);
-        const backMat = leatherMat.clone(); backMat.side = THREE.DoubleSide;
-        const backShell = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.33, 0.64, 32, 1, true, Math.PI * 0.62, Math.PI * 0.76), backMat);
-        backShell.position.set(0, 0.27, -0.02); backShell.castShadow = true; backShell.receiveShadow = true; seatGrp.add(backShell);
-        const backTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.358, 0.338, 0.64, 32, 1, true, Math.PI * 0.64, Math.PI * 0.72), walnutMat);
-        backTrim.position.set(0, 0.27, -0.024); seatGrp.add(backTrim);
-        const lumbar = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18), leatherMat);
-        lumbar.scale.set(1.24, 0.56, 0.40); lumbar.position.set(0, 0.16, -0.22); lumbar.castShadow = true; lumbar.receiveShadow = true; seatGrp.add(lumbar);
-        chairGrp.add(seatGrp); room.add(chairGrp);
-        chairRig.group = chairGrp; chairRig.seatGroup = seatGrp; chairRig.stemMesh = stemMesh;
-
-        // 9. 2-Tier Travertine Coffee Table + Brass Tray, Crystal Carafe, Warm Water, Tissue, Doctor Notepad & Pen
+        // 9. 2-Tier Travertine Coffee Table + Brass Tray, Ceramic Coffee Mug & Saucer, Compact Coffee Server, Tissue, Notepad & Pen
         const tableGrp = new THREE.Group();
         const tTop = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.030, 0.48), travMat); tTop.position.y = 0.485; tTop.castShadow = true; tTop.receiveShadow = true; tableGrp.add(tTop);
         const tShelf = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.020, 0.40), walnutMat); tShelf.position.y = 0.18; tShelf.receiveShadow = true; tableGrp.add(tShelf);
@@ -1133,15 +1108,45 @@
         const tPlume = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.085, 10), new THREE.MeshStandardMaterial({ color: 0xfcfcf9, roughness: 0.92, side: THREE.DoubleSide }));
         tPlume.position.set(0.20, 0.618, -0.02); tPlume.rotation.set(0.12, 0.3, 0.24); tableGrp.add(tPlume);
 
-        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xf2f9ff, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.44, side: THREE.DoubleSide });
-        const glassCup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.030, 0.105, 24, 1, true), glassMat); glassCup.position.set(-0.12, 0.564, 0.05); tableGrp.add(glassCup);
-        const waterFill = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.075, 20), new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, roughness: 0.10, transparent: true, opacity: 0.55 }));
-        waterFill.position.set(-0.12, 0.548, 0.05); tableGrp.add(waterFill);
-        const carafe = new THREE.Mesh(new THREE.LatheGeometry([
-          new THREE.Vector2(0.0, 0), new THREE.Vector2(0.046, 0.005), new THREE.Vector2(0.050, 0.09),
-          new THREE.Vector2(0.030, 0.17), new THREE.Vector2(0.034, 0.21)
-        ], 22), glassMat);
-        carafe.position.set(-0.22, 0.512, -0.03); tableGrp.add(carafe);
+        // Warm Ceramic Coffee Cup + Saucer + Crema Surface + Compact Glass/Brass Coffee Server
+        const ceramicMat = new THREE.MeshPhysicalMaterial({ color: 0xf4eee6, roughness: 0.26, metalness: 0.02, clearcoat: 0.55, clearcoatRoughness: 0.20 });
+        const coffeeLiqMat = new THREE.MeshPhysicalMaterial({ color: 0x3a2012, roughness: 0.14, metalness: 0.02, clearcoat: 0.85, clearcoatRoughness: 0.12 });
+        const cremaMat = new THREE.MeshStandardMaterial({ color: 0x8f5d36, roughness: 0.38 });
+
+        const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.010, 28), ceramicMat);
+        saucer.position.set(-0.12, 0.517, 0.05); saucer.castShadow = true; saucer.receiveShadow = true; tableGrp.add(saucer);
+
+        const coffeeMug = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.031, 0.076, 26), ceramicMat);
+        coffeeMug.position.set(-0.12, 0.558, 0.05); coffeeMug.castShadow = true; coffeeMug.receiveShadow = true; tableGrp.add(coffeeMug);
+
+        const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0055, 10, 22, Math.PI * 1.15), ceramicMat);
+        mugHandle.position.set(-0.081, 0.558, 0.05); mugHandle.rotation.z = -Math.PI * 0.58; mugHandle.castShadow = true; tableGrp.add(mugHandle);
+
+        const coffeeTop = new THREE.Mesh(new THREE.CircleGeometry(0.036, 24), coffeeLiqMat);
+        coffeeTop.rotation.x = -Math.PI / 2; coffeeTop.position.set(-0.12, 0.594, 0.05); tableGrp.add(coffeeTop);
+
+        const cremaRing = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.035, 24), cremaMat);
+        cremaRing.rotation.x = -Math.PI / 2; cremaRing.position.set(-0.12, 0.595, 0.05); tableGrp.add(cremaRing);
+
+        // Compact Smoked-Glass & Brass Coffee Server (low profile so it never blocks Nicha's hand on mobile)
+        const serverGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xdfd5c8, roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
+        const coffeeServer = new THREE.Mesh(new THREE.LatheGeometry([
+          new THREE.Vector2(0.0, 0), new THREE.Vector2(0.046, 0.004), new THREE.Vector2(0.050, 0.052),
+          new THREE.Vector2(0.034, 0.110), new THREE.Vector2(0.038, 0.126)
+        ], 22), serverGlassMat);
+        coffeeServer.position.set(-0.23, 0.512, -0.04); coffeeServer.castShadow = true; tableGrp.add(coffeeServer);
+
+        const serverFill = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.046, 0.056, 20), coffeeLiqMat);
+        serverFill.position.set(-0.23, 0.542, -0.04); tableGrp.add(serverFill);
+
+        const serverLid = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.034, 0.012, 20), bronzeMat);
+        serverLid.position.set(-0.23, 0.640, -0.04); tableGrp.add(serverLid);
+
+        const serverKnob = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 10), brassMat);
+        serverKnob.position.set(-0.23, 0.652, -0.04); tableGrp.add(serverKnob);
+
+        const serverHandle = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.005, 8, 18, Math.PI), bronzeMat);
+        serverHandle.position.set(-0.272, 0.580, -0.04); serverHandle.rotation.z = Math.PI * 0.5; tableGrp.add(serverHandle);
 
         const notepad = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.016, 0.30), new THREE.MeshStandardMaterial({ color: 0x263544, roughness: 0.68 }));
         notepad.position.set(0.05, 0.198, 0.0); notepad.rotation.y = 0.22; tableGrp.add(notepad);
@@ -1151,8 +1156,8 @@
 
         const steamGeo = new THREE.SphereGeometry(0.018, 8, 6);
         for (let i = 0; i < 4; i++) {
-          const sm = new THREE.Mesh(steamGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false }));
-          sm.position.set(-0.10, 0.64, 0.95); sm.userData.phase = i * 0.25;
+          const sm = new THREE.Mesh(steamGeo, new THREE.MeshBasicMaterial({ color: 0xfff5e8, transparent: true, opacity: 0.16, depthWrite: false }));
+          sm.position.set(-0.10, 0.62, 0.95); sm.userData.phase = i * 0.25;
           room.add(sm); bkkAnim.steam.push(sm);
         }
 
@@ -1587,7 +1592,7 @@
       }
       apiRef.loadGlbBuffer = loadGlbBuffer;
       apiRef.lookAtProp = function (propKey) {
-        sim.lookPropTarget = propKey === 'water' ? propTargets.waterPos : propTargets.tissuePos;
+        sim.lookPropTarget = (propKey === 'coffee' || propKey === 'water') ? propTargets.coffeePos : propTargets.tissuePos;
         sim.lookPropEndTs = clock.elapsedTime + 2.5;
       };
 
@@ -1904,7 +1909,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.67',
+    version: '2027.69',
     mode: 'consultation-room-bangkok-auto-webgpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
