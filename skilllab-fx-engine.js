@@ -1,15 +1,16 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.76)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.77)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
- *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และระบบเฝ้าระวังเฟรมเรต
- *    (Auto FPS Watchdog) เพื่อเลือกใช้ GPU Ultra หรือ High 60FPS อัตโนมัติ
- * 2. GPU Ultra Renderer: 4K Shadows (Desktop) / 2K (Mobile), 1024px PBR + Bump
- *    & Roughness (16x Anisotropy), UnrealBloom + Micro-Sharpen + Cinema Grade
- *    with safe UnsignedByteType fallback & live Auto/Ultra/High switcher.
- * 3. ICU Family Consultation Room (Stitched Leather Chair + Ceramic Coffee Set
- *    + Tissue) + Panoramic Bangkok Vista + Synced Lip-Sync Duration.
+ *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และ Auto FPS Watchdog
+ * 2. Ultimate Clinical Affective Engine:
+ *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
+ *    - Full 52 ARKit Micro-Expressions (คางสั่นกลั้นน้ำตา, เม้มปากคิด, คิ้วเน้นคำ)
+ *    - 5-Mode Clinical Gaze Psychology (สบตา, หลบตาเศร้า, เหลือบตาคิด, จ้องตึงเครียด, ตั้งใจฟัง)
+ *    - Head Gestures (พยักหน้า, ส่ายหน้าช้าๆ, เอียงคอสงสัย, ถอนหายใจก้มหน้า)
+ *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
+ * 3. ICU Family Consultation Room + Panoramic Bangkok Vista
  * ============================================================================
  */
 (function (global) {
@@ -41,14 +42,17 @@
   const VISEME_MAP = {};
   for (let vi = 0; vi < VRC_VISEMES.length; vi++) VISEME_MAP[VRC_VISEMES[vi].id] = VRC_VISEMES[vi];
 
+  // ตารางอารมณ์คลินิกขั้นสูง 9 สถานะ (ปลดล็อก 52 ARKit Micro-Expressions + ค่าสายตา/การหายใจ/การกะพริบตา)
   const EMOTIONS = {
-    NEUTRAL:  { headPitch: 0.00,  headYaw: 0.00, pupilClose: 0.20, tearWet: 0.04, fingerTension: 0.00, morphs: {} },
-    SHOCK:    { headPitch: -0.02, headYaw: 0.03, pupilClose: 0.05, tearWet: 0.38, fingerTension: 0.14, morphs: { 'Eye.shock': 0.44, eyeWideLeft: 0.42, eyeWideRight: 0.42, browInnerUp: 0.60, 'Brow.sad.up': 0.20, jawOpen: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.22 } },
-    CONFUSED: { headPitch: 0.02,  headYaw: 0.06, pupilClose: 0.18, tearWet: 0.22, fingerTension: 0.08, morphs: { browInnerUp: 0.44, browDownLeft: 0.30, browOuterUpRight: 0.34, eyeSquintLeft: 0.12, mouthFrownLeft: 0.20 } },
-    GRIEF:    { headPitch: 0.09,  headYaw: -0.04, pupilClose: 0.10, tearWet: 0.92, fingerTension: 0.18, morphs: { 'Brow.sad.up': 0.76, browInnerUp: 0.72, browDownLeft: 0.14, browDownRight: 0.14, eyeSquintLeft: 0.18, eyeSquintRight: 0.18, mouthFrownLeft: 0.54, mouthFrownRight: 0.54 } },
-    ANGRY:    { headPitch: -0.04, headYaw: -0.05, pupilClose: 0.38, tearWet: 0.18, fingerTension: 0.24, morphs: { 'Brow.angry': 0.72, browDownLeft: 0.66, browDownRight: 0.66, eyeSquintLeft: 0.22, eyeSquintRight: 0.22, noseSneerLeft: 0.20, noseSneerRight: 0.20, mouthFrownLeft: 0.44, mouthFrownRight: 0.44, mouthPressLeft: 0.32, mouthPressRight: 0.32 } },
-    CALM:     { headPitch: 0.01,  headYaw: 0.01, pupilClose: 0.24, tearWet: 0.20, fingerTension: 0.02, morphs: { mouthSmileLeft: 0.16, mouthSmileRight: 0.16, cheekSquintLeft: 0.06, cheekSquintRight: 0.06 } },
-    PEACEFUL: { headPitch: 0.02,  headYaw: 0.02, pupilClose: 0.20, tearWet: 0.38, fingerTension: 0.00, morphs: { mouthSmileLeft: 0.42, mouthSmileRight: 0.42, cheekSquintLeft: 0.18, cheekSquintRight: 0.18, browInnerUp: 0.12 } }
+    NEUTRAL:   { headPitch: 0.00,  headYaw: 0.00,  headRoll: 0.00,  pupilClose: 0.20, tearWet: 0.04, fingerTension: 0.00, breathRate: 1.00, blinkDur: 0.175, defaultGaze: 'eye_contact', morphs: {} },
+    SHOCK:     { headPitch: -0.02, headYaw: 0.03,  headRoll: 0.015, pupilClose: 0.04, tearWet: 0.42, fingerTension: 0.15, breathRate: 1.55, blinkDur: 0.150, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.46, eyeWideLeft: 0.44, eyeWideRight: 0.40, browInnerUp: 0.64, 'Brow.sad.up': 0.22, jawOpen: 0.08, mouthFrownLeft: 0.24, mouthFrownRight: 0.20, mouthStretchLeft: 0.10, mouthStretchRight: 0.08 } },
+    CONFUSED:  { headPitch: 0.02,  headYaw: 0.05,  headRoll: 0.045, pupilClose: 0.18, tearWet: 0.24, fingerTension: 0.09, breathRate: 1.15, blinkDur: 0.175, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.48, browDownLeft: 0.34, browDownRight: 0.12, browOuterUpRight: 0.36, eyeSquintLeft: 0.15, eyeSquintRight: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.14, mouthLeft: 0.08, mouthPressLeft: 0.14, mouthPressRight: 0.10 } },
+    GRIEF:     { headPitch: 0.11,  headYaw: -0.04, headRoll: -0.035,pupilClose: 0.09, tearWet: 0.96, fingerTension: 0.20, breathRate: 0.85, blinkDur: 0.255, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.80, browInnerUp: 0.78, browDownLeft: 0.14, browDownRight: 0.18, eyeSquintLeft: 0.24, eyeSquintRight: 0.20, mouthFrownLeft: 0.56, mouthFrownRight: 0.50, mouthShrugLower: 0.34, mouthLowerDownLeft: 0.10, mouthLowerDownRight: 0.08, cheekSquintLeft: 0.12, cheekSquintRight: 0.10 } },
+    ANGRY:     { headPitch: -0.05, headYaw: -0.04, headRoll: -0.02, pupilClose: 0.42, tearWet: 0.18, fingerTension: 0.26, breathRate: 1.45, blinkDur: 0.145, defaultGaze: 'stare_intense', morphs: { 'Brow.angry': 0.76, browDownLeft: 0.70, browDownRight: 0.64, eyeSquintLeft: 0.24, eyeSquintRight: 0.20, noseSneerLeft: 0.24, noseSneerRight: 0.20, mouthFrownLeft: 0.44, mouthFrownRight: 0.40, mouthPressLeft: 0.36, mouthPressRight: 0.32, mouthShrugUpper: 0.14 } },
+    CALM:      { headPitch: 0.01,  headYaw: 0.01,  headRoll: 0.01,  pupilClose: 0.24, tearWet: 0.22, fingerTension: 0.02, breathRate: 0.92, blinkDur: 0.185, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.18, mouthSmileRight: 0.15, cheekSquintLeft: 0.08, cheekSquintRight: 0.06, browInnerUp: 0.08 } },
+    PEACEFUL:  { headPitch: 0.02,  headYaw: 0.02,  headRoll: 0.018, pupilClose: 0.20, tearWet: 0.40, fingerTension: 0.00, breathRate: 0.86, blinkDur: 0.200, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.44, mouthSmileRight: 0.40, cheekSquintLeft: 0.22, cheekSquintRight: 0.18, mouthDimpleLeft: 0.14, mouthDimpleRight: 0.12, browInnerUp: 0.14 } },
+    THINKING:  { headPitch: -0.01, headYaw: 0.04,  headRoll: 0.05,  pupilClose: 0.22, tearWet: 0.16, fingerTension: 0.05, breathRate: 0.95, blinkDur: 0.185, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.24, browDownLeft: 0.18, eyeSquintLeft: 0.12, eyeSquintRight: 0.10, mouthPressLeft: 0.28, mouthPressRight: 0.24, mouthRollLower: 0.20, mouthLeft: 0.12 } },
+    LISTENING: { headPitch: 0.02,  headYaw: 0.00,  headRoll: 0.025, pupilClose: 0.20, tearWet: 0.18, fingerTension: 0.03, breathRate: 0.94, blinkDur: 0.180, defaultGaze: 'listening',   morphs: { browInnerUp: 0.16, eyeWideLeft: 0.06, eyeWideRight: 0.06, mouthClose: 0.12 } }
   };
 
   const LEADING_TH = new Set(['เ', 'แ', 'โ', 'ไ', 'ใ']);
@@ -326,6 +330,14 @@
 
     const state = {
       emotion: opts.initialEmotion || 'NEUTRAL',
+      secondaryEmotion: null,
+      intensity: 1.0,
+      secondaryIntensity: 0.0,
+      gazeMode: 'auto',
+      thinking: false,
+      listening: false,
+      pendingGesture: null,
+      voiceLevelProvider: typeof opts.getVoiceLevel === 'function' ? opts.getVoiceLevel : null,
       speaking: false,
       camPreset: opts.initialCam || 'sit',
       gpuMode: normalizeGpuMode(opts.gpuQuality),
@@ -347,7 +359,9 @@
 
     if (!container) {
       return {
-        setEmotion: function () {}, setSpeaking: function () {}, triggerSpeech: function () {},
+        setEmotion: function () {}, setAffectiveState: function () {}, triggerHeadGesture: function () {},
+        setThinking: function () {}, setListening: function () {}, setVoiceLevelProvider: function () {},
+        setSpeaking: function () {}, triggerSpeech: function () {},
         setCameraPreset: function () {}, setGpuQuality: function () {}, lookAtProp: function () {},
         loadGlbFile: function () {}, destroy: function () {}
       };
@@ -1473,11 +1487,13 @@
       };
 
       const sim = {
-        weights: {}, blink: 0, nextBlinkTs: 2.2, doubleBlink: false,
+        weights: {}, blink: 0, nextBlinkTs: 2.2, doubleBlink: false, curBlinkDur: 0.175,
         saccadeX: 0, saccadeY: 0, nextSaccadeTs: 1.8,
+        avertActive: false, nextAvertTs: 2.6, avertEndTs: 0, avertDirX: -0.34, avertDirY: 0.28,
+        gestureType: null, gestureStartTs: 0, gestureDur: 1.5,
         lookPropTarget: null, lookPropEndTs: 0,
         headPitch: 0, headYaw: 0, headRoll: 0,
-        gazeHoldSign: 0,
+        gazeHoldSign: 0, smoothRms: 0,
         prevYaw: 0, prevPitch: 0, hairVelX: 0, hairVelZ: 0, fingerCur: 0
       };
 
@@ -1791,36 +1807,150 @@
 
         if (activeRoot) {
           if (activeMixer && activeClip) activeMixer.update(dt);
-          const em = EMOTIONS[state.emotion] || EMOTIONS.NEUTRAL;
-          const target = Object.assign({ 'Pupil.close': em.pupilClose !== undefined ? em.pupilClose : 0.2 }, em.morphs);
+
+          // 1. รับคำสั่งท่าทางศีรษะที่ค้างไว้ (Head Gesture Trigger)
+          if (state.pendingGesture) {
+            sim.gestureType = state.pendingGesture.type;
+            sim.gestureStartTs = t;
+            sim.gestureDur = state.pendingGesture.dur || 1.55;
+            state.pendingGesture = null;
+          }
+
+          // 2. ผสมอารมณ์หลัก + อารมณ์รอง + ระดับความเข้ม [0, 1] (Dual-Emotion Continuous Blending)
+          const priEm = EMOTIONS[state.emotion] || EMOTIONS.NEUTRAL;
+          const priI = THREE.MathUtils.clamp(state.intensity !== undefined ? state.intensity : 1.0, 0.0, 1.15);
+          const secEm = (state.secondaryEmotion && EMOTIONS[state.secondaryEmotion] && state.secondaryEmotion !== state.emotion)
+            ? EMOTIONS[state.secondaryEmotion]
+            : null;
+          const secI = secEm ? THREE.MathUtils.clamp(state.secondaryIntensity || 0.35, 0.0, 0.85) : 0.0;
+
+          // ซ้อนสถานะ THINKING / LISTENING เบาๆ ระหว่างรอ AI หรือฟังผู้เรียน
+          const thinkW = (state.thinking && !state.speaking) ? 0.58 : 0.0;
+          const listenW = (state.listening && !state.speaking && !state.thinking) ? 0.45 : 0.0;
+
+          const blendScalar = function (key, fallbackVal) {
+            const pVal = priEm[key] !== undefined ? priEm[key] : fallbackVal;
+            const base = fallbackVal + (pVal - fallbackVal) * Math.min(1.0, priI);
+            let out = secEm ? (base + ((secEm[key] !== undefined ? secEm[key] : fallbackVal) - fallbackVal) * secI * 0.65) : base;
+            if (thinkW > 0 && EMOTIONS.THINKING[key] !== undefined) out += (EMOTIONS.THINKING[key] - fallbackVal) * thinkW * 0.45;
+            if (listenW > 0 && EMOTIONS.LISTENING[key] !== undefined) out += (EMOTIONS.LISTENING[key] - fallbackVal) * listenW * 0.45;
+            return out;
+          };
+
+          const target = {};
+          const addMorphSet = function (morphMap, scale) {
+            if (!morphMap || scale <= 0.001) return;
+            for (const mk in morphMap) {
+              target[mk] = Math.min(1.0, (target[mk] || 0) + morphMap[mk] * scale);
+            }
+          };
+          addMorphSet(priEm.morphs, priI);
+          if (secEm && secI > 0.01) addMorphSet(secEm.morphs, secI);
+          if (thinkW > 0) addMorphSet(EMOTIONS.THINKING.morphs, thinkW);
+          if (listenW > 0) addMorphSet(EMOTIONS.LISTENING.morphs, listenW);
+
+          // 3. อาการคางสั่นกลั้นน้ำตา (Grief Chin & Inner-Brow Micro-Tremor)
+          const griefPower = (state.emotion === 'GRIEF' ? priI : 0) + (state.secondaryEmotion === 'GRIEF' ? secI : 0);
+          if (griefPower > 0.25) {
+            const quiver = (Math.sin(t * 25.0) * 0.5 + Math.sin(t * 17.3) * 0.5) * 0.065 * Math.min(1.0, griefPower);
+            target.mouthShrugLower = THREE.MathUtils.clamp((target.mouthShrugLower || 0) + Math.max(0, quiver * 1.4), 0, 0.85);
+            target.mouthLowerDownLeft = THREE.MathUtils.clamp((target.mouthLowerDownLeft || 0) + Math.abs(quiver), 0, 0.45);
+            target.mouthLowerDownRight = THREE.MathUtils.clamp((target.mouthLowerDownRight || 0) + Math.abs(quiver) * 0.88, 0, 0.45);
+            target.browInnerUp = THREE.MathUtils.clamp((target.browInnerUp || 0) + Math.sin(t * 5.2) * 0.04 * griefPower, 0, 0.95);
+          }
+
+          // 4. ความไม่สมมาตรธรรมชาติของใบหน้ามนุษย์ (Natural Asymmetry ~8-10%)
+          if (state.emotion !== 'NEUTRAL') {
+            const asymBreath = Math.sin(t * 0.65) * 0.035;
+            if (target.mouthFrownLeft && target.mouthFrownRight) {
+              target.mouthFrownLeft = THREE.MathUtils.clamp(target.mouthFrownLeft * (1.04 + asymBreath), 0, 1);
+              target.mouthFrownRight = THREE.MathUtils.clamp(target.mouthFrownRight * (0.94 - asymBreath), 0, 1);
+            }
+            if (target.browDownLeft && target.browDownRight) {
+              target.browDownLeft = THREE.MathUtils.clamp(target.browDownLeft * 1.05, 0, 1);
+              target.browDownRight = THREE.MathUtils.clamp(target.browDownRight * 0.93, 0, 1);
+            }
+          }
+
+          target['Pupil.close'] = THREE.MathUtils.clamp(blendScalar('pupilClose', 0.20), 0.02, 0.55);
 
           if (corneaMats.length) {
-            const targetOp = 0.032 + (em.tearWet || 0.15) * 0.055;
+            const wetVal = THREE.MathUtils.clamp(blendScalar('tearWet', 0.10), 0.02, 1.0);
+            const targetOp = 0.032 + wetVal * 0.058;
             corneaMats.forEach(function (m) { m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4); });
           }
 
+          // 5. การกะพริบตาที่ปรับตามอารมณ์ (เศร้ากะพริบช้าและนานกว่า ช็อกเบิกตากว้าง)
+          const blinkDur = blendScalar('blinkDur', 0.175);
           if (t >= sim.nextBlinkTs) {
             const db = t - sim.nextBlinkTs;
-            if (db < 0.065) sim.blink = db / 0.065;
-            else if (db < 0.175) sim.blink = 1.0 - (db - 0.065) / 0.11;
+            const closePart = blinkDur * 0.36;
+            const openPart = blinkDur - closePart;
+            if (db < closePart) sim.blink = db / Math.max(0.02, closePart);
+            else if (db < blinkDur) sim.blink = 1.0 - (db - closePart) / Math.max(0.03, openPart);
             else {
               sim.blink = 0;
-              if (!sim.doubleBlink && Math.random() < 0.22) { sim.doubleBlink = true; sim.nextBlinkTs = t + 0.16; }
-              else { sim.doubleBlink = false; sim.nextBlinkTs = t + 2.4 + Math.random() * 2.8; }
+              const dblChance = griefPower > 0.35 ? 0.34 : 0.20;
+              if (!sim.doubleBlink && Math.random() < dblChance) {
+                sim.doubleBlink = true; sim.nextBlinkTs = t + 0.17;
+              } else {
+                sim.doubleBlink = false;
+                const baseGap = state.emotion === 'SHOCK' ? 3.2 : (griefPower > 0.4 ? 1.8 : 2.3);
+                sim.nextBlinkTs = t + baseGap + Math.random() * 2.5;
+              }
             }
           }
-          if (sim.blink > 0.001) { target.eyeBlinkLeft = Math.max(target.eyeBlinkLeft || 0, sim.blink); target.eyeBlinkRight = Math.max(target.eyeBlinkRight || 0, sim.blink); }
+          if (sim.blink > 0.001) {
+            target.eyeBlinkLeft = Math.max(target.eyeBlinkLeft || 0, sim.blink);
+            target.eyeBlinkRight = Math.max(target.eyeBlinkRight || 0, sim.blink);
+          }
 
+          // 6. จิตวิทยาสายตา 5 โหมด (Clinical Gaze Psychology: สบตา / หลบตาเศร้า / เหลือบตาคิด / จ้องตึงเครียด / ฟัง)
+          const resolvedGaze = (state.gazeMode && state.gazeMode !== 'auto')
+            ? state.gazeMode
+            : (state.thinking && !state.speaking ? 'avert_side' : (state.listening && !state.speaking ? 'listening' : (priEm.defaultGaze || 'eye_contact')));
+
+          const sacInterval = resolvedGaze === 'stare_intense' ? 2.8 : (state.emotion === 'SHOCK' ? 0.9 : 1.5);
+          const sacScale = resolvedGaze === 'stare_intense' ? 0.04 : (resolvedGaze === 'listening' ? 0.07 : 0.14);
           if (t >= sim.nextSaccadeTs) {
-            sim.saccadeX = (Math.random() - 0.5) * 0.14; sim.saccadeY = (Math.random() - 0.5) * 0.09;
-            sim.nextSaccadeTs = t + 1.5 + Math.random() * 2.2;
+            sim.saccadeX = (Math.random() - 0.5) * sacScale;
+            sim.saccadeY = (Math.random() - 0.5) * (sacScale * 0.65);
+            sim.nextSaccadeTs = t + sacInterval + Math.random() * 1.8;
+          }
+
+          // จังหวะหลบสายตาเป็นช่วงๆ เมื่อเศร้า (avert_down) หรือกำลังคิด/สับสน (avert_side)
+          let gazeOffsetYaw = 0, gazeOffsetPitch = 0, eyeOnlyOffsetYaw = 0, eyeOnlyOffsetPitch = 0;
+          if (resolvedGaze === 'avert_down' || resolvedGaze === 'avert_side') {
+            if (!sim.avertActive && t >= sim.nextAvertTs) {
+              sim.avertActive = true;
+              sim.avertEndTs = t + (resolvedGaze === 'avert_down' ? (1.8 + Math.random() * 1.6) : (0.9 + Math.random() * 1.0));
+              if (resolvedGaze === 'avert_down') {
+                sim.avertDirX = (Math.random() < 0.65 ? -1 : 1) * (0.16 + Math.random() * 0.12);
+                sim.avertDirY = 0.22 + Math.random() * 0.12;
+              } else {
+                sim.avertDirX = (Math.random() < 0.5 ? 1 : -1) * (0.24 + Math.random() * 0.14);
+                sim.avertDirY = -0.10 + (Math.random() - 0.5) * 0.12;
+              }
+            } else if (sim.avertActive && t >= sim.avertEndTs) {
+              sim.avertActive = false;
+              sim.nextAvertTs = t + (resolvedGaze === 'avert_down' ? (1.6 + Math.random() * 2.2) : (2.2 + Math.random() * 2.6));
+            }
+            if (sim.avertActive || (state.thinking && !state.speaking)) {
+              const avMul = state.thinking && !state.speaking ? 0.95 : 1.0;
+              gazeOffsetYaw = sim.avertDirX * 0.42 * avMul;
+              gazeOffsetPitch = sim.avertDirY * 0.55 * avMul;
+              eyeOnlyOffsetYaw = sim.avertDirX * 0.85 * avMul;
+              eyeOnlyOffsetPitch = sim.avertDirY * 0.80 * avMul;
+            }
+          } else {
+            sim.avertActive = false;
           }
 
           // ระบบหันศีรษะและเหลือบสายตามองตามกล้องอัตโนมัติ (จำกัดมุมคอธรรมชาติ ±39° และค้างมุมไว้จนกว่าผู้เรียนจะหมุนกลับมา)
           let headGoalYaw = 0, headGoalPitch = 0, eyeYawTarget = 0, eyePitchTarget = 0;
           const HEAD_MAX_YAW = 0.68;      // ~39 องศา (หันสุดระดับธรรมชาติ คอไม่บิด)
-          const HEAD_MAX_PITCH_UP = -0.26; // ~-15 องศา
-          const HEAD_MAX_PITCH_DN = 0.28;  // ~+16 องศา
+          const HEAD_MAX_PITCH_UP = -0.26;
+          const HEAD_MAX_PITCH_DN = 0.30;
 
           if (sim.lookPropTarget && t < sim.lookPropEndTs) {
             tmpToCam.copy(sim.lookPropTarget).sub(tiaRig.headWorldPos);
@@ -1835,55 +1965,87 @@
             let rawYaw = Math.atan2(tmpToCam.x, tmpToCam.z);
             const rawPitch = -Math.atan2(tmpToCam.y, Math.max(0.15, Math.hypot(tmpToCam.x, tmpToCam.z)));
 
-            // หากหมุนอ้อมเลยไหล่ไปด้านหลัง (>135°) ให้จำฝั่งเดิมไว้เพื่อค้างมุมมองไม่ให้ศีรษะสะบัดสลับข้าง
             if (Math.abs(rawYaw) < 2.35) {
               if (Math.abs(rawYaw) > 0.12) sim.gazeHoldSign = rawYaw > 0 ? 1 : -1;
             } else if (sim.gazeHoldSign !== 0) {
               rawYaw = sim.gazeHoldSign * Math.abs(rawYaw);
             }
 
-            // หันศีรษะตามแบบนุ่มนวลและค้างที่ขอบมุมธรรมชาติ ±39° จนกว่าผู้เรียนจะหมุนกล้องกลับมา
-            headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.80, -HEAD_MAX_YAW, HEAD_MAX_YAW);
-            headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.65, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
+            headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.80 + gazeOffsetYaw, -HEAD_MAX_YAW, HEAD_MAX_YAW);
+            headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.65 + gazeOffsetPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
 
-            // ลูกตาช่วยเหลือบมองตามส่วนต่างมุมที่เหลือเพื่อให้สบตาสมจริงยิ่งขึ้น
-            eyeYawTarget = THREE.MathUtils.clamp(rawYaw - sim.headYaw, -0.78, 0.78);
-            eyePitchTarget = THREE.MathUtils.clamp(rawPitch - sim.headPitch, -0.52, 0.52);
+            eyeYawTarget = THREE.MathUtils.clamp((rawYaw - sim.headYaw) + eyeOnlyOffsetYaw, -0.82, 0.82);
+            eyePitchTarget = THREE.MathUtils.clamp((rawPitch - sim.headPitch) + eyeOnlyOffsetPitch, -0.58, 0.58);
           }
 
-          const eyeX = THREE.MathUtils.clamp(eyeYawTarget * 1.05 + sim.saccadeX, -0.82, 0.82);
-          const eyeY = THREE.MathUtils.clamp(-eyePitchTarget * 1.05 + sim.saccadeY, -0.60, 0.55);
+          const eyeX = THREE.MathUtils.clamp(eyeYawTarget * 1.05 + sim.saccadeX, -0.85, 0.85);
+          const eyeY = THREE.MathUtils.clamp(-eyePitchTarget * 1.05 + sim.saccadeY, -0.62, 0.58);
           if (eyeX > 0.02) { target.eyeLookOutLeft = Math.min(0.85, eyeX * 0.92); target.eyeLookInRight = Math.min(0.85, eyeX * 0.92); }
           else if (eyeX < -0.02) { target.eyeLookInLeft = Math.min(0.85, -eyeX * 0.92); target.eyeLookOutRight = Math.min(0.85, -eyeX * 0.92); }
           if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
           else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
 
+          // 7. Hybrid Audio-RMS + Phoneme 15-Viseme Lip-Sync (แม่นยำตามคลื่นเสียง 24kHz จริง)
           let speakEnergy = 0;
+          let liveRms = -1;
+          if (state.speaking && typeof state.voiceLevelProvider === 'function') {
+            try {
+              const lvl = state.voiceLevelProvider();
+              if (typeof lvl === 'number' && lvl >= 0) liveRms = lvl;
+            } catch (_) {}
+          }
+          if (liveRms >= 0) {
+            sim.smoothRms += (liveRms - sim.smoothRms) * (1 - Math.exp(-dt * 28.0));
+          } else {
+            sim.smoothRms *= Math.exp(-dt * 14.0);
+          }
+
           if (state.speaking) {
             const el = performance.now() - state.playStartMs;
+            const useHybridRms = liveRms >= 0;
+            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.02) / 0.22, 0.0, 1.18) : 1.0;
+
             if (state.timeline.length > 0 && el < state.totalDurMs) {
               const cur = state.timeline.find(function (tk) { return el >= tk.start && el < tk.end; });
               if (cur && cur.viseme !== 'vrc.v_sil') {
                 const p = (el - cur.start) / Math.max(1, cur.dur);
-                const w = cur.weight * (0.45 + 0.55 * Math.sin(Math.min(1, p) * Math.PI * 0.85 + 0.15));
-                target[cur.viseme] = Math.max(target[cur.viseme] || 0, w);
-                const meta = VISEME_MAP[cur.viseme];
-                if (meta && meta.arkit) {
-                  Object.entries(meta.arkit).forEach(function (kv) { target[kv[0]] = Math.max(target[kv[0]] || 0, kv[1] * w); });
+                const env = 0.45 + 0.55 * Math.sin(Math.min(1, p) * Math.PI * 0.85 + 0.15);
+                const w = cur.weight * env * (useHybridRms ? (0.14 + 0.86 * rmsGate) : 1.0);
+                if (w > 0.02) {
+                  target[cur.viseme] = Math.max(target[cur.viseme] || 0, Math.min(1.0, w));
+                  const meta = VISEME_MAP[cur.viseme];
+                  if (meta && meta.arkit) {
+                    Object.entries(meta.arkit).forEach(function (kv) {
+                      target[kv[0]] = Math.max(target[kv[0]] || 0, Math.min(1.0, kv[1] * w));
+                    });
+                  }
                 }
                 speakEnergy = w;
+              } else if (useHybridRms && rmsGate > 0.18) {
+                // กรณีเสียงจริงยังดังอยู่ช่วงปลายประโยคหรือสะอื้น แม้คิวตัวอักษรเว้นวรรค
+                target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, rmsGate * 0.42);
+                target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.26);
+                speakEnergy = rmsGate * 0.65;
               }
             } else {
-              const s1 = Math.max(0, Math.sin(t * 10.5) * Math.cos(t * 4.2));
-              const s2 = Math.max(0, Math.sin(t * 7.8 + 1.2));
+              const s1 = useHybridRms ? rmsGate : Math.max(0, Math.sin(t * 10.5) * Math.cos(t * 4.2));
+              const s2 = useHybridRms ? (rmsGate * 0.6) : Math.max(0, Math.sin(t * 7.8 + 1.2));
               target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, s1 * 0.62);
               target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, s2 * 0.36);
               target.jawOpen = Math.max(target.jawOpen || 0, s1 * 0.38 + s2 * 0.16);
-              speakEnergy = s1 * 0.7;
+              speakEnergy = s1 * 0.75;
+            }
+
+            // Speech-Prosody Brow Accent: ขยับคิ้วเน้นอารมณ์ตามจังหวะพลังเสียงพูด
+            if (speakEnergy > 0.22 && state.emotion !== 'ANGRY') {
+              const accent = (speakEnergy - 0.22) * 0.22;
+              target.browInnerUp = Math.min(1.0, (target.browInnerUp || 0) + accent);
+              target.browOuterUpLeft = Math.min(0.7, (target.browOuterUpLeft || 0) + accent * 0.45);
+              target.browOuterUpRight = Math.min(0.7, (target.browOuterUpRight || 0) + accent * 0.55);
             }
           }
 
-          const mlr = 1 - Math.exp(-dt * 18.0);
+          const mlr = 1 - Math.exp(-dt * 20.0);
           const keys = new Set(Object.keys(sim.weights).concat(Object.keys(target)));
           keys.forEach(function (k) {
             const n = (sim.weights[k] || 0) + ((target[k] || 0) - (sim.weights[k] || 0)) * mlr;
@@ -1894,16 +2056,54 @@
             for (const name in dict) { inf[dict[name]] = sim.weights[name] || 0; }
           }
 
+          // 8. การเคลื่อนไหวศีรษะ + ท่าทางพยักหน้า/ส่ายหน้า/เอียงคอสงสัย + จังหวะหายใจตามอารมณ์
           if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
-            const nodP = speakEnergy > 0.05 ? Math.sin(t * 4.4) * 0.032 * speakEnergy : Math.sin(t * 1.15) * 0.012;
-            const nodY = speakEnergy > 0.05 ? Math.cos(t * 2.4) * 0.028 * speakEnergy : Math.sin(t * 0.52) * 0.014;
+            let gestPitch = 0, gestYaw = 0, gestRoll = 0;
+            if (sim.gestureType) {
+              const ge = t - sim.gestureStartTs;
+              if (ge >= sim.gestureDur) {
+                sim.gestureType = null;
+              } else {
+                const gp = ge / Math.max(0.1, sim.gestureDur);
+                const env = Math.sin(gp * Math.PI);
+                if (sim.gestureType === 'nod' || sim.gestureType === 'nod_slow') {
+                  const freq = sim.gestureType === 'nod' ? 2.0 : 1.25;
+                  gestPitch = Math.sin(gp * Math.PI * 2 * freq) * 0.11 * env;
+                } else if (sim.gestureType === 'shake' || sim.gestureType === 'shake_slow') {
+                  const freq = sim.gestureType === 'shake' ? 2.2 : 1.35;
+                  gestYaw = Math.sin(gp * Math.PI * 2 * freq) * 0.15 * env;
+                } else if (sim.gestureType === 'tilt' || sim.gestureType === 'curious_tilt') {
+                  gestRoll = 0.11 * env;
+                  gestPitch = -0.03 * env;
+                } else if (sim.gestureType === 'sigh_drop') {
+                  gestPitch = 0.13 * Math.sin(gp * Math.PI);
+                  gestRoll = -0.04 * env;
+                }
+              }
+            }
+
+            const breathRate = blendScalar('breathRate', 1.0);
+            const listenNod = (state.listening && !state.speaking) ? Math.sin(t * 2.1) * 0.022 : 0;
+            const nodP = speakEnergy > 0.06
+              ? Math.sin(t * 4.4) * 0.034 * speakEnergy
+              : Math.sin(t * 1.15 * breathRate) * 0.013 + listenNod;
+            const nodY = speakEnergy > 0.06
+              ? Math.cos(t * 2.4) * 0.028 * speakEnergy
+              : Math.sin(t * 0.52) * 0.014;
             const emoFade = Math.max(0.0, 1.0 - Math.abs(headGoalYaw) / HEAD_MAX_YAW);
-            const hlr = 1 - Math.exp(-dt * 6.0);
-            const targetPitch = THREE.MathUtils.clamp((em.headPitch || 0) * (0.45 + 0.55 * emoFade) + headGoalPitch + nodP, -0.34, 0.44);
-            const targetYaw = THREE.MathUtils.clamp((em.headYaw || 0) * emoFade + headGoalYaw + nodY * 0.6, -HEAD_MAX_YAW - 0.04, HEAD_MAX_YAW + 0.04);
+            const hlr = 1 - Math.exp(-dt * 6.4);
+
+            const baseEmPitch = blendScalar('headPitch', 0);
+            const baseEmYaw = blendScalar('headYaw', 0);
+            const baseEmRoll = blendScalar('headRoll', 0);
+
+            const targetPitch = THREE.MathUtils.clamp(baseEmPitch * (0.45 + 0.55 * emoFade) + headGoalPitch + nodP + gestPitch, -0.34, 0.46);
+            const targetYaw = THREE.MathUtils.clamp(baseEmYaw * emoFade + headGoalYaw + nodY * 0.6 + gestYaw, -HEAD_MAX_YAW - 0.06, HEAD_MAX_YAW + 0.06);
+            const targetRoll = THREE.MathUtils.clamp(baseEmRoll + Math.sin(t * 0.44) * 0.018 + gestRoll, -0.18, 0.18);
+
             sim.headPitch += (targetPitch - sim.headPitch) * hlr;
             sim.headYaw += (targetYaw - sim.headYaw) * hlr;
-            sim.headRoll += ((Math.sin(t * 0.44) * 0.018) - sim.headRoll) * hlr;
+            sim.headRoll += (targetRoll - sim.headRoll) * hlr;
 
             tiaRig.head.quaternion.copy(tiaRig.headRestQ);
             tmpQ.setFromAxisAngle(tiaRig.headAxes.right, sim.headPitch); tiaRig.head.quaternion.premultiply(tmpQ);
@@ -1936,7 +2136,8 @@
           }
 
           if (tiaRig.fingerChains.length) {
-            sim.fingerCur += ((em.fingerTension || 0) - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
+            const targetFinger = THREE.MathUtils.clamp(blendScalar('fingerTension', 0), 0, 0.30);
+            sim.fingerCur += (targetFinger - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
             for (let i = 0; i < tiaRig.fingerChains.length; i++) {
               const f = tiaRig.fingerChains[i];
               const ang = (sim.fingerCur + Math.sin(t * 1.4 + i * 0.45) * 0.016) * (f.isThumb ? 0.4 : (f.seg === 2 ? 1.1 : 0.8));
@@ -1990,7 +2191,35 @@
     });
 
     return {
-      setEmotion: function (emoKey) { if (EMOTIONS[emoKey]) state.emotion = emoKey; },
+      setEmotion: function (emoKey) {
+        if (EMOTIONS[emoKey]) {
+          state.emotion = emoKey;
+          state.secondaryEmotion = null;
+          state.intensity = 1.0;
+          state.secondaryIntensity = 0.0;
+          state.gazeMode = 'auto';
+        }
+      },
+      setAffectiveState: function (cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (cfg.emotion && EMOTIONS[cfg.emotion]) state.emotion = cfg.emotion;
+        state.secondaryEmotion = (cfg.secondaryEmotion && EMOTIONS[cfg.secondaryEmotion]) ? cfg.secondaryEmotion : null;
+        if (typeof cfg.intensity === 'number') state.intensity = Math.max(0.2, Math.min(1.15, cfg.intensity));
+        else state.intensity = 1.0;
+        if (typeof cfg.secondaryIntensity === 'number') state.secondaryIntensity = Math.max(0.0, Math.min(0.85, cfg.secondaryIntensity));
+        else state.secondaryIntensity = state.secondaryEmotion ? 0.38 : 0.0;
+        state.gazeMode = cfg.gazeMode || 'auto';
+        if (cfg.headGesture && cfg.headGesture !== 'none') {
+          state.pendingGesture = { type: cfg.headGesture, dur: cfg.gestureDur || 1.65 };
+        }
+      },
+      triggerHeadGesture: function (gestureType, durSec) {
+        if (!gestureType || gestureType === 'none') return;
+        state.pendingGesture = { type: gestureType, dur: durSec || 1.55 };
+      },
+      setThinking: function (active) { state.thinking = Boolean(active); },
+      setListening: function (active) { state.listening = Boolean(active); },
+      setVoiceLevelProvider: function (fn) { state.voiceLevelProvider = typeof fn === 'function' ? fn : null; },
       setSpeaking: function (active) { state.speaking = Boolean(active); },
       triggerSpeech: function (text, durationMs) {
         const toks = parseTextToVisemes(text);
@@ -2035,8 +2264,8 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.76',
-    mode: 'consultation-room-bangkok-auto-webgpu-ultra',
+    version: '2027.77',
+    mode: 'consultation-room-bangkok-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
   };
