@@ -3,7 +3,7 @@
  * ============================================================================
  * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CONSULTATION ROOM ENGINE (v2027.62)
  * ----------------------------------------------------------------------------
- * แทนที่ฉากต้นดอกท้อเดิมทั้งหมดด้วยฉาก 3 มิติเต็มรูปแบบ:
+ * ฉาก 3 มิติเต็มรูปแบบ:
  *   1. ห้องรับรองญาติ ICU ระดับ GPU Ultra (พื้นไม้โอ๊ค, พรมทอ, ผนังหินทราเวอร์ทีน,
  *      ระแนงไม้วอลนัท, ป้ายห้องรับรองญาติ, โต๊ะหิน+ทิชชู่+น้ำอุ่น, เก้าอี้หนัง Auto-Fit)
  *   2. ต้นไทรใบสัก 3 มิติสมจริง (ลำต้นแตกกิ่ง CatmullRomCurve3 + ใบโค้งมีเส้นใบขยับตามลมแอร์)
@@ -50,7 +50,6 @@
     PEACEFUL: { headPitch: 0.02,  headYaw: 0.02, pupilClose: 0.20, tearWet: 0.38, fingerTension: 0.00, morphs: { mouthSmileLeft: 0.42, mouthSmileRight: 0.42, cheekSquintLeft: 0.18, cheekSquintRight: 0.18, browInnerUp: 0.12 } }
   };
 
-  // Bilingual Phoneme-to-Viseme Parser (TH + EN)
   const LEADING_TH = new Set(['เ', 'แ', 'โ', 'ไ', 'ใ']);
   const IGNORE_TH = new Set(['่', '้', '๊', '๋', '์', '็', 'ๆ', 'ฯ']);
   const TH_CONS = new Set('กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ'.split(''));
@@ -210,7 +209,6 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x28231e);
 
-      // Soft Cinematic Golden-Hour PMREM Environment
       (function setupEnv() {
         const envScene = new THREE.Scene();
         envScene.background = new THREE.Color(0x4a423a);
@@ -245,7 +243,6 @@
       controls.maxDistance = 4.6;
       controls.maxPolarAngle = Math.PI * 0.56;
 
-      // 6-Point Golden-Hour Lighting (Left Curtain Wall -X -> Right +X)
       scene.add(new THREE.HemisphereLight(0xf6f2ec, 0x5c4c3c, 0.46));
       const sunLight = new THREE.DirectionalLight(0xffebd0, 1.72);
       sunLight.position.set(-5.0, 3.05, 1.85);
@@ -262,9 +259,6 @@
       const rimLight = new THREE.DirectionalLight(0xffe0b2, 0.56); rimLight.position.set(-1.6, 2.2, -2.6); scene.add(rimLight);
       const lampLight = new THREE.PointLight(0xffc985, 1.4, 6.4, 1.7); lampLight.position.set(2.15, 1.82, -1.68); scene.add(lampLight);
 
-      // =====================================================================
-      // PROCEDURAL PBR TEXTURES (OAK, TRAVERTINE, RUG, LEATHER, SIGN, SKY, BKK)
-      // =====================================================================
       function makeOakTex() {
         const w = 512, h = 512;
         const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
@@ -372,7 +366,6 @@
               const col = warm ? '#f4cd8e' : '#d5e5f5';
               ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, ww - 2, wh - 2);
               eCtx.fillStyle = col; eCtx.fillRect(x + 1, y + 1, ww - 2, wh - 2);
-              // Clean curtains & window mullions (zero human silhouettes)
               ctx.fillStyle = 'rgba(42,32,26,0.52)';
               ctx.fillRect(x + 1, y + 1, ww * 0.14, wh - 2); ctx.fillRect(x + ww - ww * 0.14 - 1, y + 1, ww * 0.14, wh - 2);
               eCtx.fillStyle = 'rgba(42,32,26,0.52)';
@@ -397,9 +390,6 @@
         return tex;
       }
 
-      // =====================================================================
-      // REALISTIC BOTANICAL FIDDLE-LEAF FIG TREE (ต้นไทรใบสักจริง 3 มิติ)
-      // =====================================================================
       const treeLeafPivots = [];
       function buildBotanicalTree(brassMat) {
         const grp = new THREE.Group();
@@ -449,7 +439,6 @@
           makeBranch([[0.01, 1.26, 0.01], [0.04, 1.44, 0.15], [0.07, 1.62, 0.22]], 0.010, 0.004)
         ];
 
-        // Leaf Texture (Fiddle-Leaf Silhouette + Veins)
         const makeLeafTex = function (young) {
           const sz = 256, cv = document.createElement('canvas'); cv.width = sz; cv.height = sz; const g = cv.getContext('2d');
           g.beginPath();
@@ -484,7 +473,6 @@
           return tx;
         };
 
-        // Sculpted 3D V-fold arched leaf geometry
         const leafGeo = new THREE.PlaneGeometry(0.24, 0.34, 6, 10);
         leafGeo.translate(0, 0.17, 0);
         const lPos = leafGeo.attributes.position;
@@ -521,9 +509,6 @@
         return grp;
       }
 
-      // =====================================================================
-      // BUILD CONSULTATION ROOM + BANGKOK PANORAMIC SKYLINE
-      // =====================================================================
       const bkkAnim = { trainA: null, trainB: null, clouds: [], beaconMats: [], carsFwd: null, carsBwd: null, carsFwdD: [], carsBwdD: [], riverBump: null, steam: [] };
       const chairRig = { group: null, seatGroup: null, stemMesh: null };
       const propTargets = { tissuePos: new THREE.Vector3(0.22, 0.60, 0.88), waterPos: new THREE.Vector3(-0.10, 0.58, 0.95) };
@@ -539,24 +524,20 @@
         const leather = makeLeatherTex();
 
         const brassMat = new THREE.MeshStandardMaterial({ color: 0xd2ac6e, roughness: 0.24, metalness: 0.88 });
-        const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x352e28, roughness: 0.38, metalness: 0.68 });
         const walnutMat = new THREE.MeshStandardMaterial({ color: 0x523c2c, roughness: 0.52, metalness: 0.04 });
         const travMat = new THREE.MeshStandardMaterial({ map: travMap, roughness: 0.56, metalness: 0.02 });
         const ledWarm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.40, 1.18, 0.86) });
 
-        // Floor & Woven Rug
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(floorW, floorD), new THREE.MeshStandardMaterial({ map: oak.map, bumpMap: oak.bumpMap, bumpScale: 0.005, roughness: 0.44 }));
         floor.rotation.x = -Math.PI / 2; floor.position.set(windowX + floorW * 0.5, 0, 0.3); floor.receiveShadow = true; room.add(floor);
         const rug = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.014, 2.75), new THREE.MeshStandardMaterial({ map: rugMap, roughness: 0.94 }));
         rug.position.set(0.18, 0.007, 0.35); rug.receiveShadow = true; room.add(rug);
 
-        // Coffered Ceiling & Downlights
         const ceil = new THREE.Mesh(new THREE.PlaneGeometry(floorW, floorD), new THREE.MeshStandardMaterial({ color: 0xe3dacd, roughness: 0.88 }));
         ceil.rotation.x = Math.PI / 2; ceil.position.set(windowX + floorW * 0.5, 3.08, 0.3); room.add(ceil);
         const coveL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 6.2), ledWarm);
         coveL.position.set(windowX + 0.32, 3.02, 0.2); room.add(coveL);
 
-        // Walls, Travertine Slab, Walnut Slats & Consultation Room Door
         const wallMat = new THREE.MeshStandardMaterial({ color: 0x918171, roughness: 0.86 });
         const backWall = new THREE.Mesh(new THREE.BoxGeometry(floorW, 3.12, 0.14), wallMat);
         backWall.position.set(windowX + floorW * 0.5, 1.56, -2.25); backWall.receiveShadow = true; room.add(backWall);
@@ -570,7 +551,6 @@
           slat.position.set(-2.12 + i * 0.115, 1.49, -2.155); slat.castShadow = true; room.add(slat);
         }
 
-        // Consultation Door + Sign ("ห้องรับรองญาติ")
         const doorGrp = new THREE.Group();
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.52 });
         const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.18, 0.06), new THREE.MeshStandardMaterial({ color: 0x8a6d52, roughness: 0.56 }));
@@ -586,7 +566,6 @@
         signFace.position.set(0.08, 1.56, 0.032); doorGrp.add(signFace);
         doorGrp.position.set(1.08, 0, -2.18); room.add(doorGrp);
 
-        // Curtain Wall Window (-X) + Pleated Drapes + Safe Golden Sunbeam
         const mullMat = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.36, metalness: 0.65 });
         const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 3.06), new THREE.MeshPhysicalMaterial({ color: 0xedf5ff, roughness: 0.05, clearcoat: 0.8, transparent: true, opacity: 0.10, depthWrite: false }));
         glassPane.rotation.y = Math.PI / 2; glassPane.position.set(windowX, 1.53, 0.3); room.add(glassPane);
@@ -607,18 +586,15 @@
         const dSheer = makeDrape(0.95, 0xf6efe4, 0.60); dSheer.position.set(windowX + 0.09, 1.53, -1.68); room.add(dSheer);
         const dLinen = makeDrape(0.42, 0x8e7c69, 1.0); dLinen.position.set(windowX + 0.14, 1.53, -1.96); room.add(dLinen);
 
-        // Realistic Botanical Fiddle-Leaf Tree
         const realTree = buildBotanicalTree(brassMat);
         realTree.position.set(treeWorldPos.x, 0, treeWorldPos.z);
         room.add(realTree);
 
-        // Brass Floor Lamp
         const lampGrp = new THREE.Group();
         const lPole = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 1.62, 14), brassMat); lPole.position.y = 0.82; lampGrp.add(lPole);
         const lShade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 0.32, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xf7e7cc, emissive: new THREE.Color(0xffc985), emissiveIntensity: 0.78, roughness: 0.85, side: THREE.DoubleSide }));
         lShade.position.y = 1.66; lampGrp.add(lShade); lampGrp.position.set(2.15, 0, -1.70); room.add(lampGrp);
 
-        // Genuine Leather Swivel Chair (Auto-Fit under Nicha's SkinnedMesh hips)
         const lMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: leather.map, bumpMap: leather.bumpMap, bumpScale: 0.015, roughness: 0.50, metalness: 0.06 });
         const chairGrp = new THREE.Group();
         for (let i = 0; i < 4; i++) {
@@ -638,7 +614,6 @@
         chairGrp.add(seatGrp); room.add(chairGrp);
         chairRig.group = chairGrp; chairRig.seatGroup = seatGrp; chairRig.stemMesh = stemMesh;
 
-        // Travertine Coffee Table + Tissue Box + Warm Water Glass
         const tableGrp = new THREE.Group();
         const tTop = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.030, 0.48), travMat); tTop.position.y = 0.485; tTop.castShadow = true; tTop.receiveShadow = true; tableGrp.add(tTop);
         const tShelf = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.020, 0.40), walnutMat); tShelf.position.y = 0.18; tableGrp.add(tShelf);
@@ -661,11 +636,9 @@
           room.add(sm); bkkAnim.steam.push(sm);
         }
 
-        // PANORAMIC BANGKOK VISTA OUTSIDE (-X)
         const bkk = new THREE.Group();
         bkk.add(new THREE.Mesh(new THREE.SphereGeometry(135, 32, 20), new THREE.MeshBasicMaterial({ map: makeSkyTex(), side: THREE.BackSide, fog: false })));
 
-        // Golden-Hour Clouds
         const clMat = new THREE.MeshBasicMaterial({ color: 0xffe6c7, transparent: true, opacity: 0.30, depthWrite: false });
         for (let i = 0; i < 8; i++) {
           const cl = new THREE.Group();
@@ -678,7 +651,6 @@
           bkk.add(cl); bkkAnim.clouds.push(cl);
         }
 
-        // Ground, Chao Phraya River & Park Trees
         const cityGround = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0x454d47, roughness: 0.95 }));
         cityGround.rotation.x = -Math.PI / 2; cityGround.position.set(-48, -24, 0); bkk.add(cityGround);
 
@@ -699,14 +671,12 @@
         }
         treeInst.instanceMatrix.needsUpdate = true; bkk.add(treeInst);
 
-        // Thai Golden Chedi Temple
         const tGrp = new THREE.Group();
         const tGold = new THREE.MeshStandardMaterial({ color: 0xebb948, roughness: 0.24, metalness: 0.84 });
         const tBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.2, 6.4), new THREE.MeshStandardMaterial({ color: 0xe8decb, roughness: 0.76 })); tBase.position.y = 1.1; tGrp.add(tBase);
         const tBell = new THREE.Mesh(new THREE.ConeGeometry(1.9, 6.8, 18), tGold); tBell.position.y = 5.6; tGrp.add(tBell);
         tGrp.position.set(-34, -24, 11.5); bkk.add(tGrp);
 
-        // Elevated Expressway + Moving Headlights/Taillights
         const roadX = -11.5, roadY = -12.5;
         const concMat = new THREE.MeshStandardMaterial({ color: 0x76716a, roughness: 0.88 });
         const hwy = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.7, 130), new THREE.MeshStandardMaterial({ color: 0x2c2f34, roughness: 0.90 }));
@@ -720,7 +690,6 @@
         }
         bkk.add(bkkAnim.carsFwd); bkk.add(bkkAnim.carsBwd);
 
-        // Bangkok High-Rises + Foreground Condo (Lit Windows Only, Zero Silhouettes)
         const darkTrim = new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.48, metalness: 0.45 });
         const beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.22, 0.16) });
         bkkAnim.beaconMats.push(beaconMat);
@@ -748,7 +717,6 @@
           }
         });
 
-        // Dual-Track BTS Skytrain Viaduct + 2 Opposing 4-Car Trains
         const btsX = -15.5, btsY = -1.65;
         const viaduct = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.95, 118), concMat); viaduct.position.set(btsX, btsY - 0.5, 0); bkk.add(viaduct);
         for (let pz = -48; pz <= 48; pz += 12) {
@@ -777,9 +745,6 @@
         scene.add(room);
       })();
 
-      // =====================================================================
-      // NICHA .GLB LOADER (AUTO-LOAD FROM REPO + SAFE SSS + SKINNED SEAT FIT)
-      // =====================================================================
       const loader = new GLTFLoader();
       const draco = new DRACOLoader();
       draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
@@ -918,7 +883,6 @@
             activeClip = activeMixer.clipAction(clip); activeClip.reset().play(); activeMixer.update(0.02);
           }
 
-          // Ground feet & Auto-Fit Leather Chair beneath SkinnedMesh Hips (Zero Seat Clipping!)
           root.updateMatrixWorld(true);
           const box = new THREE.Box3(), vTmp = new THREE.Vector3();
           root.traverse(function (obj) {
@@ -974,7 +938,6 @@
             }
           });
 
-          // Exact SkinnedMesh underside seat measurement
           let minSeatY = Infinity, sumX = 0, sumZ = 0, hits = 0;
           root.traverse(function (obj) {
             if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
@@ -1010,7 +973,6 @@
         sim.lookPropEndTs = clock.elapsedTime + 2.5;
       };
 
-      // Automatic GLB Loader (zero manual upload needed when file is hosted in GitHub Repo!)
       (async function autoFetchNichaGlb() {
         const list = opts.glbUrl ? [opts.glbUrl].concat(AUTO_GLB_CANDIDATES) : AUTO_GLB_CANDIDATES;
         for (let i = 0; i < list.length; i++) {
@@ -1029,9 +991,6 @@
         }
       })();
 
-      // =====================================================================
-      // MAIN 60 FPS RENDER LOOP (NICHA LIVING FACE/BODY + BANGKOK ENVIRONMENT)
-      // =====================================================================
       const clock = new THREE.Clock();
       const tmpSun = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpMat = new THREE.Matrix4();
       const tmpInvP = new THREE.Matrix4(), tmpPos = new THREE.Vector3(), tmpSc = new THREE.Vector3();
@@ -1053,14 +1012,12 @@
         const dt = Math.min(0.05, clock.getDelta());
         const t = clock.elapsedTime;
 
-        // 1. Botanical Tree AC Breeze Sway
         for (let i = 0; i < treeLeafPivots.length; i++) {
           const pv = treeLeafPivots[i];
           pv.rotation.x = pv.userData.baseX + Math.sin(t * 1.15 + pv.userData.phase) * 0.018;
           pv.rotation.z = pv.userData.baseZ + Math.cos(t * 0.92 + pv.userData.phase * 1.3) * 0.015;
         }
 
-        // 2. Bangkok Skyline Motion (Dual BTS, Expressway Traffic, River, Clouds, Beacons, Warm Water Steam)
         if (bkkAnim.trainA) { bkkAnim.trainA.position.z -= dt * 5.6; if (bkkAnim.trainA.position.z < -56) bkkAnim.trainA.position.z = 56; }
         if (bkkAnim.trainB) { bkkAnim.trainB.position.z += dt * 4.8; if (bkkAnim.trainB.position.z > 56) bkkAnim.trainB.position.z = -56; }
         if (bkkAnim.riverBump) bkkAnim.riverBump.offset.y = (t * 0.025) % 1.0;
@@ -1086,7 +1043,6 @@
           st.scale.setScalar(0.75 + ph * 0.9); st.material.opacity = Math.sin(ph * Math.PI) * 0.16;
         }
 
-        // 3. Living Nicha (6 Emotions, 15 VRC Lip-Sync, Blink, Gaze, Head + Ponytail Sync, Fingers)
         if (activeRoot) {
           if (activeMixer && activeClip) activeMixer.update(dt);
           const em = EMOTIONS[state.emotion] || EMOTIONS.CALM;
@@ -1131,7 +1087,6 @@
           if (eyeY > 0.02) { target.eyeLookUpLeft = eyeY * 0.50; target.eyeLookUpRight = eyeY * 0.50; }
           else if (eyeY < -0.02) { target.eyeLookDownLeft = -eyeY * 0.55; target.eyeLookDownRight = -eyeY * 0.55; }
 
-          // 15 VRC Visemes Lip-Sync (from timeline or audio speaking fallback)
           let speakEnergy = 0;
           if (state.speaking) {
             const el = performance.now() - state.playStartMs;
@@ -1278,7 +1233,6 @@
           if (apiRef.loadGlbBuffer) apiRef.loadGlbBuffer(buf);
         }).catch(function () {});
       },
-      // Compatibility no-ops so aiskilllab.html calls never break
       setBloomProgress: function () {},
       triggerQiSurge: function () {},
       triggerSilenceRipple: function () {},
