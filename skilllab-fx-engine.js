@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.72)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.76)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
  *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และระบบเฝ้าระวังเฟรมเรต
@@ -42,6 +42,7 @@
   for (let vi = 0; vi < VRC_VISEMES.length; vi++) VISEME_MAP[VRC_VISEMES[vi].id] = VRC_VISEMES[vi];
 
   const EMOTIONS = {
+    NEUTRAL:  { headPitch: 0.00,  headYaw: 0.00, pupilClose: 0.20, tearWet: 0.04, fingerTension: 0.00, morphs: {} },
     SHOCK:    { headPitch: -0.02, headYaw: 0.03, pupilClose: 0.05, tearWet: 0.38, fingerTension: 0.14, morphs: { 'Eye.shock': 0.44, eyeWideLeft: 0.42, eyeWideRight: 0.42, browInnerUp: 0.60, 'Brow.sad.up': 0.20, jawOpen: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.22 } },
     CONFUSED: { headPitch: 0.02,  headYaw: 0.06, pupilClose: 0.18, tearWet: 0.22, fingerTension: 0.08, morphs: { browInnerUp: 0.44, browDownLeft: 0.30, browOuterUpRight: 0.34, eyeSquintLeft: 0.12, mouthFrownLeft: 0.20 } },
     GRIEF:    { headPitch: 0.09,  headYaw: -0.04, pupilClose: 0.10, tearWet: 0.92, fingerTension: 0.18, morphs: { 'Brow.sad.up': 0.76, browInnerUp: 0.72, browDownLeft: 0.14, browDownRight: 0.14, eyeSquintLeft: 0.18, eyeSquintRight: 0.18, mouthFrownLeft: 0.54, mouthFrownRight: 0.54 } },
@@ -324,7 +325,7 @@
     };
 
     const state = {
-      emotion: opts.initialEmotion || 'SHOCK',
+      emotion: opts.initialEmotion || 'NEUTRAL',
       speaking: false,
       camPreset: opts.initialCam || 'sit',
       gpuMode: normalizeGpuMode(opts.gpuQuality),
@@ -1790,7 +1791,7 @@
 
         if (activeRoot) {
           if (activeMixer && activeClip) activeMixer.update(dt);
-          const em = EMOTIONS[state.emotion] || EMOTIONS.CALM;
+          const em = EMOTIONS[state.emotion] || EMOTIONS.NEUTRAL;
           const target = Object.assign({ 'Pupil.close': em.pupilClose !== undefined ? em.pupilClose : 0.2 }, em.morphs);
 
           if (corneaMats.length) {
@@ -2034,7 +2035,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.72',
+    version: '2027.76',
     mode: 'consultation-room-bangkok-auto-webgpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
