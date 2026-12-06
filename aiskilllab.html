@@ -10,7 +10,7 @@
   <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (พยาบาล TC) organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีมและโหลดโมดูลแยกส่วนทั้งหมด (ลดขนาด aiskilllab.html ลงกว่า 55%) -->
+  <!-- 1. ซิงค์ธีมและโหลดโมดูลแยกส่วนทั้งหมด -->
   <script>
     (function () {
       try {
@@ -28,7 +28,6 @@
           !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
 
         window.__RJ_IS_REAL_HOST = isRealHost;
-        window.__RJ_HERO_ENGINE_FAILED = false;
 
         if (isRealHost) {
           const manifest = document.createElement('link');
@@ -39,9 +38,9 @@
           [
             './data.js',
             './learning-core.js?v=202719',
-            './skilllab-fx-engine.js?v=202760',
-            './skilllab-scenario-data.js?v=202753',
-            './skilllab-audio-engine.js?v=202753'
+            './skilllab-fx-engine.js?v=202761',
+            './skilllab-scenario-data.js?v=202761',
+            './skilllab-audio-engine.js?v=202761'
           ].forEach(function (src) {
             const s = document.createElement('script');
             s.src = src;
@@ -164,7 +163,7 @@
     <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e6ebf0;color:#1f2b38;font-family:-apple-system,'Anuphan','Prompt',sans-serif;gap:14px;padding:24px;text-align:center;">
       <div style="width:46px;height:46px;border:3px solid rgba(36,120,112,.2);border-top-color:#247870;border-right-color:#d9486b;border-radius:9999px;animation:labSpin .85s linear infinite;"></div>
       <div style="font-weight:800;font-size:17px;">กำลังเปิดห้องฝึกสื่อสาร AI Skill Lab — กรณีศึกษาคุณฌิชา...</div>
-      <div style="font-size:12px;color:#64768a;">organ cloud 2.0 • โครงสร้างแยกส่วน 4 ไฟล์ (Modular)</div>
+      <div style="font-size:12px;color:#64768a;">organ cloud 2.0 • ห้องรับรองญาติ 3 มิติ + วิวกรุงเทพฯ</div>
     </div>
   </div>
 
@@ -185,7 +184,7 @@
       }
       window.addEventListener('error', function (ev) {
         const src = String(ev.filename || (ev.target && ev.target.src) || '');
-        if (/(data|learning-core|hero-peach-engine|skilllab-fx-engine|skilllab-scenario-data|skilllab-audio-engine)\.js/i.test(src)) return;
+        if (/(data|learning-core|skilllab-fx-engine|skilllab-scenario-data|skilllab-audio-engine)\.js/i.test(src)) return;
         if (ev.message) showFatal(ev.message);
       });
       window.addEventListener('unhandledrejection', function (ev) {
@@ -203,7 +202,7 @@
     })();
   </script>
 
-  <!-- 5. LIGHTWEIGHT REACT UI (DELEGATES DATA, AI, AUDIO & FX TO EXTERNAL JS MODULES) -->
+  <!-- 5. LIGHTWEIGHT REACT UI (CONNECTS 3D ROOM FX, SCENARIO DATA & 24kHz AUDIO) -->
   <script type="text/babel" data-type="module" data-presets="react">
     import React, { useState, useEffect, useRef, useCallback } from 'react';
     import { createRoot } from 'react-dom/client';
@@ -213,9 +212,6 @@
     import { getFirestore, doc, setDoc, onSnapshot } from 'firebase/firestore';
 
     const CORE = window.RJCLOUD_CORE || window.RJLearningCore || {};
-    const SCENARIO = window.RJCLOUD_SKILLLAB_SCENARIO || null;
-    const AUDIO_MOD = window.RJCLOUD_SKILLLAB_AUDIO || null;
-
     const STORAGE_KEY = 'rjcloud_organ_state_v2027';
     const SESSION_BACKUP_KEY = 'rjcloud_active_session_v2027';
     const BUILTIN_CONFIG = {
@@ -277,7 +273,7 @@
     function connectFxStage(container, opts) {
       if (window.RJCLOUD_SKILLLAB_FX?.mount) return window.RJCLOUD_SKILLLAB_FX.mount(container, opts);
       let realCtrl = null, tries = 0;
-      let state = { ...opts, speaking: false, camPreset: opts.initialCam || 'sit' };
+      const state = { ...opts, speaking: false, camPreset: opts.initialCam || 'sit' };
       const poll = window.__RJ_IS_REAL_HOST ? setInterval(() => {
         tries += 1;
         if (window.RJCLOUD_SKILLLAB_FX?.mount) {
@@ -345,24 +341,49 @@
       );
     }
 
-    function SkillLabApp() {
-      const [theme, setTheme] = useState(() => {
-        try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (_) { return 'light'; }
-      });
-      useEffect(() => {
-        if (typeof CORE.applyPreferredTheme === 'function') CORE.applyPreferredTheme(theme, true);
-        else { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem(THEME_KEY, theme); } catch (_) {} }
-      }, [theme]);
+    // Bootstrap Wrapper: รอโหลดโมดูลแยกส่วนบนมือถือ/GitHub Pages อย่างปลอดภัยก่อนเรนเดอร์ Hooks
+    function SkillLabBootstrap() {
+      const [mods, setMods] = useState(() => ({
+        scenario: window.RJCLOUD_SKILLLAB_SCENARIO || null,
+        audio: window.RJCLOUD_SKILLLAB_AUDIO || null,
+        checked: Boolean(window.RJCLOUD_SKILLLAB_SCENARIO && window.RJCLOUD_SKILLLAB_AUDIO)
+      }));
 
       useEffect(() => {
         const el = document.getElementById('skilllab-root');
         if (el) el.dataset.mounted = 'true';
         CORE.initSmoothTransitions?.();
+
+        if (mods.scenario && mods.audio) return;
+        let tries = 0;
+        const iv = setInterval(() => {
+          tries += 1;
+          const sc = window.RJCLOUD_SKILLLAB_SCENARIO || null;
+          const au = window.RJCLOUD_SKILLLAB_AUDIO || null;
+          if (sc && au) {
+            clearInterval(iv);
+            setMods({ scenario: sc, audio: au, checked: true });
+          } else if (tries >= 25) {
+            clearInterval(iv);
+            setMods({ scenario: sc, audio: au, checked: true });
+          }
+        }, 120);
+        return () => clearInterval(iv);
       }, []);
 
-      // ตรวจสอบว่าอัปโหลดไฟล์โมดูลแยกส่วนครบถ้วนบน GitHub แล้วหรือยัง
-      if (!SCENARIO || !AUDIO_MOD) {
-        const missing = [!SCENARIO && 'skilllab-scenario-data.js', !AUDIO_MOD && 'skilllab-audio-engine.js'].filter(Boolean);
+      if (!mods.checked) {
+        return (
+          <div className="min-h-dvh flex items-center justify-center p-6 bg-[var(--neu-bg)] text-[var(--neu-text)]">
+            <div className="text-center space-y-3">
+              <div className="w-10 h-10 mx-auto rounded-full border-[3px] border-[var(--neu-teal-soft)] border-t-[var(--neu-teal)]" style={{ animation: 'labSpin .85s linear infinite' }} />
+              <div className="font-display font-bold text-sm">กำลังเชื่อมต่อโมดูล AI Skill Lab...</div>
+            </div>
+          </div>
+        );
+      }
+
+      if (!mods.scenario || !mods.audio) {
+        const missing = [!mods.scenario && 'skilllab-scenario-data.js', !mods.audio && 'skilllab-audio-engine.js'].filter(Boolean);
         return (
           <div className="min-h-dvh flex items-center justify-center p-5 bg-[var(--neu-bg)] text-[var(--neu-text)]">
             <div className="neu-card max-w-md w-full p-6 text-center space-y-4">
@@ -377,7 +398,20 @@
         );
       }
 
+      return <SkillLabApp scenario={mods.scenario} audioMod={mods.audio} />;
+    }
+
+    function SkillLabApp({ scenario: SCENARIO, audioMod: AUDIO_MOD }) {
       const { OFFICIAL_CASE, EMOTION_META, TEN_STEPS, RADAR_AXES } = SCENARIO;
+
+      const [theme, setTheme] = useState(() => {
+        try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (_) { return 'light'; }
+      });
+      useEffect(() => {
+        if (typeof CORE.applyPreferredTheme === 'function') CORE.applyPreferredTheme(theme, true);
+        else { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem(THEME_KEY, theme); } catch (_) {} }
+      }, [theme]);
+
       const [user, setUser] = useState(() => loadLearnerSession());
       const [appsScriptUrl, setAppsScriptUrl] = useState(CONFIG.appsScriptUrl);
       const [phase, setPhase] = useState('briefing');
@@ -465,7 +499,7 @@
         } catch (_) {
           if (voiceSessionRef.current === sid) setVoicePhase('idle');
         }
-      }, [appsScriptUrl, stopVoice, showToast]);
+      }, [appsScriptUrl, stopVoice, showToast, AUDIO_MOD]);
 
       useEffect(() => { if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight; }, [messages, isAiThinking]);
 
@@ -496,13 +530,6 @@
       useEffect(() => { fxRef.current?.setEmotion?.(currentEmotion); }, [currentEmotion]);
       useEffect(() => { fxRef.current?.setSpeaking?.(voicePhase === 'speaking'); }, [voicePhase]);
       useEffect(() => { fxRef.current?.setCameraPreset?.(camPreset); }, [camPreset]);
-      useEffect(() => { fxRef.current?.setEmotion?.(currentEmotion); }, [currentEmotion]);
-      useEffect(() => { fxRef.current?.setSpeaking?.(voicePhase === 'speaking'); }, [voicePhase]);
-      useEffect(() => {
-        if (!fxRef.current) return;
-        if (dawnMoodMode === 'auto') fxRef.current.setAutoCycle?.(true);
-        else fxRef.current.setMood?.(dawnMoodMode);
-      }, [dawnMoodMode]);
 
       useEffect(() => {
         if (phase !== 'briefing') return;
@@ -510,7 +537,7 @@
           audioRef.current?.fetchClip(TEN_STEPS[0].relativeLineTH, { emotion: TEN_STEPS[0].emotion, cacheTag: 'nicha_s1' }, appsScriptUrl).catch(() => {});
         }, 700);
         return () => clearTimeout(tm);
-      }, [phase, appsScriptUrl]);
+      }, [phase, appsScriptUrl, TEN_STEPS]);
 
       useEffect(() => () => {
         clearTimeout(qiTimerRef.current); clearTimeout(toastTimerRef.current); clearInterval(silenceIvRef.current);
@@ -535,7 +562,7 @@
         setPhase('negotiating');
         flashQiBanner('🏥 พยาบาล ICU ประสานงานเสร็จสิ้น — เข้าพบคุณฌิชาในห้องรับรองญาติ (สเต็ป 1/10)');
         speakNicha(s1.relativeLineTH, { emotion: s1.emotion, cacheTag: 'nicha_s1' });
-      }, [difficultyId, flashQiBanner, revokeBlobs, speakNicha, stopVoice]);
+      }, [difficultyId, flashQiBanner, revokeBlobs, speakNicha, stopVoice, TEN_STEPS]);
 
       const handleSilence = useCallback(() => {
         if (silenceTimer > 0 || finalDecision) return;
@@ -633,18 +660,6 @@
           flashQiBanner(`✨ สื่อสารได้อย่างอบอุ่นและชัดเจน (เข้าสู่สเต็ปที่ ${nextStep.step}/10)`);
         }
 
-        const nextIdx = stepIdx + 1, nextStep = TEN_STEPS[nextIdx];
-        const nextBloom = Math.min(92, Math.round(6 + (nextIdx / 9) * 84));
-        setBloomPercent(nextBloom); fxRef.current?.setBloomProgress?.(nextBloom / 100);
-
-        if (analysis.prematureDonation || analysis.hitsTrigger.length > 0) {
-          fxRef.current?.triggerTensionPulse?.();
-          flashQiBanner(analysis.prematureDonation ? '⚠️ หลัก Decoupling: ยังไม่ควรเปิดเรื่องบริจาคก่อนคุณฌิชาเข้าใจภาวะสมองตายค่ะ' : `⚠️ พบถ้อยคำกดดัน (“${analysis.hitsTrigger[0]}”) — ปรับน้ำเสียงให้อ่อนโยนนะคะ`);
-        } else if (matched) {
-          fxRef.current?.triggerQiSurge?.();
-          flashQiBanner(`✨ แสงปราณไหลขึ้นกิ่งไม้ • ดอกท้อผลิบาน ${nextBloom}% (เข้าสู่สเต็ปที่ ${nextStep.step}/10)`);
-        }
-
         let aiOut = SCENARIO.buildDynamicNichaFallback(text, curStep, nextStep, analysis, difficultyId, recentSilence);
         if (window.__RJ_IS_REAL_HOST && (appsScriptUrl || CONFIG.appsScriptUrl)) {
           try {
@@ -667,14 +682,14 @@
         setMessages(prev => [...prev, { role: 'relative', step: nextStep.step, text: aiOut.reply, cue: aiOut.cue }]);
         setLatestCaption(aiOut.reply); setRecentSilence(false); setIsAiThinking(false);
         speakNicha(aiOut.reply, { emotion: aiOut.emotion });
-      }, [inputText, isAiThinking, finalDecision, stopVoice, stepIdx, trustScore, difficultyId, matchedStepIds, messages, triggerTotal, recentSilence, flashQiBanner, speakNicha, appsScriptUrl]);
+      }, [inputText, isAiThinking, finalDecision, stopVoice, stepIdx, trustScore, difficultyId, matchedStepIds, messages, triggerTotal, recentSilence, flashQiBanner, speakNicha, appsScriptUrl, SCENARIO, TEN_STEPS]);
 
       const handleOpenDebrief = useCallback(() => {
         stopVoice();
         setEvalResult(SCENARIO.evaluateFiveAxisDebrief({ matchedStepIds, silenceCount, triggerTotal, trustScore, messages, finalDecision }));
         setPhase('result');
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
-      }, [stopVoice, matchedStepIds, silenceCount, triggerTotal, trustScore, messages, finalDecision]);
+      }, [stopVoice, matchedStepIds, silenceCount, triggerTotal, trustScore, messages, finalDecision, SCENARIO]);
 
       const handleDownloadPng = useCallback(() => {
         if (!evalResult) return;
@@ -700,7 +715,7 @@
         a.download = `SkillLab_Nicha_${String(user?.license || 'organcloud').replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         showToast('บันทึกใบสรุปผล AI Skill Lab (PNG) เรียบร้อยค่ะ');
-      }, [evalResult, user, difficultyId, showToast]);
+      }, [evalResult, user, difficultyId, showToast, OFFICIAL_CASE, RADAR_AXES]);
 
       const handleSaveAndGoPosttest = useCallback(async () => {
         if (!user?.id || !evalResult) return;
@@ -732,7 +747,7 @@
         }
         showToast('บันทึกผลฝึก AI Skill Lab เรียบร้อย กำลังพาไปทำ Post-test ค่ะ');
         if (window.__RJ_IS_REAL_HOST) setTimeout(() => navigateSmooth('./index.html?return=posttest', 'กำลังเปิดแบบทดสอบหลังเรียน...'), 550);
-      }, [user, evalResult, preEff, postEff, difficultyId, silenceCount, triggerTotal, messages, showToast]);
+      }, [user, evalResult, preEff, postEff, difficultyId, silenceCount, triggerTotal, messages, showToast, OFFICIAL_CASE]);
 
       if (!user) {
         return (
@@ -777,7 +792,7 @@
               <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1 pb-safe">
                 <section className="neu-card p-5 sm:p-7 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-rose)]">TC NURSE SIMULATION • MODULAR v2027</span>
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-rose)]">TC NURSE SIMULATION • 3D CONSULTATION ROOM</span>
                     <span className="font-mono text-[11px] font-bold text-[var(--neu-teal)]">PDPA 100% (เสียงเก็บใน RAM เท่านั้น)</span>
                   </div>
                   <h1 className="font-display font-extrabold text-xl sm:text-2xl leading-snug m-0">{OFFICIAL_CASE.titleTH}</h1>
@@ -824,14 +839,14 @@
                       ))}
                     </div>
 
-                    <button type="button" onClick={handleStart} className="neu-btn-teal touch-target w-full py-4 font-display font-extrabold text-sm sm:text-base">🌸 เข้าพบคุณฌิชา (บทบาทพยาบาล TC • สเต็ป 1/10) →</button>
+                    <button type="button" onClick={handleStart} className="neu-btn-teal touch-target w-full py-4 font-display font-extrabold text-sm sm:text-base">🏥 เข้าพบคุณฌิชาในห้องรับรองญาติ (สเต็ป 1/10) →</button>
                   </section>
                 </div>
               </main>
             </div>
           )}
 
-          {/* PHASE 2: NEGOTIATING */}
+          {/* PHASE 2: NEGOTIATING IN 3D CONSULTATION ROOM */}
           {phase === 'negotiating' && (
             <div className="room-stage-bg fixed inset-0 z-20 flex flex-col justify-between overflow-hidden select-none text-white">
               <div ref={stageRef} className="fixed inset-0 z-10 pointer-events-auto" />
@@ -1005,11 +1020,11 @@
       );
     }
 
-    createRoot(document.getElementById('skilllab-root')).render(<SkillLabErrorBoundary><SkillLabApp /></SkillLabErrorBoundary>);
+    createRoot(document.getElementById('skilllab-root')).render(<SkillLabErrorBoundary><SkillLabBootstrap /></SkillLabErrorBoundary>);
   </script>
 
-  <!-- 6. @babel/standalone -->
-  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js" onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/@babel/standalone@7.24.7/babel.min.js';s.onload=function(){if(window.Babel&&window.Babel.transformScriptTags)window.Babel.transformScriptTags();};document.body.appendChild(s);})();"></script>
+  <!-- 6. @babel/standalone (crossorigin เพื่อให้รายงาน Error ชัดเจนไม่ขึ้น Script error.) -->
+  <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js" onerror="(function(){var s=document.createElement('script');s.crossOrigin='anonymous';s.src='https://unpkg.com/@babel/standalone@7.24.7/babel.min.js';s.onload=function(){if(window.Babel&&window.Babel.transformScriptTags)window.Babel.transformScriptTags();};document.body.appendChild(s);})();"></script>
 </body>
 </html>
 ```
