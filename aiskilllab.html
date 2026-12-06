@@ -9,7 +9,7 @@
   <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.78 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีม ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202778 -->
+  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202778 -->
   <script>
     (function () {
       window.__RJ_MODULE_VER = '202778';
@@ -26,7 +26,10 @@
 
       try {
         var savedTheme = localStorage.getItem('rjcloud_theme_v2') || 'light';
-        document.documentElement.setAttribute('data-theme', savedTheme === 'dark' ? 'dark' : 'light');
+        var resolvedTheme = savedTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', resolvedTheme);
+        var metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#1c222b' : '#e6ebf0');
       } catch (_) {}
 
       /* โหลดสคริปต์ร่วมของ organ cloud 2.0 และโมดูล Skill Lab บนโฮสต์จริง */
@@ -72,46 +75,195 @@
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <style>
-    :root {
+    /* ========================================================================
+     * 1. ORGAN CLOUD 2.0 — RETINA DISPLAY HIGH-CONTRAST NEUMORPHIC TOKENS
+     * ======================================================================== */
+    :root, html[data-theme="light"] {
       --font-display: 'Prompt', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-sans: 'Anuphan', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-      --bg-page: #e6ebf0;
-      --bg-card: #eef2f6;
-      --text-main: #0f172a;
-      --text-sub: #475569;
-      --border-soft: rgba(15, 23, 42, 0.08);
-      --shadow-neu: 10px 10px 24px rgba(163, 177, 198, 0.45), -8px -8px 20px rgba(255, 255, 255, 0.85);
+      --neu-bg: #e6ebf0;
+      --neu-nav-bg: rgba(230, 235, 240, 0.90);
+      --neu-light: #ffffff;
+      --neu-dark: #c5ced9;
+      --neu-border: rgba(255, 255, 255, 0.88);
+      --neu-border-soft: rgba(255, 255, 255, 0.62);
+      --neu-text: #0f172a;
+      --neu-text-sub: #263548;
+      --neu-text-muted: #475569;
+      --neu-teal: #17665f;
+      --neu-teal-soft: rgba(23, 102, 95, 0.30);
+      --neu-rose: #c83357;
+      --neu-rose-soft: rgba(200, 51, 87, 0.30);
+      --neu-amber: #a14607;
+      --neu-sky: #03598a;
+      --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -12px -12px 26px var(--neu-light);
+      --shadow-raised: 7px 7px 15px var(--neu-dark), -7px -7px 15px var(--neu-light);
+      --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
+      --shadow-pressed: inset 6px 6px 12px var(--neu-dark), inset -6px -6px 12px var(--neu-light);
+      --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -4px -4px 8px var(--neu-light);
+      --dome-halo: 0 1px 8px rgba(255, 255, 255, 0.92), 0 0 2px rgba(255, 255, 255, 0.85);
+      --vitals-glass: rgba(255, 255, 255, 0.24);
+      --dome-pill-bg: rgba(255, 255, 255, 0.46);
+      --dome-ctrl-bg: rgba(255, 255, 255, 0.52);
+      --dome-ctrl-hover: rgba(255, 255, 255, 0.86);
+      --cta-text: #ffffff;
     }
+
     html[data-theme="dark"] {
-      --bg-page: #0b1120;
-      --bg-card: #131c31;
-      --text-main: #f1f5f9;
-      --text-sub: #94a3b8;
-      --border-soft: rgba(148, 163, 184, 0.16);
-      --shadow-neu: 0 18px 40px rgba(0, 0, 0, 0.45);
+      --neu-bg: #1c222b;
+      --neu-nav-bg: rgba(22, 28, 38, 0.92);
+      --neu-light: #2d3746;
+      --neu-dark: #0e1218;
+      --neu-border: rgba(255, 255, 255, 0.11);
+      --neu-border-soft: rgba(255, 255, 255, 0.07);
+      --neu-text: #f8fafc;
+      --neu-text-sub: #e2e8f0;
+      --neu-text-muted: #cbd5e1;
+      --neu-teal: #5eead4;
+      --neu-teal-soft: rgba(94, 234, 212, 0.34);
+      --neu-rose: #fda4af;
+      --neu-rose-soft: rgba(253, 164, 175, 0.34);
+      --neu-amber: #fde68a;
+      --neu-sky: #7dd3fc;
+      --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -10px -10px 22px var(--neu-light);
+      --shadow-raised: 7px 7px 15px var(--neu-dark), -6px -6px 14px var(--neu-light);
+      --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
+      --shadow-pressed: inset 6px 6px 12px var(--neu-dark), inset -5px -5px 11px var(--neu-light);
+      --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+      --dome-halo: 0 1px 10px rgba(8, 12, 20, 0.94), 0 0 2px rgba(0, 0, 0, 0.86);
+      --vitals-glass: rgba(18, 26, 38, 0.32);
+      --dome-pill-bg: rgba(20, 28, 40, 0.54);
+      --dome-ctrl-bg: rgba(20, 28, 40, 0.56);
+      --dome-ctrl-hover: rgba(30, 42, 58, 0.86);
+      --cta-text: #0b1619;
     }
+
     *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; min-height: 100%;
-      background: var(--bg-page);
-      color: var(--text-main);
+      background: var(--neu-bg);
+      color: var(--neu-text);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.28s ease, color 0.24s ease;
       overflow-x: hidden;
     }
+
     .font-display { font-family: var(--font-display); }
     .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .neu-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-soft);
-      box-shadow: var(--shadow-neu);
+
+    /* Neumorphic Surfaces */
+    .neu-nav {
+      background: var(--neu-nav-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--neu-border);
+      box-shadow: var(--shadow-raised);
     }
-    .glass-dark {
-      background: rgba(11, 15, 25, 0.84);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+    .neu-card {
+      background: var(--neu-bg);
+      border: 1px solid var(--neu-border);
+      box-shadow: var(--shadow-raised-lg);
+      transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .neu-raised {
+      background: var(--neu-bg);
+      border: 1px solid var(--neu-border-soft);
+      box-shadow: var(--shadow-raised);
+    }
+    .neu-inset {
+      background: var(--neu-bg);
+      border: 1px solid var(--neu-border-soft);
+      box-shadow: var(--shadow-pressed);
+    }
+    .neu-inset-sm {
+      background: var(--neu-bg);
+      border: 1px solid var(--neu-border-soft);
+      box-shadow: var(--shadow-pressed-sm);
+    }
+
+    /* Tactile Neumorphic Buttons */
+    .neu-btn {
+      background: var(--neu-bg);
+      color: var(--neu-text);
+      border: 1px solid var(--neu-border);
+      box-shadow: var(--shadow-raised-sm);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .neu-btn:hover {
+      border-color: var(--neu-teal-soft);
+    }
+    .neu-btn:active {
+      box-shadow: var(--shadow-pressed-sm);
+      transform: scale(0.985);
+    }
+    .neu-btn.is-pressed-teal {
+      background: var(--neu-bg);
+      color: var(--neu-teal);
+      border: 1.5px solid var(--neu-teal-soft);
+      box-shadow: var(--shadow-pressed-sm);
+      font-weight: 700;
+    }
+    .neu-btn.is-pressed-rose {
+      background: var(--neu-bg);
+      color: var(--neu-rose);
+      border: 1.5px solid var(--neu-rose-soft);
+      box-shadow: var(--shadow-pressed-sm);
+      font-weight: 700;
+    }
+    .neu-cta {
+      background: linear-gradient(135deg, #17665f 0%, #0e7490 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 8px 8px 18px var(--neu-dark), -6px -6px 14px var(--neu-light);
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    html[data-theme="dark"] .neu-cta {
+      background: linear-gradient(135deg, #0f766e 0%, #0369a1 100%);
+      border-color: rgba(94, 234, 212, 0.35);
+    }
+    .neu-cta:hover { filter: brightness(1.06); }
+    .neu-cta:active { transform: scale(0.99); }
+
+    /* High-Contrast Semantic Typography */
+    .neu-text { color: var(--neu-text); }
+    .neu-text-sub { color: var(--neu-text-sub); }
+    .neu-text-muted { color: var(--neu-text-muted); }
+    .neu-teal { color: var(--neu-teal); }
+    .neu-rose { color: var(--neu-rose); }
+    .neu-amber { color: var(--neu-amber); }
+    .neu-sky { color: var(--neu-sky); }
+
+    /* Accent Callout Wells */
+    .neu-well-teal {
+      background: var(--neu-bg);
+      border: 1px solid var(--neu-teal-soft);
+      box-shadow: var(--shadow-pressed-sm);
+    }
+    .neu-well-sky {
+      background: var(--neu-bg);
+      border: 1px solid rgba(3, 89, 138, 0.26);
+      box-shadow: var(--shadow-pressed-sm);
+    }
+    html[data-theme="dark"] .neu-well-sky { border-color: rgba(125, 211, 252, 0.28); }
+    .neu-well-amber {
+      background: var(--neu-bg);
+      border: 1px solid rgba(161, 70, 7, 0.26);
+      box-shadow: var(--shadow-pressed-sm);
+    }
+    html[data-theme="dark"] .neu-well-amber { border-color: rgba(253, 230, 138, 0.28); }
+
+    /* 3D Room Frameless HUD Styling (High-Readability over 3D Stage) */
+    .glass-neu-modal {
+      background: var(--neu-nav-bg);
+      color: var(--neu-text);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--neu-border);
+      box-shadow: var(--shadow-raised-lg);
     }
     .text-halo {
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.94), 0 0 3px rgba(0, 0, 0, 0.98);
@@ -121,7 +273,7 @@
       border: none;
       padding: 4px 7px;
       border-radius: 10px;
-      color: rgba(241, 245, 249, 0.90);
+      color: rgba(248, 250, 252, 0.92);
       cursor: pointer;
       transition: color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.94), 0 0 3px rgba(0, 0, 0, 0.98);
@@ -137,13 +289,13 @@
     .ui-btn-hard.is-active {
       color: #fda4af;
       font-weight: 700;
-      text-shadow: 0 0 12px rgba(251, 113, 133, 0.65), 0 1px 6px rgba(0, 0, 0, 0.96);
+      text-shadow: 0 0 12px rgba(253, 164, 175, 0.65), 0 1px 6px rgba(0, 0, 0, 0.96);
     }
     .top-scrim {
-      background: linear-gradient(180deg, rgba(6, 10, 18, 0.72) 0%, rgba(6, 10, 18, 0.28) 68%, rgba(6, 10, 18, 0.0) 100%);
+      background: linear-gradient(180deg, rgba(14, 18, 24, 0.74) 0%, rgba(14, 18, 24, 0.28) 68%, rgba(14, 18, 24, 0.0) 100%);
     }
     .bottom-scrim {
-      background: radial-gradient(ellipse 76% 78% at 90% 95%, rgba(6, 10, 18, 0.80) 0%, rgba(6, 10, 18, 0.42) 52%, rgba(6, 10, 18, 0.0) 84%);
+      background: radial-gradient(ellipse 76% 78% at 90% 95%, rgba(14, 18, 24, 0.82) 0%, rgba(14, 18, 24, 0.44) 52%, rgba(14, 18, 24, 0.0) 84%);
     }
     .side-dock {
       transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
@@ -166,7 +318,7 @@
     .is-speaking .voice-bar:nth-child(5) { animation-delay: 0.18s; }
 
     @keyframes micPulse { 0%, 100% { transform: scale(1.08); opacity: 1; } 50% { transform: scale(0.92); opacity: 0.55; } }
-    .mic-live { animation: micPulse 0.9s ease-in-out infinite; color: #fb7185 !important; }
+    .mic-live { animation: micPulse 0.9s ease-in-out infinite; color: #fda4af !important; }
 
     /* Chrono-Orb 5.00s Cinematic Countdown Animations */
     @keyframes chronoSpinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -192,12 +344,12 @@
 </head>
 <body>
   <div id="root">
-    <!-- ม่านโหลดเริ่มต้นก่อน React พร้อม (หายอัตโนมัติในเสี้ยววินาที) -->
+    <!-- ม่านโหลดเริ่มต้นธีม Retina Neumorphic (หายอัตโนมัติในเสี้ยววินาที) -->
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;">
       <div class="neu-card" style="max-width:360px;width:100%;border-radius:28px;padding:28px;text-align:center;">
-        <div style="font-size:32px;margin-bottom:8px;">🌿</div>
-        <div class="font-display" style="font-weight:700;font-size:16px;margin-bottom:6px;">กำลังเตรียมห้องฝึก AI Skill Lab</div>
-        <div style="font-size:12px;color:var(--text-sub);">ระบบสื่อสารคลินิกสหวิชาชีพ • organ cloud 2.0</div>
+        <div class="neu-inset-sm" style="width:58px;height:58px;border-radius:18px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:28px;">🌿</div>
+        <div class="font-display neu-text" style="font-weight:700;font-size:16px;margin-bottom:6px;">กำลังเตรียมห้องฝึก AI Skill Lab</div>
+        <div class="neu-text-muted" style="font-size:12px;">ระบบสื่อสารคลินิกสหวิชาชีพ • organ cloud 2.0</div>
       </div>
     </div>
   </div>
@@ -257,13 +409,11 @@
         var allReady = function () { return modules.every(function (m) { return m.check(); }); };
         if (allReady()) return true;
 
-        /* รอเวลาโหลดปกติจาก <head> สูงสุด 2.4 วินาทีก่อนเริ่มซ่อมแคช */
         for (var w = 0; w < 12 && !allReady(); w++) {
           await new Promise(function (r) { setTimeout(r, 200); });
         }
         if (allReady()) return true;
 
-        /* ล้าง Cache Storage เฉพาะไฟล์ skilllab-* แล้วโหลดซ้ำอัตโนมัติสูงสุด 2 รอบ */
         for (var attempt = 1; attempt <= 2 && !allReady(); attempt++) {
           try {
             if ('caches' in window) {
@@ -297,9 +447,9 @@
         root.innerHTML =
           '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">' +
             '<div class="neu-card" style="max-width:420px;width:100%;border-radius:28px;padding:28px;text-align:center;">' +
-              '<div class="font-display" style="font-weight:700;font-size:18px;color:#be123c;margin-bottom:8px;">' + title + '</div>' +
-              '<div style="font-size:13px;color:var(--text-sub);margin-bottom:18px;line-height:1.5;">' + detail + '</div>' +
-              '<button onclick="window.location.reload()" style="width:100%;padding:12px 20px;border-radius:999px;border:none;background:#115e59;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">โหลดหน้าใหม่อีกครั้ง</button>' +
+              '<div class="font-display neu-rose" style="font-weight:700;font-size:18px;margin-bottom:8px;">' + title + '</div>' +
+              '<div class="neu-text-sub" style="font-size:13px;margin-bottom:18px;line-height:1.5;">' + detail + '</div>' +
+              '<button onclick="window.location.reload()" class="neu-cta" style="width:100%;padding:12px 20px;border-radius:999px;font-weight:700;font-size:14px;">โหลดหน้าใหม่อีกครั้ง</button>' +
             '</div>' +
           '</div>';
       }
@@ -310,7 +460,7 @@
           return { introduced: false, name: '', addressTerm: 'คุณ', addressTermEN: 'you', roleId: 'unknown', roleLabelTH: 'ยังไม่ระบุวิชาชีพ', newlyDetectedRole: false };
         };
         var defMem = function () {
-          return { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
+          return { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
         };
         var fmt = function (tpl, id) {
           var i = id || defId();
@@ -338,11 +488,11 @@
             vimeoPrototypeId: '1248608457'
           },
           RADAR_AXES: [
-            { key: 'empathy', labelTH: 'ความเห็นอกเห็นใจ (Empathy)', shortTH: 'Empathy', color: '#f472b6' },
-            { key: 'clarity', labelTH: 'ความชัดเจนทางคลินิก (Clarity)', shortTH: 'Clarity', color: '#38bdf8' },
-            { key: 'decoupling', labelTH: 'หลัก Decoupling & ความเงียบ', shortTH: 'Decoupling', color: '#2dd4bf' },
-            { key: 'ethics', labelTH: 'จริยธรรมและความโปร่งใส (Ethics)', shortTH: 'Ethics', color: '#fbbf24' },
-            { key: 'autonomy', labelTH: 'เคารพสิทธิ์การตัดสินใจ (Autonomy)', shortTH: 'Autonomy', color: '#a78bfa' }
+            { key: 'empathy', labelTH: 'ความเห็นอกเห็นใจ (Empathy)', shortTH: 'Empathy', color: '#c83357' },
+            { key: 'clarity', labelTH: 'ความชัดเจนทางคลินิก (Clarity)', shortTH: 'Clarity', color: '#03598a' },
+            { key: 'decoupling', labelTH: 'หลัก Decoupling & ความเงียบ', shortTH: 'Decoupling', color: '#17665f' },
+            { key: 'ethics', labelTH: 'จริยธรรมและความโปร่งใส (Ethics)', shortTH: 'Ethics', color: '#a14607' },
+            { key: 'autonomy', labelTH: 'เคารพสิทธิ์การตัดสินใจ (Autonomy)', shortTH: 'Autonomy', color: '#6d28d9' }
           ],
           TEN_STEPS: steps,
           PROP_RESPONSES: {
@@ -368,7 +518,7 @@
             var lo = String(text || '').toLowerCase();
             var trig = /(รีบเซ็น|เดี๋ยวอวัยวะเสื่อม|บังคับ|ต้องบริจาค)/.test(lo) ? ['รีบเร่ง'] : [];
             var don = /(บริจาค|อวัยวะ)/.test(lo);
-            return { hitsTrigger: trig, mentionsDonation: don, hasEmpathy: /(เสียใจ|เข้าใจ|ไม่เร่ง|ค่อยๆ)/.test(lo), hasApologyOrRepair: /(ขอโทษ|ขออภัย)/.test(lo), hasMedicalJargonOnly: false, explainsBD: /(สมองตาย|ก้านสมอง|เครื่องช่วยหายใจ)/.test(lo), prematureDonation: don && stepNum <= 3, knowledgeTopics: [] };
+            return { hitsTrigger: trig, mentionsDonation: don, hasEmpathy: /(เสียใจ|เข้าใจ|ไม่เร่ง|ค่อยๆ)/.test(lo), hasApologyOrRepair: /(ขอโทษ|ขออภัย)/.test(lo), hasMedicalJargonOnly: false, explainsBD: /(สมองตาย|ก้านสมอง|เครื่องช่วยหายใจ)/.test(lo), prematureDonation: don && stepNum <= 3, knowledgeTopics: [], loreQueries: [], offTopic: false };
           },
           evaluateMilestoneProgression: function (p) {
             var bad = p.analysis.prematureDonation || p.analysis.hitsTrigger.length > 0;
@@ -452,7 +602,7 @@
         } catch (_) {}
       }
 
-      /* คัดกรองเสียงพูดผู้หญิงสำหรับ Web Speech API สำรอง (ตัดเสียงผู้ชายบน Windows/Chrome ออกทั้งหมด) */
+      /* คัดกรองเสียงพูดผู้หญิงสำหรับ Web Speech API สำรอง */
       function pickFemaleBrowserVoice(targetLang) {
         try {
           if (!('speechSynthesis' in window)) return null;
@@ -500,9 +650,12 @@
 
       var GPU_PREF_KEY = 'rjcloud_skilllab_gpu_mode_v2';
 
-      /* ฟังก์ชันสร้าง SVG Radar Chart 5 แกน (Pure React.createElement) */
-      function renderRadarSvg(h, axes, radarData) {
+      /* ฟังก์ชันสร้าง SVG Radar Chart 5 แกน (สีตามโทเค็น organ cloud 2.0) */
+      function renderRadarSvg(h, axes, radarData, isDark) {
         var cx = 140, cy = 128, maxR = 86;
+        var strokeGrid = isDark ? 'rgba(203,213,225,0.22)' : 'rgba(38,53,72,0.18)';
+        var mainTeal = isDark ? '#5eead4' : '#17665f';
+        var fillTeal = isDark ? 'rgba(94,234,212,0.24)' : 'rgba(23,102,95,0.22)';
         var vals = axes.map(function (ax) {
           var found = (radarData || []).find(function (r) { return r.key === ax.key; });
           return found ? Math.max(0, Math.min(100, found.value)) : 70;
@@ -513,16 +666,16 @@
         };
         var rings = [0.25, 0.5, 0.75, 1.0].map(function (r) {
           var pStr = axes.map(function (_, i) { var xy = pt(i, r); return xy[0].toFixed(1) + ',' + xy[1].toFixed(1); }).join(' ');
-          return h('polygon', { key: 'r' + r, points: pStr, fill: 'none', stroke: 'rgba(148,163,184,0.28)', strokeWidth: '1' });
+          return h('polygon', { key: 'r' + r, points: pStr, fill: 'none', stroke: strokeGrid, strokeWidth: '1' });
         });
         var spokes = axes.map(function (ax, i) {
           var xy = pt(i, 1.0);
-          return h('line', { key: 's' + ax.key, x1: cx, y1: cy, x2: xy[0], y2: xy[1], stroke: 'rgba(148,163,184,0.25)', strokeWidth: '1' });
+          return h('line', { key: 's' + ax.key, x1: cx, y1: cy, x2: xy[0], y2: xy[1], stroke: strokeGrid, strokeWidth: '1' });
         });
         var dataPts = vals.map(function (v, i) { var xy = pt(i, v / 100); return xy[0].toFixed(1) + ',' + xy[1].toFixed(1); }).join(' ');
         var dots = vals.map(function (v, i) {
           var xy = pt(i, v / 100);
-          return h('circle', { key: 'd' + i, cx: xy[0], cy: xy[1], r: '4.2', fill: axes[i].color || '#14b8a6', stroke: '#fff', strokeWidth: '1.5' });
+          return h('circle', { key: 'd' + i, cx: xy[0], cy: xy[1], r: '4.4', fill: axes[i].color || mainTeal, stroke: isDark ? '#1c222b' : '#ffffff', strokeWidth: '1.8' });
         });
         var labels = axes.map(function (ax, i) {
           var xy = pt(i, 1.22);
@@ -532,40 +685,42 @@
             fill: 'currentColor', fontSize: '10.5', fontWeight: '700'
           }, ax.shortTH + ' (' + vals[i] + ')');
         });
-        return h('svg', { viewBox: '0 0 280 256', className: 'w-full max-w-[280px] mx-auto select-none' },
+        return h('svg', { viewBox: '0 0 280 256', className: 'w-full max-w-[280px] mx-auto select-none neu-text' },
           rings, spokes,
-          h('polygon', { points: dataPts, fill: 'rgba(20,184,166,0.26)', stroke: '#14b8a6', strokeWidth: '2.2' }),
+          h('polygon', { points: dataPts, fill: fillTeal, stroke: mainTeal, strokeWidth: '2.4' }),
           dots, labels
         );
       }
 
-      /* สร้างการ์ดรายงาน PNG ดาวน์โหลดลงเครื่อง */
+      /* สร้างการ์ดรายงาน PNG ดาวน์โหลดลงเครื่อง (ใช้โทนสี Dark Retina ของ organ cloud 2.0) */
       function downloadDebriefCardPng(params) {
         try {
           var c = document.createElement('canvas');
           c.width = 1080; c.height = 1350;
           var ctx = c.getContext('2d');
           var bg = ctx.createLinearGradient(0, 0, 1080, 1350);
-          bg.addColorStop(0, '#0f172a'); bg.addColorStop(0.55, '#132a3e'); bg.addColorStop(1, '#0f3d3e');
+          bg.addColorStop(0, '#1c222b'); bg.addColorStop(0.55, '#172531'); bg.addColorStop(1, '#102b2a');
           ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1350);
 
-          ctx.strokeStyle = 'rgba(94,234,212,0.35)'; ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(94,234,212,0.34)'; ctx.lineWidth = 4;
           ctx.strokeRect(36, 36, 1008, 1278);
 
           ctx.fillStyle = '#5eead4'; ctx.font = 'bold 28px Prompt, sans-serif';
           ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.78)', 74, 108);
-          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 42px Prompt, sans-serif';
+          ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 42px Prompt, sans-serif';
           ctx.fillText('รายงานผลฝึกสื่อสารคลินิก: กรณีคุณฌิชา', 74, 168);
 
-          ctx.fillStyle = '#cbd5e1'; ctx.font = '500 24px Anuphan, sans-serif';
+          ctx.fillStyle = '#e2e8f0'; ctx.font = '500 24px Anuphan, sans-serif';
           ctx.fillText('ผู้เรียน: ' + (params.userName || 'บุคลากรสหวิชาชีพ') + ' (' + (params.roleLabel || 'สหวิชาชีพ') + ')', 74, 224);
           ctx.fillText('โหมดฝึก: ' + (params.difficultyId === 'hard' ? 'Hard (ท้าทาย)' : 'Normal') + '  •  วันที่: ' + new Date().toLocaleDateString('th-TH'), 74, 264);
 
-          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
           ctx.fillRect(74, 306, 932, 160);
-          ctx.fillStyle = '#99f6e4'; ctx.font = 'bold 26px Prompt, sans-serif';
+          ctx.strokeStyle = 'rgba(255,255,255,0.11)'; ctx.lineWidth = 2;
+          ctx.strokeRect(74, 306, 932, 160);
+          ctx.fillStyle = '#5eead4'; ctx.font = 'bold 26px Prompt, sans-serif';
           ctx.fillText('คะแนนรวม 5 แกนสมรรถนะ', 110, 362);
-          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 74px JetBrains Mono, monospace';
+          ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 74px JetBrains Mono, monospace';
           ctx.fillText(String(params.score) + ' / 100', 110, 440);
           ctx.fillStyle = '#fde68a'; ctx.font = 'bold 24px Anuphan, sans-serif';
           ctx.fillText((params.decisionBadge || '').slice(0, 48), 470, 405);
@@ -578,8 +733,8 @@
             ctx.fillText(ax.labelTH, 74, y);
             ctx.fillStyle = '#5eead4'; ctx.font = 'bold 26px JetBrains Mono, monospace';
             ctx.fillText(val + '%', 930, y);
-            ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(74, y + 16, 932, 18);
-            ctx.fillStyle = ax.color || '#14b8a6'; ctx.fillRect(74, y + 16, 932 * (val / 100), 18);
+            ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(74, y + 16, 932, 18);
+            ctx.fillStyle = ax.color || '#5eead4'; ctx.fillRect(74, y + 16, 932 * (val / 100), 18);
             y += 92;
           });
 
@@ -590,7 +745,7 @@
             y += 38;
           }
 
-          ctx.fillStyle = '#94a3b8'; ctx.font = '500 20px Inter, sans-serif';
+          ctx.fillStyle = '#cbd5e1'; ctx.font = '500 20px Inter, sans-serif';
           ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี', 74, 1272);
 
           var a = document.createElement('a');
@@ -621,7 +776,6 @@
         var RADAR_AXES = SCENARIO.RADAR_AXES || [];
 
         function SkillLabApp() {
-          /* ข้อมูลผู้เรียนและปลายทาง GAS จาก organ cloud 2.0 */
           var userInfoRef = useRef(null);
           if (!userInfoRef.current) {
             try {
@@ -638,6 +792,11 @@
             appsScriptUrl = localStorage.getItem('rjcloud_gas_url') ||
               (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.appsScriptUrl) || '';
           } catch (_) {}
+
+          var _theme = useState(function () {
+            try { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; } catch (_) { return 'light'; }
+          });
+          var theme = _theme[0], setTheme = _theme[1];
 
           var _phase = useState('briefing');
           var phase = _phase[0], setPhase = _phase[1];
@@ -678,7 +837,7 @@
           var learnerIdentity = _identity[0], setLearnerIdentity = _identity[1];
 
           var _mem = useState(function () {
-            return SCENARIO.createSessionMemory ? SCENARIO.createSessionMemory() : { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
+            return SCENARIO.createSessionMemory ? SCENARIO.createSessionMemory() : { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
           });
           var sessionMemory = _mem[0], setSessionMemory = _mem[1];
 
@@ -745,6 +904,20 @@
             setToastText(String(msg || ''));
             clearTimeout(toastTmRef.current);
             toastTmRef.current = setTimeout(function () { setToastText(''); }, ms || 3200);
+          }, []);
+
+          /* สลับธีม Light / Dark แบบ Retina Neumorphic และซิงก์ลง localStorage rjcloud_theme_v2 */
+          var handleToggleTheme = useCallback(function () {
+            setTheme(function (prev) {
+              var next = prev === 'dark' ? 'light' : 'dark';
+              try {
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('rjcloud_theme_v2', next);
+                var metaTheme = document.querySelector('meta[name="theme-color"]');
+                if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#1c222b' : '#e6ebf0');
+              } catch (_) {}
+              return next;
+            });
           }, []);
 
           /* เตรียม Audio Engine และ Preload รายชื่อเสียงผู้หญิงของเบราว์เซอร์ */
@@ -892,7 +1065,7 @@
             }
           }, [lang, voiceEnabled, currentEmotion, appsScriptUrl]);
 
-          /* เล่นเสียงพูดซิงก์พร้อมกัน 100% กับข้อความและปากขยับ (ไม่ขยับปากล่วงหน้า) */
+          /* เล่นเสียงพูดซิงก์พร้อมกัน 100% กับข้อความและปากขยับ */
           var speakNicha = useCallback(async function (text, opts) {
             var clean = String(text || '').trim();
             var o = opts || {};
@@ -953,7 +1126,6 @@
               return;
             }
 
-            /* โหมดสำรองด้วยเสียงผู้หญิงของเบราว์เซอร์ (ทั้ง TH และ EN) */
             if ('speechSynthesis' in window) {
               try {
                 var utt = new SpeechSynthesisUtterance(clean);
@@ -1057,7 +1229,7 @@
               : { introduced: false, name: '', addressTerm: 'คุณ', addressTermEN: 'you', roleId: 'unknown', roleLabelTH: 'ยังไม่ระบุวิชาชีพ' };
             var freshMem = SCENARIO.createSessionMemory
               ? SCENARIO.createSessionMemory()
-              : { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
+              : { totalTurns: 0, subTurnCount: 0, explainedFacts: [], askedTopics: [], openDoubts: [], confirmedLore: [], ruptureActive: false, ruptureRepairCount: 0, lastEmotion: 'SHOCK', emotionalTrajectory: [] };
 
             var s1 = TEN_STEPS[0] || { step: 1, emotion: 'SHOCK', relativeLineTH: '', cueTH: '' };
             var openLine = getStepSpeech(s1, activeLang, freshId);
@@ -1492,6 +1664,7 @@
           }, [evalResult, difficultyId, lang, learnerIdentity, silenceCount, triggerTotal, sessionMemory, preEff, postEff, showToast]);
 
           var isEn = lang === 'en';
+          var isDark = theme === 'dark';
           var curStep = TEN_STEPS[stepIdx] || TEN_STEPS[0] || { step: 1, hintTH: '', hintEN: '' };
 
           var gpuBadgeText = (gpuMode === 'auto' ? 'AUTO • ' : '') +
@@ -1504,70 +1677,83 @@
             'มั่นใจในการเปิดทางเลือกการบริจาคอวัยวะและเคารพการตัดสินใจ'
           ];
 
-          /* ===================== เฟส 1: BRIEFING ===================== */
+          /* ===================== เฟส 1: BRIEFING (RETINA NEUMORPHIC) ===================== */
           if (phase === 'briefing') {
             return h('div', { className: 'min-h-screen w-full py-5 px-3 sm:px-6 flex justify-center' },
-              h('div', { className: 'w-full max-w-3xl space-y-4 pb-10' },
-                /* Top Nav */
-                h('div', { className: 'flex items-center justify-between gap-2' },
+              h('div', { className: 'w-full max-w-3xl space-y-5 pb-12' },
+                /* Floating Neumorphic Top Nav Bar */
+                h('nav', { className: 'neu-nav rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 sticky top-3 z-20' },
                   h('button', {
                     type: 'button',
                     onClick: function () { if (window.__RJ_IS_REAL_HOST) window.location.href = './index.html'; else showToast('หน้าหลัก organ cloud 2.0'); },
-                    className: 'px-3.5 py-2 rounded-2xl neu-card text-xs font-semibold hover:opacity-90 cursor-pointer'
+                    className: 'neu-btn px-3.5 py-2 rounded-xl text-xs font-bold'
                   }, '← กลับหน้าหลัก'),
                   h('div', { className: 'flex items-center gap-2' },
                     h('button', {
                       type: 'button',
+                      onClick: handleToggleTheme,
+                      className: 'neu-btn px-3 py-2 rounded-xl text-xs font-bold',
+                      title: isDark ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'
+                    }, isDark ? '☀️ สว่าง' : '🌙 มืด'),
+                    h('button', {
+                      type: 'button',
                       onClick: handleToggleLang,
-                      className: 'px-3 py-2 rounded-2xl neu-card text-xs font-mono font-bold text-teal-700 dark:text-teal-300 cursor-pointer'
+                      className: 'neu-btn px-3 py-2 rounded-xl text-xs font-mono font-bold neu-teal'
                     }, isEn ? '🌐 EN' : '🌐 TH'),
-                    h('span', { className: 'px-3 py-2 rounded-2xl neu-card text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300' }, 'v2027.78')
+                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.78')
                   )
                 ),
 
-                /* Case Card */
-                h('div', { className: 'neu-card rounded-3xl p-5 sm:p-6 space-y-4' },
-                  h('div', { className: 'space-y-1.5' },
-                    h('div', { className: 'text-[11px] font-mono font-bold tracking-wider text-teal-700 dark:text-teal-300 uppercase' }, 'AI SKILL LAB • 10-STEP CLINICAL SIMULATION (MULTIDISCIPLINARY)'),
-                    h('h1', { className: 'font-display text-lg sm:text-xl font-bold leading-snug' }, OFFICIAL_CASE.titleTH),
-                    h('p', { className: 'text-xs sm:text-sm leading-relaxed opacity-85' }, OFFICIAL_CASE.subtitleTH)
+                /* Toast ลอย (หน้า Briefing) */
+                toastText ? h('div', { className: 'fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none max-w-[92vw]' },
+                  h('div', { className: 'neu-nav px-4 py-2 rounded-full text-xs font-bold neu-teal text-center' }, toastText)
+                ) : null,
+
+                /* Case Card (Raised Large Neumorphic) */
+                h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-4' },
+                  h('div', { className: 'space-y-2' },
+                    h('div', { className: 'inline-flex items-center gap-1.5 neu-inset-sm px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider neu-teal uppercase' }, 'AI SKILL LAB • 10-STEP MULTIDISCIPLINARY'),
+                    h('h1', { className: 'font-display text-lg sm:text-xl font-bold leading-snug neu-text' }, OFFICIAL_CASE.titleTH),
+                    h('p', { className: 'text-xs sm:text-sm leading-relaxed neu-text-sub' }, OFFICIAL_CASE.subtitleTH)
                   ),
-                  h('div', { className: 'rounded-2xl p-3.5 bg-teal-500/10 border border-teal-500/20 text-xs leading-relaxed space-y-1' },
-                    h('div', { className: 'font-bold text-teal-800 dark:text-teal-200' }, '📋 ข้อมูลส่งต่อจากหอผู้ป่วยวิกฤต (ICU Handover)'),
-                    h('div', null, OFFICIAL_CASE.patientSummary)
+                  h('div', { className: 'neu-well-teal rounded-2xl p-4 text-xs leading-relaxed space-y-1' },
+                    h('div', { className: 'font-bold neu-teal' }, '📋 ข้อมูลส่งต่อจากหอผู้ป่วยวิกฤต (ICU Handover)'),
+                    h('div', { className: 'neu-text-sub' }, OFFICIAL_CASE.patientSummary)
                   ),
-                  /* Vimeo Prototype Embed */
-                  OFFICIAL_CASE.vimeoPrototypeId ? h('div', { className: 'space-y-1.5' },
-                    h('div', { className: 'text-xs font-bold opacity-85' }, '🎬 วิดีโอตัวอย่างการสื่อสารต้นแบบ'),
-                    h('div', { className: 'relative w-full overflow-hidden rounded-2xl bg-slate-900', style: { paddingTop: '56.25%' } },
-                      h('iframe', {
-                        src: 'https://player.vimeo.com/video/' + OFFICIAL_CASE.vimeoPrototypeId + '?badge=0&autopause=0',
-                        className: 'absolute inset-0 w-full h-full border-0',
-                        allow: 'autoplay; fullscreen; picture-in-picture',
-                        allowFullScreen: true,
-                        title: 'Vimeo Prototype'
-                      })
+                  /* Vimeo Prototype Embed in Neumorphic Inset Well */
+                  OFFICIAL_CASE.vimeoPrototypeId ? h('div', { className: 'space-y-2' },
+                    h('div', { className: 'text-xs font-bold neu-text-sub' }, '🎬 วิดีโอตัวอย่างการสื่อสารต้นแบบ'),
+                    h('div', { className: 'neu-inset p-1.5 rounded-2xl' },
+                      h('div', { className: 'relative w-full overflow-hidden rounded-xl bg-slate-900', style: { paddingTop: '56.25%' } },
+                        h('iframe', {
+                          src: 'https://player.vimeo.com/video/' + OFFICIAL_CASE.vimeoPrototypeId + '?badge=0&autopause=0',
+                          className: 'absolute inset-0 w-full h-full border-0',
+                          allow: 'autoplay; fullscreen; picture-in-picture',
+                          allowFullScreen: true,
+                          title: 'Vimeo Prototype'
+                        })
+                      )
                     )
                   ) : null
                 ),
 
                 /* Pre-Training Self-Efficacy + Mode Picker */
-                h('div', { className: 'neu-card rounded-3xl p-5 sm:p-6 space-y-4' },
-                  h('div', { className: 'font-display font-bold text-sm' }, '🎯 ประเมินความมั่นใจก่อนเริ่มฝึก (Pre-Training Self-Efficacy)'),
-                  h('div', { className: 'space-y-3' },
+                h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-5' },
+                  h('div', { className: 'font-display font-bold text-sm sm:text-base neu-text' }, '🎯 ประเมินความมั่นใจก่อนเริ่มฝึก (Pre-Training Self-Efficacy)'),
+                  h('div', { className: 'space-y-3.5' },
                     selfEffItems.map(function (label, idx) {
-                      return h('div', { key: idx, className: 'space-y-1.5' },
+                      return h('div', { key: idx, className: 'space-y-2' },
                         h('div', { className: 'flex justify-between text-xs gap-2' },
-                          h('span', null, (idx + 1) + '. ' + label),
-                          h('span', { className: 'font-mono font-bold text-teal-700 dark:text-teal-300 shrink-0' }, preEff[idx] + ' / 5')
+                          h('span', { className: 'neu-text-sub font-medium' }, (idx + 1) + '. ' + label),
+                          h('span', { className: 'font-mono font-bold neu-teal shrink-0' }, preEff[idx] + ' / 5')
                         ),
-                        h('div', { className: 'grid grid-cols-5 gap-1.5' },
+                        h('div', { className: 'grid grid-cols-5 gap-2' },
                           [1, 2, 3, 4, 5].map(function (n) {
                             var active = preEff[idx] === n;
                             return h('button', {
                               key: n, type: 'button',
                               onClick: function () { setPreEff(function (prev) { var cp = prev.slice(); cp[idx] = n; return cp; }); },
-                              className: 'py-2 rounded-xl text-xs font-bold transition cursor-pointer ' + (active ? 'bg-teal-600 text-white shadow' : 'bg-slate-500/10 hover:bg-slate-500/20')
+                              className: 'py-2 rounded-xl text-xs font-bold neu-btn ' + (active ? 'is-pressed-teal' : 'neu-text-muted')
                             }, String(n));
                           })
                         )
@@ -1575,99 +1761,108 @@
                     })
                   ),
 
-                  h('div', { className: 'pt-2 grid grid-cols-2 gap-2.5' },
+                  h('div', { className: 'pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3' },
                     h('button', {
                       type: 'button',
                       onClick: function () { setDifficultyId('normal'); },
-                      className: 'p-3 rounded-2xl text-left border transition cursor-pointer ' + (difficultyId === 'normal' ? 'bg-teal-600/15 border-teal-500 font-bold' : 'border-slate-400/25 opacity-75')
+                      className: 'p-3.5 rounded-2xl text-left neu-btn ' + (difficultyId === 'normal' ? 'is-pressed-teal' : '')
                     },
-                      h('div', { className: 'text-xs font-bold' }, '🟢 โหมดมาตรฐาน (Normal)'),
-                      h('div', { className: 'text-[11px] opacity-80 mt-0.5' }, 'แสดงเกจ Trust แนวทางสเต็ป และคำแนะนำคลินิก')
+                      h('div', { className: 'text-xs font-bold ' + (difficultyId === 'normal' ? 'neu-teal' : 'neu-text') }, '🟢 โหมดมาตรฐาน (Normal)'),
+                      h('div', { className: 'text-[11px] neu-text-muted mt-1 font-normal' }, 'แสดงเกจ Trust แนวทางสเต็ป และคำแนะนำคลินิก')
                     ),
                     h('button', {
                       type: 'button',
                       onClick: function () { setDifficultyId('hard'); },
-                      className: 'p-3 rounded-2xl text-left border transition cursor-pointer ' + (difficultyId === 'hard' ? 'bg-rose-600/15 border-rose-500 font-bold' : 'border-slate-400/25 opacity-75')
+                      className: 'p-3.5 rounded-2xl text-left neu-btn ' + (difficultyId === 'hard' ? 'is-pressed-rose' : '')
                     },
-                      h('div', { className: 'text-xs font-bold' }, '🔥 โหมดท้าทาย (Hard)'),
-                      h('div', { className: 'text-[11px] opacity-80 mt-0.5' }, 'ซ่อนแนวทางและเกจ Trust ซักถามเข้มข้นสมจริง')
+                      h('div', { className: 'text-xs font-bold ' + (difficultyId === 'hard' ? 'neu-rose' : 'neu-text') }, '🔥 โหมดท้าทาย (Hard)'),
+                      h('div', { className: 'text-[11px] neu-text-muted mt-1 font-normal' }, 'ซ่อนแนวทางและเกจ Trust ซักถามเข้มข้นสมจริง')
                     )
                   ),
 
                   h('button', {
                     type: 'button',
                     onClick: function () { handleStart(); },
-                    className: 'w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-700 to-cyan-700 hover:from-teal-600 hover:to-cyan-600 text-white font-display font-bold text-sm sm:text-base shadow-lg transition active:scale-[0.99] cursor-pointer'
+                    className: 'neu-cta w-full py-3.5 rounded-2xl font-display font-bold text-sm sm:text-base'
                   }, '🚪 เข้าห้องรับรองญาติเพื่อพบคุณฌิชา')
                 )
               )
             );
           }
 
-          /* ===================== เฟส 3: RESULT (5-AXIS DEBRIEF) ===================== */
+          /* ===================== เฟส 3: RESULT (5-AXIS DEBRIEF • RETINA NEUMORPHIC) ===================== */
           if (phase === 'result' && evalResult) {
             return h('div', { className: 'min-h-screen w-full py-5 px-3 sm:px-6 flex justify-center' },
-              h('div', { className: 'w-full max-w-3xl space-y-4 pb-12' },
-                h('div', { className: 'neu-card rounded-3xl p-5 sm:p-6 space-y-4' },
+              h('div', { className: 'w-full max-w-3xl space-y-5 pb-12' },
+                h('nav', { className: 'neu-nav rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2' },
+                  h('span', { className: 'text-xs font-display font-bold neu-teal' }, '📊 5-Axis Clinical Debrief'),
+                  h('button', {
+                    type: 'button',
+                    onClick: handleToggleTheme,
+                    className: 'neu-btn px-3 py-1.5 rounded-xl text-xs font-bold'
+                  }, isDark ? '☀️ สว่าง' : '🌙 มืด')
+                ),
+
+                h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-5' },
                   h('div', { className: 'flex flex-wrap items-center justify-between gap-3' },
                     h('div', null,
-                      h('div', { className: 'text-[11px] font-mono font-bold text-teal-700 dark:text-teal-300' }, '5-AXIS CLINICAL COMMUNICATION DEBRIEF'),
-                      h('h2', { className: 'font-display text-lg sm:text-xl font-bold mt-0.5' }, 'สรุปผลฝึกสื่อสารกับคุณฌิชา')
+                      h('div', { className: 'text-[11px] font-mono font-bold neu-teal uppercase' }, '5-AXIS CLINICAL COMMUNICATION DEBRIEF'),
+                      h('h2', { className: 'font-display text-lg sm:text-xl font-bold mt-0.5 neu-text' }, 'สรุปผลฝึกสื่อสารกับคุณฌิชา')
                     ),
-                    h('div', { className: 'px-4 py-2 rounded-2xl bg-teal-600 text-white font-mono text-xl font-bold' }, evalResult.score + ' / 100')
+                    h('div', { className: 'neu-well-teal px-4 py-2 rounded-2xl font-mono text-xl font-bold neu-teal' }, evalResult.score + ' / 100')
                   ),
-                  h('div', { className: 'p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-xs font-bold text-emerald-800 dark:text-emerald-200' },
+                  h('div', { className: 'neu-well-teal p-3.5 rounded-2xl text-xs font-bold neu-teal' },
                     '💬 ' + ((evalResult.decision && (isEn ? evalResult.decision.badgeEN : evalResult.decision.badgeTH)) || '')
                   ),
-                  h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-4 items-center' },
-                    renderRadarSvg(h, RADAR_AXES, evalResult.radar),
-                    h('div', { className: 'space-y-2.5 text-xs' },
+                  h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-5 items-center' },
+                    h('div', { className: 'neu-inset rounded-2xl p-3' }, renderRadarSvg(h, RADAR_AXES, evalResult.radar, isDark)),
+                    h('div', { className: 'space-y-3 text-xs' },
                       RADAR_AXES.map(function (ax) {
                         var item = (evalResult.radar || []).find(function (r) { return r.key === ax.key; });
                         var val = item ? item.value : 0;
-                        return h('div', { key: ax.key, className: 'space-y-1' },
-                          h('div', { className: 'flex justify-between font-semibold' },
+                        return h('div', { key: ax.key, className: 'space-y-1.5' },
+                          h('div', { className: 'flex justify-between font-semibold neu-text-sub' },
                             h('span', null, ax.labelTH),
-                            h('span', { className: 'font-mono' }, val + '%')
+                            h('span', { className: 'font-mono font-bold neu-teal' }, val + '%')
                           ),
-                          h('div', { className: 'h-2 rounded-full bg-slate-500/15 overflow-hidden' },
-                            h('div', { className: 'h-full rounded-full', style: { width: val + '%', background: ax.color || '#14b8a6' } })
+                          h('div', { className: 'h-2.5 rounded-full neu-inset-sm overflow-hidden p-[2px]' },
+                            h('div', { className: 'h-full rounded-full transition-all duration-500', style: { width: val + '%', background: ax.color || 'var(--neu-teal)' } })
                           )
                         );
                       })
                     )
                   ),
-                  h('div', { className: 'space-y-2 text-xs leading-relaxed' },
-                    h('div', { className: 'p-3 rounded-2xl bg-slate-500/10' }, h('strong', null, '📝 ภาพรวม: '), evalResult.summary),
-                    h('div', { className: 'p-3 rounded-2xl bg-sky-500/10' }, h('strong', null, '✨ ช่วงเวลาที่น่าประทับใจ (Golden Moment): '), evalResult.goldenMoment),
-                    h('div', { className: 'p-3 rounded-2xl bg-amber-500/10' }, h('strong', null, '🎯 จุดพัฒนาต่อ (Turning Point): '), evalResult.turningPoint)
+                  h('div', { className: 'space-y-2.5 text-xs leading-relaxed' },
+                    h('div', { className: 'p-3.5 rounded-2xl neu-inset-sm neu-text-sub' }, h('strong', { className: 'neu-text' }, '📝 ภาพรวม: '), evalResult.summary),
+                    h('div', { className: 'p-3.5 rounded-2xl neu-well-sky neu-text-sub' }, h('strong', { className: 'neu-sky' }, '✨ ช่วงเวลาที่น่าประทับใจ (Golden Moment): '), evalResult.goldenMoment),
+                    h('div', { className: 'p-3.5 rounded-2xl neu-well-amber neu-text-sub' }, h('strong', { className: 'neu-amber' }, '🎯 จุดพัฒนาต่อ (Turning Point): '), evalResult.turningPoint)
                   )
                 ),
 
                 /* Post-Training Self-Efficacy */
-                h('div', { className: 'neu-card rounded-3xl p-5 sm:p-6 space-y-4' },
-                  h('div', { className: 'font-display font-bold text-sm' }, '📈 ประเมินความมั่นใจหลังฝึกเสร็จ (Post-Training Self-Efficacy)'),
-                  h('div', { className: 'space-y-3' },
+                h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-5' },
+                  h('div', { className: 'font-display font-bold text-sm sm:text-base neu-text' }, '📈 ประเมินความมั่นใจหลังฝึกเสร็จ (Post-Training Self-Efficacy)'),
+                  h('div', { className: 'space-y-3.5' },
                     selfEffItems.map(function (label, idx) {
-                      return h('div', { key: idx, className: 'space-y-1.5' },
+                      return h('div', { key: idx, className: 'space-y-2' },
                         h('div', { className: 'flex justify-between text-xs gap-2' },
-                          h('span', null, (idx + 1) + '. ' + label),
-                          h('span', { className: 'font-mono font-bold text-teal-700 dark:text-teal-300 shrink-0' }, postEff[idx] + ' / 5')
+                          h('span', { className: 'neu-text-sub font-medium' }, (idx + 1) + '. ' + label),
+                          h('span', { className: 'font-mono font-bold neu-teal shrink-0' }, postEff[idx] + ' / 5')
                         ),
-                        h('div', { className: 'grid grid-cols-5 gap-1.5' },
+                        h('div', { className: 'grid grid-cols-5 gap-2' },
                           [1, 2, 3, 4, 5].map(function (n) {
                             var active = postEff[idx] === n;
                             return h('button', {
                               key: n, type: 'button',
                               onClick: function () { setPostEff(function (prev) { var cp = prev.slice(); cp[idx] = n; return cp; }); },
-                              className: 'py-2 rounded-xl text-xs font-bold transition cursor-pointer ' + (active ? 'bg-teal-600 text-white shadow' : 'bg-slate-500/10 hover:bg-slate-500/20')
+                              className: 'py-2 rounded-xl text-xs font-bold neu-btn ' + (active ? 'is-pressed-teal' : 'neu-text-muted')
                             }, String(n));
                           })
                         )
                       );
                     })
                   ),
-                  h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2' },
+                  h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2' },
                     h('button', {
                       type: 'button',
                       onClick: function () {
@@ -1683,17 +1878,17 @@
                         });
                         showToast(ok ? '🖼️ ดาวน์โหลดการ์ดผลฝึก PNG เรียบร้อยค่ะ' : '⚠️ ไม่สามารถสร้างภาพการ์ดได้ค่ะ');
                       },
-                      className: 'py-3 rounded-2xl neu-card text-xs font-bold cursor-pointer'
+                      className: 'py-3 rounded-2xl neu-btn text-xs font-bold'
                     }, '🖼️ บันทึกการ์ด PNG'),
                     h('button', {
                       type: 'button',
                       onClick: function () { handleStart(); },
-                      className: 'py-3 rounded-2xl neu-card text-xs font-bold cursor-pointer'
+                      className: 'py-3 rounded-2xl neu-btn text-xs font-bold'
                     }, '🔄 ฝึกซ้ำอีกครั้ง'),
                     h('button', {
                       type: 'button',
                       onClick: handleFinishAndSave,
-                      className: 'py-3 rounded-2xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold shadow cursor-pointer'
+                      className: 'py-3 rounded-2xl neu-cta text-xs font-bold'
                     }, '✅ บันทึกผลฝึกและไปต่อ')
                   )
                 )
@@ -1741,43 +1936,37 @@
               }
             }),
 
-            /* เงาไล่ระดับด้านบนและมุมขวาล่างเพื่อความคมชัดของตัวหนังสือ */
+            /* เงาไล่ระดับด้านบนและมุมขวาล่าง */
             h('div', { className: 'fixed top-0 left-0 right-0 h-24 top-scrim z-[4] pointer-events-none' }),
             h('div', { className: 'fixed inset-0 bottom-scrim z-[4] pointer-events-none transition-opacity duration-300 ' + (dockCollapsed ? 'opacity-0' : 'opacity-100') }),
 
-            /* ม่านเตรียมความพร้อม (รอฉาก 3 มิติ + โมเดลคุณฌิชา + เสียงสเต็ป 1 พร้อมกัน) */
-            !stageReady ? h('div', { className: 'fixed inset-0 z-40 flex items-center justify-center bg-slate-950/82 backdrop-blur-md p-6' },
+            /* ม่านเตรียมความพร้อม */
+            !stageReady ? h('div', { className: 'fixed inset-0 z-40 flex items-center justify-center bg-[#1c222b]/88 backdrop-blur-md p-6' },
               h('div', { className: 'text-center space-y-3 max-w-xs' },
-                h('div', { className: 'w-12 h-12 mx-auto rounded-full border-2 border-teal-300/30 border-t-teal-300 animate-spin' }),
-                h('div', { className: 'font-display font-bold text-base text-teal-100' }, isEn ? 'Preparing Consultation Room & Voice...' : 'กำลังเตรียมห้องรับรองและเสียงคุณฌิชา...'),
-                h('div', { className: 'text-xs text-slate-300' }, isEn ? 'Syncing 3D scene, facial rig, and studio voice together' : 'ซิงก์ฉาก 3 มิติ สีหน้า และเสียงพูดให้พร้อมกันก่อนเริ่มสนทนาค่ะ')
+                h('div', { className: 'w-12 h-12 mx-auto rounded-full border-2 border-[#5eead4]/30 border-t-[#5eead4] animate-spin' }),
+                h('div', { className: 'font-display font-bold text-base text-[#f8fafc]' }, isEn ? 'Preparing Consultation Room & Voice...' : 'กำลังเตรียมห้องรับรองและเสียงคุณฌิชา...'),
+                h('div', { className: 'text-xs text-[#cbd5e1]' }, isEn ? 'Syncing 3D scene, facial rig, and studio voice together' : 'ซิงก์ฉาก 3 มิติ สีหน้า และเสียงพูดให้พร้อมกันก่อนเริ่มสนทนาค่ะ')
               )
             ) : null,
 
-            /* นับถอยหลัง 5.00 วินาทีแบบ Chrono-Orb 3 ชั้น 60 FPS พร้อมเศษวินาที (ขณะคุณฌิชาหน้านิ่ง NEUTRAL) */
-            stageReady && countdownMs !== null ? h('div', { className: 'fixed inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/38 backdrop-blur-[2px] p-4' },
+            /* นับถอยหลัง 5.00 วินาทีแบบ Chrono-Orb 3 ชั้น 60 FPS */
+            stageReady && countdownMs !== null ? h('div', { className: 'fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#0e1218]/42 backdrop-blur-[2px] p-4' },
               h('div', { className: 'relative flex items-center justify-center w-[228px] h-[228px]' },
-                /* คลื่นแสงกระเพื่อมทุกวินาที */
                 h('div', {
                   key: 'rip-' + countdownSecPulse,
-                  className: 'chrono-ripple absolute inset-4 rounded-full border-2 border-teal-300/75 pointer-events-none'
+                  className: 'chrono-ripple absolute inset-4 rounded-full border-2 border-[#5eead4]/75 pointer-events-none'
                 }),
-                /* SVG วงแหวน Chrono-Orb 3 ชั้น */
                 h('svg', { viewBox: '0 0 220 220', className: 'w-full h-full overflow-visible' },
                   h('defs', null,
                     h('linearGradient', { id: 'chronoGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
                       h('stop', { offset: '0%', stopColor: '#5eead4' }),
-                      h('stop', { offset: '55%', stopColor: '#38bdf8' }),
+                      h('stop', { offset: '55%', stopColor: '#7dd3fc' }),
                       h('stop', { offset: '100%', stopColor: '#fde68a' })
                     )
                   ),
-                  /* ชั้นนอกหมุนตามเข็ม */
                   h('circle', { cx: 110, cy: 110, r: 102, fill: 'none', stroke: 'rgba(94,234,212,0.34)', strokeWidth: '1.5', strokeDasharray: '10 8 2 8', className: 'chrono-ring-cw' }),
-                  /* หน้าปัด 60 ขีดหมุนทวนเข็ม */
-                  h('circle', { cx: 110, cy: 110, r: 94, fill: 'none', stroke: 'rgba(148,163,184,0.38)', strokeWidth: '4', strokeDasharray: '1.5 8.34', className: 'chrono-ring-ccw' }),
-                  /* วงแหวนพื้นหลัง */
-                  h('circle', { cx: 110, cy: 110, r: 86, fill: 'rgba(8,14,26,0.52)', stroke: 'rgba(255,255,255,0.14)', strokeWidth: '6' }),
-                  /* วงแหวน Progress เรืองแสง */
+                  h('circle', { cx: 110, cy: 110, r: 94, fill: 'none', stroke: 'rgba(203,213,225,0.38)', strokeWidth: '4', strokeDasharray: '1.5 8.34', className: 'chrono-ring-ccw' }),
+                  h('circle', { cx: 110, cy: 110, r: 86, fill: 'rgba(22,28,38,0.58)', stroke: 'rgba(255,255,255,0.14)', strokeWidth: '6' }),
                   h('circle', {
                     cx: 110, cy: 110, r: 86, fill: 'none',
                     stroke: 'url(#chronoGrad)', strokeWidth: '6.5', strokeLinecap: 'round',
@@ -1786,22 +1975,20 @@
                     transform: 'rotate(-90 110 110)',
                     style: { filter: 'drop-shadow(0 0 10px rgba(94,234,212,0.8))' }
                   }),
-                  /* จุดดาวหางนำปลายเส้น */
                   h('circle', { cx: cdCometX, cy: cdCometY, r: '5.5', fill: '#ffffff', style: { filter: 'drop-shadow(0 0 12px #5eead4)' } })
                 ),
-                /* ตัวเลขวินาที + เศษวินาทีละเอียด 60 FPS */
                 h('div', { className: 'absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none' },
                   h('div', {
                     key: 'dig-' + countdownSecPulse,
                     className: 'chrono-pop font-mono-num text-6xl font-bold text-white leading-none'
                   }, String(Math.max(1, Math.ceil(countdownMs / 1000)))),
-                  h('div', { className: 'font-mono-num text-xs font-bold tracking-widest text-teal-200 mt-1.5 text-halo' },
+                  h('div', { className: 'font-mono-num text-xs font-bold tracking-widest text-[#5eead4] mt-1.5 text-halo' },
                     '0' + cdWhole + '.' + cdFrac + ' SEC'
                   )
                 )
               ),
               h('div', { className: 'mt-3 text-center space-y-2.5 max-w-xs' },
-                h('div', { className: 'font-display font-bold text-sm text-teal-100 text-halo' }, cdHintMap[countdownSecPulse] || cdHintMap[1]),
+                h('div', { className: 'font-display font-bold text-sm text-[#f8fafc] text-halo' }, cdHintMap[countdownSecPulse] || cdHintMap[1]),
                 h('button', {
                   type: 'button',
                   onClick: function () { if (countdownCancelRef.current) countdownCancelRef.current(true); },
@@ -1812,12 +1999,11 @@
 
             /* แถบแจ้งเตือน Toast ลอยใต้แถบควบคุมด้านบน */
             toastText ? h('div', { className: 'fixed top-[76px] left-1/2 -translate-x-1/2 z-40 pointer-events-none max-w-[92vw]' },
-              h('div', { className: 'px-3.5 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md text-[11.5px] font-semibold text-teal-200 text-center border border-teal-400/25 shadow-lg' }, toastText)
+              h('div', { className: 'px-3.5 py-1.5 rounded-full bg-[#161c26]/82 backdrop-blur-md text-[11.5px] font-semibold text-[#5eead4] text-center border border-[#5eead4]/30 shadow-lg' }, toastText)
             ) : null,
 
-            /* แถบควบคุมด้านบน 2 แถวสะอาดตา (ลบป้ายอารมณ์ Shocked และปุ่มมุมกล้อง 4 ปุ่มออกแล้ว) */
+            /* แถบควบคุมด้านบน 2 แถวสะอาดตา */
             h('header', { className: 'fixed top-0 left-0 right-0 z-20 px-3 sm:px-5 pt-safe space-y-1 pointer-events-auto' },
-              /* แถวที่ 1: ออก / TH-EN / .GLB (ถ้ายังไม่โหลด)  |  Normal / Hard / รีเซ็ต / ตั้งค่า */
               h('div', { className: 'flex items-center justify-between gap-1 text-[11px] sm:text-xs' },
                 h('div', { className: 'flex items-center gap-1 shrink-0' },
                   h('button', {
@@ -1829,7 +2015,7 @@
                   !isModelLoaded && FX_MOD ? h('button', {
                     type: 'button',
                     onClick: function () { if (glbInputRef.current) glbInputRef.current.click(); },
-                    className: 'ui-btn text-amber-200 font-semibold'
+                    className: 'ui-btn text-[#fde68a] font-semibold'
                   }, '📂 .GLB') : null
                 ),
                 h('div', { className: 'flex items-center gap-1 shrink-0' },
@@ -1847,19 +2033,18 @@
                   h('button', { type: 'button', onClick: function () { setShowSettings(true); }, className: 'ui-btn', title: 'ตั้งค่า' }, '⚙️')
                 )
               ),
-              /* แถวที่ 2: สถานะ Auto WebGPU Ultra  |  ปุ่ม เงียบ 2.5s / ทิชชู่ / กาแฟ */
               h('div', { className: 'flex items-center justify-between gap-2 text-[10.5px] sm:text-[11px]' },
                 h('button', {
                   type: 'button',
                   onClick: function () { setShowSettings(true); },
-                  className: 'ui-btn font-mono text-[10px] text-teal-300/95 tracking-wide px-1'
+                  className: 'ui-btn font-mono text-[10px] text-[#5eead4] tracking-wide px-1'
                 }, '⚡ ' + gpuBadgeText),
                 h('div', { className: 'flex items-center gap-1 shrink-0' },
                   h('button', {
                     type: 'button',
                     disabled: silenceTimer > 0 || Boolean(finalDecision),
                     onClick: handleSilence,
-                    className: 'ui-btn font-semibold text-amber-100'
+                    className: 'ui-btn font-semibold text-[#fde68a]'
                   }, '🤫 ' + (silenceTimer > 0 ? (silenceTimer + 's') : (isEn ? '2.5s' : 'เงียบ'))),
                   h('button', {
                     type: 'button',
@@ -1881,10 +2066,10 @@
             dockCollapsed ? h('button', {
               type: 'button',
               onClick: function () { setDockCollapsed(false); },
-              className: 'fixed right-3 bottom-5 z-20 px-3 py-2 rounded-2xl bg-slate-950/65 backdrop-blur border border-teal-400/35 text-xs font-bold text-teal-200 shadow-lg cursor-pointer'
+              className: 'fixed right-3 bottom-5 z-20 px-3 py-2 rounded-2xl bg-[#161c26]/75 backdrop-blur border border-[#5eead4]/35 text-xs font-bold text-[#5eead4] shadow-lg cursor-pointer'
             }, '❮ 💬 ' + (isEn ? 'Chat' : 'บทสนทนา')) : null,
 
-            /* กล่องบทสนทนาช่วงล่างขวา (ไม่บังใบหน้าคุณฌิชา + ปัดขวาเพื่อพับเก็บได้) */
+            /* กล่องบทสนทนาช่วงล่างขวา */
             stageReady && countdownMs === null ? h('aside', {
               onTouchStart: function (e) { if (e.touches.length === 1) swipeStartXRef.current = e.touches[0].clientX; },
               onTouchEnd: function (e) {
@@ -1895,60 +2080,56 @@
               },
               className: 'side-dock fixed right-3 sm:right-5 bottom-2.5 sm:bottom-4 z-20 w-[min(93vw,405px)] max-h-[48vh] flex flex-col gap-1.5 pb-safe ' + (dockCollapsed ? 'is-collapsed' : '')
             },
-              /* แถบคลื่นเสียง + ฟังซ้ำ/หยุดเสียง + พับเก็บ */
               h('div', { className: 'flex items-center justify-between gap-2 shrink-0' },
                 h('div', { className: 'flex items-center gap-2 ' + (isSpeaking ? 'is-speaking' : '') },
                   h('div', { className: 'flex items-center gap-[3px] h-4' },
                     h('span', { className: 'voice-bar' }), h('span', { className: 'voice-bar' }), h('span', { className: 'voice-bar' }), h('span', { className: 'voice-bar' }), h('span', { className: 'voice-bar' })
                   ),
                   isSpeaking
-                    ? h('button', { type: 'button', onClick: stopVoice, className: 'ui-btn text-[11px] font-semibold text-rose-200' }, '⏹ ' + (isEn ? 'Stop' : 'หยุดเสียง'))
+                    ? h('button', { type: 'button', onClick: stopVoice, className: 'ui-btn text-[11px] font-semibold text-[#fda4af]' }, '⏹ ' + (isEn ? 'Stop' : 'หยุดเสียง'))
                     : h('button', {
                         type: 'button',
                         disabled: !latestCaption || isAudioPreparing,
                         onClick: function () { speakNicha(latestCaption, { emotion: currentEmotion, lang: lang }); },
-                        className: 'ui-btn text-[11px] font-semibold text-teal-200'
+                        className: 'ui-btn text-[11px] font-semibold text-[#5eead4]'
                       }, isAudioPreparing ? ('⏳ ' + (isEn ? 'Loading voice...' : 'เตรียมเสียง...')) : ('🔁 ' + (isEn ? 'Replay' : 'ฟังซ้ำ')))
                 ),
-                h('button', { type: 'button', onClick: function () { setDockCollapsed(true); }, className: 'ui-btn text-[11px] font-bold text-teal-200' }, (isEn ? 'Hide' : 'พับเก็บ') + ' ❯')
+                h('button', { type: 'button', onClick: function () { setDockCollapsed(true); }, className: 'ui-btn text-[11px] font-bold text-[#5eead4]' }, (isEn ? 'Hide' : 'พับเก็บ') + ' ❯')
               ),
 
-              /* คำพูดคุณฌิชา + ภาษากาย (เลื่อนอ่านได้ถ้าข้อความยาว ไม่ดันขึ้นไปบังใบหน้า) */
               h('div', { className: 'overflow-y-auto no-scrollbar space-y-1 pr-0.5' },
-                latestCaption ? h('div', { className: 'text-[12.5px] sm:text-[13px] font-medium leading-relaxed text-white text-halo' }, '“' + latestCaption + '”') : null,
-                latestCue ? h('div', { className: 'text-[10.5px] italic text-sky-200/95 text-halo' }, '(' + latestCue + ')') : null,
-                h('div', { className: 'text-[10px] font-semibold text-halo ' + (learnerIdentity.introduced ? 'text-emerald-300' : 'text-amber-300') },
+                latestCaption ? h('div', { className: 'text-[12.5px] sm:text-[13px] font-medium leading-relaxed text-[#f8fafc] text-halo' }, '“' + latestCaption + '”') : null,
+                latestCue ? h('div', { className: 'text-[10.5px] italic text-[#7dd3fc] text-halo' }, '(' + latestCue + ')') : null,
+                h('div', { className: 'text-[10px] font-semibold text-halo ' + (learnerIdentity.introduced ? 'text-[#5eead4]' : 'text-[#fde68a]') },
                   learnerIdentity.introduced
                     ? ('👤 ' + learnerIdentity.addressTerm + ' · ' + learnerIdentity.roleLabelTH)
                     : (isEn ? '❓ Nicha does not know who you are yet — introduce your name & profession' : '❓ คุณฌิชายังไม่รู้ว่าคุณคือใคร — แนะนำชื่อและอาชีพของคุณก่อนนะคะ')
                 )
               ),
 
-              /* โหมด Normal: Trust Bar + สเต็ป + Hint + CoachNote | โหมด Hard */
               difficultyId === 'normal'
                 ? h('div', { className: 'space-y-1 shrink-0' },
                     h('div', { className: 'flex items-center justify-between text-[10px] text-halo' },
-                      h('span', { className: 'font-semibold text-slate-100' },
+                      h('span', { className: 'font-semibold text-[#f8fafc]' },
                         'Trust · ' + curStep.step + '/10' + (sessionMemory.subTurnCount > 0 ? (isEn ? ' (Follow-up)' : ' (ถามย้ำ)') : '')
                       ),
-                      h('span', { className: 'font-mono font-bold text-teal-300' }, Math.round(trustScore) + '%')
+                      h('span', { className: 'font-mono font-bold text-[#5eead4]' }, Math.round(trustScore) + '%')
                     ),
                     h('div', { className: 'h-1 rounded-full bg-white/15 overflow-hidden' },
-                      h('div', { className: 'h-full bg-gradient-to-r from-sky-400 to-teal-300 transition-all duration-500', style: { width: Math.max(0, Math.min(100, trustScore)) + '%' } })
+                      h('div', { className: 'h-full bg-gradient-to-r from-[#7dd3fc] to-[#5eead4] transition-all duration-500', style: { width: Math.max(0, Math.min(100, trustScore)) + '%' } })
                     ),
-                    h('div', { className: 'text-[10.5px] text-teal-100 leading-snug text-halo' }, '💡 ' + (isEn ? (curStep.hintEN || curStep.hintTH) : curStep.hintTH)),
-                    latestCoachNote ? h('div', { className: 'text-[10px] text-amber-200/95 leading-snug text-halo' }, '🎯 ' + latestCoachNote) : null
+                    h('div', { className: 'text-[10.5px] text-[#e2e8f0] leading-snug text-halo' }, '💡 ' + (isEn ? (curStep.hintEN || curStep.hintTH) : curStep.hintTH)),
+                    latestCoachNote ? h('div', { className: 'text-[10px] text-[#fde68a] leading-snug text-halo' }, '🎯 ' + latestCoachNote) : null
                   )
-                : h('div', { className: 'text-[10.5px] text-rose-200 leading-snug text-halo shrink-0' },
+                : h('div', { className: 'text-[10.5px] text-[#fda4af] leading-snug text-halo shrink-0' },
                     '🔥 ' + (isEn ? 'Hard Mode: No hints, hidden Trust meter.' : 'โหมดท้าทาย (Hard): ซ่อนแนวทางและเกจ Trust สื่อสารจริงตามบทบาทสหวิชาชีพ')
                   ),
 
-              /* ปุ่มสรุปผล (แสดงทันทีเมื่อจบสเต็ป 10 หรือมี finalDecision) หรือ ช่องพิมพ์+ไมค์ */
               finalDecision
                 ? h('button', {
                     type: 'button',
                     onClick: handleOpenResult,
-                    className: 'w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-display font-bold text-xs shadow-lg cursor-pointer'
+                    className: 'w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#17665f] to-[#03598a] hover:brightness-110 text-white font-display font-bold text-xs shadow-lg cursor-pointer'
                   }, '📊 ดูรายงานประเมินผล 5 แกน (5-Axis Debrief)')
                 : h('form', {
                     onSubmit: function (e) { e.preventDefault(); handleSend(); },
@@ -1975,36 +2156,44 @@
                     h('button', {
                       type: 'submit',
                       disabled: isAiThinking || !inputText.trim(),
-                      className: 'ui-btn text-xs font-bold text-sky-300 shrink-0'
+                      className: 'ui-btn text-xs font-bold text-[#7dd3fc] shrink-0'
                     }, isAiThinking ? '...' : (isEn ? 'Send' : 'ส่ง')),
                     stepIdx >= 4 ? h('button', {
                       type: 'button',
                       onClick: handleOpenResult,
-                      className: 'ui-btn text-xs text-emerald-300 shrink-0',
+                      className: 'ui-btn text-xs text-[#5eead4] shrink-0',
                       title: 'สรุปผลประเมิน'
                     }, '📊') : null
                   )
             ) : null,
 
-            /* หน้าต่างตั้งค่าระบบ (⚙️ Auto WebGPU Ultra + เสียงพูด + โหลด .GLB) */
-            showSettings ? h('div', { className: 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm' },
-              h('div', { className: 'glass-dark max-w-sm w-full rounded-3xl p-5 space-y-4 text-xs text-slate-100 shadow-2xl' },
+            /* หน้าต่างตั้งค่าระบบ (Retina Neumorphic Theme Tokens) */
+            showSettings ? h('div', { className: 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm' },
+              h('div', { className: 'glass-neu-modal max-w-sm w-full rounded-3xl p-5 space-y-4 text-xs' },
                 h('div', { className: 'flex items-center justify-between' },
-                  h('div', { className: 'font-display font-bold text-sm text-teal-200' }, '⚙️ ตั้งค่าห้องฝึก AI Skill Lab'),
-                  h('button', { type: 'button', onClick: function () { setShowSettings(false); }, className: 'ui-btn text-xs' }, '✕')
+                  h('div', { className: 'font-display font-bold text-sm neu-teal' }, '⚙️ ตั้งค่าห้องฝึก AI Skill Lab'),
+                  h('button', { type: 'button', onClick: function () { setShowSettings(false); }, className: 'neu-btn px-2.5 py-1 rounded-xl text-xs font-bold' }, '✕')
+                ),
+                h('div', { className: 'flex items-center justify-between gap-2' },
+                  h('span', { className: 'neu-text-sub font-semibold' }, '🎨 ธีมหน้าจอ (organ cloud 2.0)'),
+                  h('button', {
+                    type: 'button',
+                    onClick: handleToggleTheme,
+                    className: 'neu-btn px-3 py-1.5 rounded-xl text-xs font-bold neu-teal'
+                  }, isDark ? '🌙 โหมดมืด' : '☀️ โหมดสว่าง')
                 ),
                 h('label', { className: 'flex items-center justify-between gap-2 cursor-pointer' },
-                  h('span', null, '🔊 เสียงพูดคุณฌิชา 24kHz (TH / EN)'),
+                  h('span', { className: 'neu-text-sub font-semibold' }, '🔊 เสียงพูดคุณฌิชา 24kHz (TH / EN)'),
                   h('input', {
                     type: 'checkbox',
                     checked: voiceEnabled,
                     onChange: function (e) { setVoiceEnabled(e.target.checked); if (!e.target.checked) stopVoice(); },
-                    className: 'w-4 h-4 accent-teal-400'
+                    className: 'w-4 h-4 accent-[#17665f]'
                   })
                 ),
-                h('div', { className: 'space-y-1.5' },
-                  h('div', { className: 'font-bold text-teal-200' }, '⚡ โหมดกราฟิก 3 มิติ (Auto WebGPU Ultra)'),
-                  h('div', { className: 'grid grid-cols-3 gap-1.5' },
+                h('div', { className: 'space-y-2' },
+                  h('div', { className: 'font-bold neu-teal' }, '⚡ โหมดกราฟิก 3 มิติ (Auto WebGPU Ultra)'),
+                  h('div', { className: 'grid grid-cols-3 gap-2' },
                     [
                       { id: 'auto', label: '🤖 Auto' },
                       { id: 'ultra', label: '⚡ Ultra' },
@@ -2013,24 +2202,24 @@
                       return h('button', {
                         key: opt.id, type: 'button',
                         onClick: function () { handleGpuModeChange(opt.id); },
-                        className: 'py-2 rounded-xl font-bold border transition cursor-pointer ' + (gpuMode === opt.id ? 'bg-teal-500/25 border-teal-400 text-teal-200' : 'border-white/15 opacity-75')
+                        className: 'py-2 rounded-xl font-bold neu-btn ' + (gpuMode === opt.id ? 'is-pressed-teal' : 'neu-text-muted')
                       }, opt.label);
                     })
                   ),
-                  gpuProfile ? h('div', { className: 'p-2.5 rounded-xl bg-white/5 text-[11px] text-slate-300 space-y-0.5' },
-                    h('div', { className: 'font-mono text-teal-300' }, gpuProfile.apiLabel + ' • ' + (gpuProfile.gpuName || 'GPU')),
-                    h('div', null, gpuProfile.reasonTH)
+                  gpuProfile ? h('div', { className: 'neu-inset-sm p-2.5 rounded-xl text-[11px] space-y-0.5' },
+                    h('div', { className: 'font-mono font-bold neu-teal' }, gpuProfile.apiLabel + ' • ' + (gpuProfile.gpuName || 'GPU')),
+                    h('div', { className: 'neu-text-muted' }, gpuProfile.reasonTH)
                   ) : null
                 ),
                 FX_MOD ? h('button', {
                   type: 'button',
                   onClick: function () { setShowSettings(false); if (glbInputRef.current) glbInputRef.current.click(); },
-                  className: 'w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 font-semibold cursor-pointer'
+                  className: 'w-full py-2.5 rounded-xl neu-btn font-bold'
                 }, '📂 เลือกไฟล์โมเดลคุณฌิชา (.GLB) จากเครื่อง') : null,
                 h('button', {
                   type: 'button',
                   onClick: function () { setShowSettings(false); },
-                  className: 'w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold cursor-pointer'
+                  className: 'w-full py-2.5 rounded-xl neu-cta font-bold'
                 }, 'ปิดหน้าต่าง')
               )
             ) : null
