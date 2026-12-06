@@ -38,7 +38,7 @@
           [
             './data.js',
             './learning-core.js?v=202719',
-            './skilllab-fx-engine.js?v=202766',
+            './skilllab-fx-engine.js?v=202767',
             './skilllab-scenario-data.js?v=202764',
             './skilllab-audio-engine.js?v=202764'
           ].forEach(function (src) {
@@ -633,6 +633,16 @@
         return () => { active = false; };
       }, []);
 
+      const stopVoice = useCallback(() => {
+        voiceSessionRef.current += 1;
+        audioRef.current?.stopActive?.();
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        setVoicePhase('idle');
+        fxRef.current?.setSpeaking?.(false);
+      }, []);
+
       const speakFallbackWebSpeech = useCallback((text, targetLang, sid) => {
         if (!('speechSynthesis' in window)) return;
         try {
@@ -1104,7 +1114,7 @@
               <div ref={stageRef} className="fixed inset-0 z-10 pointer-events-auto" />
               <div className={`corner-scrim ${dockCollapsed ? 'is-collapsed' : ''}`} aria-hidden="true" />
               <div
-                className="fixed top-[15%] right-0 bottom-0 w-7 z-25"
+                className="fixed top-[15%] right-0 bottom-0 w-7 z-[25]"
                 style={{ touchAction: 'pan-y' }}
                 onTouchStart={onEdgeTouchStart}
                 onTouchEnd={onEdgeTouchEnd}
@@ -1217,6 +1227,10 @@
                     <button type="button" onClick={() => setDifficultyId('normal')} className={`ui-btn text-[10.5px] ${difficultyId === 'normal' ? 'is-active' : ''}`}>Normal</button>
                     <button type="button" onClick={() => setDifficultyId('hard')} className={`ui-btn ui-btn-hard text-[10.5px] ${difficultyId === 'hard' ? 'is-active' : ''}`}>Hard</button>
                     <button type="button" onClick={() => handleStart()} className="ui-btn text-[11px]" title={isEn ? 'Restart' : 'เริ่มใหม่'}>🔄</button>
+                    <button type="button" onClick={() => setSettingsOpen(true)} className={`ui-btn text-[11px] ${settingsOpen ? 'is-active' : ''}`} title={isEn ? 'Settings & GPU' : 'ตั้งค่า & WebGPU'}>⚙️</button>
+                  </div>
+                </div>
+
                 {/* Frameless Toolbar Row 2: Auto WebGPU Status + 4 Camera Angles */}
                 <div className="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
                   <button type="button" onClick={() => setSettingsOpen(true)} className="ui-btn text-[10px] font-mono text-teal-200 shrink-0" title={gpuProfile?.reasonTH || 'ตั้งค่าระบบตรวจจับ WebGPU อัตโนมัติ'}>
