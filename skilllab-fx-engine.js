@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.71)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.72)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
  *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และระบบเฝ้าระวังเฟรมเรต
@@ -1476,6 +1476,7 @@
         saccadeX: 0, saccadeY: 0, nextSaccadeTs: 1.8,
         lookPropTarget: null, lookPropEndTs: 0,
         headPitch: 0, headYaw: 0, headRoll: 0,
+        gazeHoldSign: 0,
         prevYaw: 0, prevPitch: 0, hairVelX: 0, hairVelZ: 0, fingerCur: 0
       };
 
@@ -1592,10 +1593,19 @@
             if (!o.isBone) return;
             bones.push(o);
             const lo = (o.name || '').toLowerCase();
-            if (!pelvis && /^(root\.x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
-            if (!tiaRig.head && /^(head\.x|def[-_.]head|head)$/.test(lo)) tiaRig.head = o;
-            if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root)$/.test(lo)) tiaRig.ponyRoot = o;
+            if (!pelvis && /^(root\.x|root[_-]?x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
+            if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
           });
+
+          // ค้นหากระดูกศีรษะแบบยืดหยุ่น (รองรับทั้ง head.x, head_x, headx, c_head.x, DEF-head)
+          const headPatterns = [/^head\.x$/, /^head[_-]?x$/, /^def[-_.]?head(\.x)?$/, /^c_head(\.x)?$/, /^head$/, /head/];
+          for (let hp = 0; hp < headPatterns.length && !tiaRig.head; hp++) {
+            for (let bi = 0; bi < bones.length; bi++) {
+              const bLo = (bones[bi].name || '').toLowerCase();
+              if (/(hair|pony|bang|strand|end|top|tip|ctrl|wgt|ik|ref|jaw|eye|lid|brow|ear)/.test(bLo)) continue;
+              if (headPatterns[hp].test(bLo)) { tiaRig.head = bones[bi]; break; }
+            }
+          }
 
           const hipPos = new THREE.Vector3(0, 0.52, 0);
           if (pelvis) pelvis.getWorldPosition(hipPos);
@@ -1805,22 +1815,47 @@
             sim.nextSaccadeTs = t + 1.5 + Math.random() * 2.2;
           }
 
-          let aimYaw = 0, aimPitch = 0;
+          // ระบบหันศีรษะและเหลือบสายตามองตามกล้องอัตโนมัติ (จำกัดมุมคอธรรมชาติ ±39° และค้างมุมไว้จนกว่าผู้เรียนจะหมุนกลับมา)
+          let headGoalYaw = 0, headGoalPitch = 0, eyeYawTarget = 0, eyePitchTarget = 0;
+          const HEAD_MAX_YAW = 0.68;      // ~39 องศา (หันสุดระดับธรรมชาติ คอไม่บิด)
+          const HEAD_MAX_PITCH_UP = -0.26; // ~-15 องศา
+          const HEAD_MAX_PITCH_DN = 0.28;  // ~+16 องศา
+
           if (sim.lookPropTarget && t < sim.lookPropEndTs) {
             tmpToCam.copy(sim.lookPropTarget).sub(tiaRig.headWorldPos);
-            aimYaw = THREE.MathUtils.clamp(Math.atan2(tmpToCam.x, Math.max(0.2, tmpToCam.z)), -0.45, 0.45);
-            aimPitch = THREE.MathUtils.clamp(-Math.atan2(tmpToCam.y, Math.hypot(tmpToCam.x, tmpToCam.z)), -0.35, 0.42);
+            const propYaw = Math.atan2(tmpToCam.x, Math.max(0.15, tmpToCam.z));
+            const propPitch = -Math.atan2(tmpToCam.y, Math.hypot(tmpToCam.x, tmpToCam.z));
+            headGoalYaw = THREE.MathUtils.clamp(propYaw * 0.72, -0.52, 0.52);
+            headGoalPitch = THREE.MathUtils.clamp(propPitch * 0.72, -0.26, 0.42);
+            eyeYawTarget = THREE.MathUtils.clamp(propYaw - sim.headYaw, -0.60, 0.60);
+            eyePitchTarget = THREE.MathUtils.clamp(propPitch - sim.headPitch, -0.45, 0.50);
           } else if (state.eyeContact) {
             tmpToCam.copy(camera.position).sub(tiaRig.headWorldPos);
-            aimYaw = THREE.MathUtils.clamp(Math.atan2(tmpToCam.x, Math.max(0.25, tmpToCam.z)), -0.48, 0.48);
-            aimPitch = THREE.MathUtils.clamp(-Math.atan2(tmpToCam.y, Math.hypot(tmpToCam.x, tmpToCam.z)), -0.24, 0.26);
+            let rawYaw = Math.atan2(tmpToCam.x, tmpToCam.z);
+            const rawPitch = -Math.atan2(tmpToCam.y, Math.max(0.15, Math.hypot(tmpToCam.x, tmpToCam.z)));
+
+            // หากหมุนอ้อมเลยไหล่ไปด้านหลัง (>135°) ให้จำฝั่งเดิมไว้เพื่อค้างมุมมองไม่ให้ศีรษะสะบัดสลับข้าง
+            if (Math.abs(rawYaw) < 2.35) {
+              if (Math.abs(rawYaw) > 0.12) sim.gazeHoldSign = rawYaw > 0 ? 1 : -1;
+            } else if (sim.gazeHoldSign !== 0) {
+              rawYaw = sim.gazeHoldSign * Math.abs(rawYaw);
+            }
+
+            // หันศีรษะตามแบบนุ่มนวลและค้างที่ขอบมุมธรรมชาติ ±39° จนกว่าผู้เรียนจะหมุนกล้องกลับมา
+            headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.80, -HEAD_MAX_YAW, HEAD_MAX_YAW);
+            headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.65, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
+
+            // ลูกตาช่วยเหลือบมองตามส่วนต่างมุมที่เหลือเพื่อให้สบตาสมจริงยิ่งขึ้น
+            eyeYawTarget = THREE.MathUtils.clamp(rawYaw - sim.headYaw, -0.78, 0.78);
+            eyePitchTarget = THREE.MathUtils.clamp(rawPitch - sim.headPitch, -0.52, 0.52);
           }
-          const eyeX = THREE.MathUtils.clamp(aimYaw * 0.85 + sim.saccadeX, -0.65, 0.65);
-          const eyeY = THREE.MathUtils.clamp(-aimPitch * 0.90 + sim.saccadeY, -0.55, 0.45);
-          if (eyeX > 0.02) { target.eyeLookOutLeft = eyeX * 0.55; target.eyeLookInRight = eyeX * 0.55; }
-          else if (eyeX < -0.02) { target.eyeLookInLeft = -eyeX * 0.55; target.eyeLookOutRight = -eyeX * 0.55; }
-          if (eyeY > 0.02) { target.eyeLookUpLeft = eyeY * 0.50; target.eyeLookUpRight = eyeY * 0.50; }
-          else if (eyeY < -0.02) { target.eyeLookDownLeft = -eyeY * 0.55; target.eyeLookDownRight = -eyeY * 0.55; }
+
+          const eyeX = THREE.MathUtils.clamp(eyeYawTarget * 1.05 + sim.saccadeX, -0.82, 0.82);
+          const eyeY = THREE.MathUtils.clamp(-eyePitchTarget * 1.05 + sim.saccadeY, -0.60, 0.55);
+          if (eyeX > 0.02) { target.eyeLookOutLeft = Math.min(0.85, eyeX * 0.92); target.eyeLookInRight = Math.min(0.85, eyeX * 0.92); }
+          else if (eyeX < -0.02) { target.eyeLookInLeft = Math.min(0.85, -eyeX * 0.92); target.eyeLookOutRight = Math.min(0.85, -eyeX * 0.92); }
+          if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
+          else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
 
           let speakEnergy = 0;
           if (state.speaking) {
@@ -1860,10 +1895,13 @@
 
           if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
             const nodP = speakEnergy > 0.05 ? Math.sin(t * 4.4) * 0.032 * speakEnergy : Math.sin(t * 1.15) * 0.012;
-            const nodY = speakEnergy > 0.05 ? Math.cos(t * 2.4) * 0.028 * speakEnergy : Math.sin(t * 0.52) * 0.016;
-            const hlr = 1 - Math.exp(-dt * 5.2);
-            sim.headPitch += (((em.headPitch || 0) + aimPitch * 0.34 + nodP) - sim.headPitch) * hlr;
-            sim.headYaw += (((em.headYaw || 0) + aimYaw * 0.38 + nodY) - sim.headYaw) * hlr;
+            const nodY = speakEnergy > 0.05 ? Math.cos(t * 2.4) * 0.028 * speakEnergy : Math.sin(t * 0.52) * 0.014;
+            const emoFade = Math.max(0.0, 1.0 - Math.abs(headGoalYaw) / HEAD_MAX_YAW);
+            const hlr = 1 - Math.exp(-dt * 6.0);
+            const targetPitch = THREE.MathUtils.clamp((em.headPitch || 0) * (0.45 + 0.55 * emoFade) + headGoalPitch + nodP, -0.34, 0.44);
+            const targetYaw = THREE.MathUtils.clamp((em.headYaw || 0) * emoFade + headGoalYaw + nodY * 0.6, -HEAD_MAX_YAW - 0.04, HEAD_MAX_YAW + 0.04);
+            sim.headPitch += (targetPitch - sim.headPitch) * hlr;
+            sim.headYaw += (targetYaw - sim.headYaw) * hlr;
             sim.headRoll += ((Math.sin(t * 0.44) * 0.018) - sim.headRoll) * hlr;
 
             tiaRig.head.quaternion.copy(tiaRig.headRestQ);
@@ -1996,7 +2034,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.71',
+    version: '2027.72',
     mode: 'consultation-room-bangkok-auto-webgpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
