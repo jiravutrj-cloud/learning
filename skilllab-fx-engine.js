@@ -1,16 +1,19 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.79)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.80)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector: ตรวจจับความพร้อม WebGPU Hardware,
  *    รุ่นการ์ดจอ (WebGL2 Debug Renderer), RAM/CPU และ Auto FPS Watchdog
  * 2. Ultimate Clinical Affective Engine:
  *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
+ *    - Intra-Sentence Emotion Beats Timeline (เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค)
  *    - Full 52 ARKit Micro-Expressions (คางสั่นกลั้นน้ำตา, เม้มปากคิด, คิ้วเน้นคำ)
- *    - 5-Mode Clinical Gaze Psychology (สบตา, หลบตาเศร้า, เหลือบตาคิด, จ้องตึงเครียด, ตั้งใจฟัง)
+ *    - 5-Mode Clinical Gaze Psychology + หันศีรษะมองตามกล้องอัตโนมัติ ±39° ค้างมุม
  *    - Head Gestures (พยักหน้า, ส่ายหน้าช้าๆ, เอียงคอสงสัย, ถอนหายใจก้มหน้า)
  *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
- * 3. ICU Family Consultation Room + Panoramic Bangkok Vista
+ * 3. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
+ *    มองผ่านกระจกเห็นวิวอนุสาวรีย์ชัยสมรภูมิ, วงเวียนรถสัญจร, สวนสีเขียว,
+ *    ทางยกระดับโค้งรถไฟฟ้า BTS 2 ขบวน และอาคารโดยรอบอนุสาวรีย์ชัยฯ
  * ============================================================================
  */
 (function (global) {
@@ -42,7 +45,7 @@
   const VISEME_MAP = {};
   for (let vi = 0; vi < VRC_VISEMES.length; vi++) VISEME_MAP[VRC_VISEMES[vi].id] = VRC_VISEMES[vi];
 
-  // ตารางอารมณ์คลินิกขั้นสูง 9 สถานะ (ปลดล็อก 52 ARKit Micro-Expressions + ค่าสายตา/การหายใจ/การกะพริบตา)
+  // ตารางอารมณ์คลินิกขั้นสูง 9 สถานะ (ปลดล็อก 52 ARKit Micro-Expressions + สายตา/การหายใจ/การกะพริบตา)
   const EMOTIONS = {
     NEUTRAL:   { headPitch: 0.00,  headYaw: 0.00,  headRoll: 0.00,  pupilClose: 0.20, tearWet: 0.04, fingerTension: 0.00, breathRate: 1.00, blinkDur: 0.175, defaultGaze: 'eye_contact', morphs: {} },
     SHOCK:     { headPitch: -0.01, headYaw: 0.02,  headRoll: 0.015, pupilClose: 0.08, tearWet: 0.48, fingerTension: 0.15, breathRate: 1.45, blinkDur: 0.160, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.24, eyeWideLeft: 0.22, eyeWideRight: 0.20, browInnerUp: 0.66, 'Brow.sad.up': 0.34, jawOpen: 0.06, mouthFrownLeft: 0.28, mouthFrownRight: 0.24, mouthStretchLeft: 0.08, mouthStretchRight: 0.06 } },
@@ -171,7 +174,7 @@
     return threeDepsPromise;
   }
 
-  // --- Auto WebGPU & Hardware Tier Detector (Cached Across Mounts) ---
+  // --- Auto WebGPU & Hardware Tier Detector ---
   let cachedGpuProfile = null;
   let gpuDetectPromise = null;
 
@@ -334,6 +337,8 @@
       intensity: 0.92,
       secondaryIntensity: 0.0,
       gazeMode: 'auto',
+      emotionBeats: [],
+      activeBeatIndex: -1,
       thinking: false,
       listening: false,
       pendingGesture: null,
@@ -359,9 +364,9 @@
 
     if (!container) {
       return {
-        setEmotion: function () {}, setAffectiveState: function () {}, triggerHeadGesture: function () {},
-        setThinking: function () {}, setListening: function () {}, setVoiceLevelProvider: function () {},
-        setSpeaking: function () {}, triggerSpeech: function () {},
+        setEmotion: function () {}, setAffectiveState: function () {}, setEmotionBeats: function () {},
+        triggerHeadGesture: function () {}, setThinking: function () {}, setListening: function () {},
+        setVoiceLevelProvider: function () {}, setSpeaking: function () {}, triggerSpeech: function () {},
         setCameraPreset: function () {}, setGpuQuality: function () {}, lookAtProp: function () {},
         loadGlbFile: function () {}, destroy: function () {}
       };
@@ -369,10 +374,9 @@
 
     container.innerHTML = '';
 
-    // แสดงสถานะโหลดชั่วคราว (ลบออกทันทีเมื่อฉาก 3 มิติพร้อมแสดงผล ป้องกันจอดำเงียบๆ)
     const statusEl = document.createElement('div');
-    statusEl.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:rgba(241,245,249,0.75);font-family:Anuphan,Prompt,sans-serif;font-size:13px;z-index:2;text-align:center;padding:24px;';
-    statusEl.textContent = 'กำลังเตรียมห้องรับรองญาติ 3 มิติ & วิวกรุงเทพฯ...';
+    statusEl.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:rgba(241,245,249,0.78);font-family:Anuphan,Prompt,sans-serif;font-size:13px;z-index:2;text-align:center;padding:24px;';
+    statusEl.textContent = 'กำลังเตรียมห้องรับรองญาติ อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี...';
     container.appendChild(statusEl);
 
     loadThreeDeps().then(function (deps) {
@@ -387,7 +391,6 @@
       const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy() || 8);
       const shadowRes = isMobile ? 2048 : Math.min(4096, renderer.capabilities.maxTextureSize || 2048);
 
-      // Synchronous baseline before async WebGPU adapter probe completes
       const syncBaseline = buildDeviceGpuProfile(probeWebGlInfo(renderer.getContext()), { supported: false });
       if (state.gpuMode === 'auto') {
         state.effectiveGpuQuality = syncBaseline.recommendedQuality;
@@ -404,14 +407,13 @@
       renderer.setSize(sz0.w, sz0.h);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.04;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
       if (statusEl && statusEl.parentNode) statusEl.parentNode.removeChild(statusEl);
       container.appendChild(renderer.domElement);
 
-      // ป้องกันอาการจอดำเมื่อเบราว์เซอร์พักหน่วยความจำการ์ดจอ (WebGL Context Lost)
       const onContextLost = function (ev) {
         ev.preventDefault();
         useComposer = false;
@@ -419,12 +421,12 @@
       renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x28231e);
+      scene.background = new THREE.Color(0x8db8e2);
 
-      // Softbox Cinematic PMREM Environment
+      // Softbox Daylight-Warm PMREM Environment (Natural Afternoon Sunlight from Victory Monument Window)
       (function setupEnv() {
         const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(0x4a423a);
+        envScene.background = new THREE.Color(0x5a524a);
         const addScrim = function (pos, look, w, h, c1, c2, mul) {
           const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
           const g = cv.getContext('2d');
@@ -436,19 +438,19 @@
           m.position.set(pos[0], pos[1], pos[2]); m.lookAt(look[0], look[1], look[2]);
           envScene.add(m);
         };
-        addScrim([-9.5, 4.0, 2.2], [0, 1, 0], 12, 8.5, '#fff3d6', '#a48868', 1.78);
-        addScrim([-3.0, 9.5, 2.0], [0, 0, 0], 13, 10, '#ebf4ff', '#6a7485', 1.28);
-        addScrim([8.5, 3.0, 3.2], [0, 1, 0], 10, 8, '#f6e4cc', '#6d5b4a', 1.08);
-        addScrim([-4.5, 5.2, -7.8], [0, 1.1, 0], 8.5, 5.2, '#ffe5b8', '#524438', 1.42);
+        addScrim([-9.5, 4.2, 2.0], [0, 1, 0], 13, 9, '#fff7e8', '#9cb8d4', 1.78);
+        addScrim([-3.0, 9.5, 2.0], [0, 0, 0], 13, 10, '#e3f0ff', '#71839c', 1.32);
+        addScrim([8.5, 3.0, 3.2], [0, 1, 0], 10, 8, '#f5e4cd', '#6d5b4a', 1.06);
+        addScrim([-4.5, 5.2, -7.8], [0, 1.1, 0], 8.5, 5.2, '#ffe8c4', '#524438', 1.38);
         addScrim([0, -5.5, 1.0], [0, 1, 0], 14, 14, '#846d57', '#3c3127', 0.78);
         const pmrem = new THREE.PMREMGenerator(renderer);
         pmrem.compileEquirectangularShader();
         scene.environment = pmrem.fromScene(envScene, 0.05).texture;
-        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.82;
+        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.84;
         pmrem.dispose();
       })();
 
-      const camera = new THREE.PerspectiveCamera(34, sz0.w / sz0.h, 0.04, 180);
+      const camera = new THREE.PerspectiveCamera(34, sz0.w / sz0.h, 0.04, 240);
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.07;
@@ -456,10 +458,10 @@
       controls.maxDistance = 4.6;
       controls.maxPolarAngle = Math.PI * 0.56;
 
-      // 6-Point GPU Ultra Golden-Hour Lighting
-      scene.add(new THREE.HemisphereLight(0xf6f2ec, 0x5c4c3c, 0.44));
-      const sunLight = new THREE.DirectionalLight(0xffebd0, 1.72);
-      sunLight.position.set(-5.0, 3.05, 1.85);
+      // 6-Point Natural Bangkok Daylight + Warm Room Interior Lighting
+      scene.add(new THREE.HemisphereLight(0xf3f7fc, 0x5c4c3c, 0.52));
+      const sunLight = new THREE.DirectionalLight(0xfff1dc, 1.76);
+      sunLight.position.set(-5.2, 3.35, 1.95);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.set(shadowRes, shadowRes);
       sunLight.shadow.camera.near = 0.5; sunLight.shadow.camera.far = 16.0;
@@ -468,13 +470,13 @@
       sunLight.shadow.bias = -0.00025; sunLight.shadow.normalBias = 0.015; sunLight.shadow.radius = 4.8;
       scene.add(sunLight);
 
-      const skyFill = new THREE.DirectionalLight(0xd9e9ff, 0.50); skyFill.position.set(-3.4, 2.3, 2.8); scene.add(skyFill);
+      const skyFill = new THREE.DirectionalLight(0xd2e7ff, 0.56); skyFill.position.set(-3.4, 2.5, 2.8); scene.add(skyFill);
       const roomFill = new THREE.DirectionalLight(0xf5e0c6, 0.38); roomFill.position.set(3.2, 1.6, 2.2); scene.add(roomFill);
-      const rimLight = new THREE.DirectionalLight(0xffe0b2, 0.58); rimLight.position.set(-1.6, 2.2, -2.6); scene.add(rimLight);
-      const lampLight = new THREE.PointLight(0xffc985, 1.45, 6.4, 1.7); lampLight.position.set(2.15, 1.82, -1.68); scene.add(lampLight);
+      const rimLight = new THREE.DirectionalLight(0xffe4bc, 0.56); rimLight.position.set(-1.6, 2.2, -2.6); scene.add(rimLight);
+      const lampLight = new THREE.PointLight(0xffc985, 1.38, 6.4, 1.7); lampLight.position.set(2.15, 1.82, -1.68); scene.add(lampLight);
       const artSpot = new THREE.PointLight(0xffddb0, 0.85, 3.8, 1.9); artSpot.position.set(2.95, 2.15, -0.35); scene.add(artSpot);
 
-      // Safe Post-Processing Pipeline (UnsignedByteType -> Bloom -> Micro-Sharpen + Cinema Grade -> OutputPass)
+      // Safe Post-Processing Pipeline
       let composer = null, bloomPass = null, cinemaPass = null, useComposer = false;
       if (deps.post) {
         try {
@@ -483,12 +485,12 @@
           });
           composer = new deps.post.EffectComposer(renderer, rt);
           composer.addPass(new deps.post.RenderPass(scene, camera));
-          bloomPass = new deps.post.UnrealBloomPass(new THREE.Vector2(sz0.w, sz0.h), 0.19, 0.62, 1.06);
+          bloomPass = new deps.post.UnrealBloomPass(new THREE.Vector2(sz0.w, sz0.h), 0.16, 0.58, 1.08);
           composer.addPass(bloomPass);
           cinemaPass = new deps.post.ShaderPass({
             uniforms: {
               tDiffuse: { value: null },
-              uVignette: { value: 0.22 },
+              uVignette: { value: 0.20 },
               uSharpness: { value: 0.10 },
               uResolution: { value: new THREE.Vector2(sz0.w, sz0.h) }
             },
@@ -502,10 +504,10 @@
               '               texture2D(tDiffuse, vUv + vec2(texel.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(texel.x, 0.0)).rgb) * 0.25;\n' +
               '  vec3 rgb = max(col.rgb + (col.rgb - blur) * uSharpness, vec3(0.0));\n' +
               '  float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));\n' +
-              '  rgb *= mix(vec3(0.96, 0.98, 1.03), vec3(1.03, 1.00, 0.96), smoothstep(0.14, 0.86, luma));\n' +
-              '  rgb = rgb * 0.975 + vec3(0.007, 0.006, 0.008);\n' +
+              '  rgb *= mix(vec3(0.97, 0.99, 1.02), vec3(1.02, 1.00, 0.97), smoothstep(0.14, 0.86, luma));\n' +
+              '  rgb = rgb * 0.978 + vec3(0.006, 0.006, 0.008);\n' +
               '  vec2 d = vUv - vec2(0.5);\n' +
-              '  rgb *= clamp(1.0 - dot(d, d) * uVignette, 0.76, 1.0);\n' +
+              '  rgb *= clamp(1.0 - dot(d, d) * uVignette, 0.78, 1.0);\n' +
               '  gl_FragColor = vec4(rgb, col.a);\n' +
               '}'
           });
@@ -517,7 +519,6 @@
         }
       }
 
-      // Live FPS Watchdog state (active only in 'auto' mode when running Ultra)
       const fpsWatch = { elapsed: 0, frames: 0, checked: false };
 
       function applyEffectiveGpu(effLevel) {
@@ -552,13 +553,10 @@
       apiRef.setGpuQuality = applyGpuQuality;
       applyGpuQuality(state.gpuMode);
 
-      // Async WebGPU + Hardware Auto-Detection Probe
       detectDeviceGpuProfile(renderer.getContext()).then(function (profile) {
         if (disposed || !profile) return;
         state.gpuProfile = profile;
-        if (state.gpuMode === 'auto') {
-          applyEffectiveGpu(profile.recommendedQuality);
-        }
+        if (state.gpuMode === 'auto') applyEffectiveGpu(profile.recommendedQuality);
         if (typeof opts.onGpuDetected === 'function') {
           opts.onGpuDetected(Object.assign({}, profile, {
             gpuMode: state.gpuMode,
@@ -567,7 +565,7 @@
         }
       }).catch(function () {});
 
-      // --- 1024px Ultra Procedural PBR Textures (16x Anisotropy) ---
+      // --- 1024px Ultra Procedural PBR Textures (Interior + Victory Monument Exterior) ---
       function makeOakFloorTextures() {
         const w = 1024, h = 1024;
         const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h; const ctx = cCol.getContext('2d');
@@ -701,32 +699,72 @@
         ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, 244, 116);
         ctx.fillStyle = '#99f6e4'; ctx.font = 'bold 58px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(hh + ':' + mm, 128, 60);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '600 16px Inter, sans-serif';
-        ctx.fillText('BANGKOK · ICU LOUNGE', 128, 102);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '600 15px Inter, sans-serif';
+        ctx.fillText('RAJAVITHI · ICU LOUNGE', 128, 102);
         tex.needsUpdate = true;
       }
 
-      function makeGoldenSkyTex() {
+      // ท้องฟ้ากรุงเทพฯ สดใสช่วงบ่ายเหนืออนุสาวรีย์ชัยสมรภูมิ (ตามมุมมองจากอาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
+      function makeVictoryMonumentSkyTex() {
         const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const ctx = c.getContext('2d');
         const g = ctx.createLinearGradient(0, 0, 0, 512);
-        g.addColorStop(0.00, '#1e3c68'); g.addColorStop(0.28, '#4a73a3'); g.addColorStop(0.50, '#b5a8a0');
-        g.addColorStop(0.68, '#f2be85'); g.addColorStop(0.80, '#fad7a2'); g.addColorStop(0.90, '#d8b08a'); g.addColorStop(1.00, '#8a7868');
+        g.addColorStop(0.00, '#4a8fe0');
+        g.addColorStop(0.24, '#79b4ee');
+        g.addColorStop(0.46, '#b7d7f4');
+        g.addColorStop(0.64, '#dceaf7');
+        g.addColorStop(0.78, '#f0eadf');
+        g.addColorStop(1.00, '#b5b8bc');
         ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
-        const sg = ctx.createRadialGradient(256, 330, 6, 256, 330, 220);
-        sg.addColorStop(0, 'rgba(255,252,238,0.98)'); sg.addColorStop(0.18, 'rgba(255,226,170,0.68)'); sg.addColorStop(0.52, 'rgba(248,188,125,0.22)'); sg.addColorStop(1, 'rgba(248,188,125,0)');
+        // Soft sunlit glow
+        const sg = ctx.createRadialGradient(260, 210, 12, 260, 210, 230);
+        sg.addColorStop(0, 'rgba(255,253,245,0.92)');
+        sg.addColorStop(0.32, 'rgba(255,244,222,0.45)');
+        sg.addColorStop(1, 'rgba(255,244,222,0)');
         ctx.fillStyle = sg; ctx.fillRect(0, 0, 1024, 512);
-        for (let i = 0; i < 18; i++) {
-          const cx = (i * 73) % 1024, cy = 110 + (i * 19) % 140;
-          const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 85);
-          cg.addColorStop(0, 'rgba(255,235,205,0.16)'); cg.addColorStop(1, 'rgba(255,235,205,0)');
-          ctx.fillStyle = cg; ctx.fillRect(cx - 90, cy - 22, 180, 44);
+        // Wispy daytime tropical clouds
+        for (let i = 0; i < 22; i++) {
+          const cx = (i * 89) % 1024, cy = 88 + (i * 23) % 150;
+          const cg = ctx.createRadialGradient(cx, cy, 6, cx, cy, 95);
+          cg.addColorStop(0, 'rgba(255,255,255,0.34)');
+          cg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = cg; ctx.fillRect(cx - 100, cy - 28, 200, 56);
         }
         const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
         return tex;
       }
 
-      // Clean Lit Architectural Facades (Warm/Cool Interior Lights + Drapes + Mullions — ZERO Silhouettes!)
-      function makeBangkokFacadeTextures(baseHex, glassHex, cols, rows, seed) {
+      // พื้นผิวหินอ่อนและแผ่นจารึกอนุสาวรีย์ชัยสมรภูมิ
+      function makeMonumentStoneTexture(withPlaques) {
+        const w = 512, h = 256;
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d8d2c5'; ctx.fillRect(0, 0, w, h);
+        // Subtle ashlar stone blocks
+        ctx.strokeStyle = 'rgba(135,126,112,0.32)'; ctx.lineWidth = 2;
+        for (let y = 0; y < h; y += 28) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          for (let x = ((y / 28) % 2) * 32; x < w; x += 64) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 28); ctx.stroke();
+          }
+        }
+        if (withPlaques) {
+          // แผ่นป้ายจารึกรายชื่อผู้กล้ารอบฐานอนุสาวรีย์ฯ
+          for (let p = 0; p < 4; p++) {
+            const px = 20 + p * 128;
+            ctx.fillStyle = '#ece9e1'; ctx.fillRect(px, 68, 86, 118);
+            ctx.strokeStyle = '#9b9589'; ctx.lineWidth = 3; ctx.strokeRect(px, 68, 86, 118);
+            ctx.fillStyle = 'rgba(72,76,82,0.55)';
+            for (let ln = 0; ln < 11; ln++) {
+              ctx.fillRect(px + 8, 80 + ln * 9, 70, 2.5);
+            }
+          }
+        }
+        const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      // อาคารพาณิชย์/ตึกสูงย่านอนุสาวรีย์ชัยสมรภูมิและพญาไท (หน้าต่างสะอาดไม่มีเงาคน)
+      function makeVictoryAreaBuildingTextures(baseHex, glassHex, cols, rows, seed) {
         const w = 512, h = 1024;
         const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h; const ctx = cCol.getContext('2d');
         const cEm = document.createElement('canvas'); cEm.width = w; cEm.height = h; const eCtx = cEm.getContext('2d');
@@ -736,65 +774,33 @@
         rCtx.fillStyle = '#cccccc'; rCtx.fillRect(0, 0, w, h);
         const cw = w / cols, rh = h / rows;
 
-        const drawCleanLitRoom = function (gCtx, x, y, ww, wh, variant, isEm) {
-          const grad = gCtx.createLinearGradient(x, y, x, y + wh - 2);
-          if (variant % 4 === 2) {
-            grad.addColorStop(0, '#fff7e8'); grad.addColorStop(0.55, '#d9e4ef'); grad.addColorStop(1, '#6c7988');
-          } else if (variant % 4 === 3) {
-            grad.addColorStop(0, '#ffe4b5'); grad.addColorStop(0.60, '#c89b68'); grad.addColorStop(1, '#5a412d');
-          } else {
-            grad.addColorStop(0, '#fff2d2'); grad.addColorStop(0.52, '#f0c688'); grad.addColorStop(1, '#855a39');
-          }
-          gCtx.fillStyle = grad; gCtx.fillRect(x + 1, y + 1, ww - 2, wh - 2);
-          gCtx.fillStyle = '#fffaf0'; gCtx.fillRect(x + ww * 0.36, y + 2, ww * 0.28, 3);
-          gCtx.fillStyle = isEm ? 'rgba(62,42,28,0.54)' : 'rgba(48,36,28,0.60)';
-          if (variant % 2 === 0) {
-            gCtx.fillRect(x + 1, y + 1, ww * 0.14, wh - 2);
-            gCtx.fillRect(x + ww - ww * 0.14 - 1, y + 1, ww * 0.14, wh - 2);
-          } else {
-            gCtx.fillRect(x + 1, y + 1, ww - 2, wh * 0.16);
-          }
-          gCtx.fillStyle = 'rgba(22,26,32,0.72)';
-          gCtx.fillRect(x, y + wh * 0.72, ww, 2);
-          gCtx.fillRect(x + ww * 0.5 - 1, y, 2, wh);
-        };
-
         for (let r = 0; r < rows; r++) {
-          ctx.fillStyle = 'rgba(18,22,28,0.48)'; ctx.fillRect(0, r * rh, w, 3);
+          ctx.fillStyle = 'rgba(28,34,42,0.32)'; ctx.fillRect(0, r * rh, w, 4);
           for (let c = 0; c < cols; c++) {
             const hash = Math.abs(Math.sin((c + 1) * 19.3 + (r + 1) * 41.7 + seed * 7.1) * 43758.5453) % 1;
-            const x = c * cw + 5, y = r * rh + 7, ww = cw - 10, wh = rh - 14;
+            const x = c * cw + 5, y = r * rh + 8, ww = cw - 10, wh = rh - 16;
             const gg = ctx.createLinearGradient(x, y, x + ww, y + wh);
-            gg.addColorStop(0, glassHex); gg.addColorStop(1, '#101924');
+            gg.addColorStop(0, glassHex); gg.addColorStop(1, '#2a4158');
             ctx.fillStyle = gg; ctx.fillRect(x, y, ww, wh);
-            rCtx.fillStyle = '#202020'; rCtx.fillRect(x, y, ww, wh);
-            if (hash > 0.56) {
-              const v = Math.floor((hash * 100) % 4);
-              drawCleanLitRoom(ctx, x, y, ww, wh, v, false);
-              drawCleanLitRoom(eCtx, x, y, ww, wh, v, true);
+            rCtx.fillStyle = '#1e1e1e'; rCtx.fillRect(x, y, ww, wh);
+
+            if (hash > 0.72) {
+              const roomCol = (hash * 10) % 2 > 1 ? '#f8edd8' : '#e0eef8';
+              ctx.fillStyle = roomCol; ctx.fillRect(x + 2, y + 2, ww - 4, wh - 4);
+              eCtx.fillStyle = roomCol; eCtx.fillRect(x + 2, y + 2, ww - 4, wh - 4);
             } else {
-              ctx.fillStyle = 'rgba(210,232,255,0.10)';
-              ctx.beginPath(); ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + ww * 0.62, y + 2);
-              ctx.lineTo(x + ww * 0.24, y + wh - 2); ctx.lineTo(x + 2, y + wh - 2); ctx.closePath(); ctx.fill();
-              ctx.fillStyle = 'rgba(20,24,30,0.58)'; ctx.fillRect(x, y + wh * 0.72, ww, 2);
+              // Daytime sky reflection streak
+              ctx.fillStyle = 'rgba(218,236,255,0.22)';
+              ctx.beginPath(); ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + ww * 0.65, y + 2);
+              ctx.lineTo(x + ww * 0.25, y + wh - 2); ctx.lineTo(x + 2, y + wh - 2); ctx.closePath(); ctx.fill();
             }
+            ctx.fillStyle = 'rgba(30,36,44,0.45)'; ctx.fillRect(x, y + wh * 0.70, ww, 2);
           }
         }
         const map = new THREE.CanvasTexture(cCol); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso;
         const emissiveMap = new THREE.CanvasTexture(cEm); emissiveMap.colorSpace = THREE.SRGBColorSpace;
         const roughnessMap = new THREE.CanvasTexture(cR);
         return { map: map, emissiveMap: emissiveMap, roughnessMap: roughnessMap };
-      }
-
-      function makeRiverWaterBump() {
-        const c = document.createElement('canvas'); c.width = 256; c.height = 256; const ctx = c.getContext('2d');
-        ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < 600; i++) {
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(215,215,215,0.32)' : 'rgba(55,55,55,0.32)';
-          ctx.fillRect(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 26, 2);
-        }
-        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(6, 18);
-        return tex;
       }
 
       // --- Realistic Botanical 3D Fiddle-Leaf Fig Tree ---
@@ -907,11 +913,21 @@
         return grp;
       }
 
-      // --- Build Ultra Consultation Room + Panoramic Bangkok Skyline ---
+      // --- Build Consultation Room (Rajavithi A&E Building) + Victory Monument Panorama ---
       const bkkAnim = {
-        trainA: null, trainB: null, clouds: [], beaconMats: [],
-        carsFwd: null, carsBwd: null, carsFwdD: [], carsBwdD: [],
-        craneArm: null, riverBump: null, steam: [],
+        btsCurve: null,
+        trainA: null, trainAU: 0.15,
+        trainB: null, trainBU: 0.72,
+        clouds: [],
+        beaconMats: [],
+        rbCarsMesh: null,
+        rbBusesMesh: null,
+        rbCarData: [],
+        rbBusData: [],
+        rbCenterX: -36.5,
+        rbCenterZ: -3.2,
+        rbRoadY: -12.15,
+        steam: [],
         clockCtx: null, clockTex: null, lastClockMin: -1
       };
       const chairRig = { group: null, seatGroup: null, stemMesh: null };
@@ -922,7 +938,7 @@
       };
       const treeWorldPos = new THREE.Vector3(-1.66, 1.02, -1.36);
 
-      (function buildConsultationRoomAndBangkok() {
+      (function buildConsultationRoomAndVictoryMonument() {
         const room = new THREE.Group();
         const windowX = -2.35, floorW = 6.2, floorD = 7.4;
 
@@ -951,7 +967,7 @@
         );
         rug.position.set(0.18, 0.007, 0.35); rug.receiveShadow = true; room.add(rug);
 
-        // 2. Coffered Ceiling + Recessed LED Coves + Brass Downlights + Linear AC Grille
+        // 2. Coffered Ceiling + Recessed LED Coves + Brass Downlights + AC Slot
         const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(floorW, floorD), new THREE.MeshStandardMaterial({ color: 0xe3dacd, roughness: 0.88 }));
         ceiling.rotation.x = Math.PI / 2; ceiling.position.set(windowX + floorW * 0.5, 3.08, 0.3); room.add(ceiling);
 
@@ -975,7 +991,7 @@
         const acSlot = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.02, 0.12), bronzeMat);
         acSlot.position.set(0.25, 3.07, -1.96); room.add(acSlot);
 
-        // 3. Walls, Baseboards, Travertine Wall, Backlit Walnut Slats, Framed Gallery Art + Picture Light
+        // 3. Walls, Baseboards, Travertine Feature Wall, Walnut Acoustic Slats, Framed Art
         const wallMat = new THREE.MeshStandardMaterial({ color: 0x918171, roughness: 0.86, metalness: 0.02 });
         const backWall = new THREE.Mesh(new THREE.BoxGeometry(floorW, 3.12, 0.14), wallMat);
         backWall.position.set(windowX + floorW * 0.5, 1.56, -2.25); backWall.receiveShadow = true; room.add(backWall);
@@ -997,7 +1013,6 @@
         const wallLed = new THREE.Mesh(new THREE.BoxGeometry(0.018, 2.84, 0.015), ledWarmMat);
         wallLed.position.set(-1.33, 1.48, -2.16); room.add(wallLed);
 
-        // Framed Artwork + Brass Picture Light on Right Wall
         const artGrp = new THREE.Group();
         const artFrame = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.18, 0.94), brassMat); artFrame.castShadow = true; artGrp.add(artFrame);
         artGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.050, 1.12, 0.88), new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.9 })));
@@ -1007,7 +1022,7 @@
         const picLightStrip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.38), ledWarmMat); picLightStrip.position.set(-0.20, 0.668, 0); artGrp.add(picLightStrip);
         artGrp.position.set(windowX + floorW - 0.09, 1.62, -0.35); room.add(artGrp);
 
-        // 4. Walnut Credenza Console + Ceramic Vase with Dried Stems + Guidebooks + Live Digital Clock
+        // 4. Walnut Credenza Console + Vase + Books + Live Rajavithi Clock
         const credGrp = new THREE.Group();
         const credBody = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.68, 0.40), walnutMat);
         credBody.position.y = 0.48; credBody.castShadow = true; credBody.receiveShadow = true; credGrp.add(credBody);
@@ -1047,7 +1062,7 @@
 
         credGrp.position.set(-0.45, 0, -1.94); room.add(credGrp);
 
-        // 5. Door + Privacy Glass + Closer
+        // 5. Door + Privacy Glass + Closer (Clean door without signage)
         const doorGrp = new THREE.Group();
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.52 });
         const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.18, 0.06), new THREE.MeshStandardMaterial({ color: 0x8a6d52, roughness: 0.56 }));
@@ -1062,9 +1077,9 @@
         const closer = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.055, 0.055), closerMat); closer.position.set(0.14, 2.08, 0.05); doorGrp.add(closer);
         doorGrp.position.set(1.08, 0, -2.18); room.add(doorGrp);
 
-        // 6. Curtain Wall Window + Dual-Layer Pleated Drapes + Volumetric Golden Sunbeam
+        // 6. Curtain Wall Window (-X) Facing Victory Monument + Dual Pleated Drapes + Subtle Sunbeam
         const mullMat = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.36, metalness: 0.65 });
-        const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 3.06), new THREE.MeshPhysicalMaterial({ color: 0xedf5ff, roughness: 0.05, metalness: 0.05, clearcoat: 0.8, transparent: true, opacity: 0.10, depthWrite: false }));
+        const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 3.06), new THREE.MeshPhysicalMaterial({ color: 0xedf5ff, roughness: 0.05, metalness: 0.05, clearcoat: 0.8, transparent: true, opacity: 0.08, depthWrite: false }));
         glassPane.rotation.y = Math.PI / 2; glassPane.position.set(windowX, 1.53, 0.3); room.add(glassPane);
         [-2.1, -0.45, 1.2, 2.85].forEach(function (zPos) {
           const vb = new THREE.Mesh(new THREE.BoxGeometry(0.085, 3.08, 0.075), mullMat); vb.position.set(windowX, 1.54, zPos); vb.castShadow = true; room.add(vb);
@@ -1086,7 +1101,7 @@
 
         const beamMat = new THREE.ShaderMaterial({
           transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-          uniforms: { uColor: { value: new THREE.Color(0xffe1b0) }, uOpacity: { value: 0.052 } },
+          uniforms: { uColor: { value: new THREE.Color(0xfff0d4) }, uOpacity: { value: 0.044 } },
           vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
           fragmentShader:
             'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;\n' +
@@ -1104,7 +1119,7 @@
         const lampGrp = new THREE.Group();
         const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.032, 28), travMat); lBase.position.y = 0.016; lampGrp.add(lBase);
         const lPole = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 1.62, 16), brassMat); lPole.position.y = 0.82; lPole.castShadow = true; lampGrp.add(lPole);
-        const lShade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 0.32, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xf7e7cc, emissive: new THREE.Color(0xffc985), emissiveIntensity: 0.78, roughness: 0.85, side: THREE.DoubleSide }));
+        const lShade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 0.32, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xf7e7cc, emissive: new THREE.Color(0xffc985), emissiveIntensity: 0.72, roughness: 0.85, side: THREE.DoubleSide }));
         lShade.position.y = 1.66; lampGrp.add(lShade); lampGrp.position.set(2.15, 0, -1.70); room.add(lampGrp);
 
         const realTree = buildBotanicalTree(brassMat);
@@ -1132,49 +1147,37 @@
         const seatGrp = new THREE.Group();
         seatGrp.position.y = 0.44;
         const seatCushion = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.30, 0.085, 36), leatherMat);
-        seatCushion.scale.set(1.06, 1.0, 1.08);
-        seatCushion.position.set(0, -0.0425, 0.02);
-        seatCushion.castShadow = true; seatCushion.receiveShadow = true;
-        seatGrp.add(seatCushion);
+        seatCushion.scale.set(1.06, 1.0, 1.08); seatCushion.position.set(0, -0.0425, 0.02);
+        seatCushion.castShadow = true; seatCushion.receiveShadow = true; seatGrp.add(seatCushion);
 
         const seatPiping = new THREE.Mesh(
           new THREE.TorusGeometry(0.332, 0.009, 10, 42),
           new THREE.MeshStandardMaterial({ color: 0x3f2b20, roughness: 0.45 })
         );
         seatPiping.rotation.x = Math.PI / 2; seatPiping.scale.set(1.06, 1.08, 1.0);
-        seatPiping.position.set(0, -0.005, 0.02);
-        seatGrp.add(seatPiping);
+        seatPiping.position.set(0, -0.005, 0.02); seatGrp.add(seatPiping);
 
-        const backMat = leatherMat.clone();
-        backMat.side = THREE.DoubleSide;
+        const backMat = leatherMat.clone(); backMat.side = THREE.DoubleSide;
         const backShell = new THREE.Mesh(
           new THREE.CylinderGeometry(0.35, 0.33, 0.64, 32, 1, true, Math.PI * 0.62, Math.PI * 0.76),
           backMat
         );
-        backShell.position.set(0, 0.27, -0.02);
-        backShell.castShadow = true; backShell.receiveShadow = true;
-        seatGrp.add(backShell);
+        backShell.position.set(0, 0.27, -0.02); backShell.castShadow = true; backShell.receiveShadow = true; seatGrp.add(backShell);
 
         const backTrim = new THREE.Mesh(
           new THREE.CylinderGeometry(0.358, 0.338, 0.64, 32, 1, true, Math.PI * 0.64, Math.PI * 0.72),
           walnutMat
         );
-        backTrim.position.set(0, 0.27, -0.024);
-        seatGrp.add(backTrim);
+        backTrim.position.set(0, 0.27, -0.024); seatGrp.add(backTrim);
 
         const lumbar = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18), leatherMat);
-        lumbar.scale.set(1.24, 0.56, 0.40);
-        lumbar.position.set(0, 0.16, -0.22);
-        lumbar.castShadow = true; lumbar.receiveShadow = true;
-        seatGrp.add(lumbar);
+        lumbar.scale.set(1.24, 0.56, 0.40); lumbar.position.set(0, 0.16, -0.22);
+        lumbar.castShadow = true; lumbar.receiveShadow = true; seatGrp.add(lumbar);
 
-        chairGrp.add(seatGrp);
-        room.add(chairGrp);
-        chairRig.group = chairGrp;
-        chairRig.seatGroup = seatGrp;
-        chairRig.stemMesh = stemMesh;
+        chairGrp.add(seatGrp); room.add(chairGrp);
+        chairRig.group = chairGrp; chairRig.seatGroup = seatGrp; chairRig.stemMesh = stemMesh;
 
-        // 9. 2-Tier Travertine Coffee Table + Brass Tray, Ceramic Coffee Mug & Saucer, Compact Coffee Server, Tissue, Notepad & Pen
+        // 9. 2-Tier Travertine Coffee Table + Ceramic Coffee Set + Tissue Box + Notepad
         const tableGrp = new THREE.Group();
         const tTop = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.030, 0.48), travMat); tTop.position.y = 0.485; tTop.castShadow = true; tTop.receiveShadow = true; tableGrp.add(tTop);
         const tShelf = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.020, 0.40), walnutMat); tShelf.position.y = 0.18; tShelf.receiveShadow = true; tableGrp.add(tShelf);
@@ -1188,43 +1191,33 @@
         const tPlume = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.085, 10), new THREE.MeshStandardMaterial({ color: 0xfcfcf9, roughness: 0.92, side: THREE.DoubleSide }));
         tPlume.position.set(0.20, 0.618, -0.02); tPlume.rotation.set(0.12, 0.3, 0.24); tableGrp.add(tPlume);
 
-        // Warm Ceramic Coffee Cup + Saucer + Crema Surface + Compact Glass/Brass Coffee Server
         const ceramicMat = new THREE.MeshPhysicalMaterial({ color: 0xf4eee6, roughness: 0.26, metalness: 0.02, clearcoat: 0.55, clearcoatRoughness: 0.20 });
         const coffeeLiqMat = new THREE.MeshPhysicalMaterial({ color: 0x3a2012, roughness: 0.14, metalness: 0.02, clearcoat: 0.85, clearcoatRoughness: 0.12 });
         const cremaMat = new THREE.MeshStandardMaterial({ color: 0x8f5d36, roughness: 0.38 });
 
         const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.010, 28), ceramicMat);
         saucer.position.set(-0.12, 0.517, 0.05); saucer.castShadow = true; saucer.receiveShadow = true; tableGrp.add(saucer);
-
         const coffeeMug = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.031, 0.076, 26), ceramicMat);
         coffeeMug.position.set(-0.12, 0.558, 0.05); coffeeMug.castShadow = true; coffeeMug.receiveShadow = true; tableGrp.add(coffeeMug);
-
         const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0055, 10, 22, Math.PI * 1.15), ceramicMat);
         mugHandle.position.set(-0.081, 0.558, 0.05); mugHandle.rotation.z = -Math.PI * 0.58; mugHandle.castShadow = true; tableGrp.add(mugHandle);
-
         const coffeeTop = new THREE.Mesh(new THREE.CircleGeometry(0.036, 24), coffeeLiqMat);
         coffeeTop.rotation.x = -Math.PI / 2; coffeeTop.position.set(-0.12, 0.594, 0.05); tableGrp.add(coffeeTop);
-
         const cremaRing = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.035, 24), cremaMat);
         cremaRing.rotation.x = -Math.PI / 2; cremaRing.position.set(-0.12, 0.595, 0.05); tableGrp.add(cremaRing);
 
-        // Compact Smoked-Glass & Brass Coffee Server (low profile so it never blocks Nicha's hand on mobile)
         const serverGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xdfd5c8, roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
         const coffeeServer = new THREE.Mesh(new THREE.LatheGeometry([
           new THREE.Vector2(0.0, 0), new THREE.Vector2(0.046, 0.004), new THREE.Vector2(0.050, 0.052),
           new THREE.Vector2(0.034, 0.110), new THREE.Vector2(0.038, 0.126)
         ], 22), serverGlassMat);
         coffeeServer.position.set(-0.23, 0.512, -0.04); coffeeServer.castShadow = true; tableGrp.add(coffeeServer);
-
         const serverFill = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.046, 0.056, 20), coffeeLiqMat);
         serverFill.position.set(-0.23, 0.542, -0.04); tableGrp.add(serverFill);
-
         const serverLid = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.034, 0.012, 20), bronzeMat);
         serverLid.position.set(-0.23, 0.640, -0.04); tableGrp.add(serverLid);
-
         const serverKnob = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 10), brassMat);
         serverKnob.position.set(-0.23, 0.652, -0.04); tableGrp.add(serverKnob);
-
         const serverHandle = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.005, 8, 18, Math.PI), bronzeMat);
         serverHandle.position.set(-0.272, 0.580, -0.04); serverHandle.rotation.z = Math.PI * 0.5; tableGrp.add(serverHandle);
 
@@ -1241,209 +1234,306 @@
           room.add(sm); bkkAnim.steam.push(sm);
         }
 
-        // 10. PANORAMIC BANGKOK ULTRA SKYLINE
-        const bkk = new THREE.Group();
-        bkk.add(new THREE.Mesh(new THREE.SphereGeometry(135, 36, 22), new THREE.MeshBasicMaterial({ map: makeGoldenSkyTex(), side: THREE.BackSide, fog: false })));
+        // =========================================================================
+        // 10. วิวภายนอกหน้าต่าง: มุมมองจากอาคารอุบัติเหตุฉุกเฉิน โรงพยาบาลราชวิถี
+        //     มองออกไปเห็นอนุสาวรีย์ชัยสมรภูมิ, วงเวียนรถสัญจร, สวนสีเขียว,
+        //     ทางยกระดับโค้งรถไฟฟ้า BTS 2 ขบวน และอาคารโดยรอบอนุสาวรีย์ชัยฯ
+        // =========================================================================
+        const vista = new THREE.Group();
+        const vmX = bkkAnim.rbCenterX;   // -36.5
+        const vmZ = bkkAnim.rbCenterZ;   // -3.2
+        const gndY = -12.5;              // ระดับพื้นถนนวงเวียนเมื่อมองจากชั้นบนของอาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี
 
-        const clMat = new THREE.MeshBasicMaterial({ color: 0xffe6c7, transparent: true, opacity: 0.32, depthWrite: false });
-        for (let i = 0; i < 10; i++) {
+        // 10.1 ท้องฟ้าสดใสช่วงบ่าย + เมฆลอยนุ่มนวล
+        vista.add(new THREE.Mesh(
+          new THREE.SphereGeometry(175, 36, 22),
+          new THREE.MeshBasicMaterial({ map: makeVictoryMonumentSkyTex(), side: THREE.BackSide, fog: false })
+        ));
+
+        const clMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false });
+        for (let i = 0; i < 9; i++) {
           const cl = new THREE.Group();
           for (let b = 0; b < 4; b++) {
-            const pf = new THREE.Mesh(new THREE.SphereGeometry(2.4 + (b % 3) * 0.9, 12, 8), clMat);
-            pf.scale.set(2.6, 0.48, 1.1); pf.position.set((b - 1.5) * 2.5, (b % 2) * 0.45, (b % 2) * 0.6); cl.add(pf);
+            const pf = new THREE.Mesh(new THREE.SphereGeometry(2.8 + (b % 3) * 1.0, 12, 8), clMat);
+            pf.scale.set(2.8, 0.45, 1.15); pf.position.set((b - 1.5) * 2.8, (b % 2) * 0.45, (b % 2) * 0.65); cl.add(pf);
           }
-          cl.position.set(-55 - (i % 4) * 12, 11 + (i % 4) * 3.8, -34 + i * 7.5);
-          cl.userData.speed = 0.18 + (i % 3) * 0.08;
-          bkk.add(cl); bkkAnim.clouds.push(cl);
+          cl.position.set(-68 - (i % 4) * 14, 16 + (i % 4) * 4.5, -42 + i * 10);
+          cl.userData.speed = 0.16 + (i % 3) * 0.07;
+          vista.add(cl); bkkAnim.clouds.push(cl);
         }
 
-        const cityGround = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0x454d47, roughness: 0.95 }));
-        cityGround.rotation.x = -Math.PI / 2; cityGround.position.set(-48, -24, 0); bkk.add(cityGround);
+        // 10.2 พื้นเมือง + ถนนวงเวียนอนุสาวรีย์ชัยสมรภูมิ + แนวทางเดินและร่มไม้หน้ารพ.ราชวิถี
+        const concMat = new THREE.MeshStandardMaterial({ color: 0x9c9890, roughness: 0.86 });
+        const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x3b4047, roughness: 0.90 });
+        const stoneCreamMat = new THREE.MeshStandardMaterial({ map: makeMonumentStoneTexture(false), roughness: 0.72 });
+        const stonePlaqueMat = new THREE.MeshStandardMaterial({ map: makeMonumentStoneTexture(true), roughness: 0.70 });
+        const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x7d7a72, roughness: 0.78 });
+        const statueBronzeMat = new THREE.MeshStandardMaterial({ color: 0x464844, roughness: 0.44, metalness: 0.48 });
+        const grassMat = new THREE.MeshStandardMaterial({ color: 0x457c3a, roughness: 0.92 });
+        const whiteFenceMat = new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.56 });
+        const darkTrim = new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.48, metalness: 0.42 });
 
-        const rBump = makeRiverWaterBump(); bkkAnim.riverBump = rBump;
-        const river = new THREE.Mesh(new THREE.PlaneGeometry(16, 150), new THREE.MeshStandardMaterial({ color: 0x586b74, bumpMap: rBump, bumpScale: 0.06, roughness: 0.18, metalness: 0.65 }));
-        river.rotation.x = -Math.PI / 2; river.rotation.z = 0.16; river.position.set(-64, -23.75, 0); bkk.add(river);
+        const cityPlane = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ color: 0x5c6064, roughness: 0.95 }));
+        cityPlane.rotation.x = -Math.PI / 2; cityPlane.position.set(-60, gndY - 0.12, 0); vista.add(cityPlane);
 
-        const park = new THREE.Mesh(new THREE.PlaneGeometry(26, 38), new THREE.MeshStandardMaterial({ color: 0x38613f, roughness: 0.92 }));
-        park.rotation.x = -Math.PI / 2; park.position.set(-19, -23.82, -4); bkk.add(park);
-        const parkPond = new THREE.Mesh(new THREE.CircleGeometry(5.5, 28), new THREE.MeshStandardMaterial({ color: 0x4d6c75, roughness: 0.16, metalness: 0.55 }));
-        parkPond.rotation.x = -Math.PI / 2; parkPond.scale.set(1.2, 1.6, 1); parkPond.position.set(-18, -23.76, -6); bkk.add(parkPond);
+        // ถนนวงเวียน (Roundabout Asphalt Ring) + เส้นขอบฟุตปาธขาว-ดำ
+        const roadRing = new THREE.Mesh(new THREE.RingGeometry(12.2, 21.5, 56), asphaltMat);
+        roadRing.rotation.x = -Math.PI / 2; roadRing.position.set(vmX, gndY + 0.02, vmZ); vista.add(roadRing);
 
-        // 65 Instanced Park Trees
-        const treeInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.4, 1), new THREE.MeshStandardMaterial({ color: 0x2f5a35, roughness: 0.88 }), 65);
-        const dum = new THREE.Object3D();
-        for (let i = 0; i < 65; i++) {
-          const s = 0.7 + ((i * 7) % 10) * 0.10;
-          dum.position.set(-9 - ((i * 17.3) % 20), -22.9 + s * 0.3, -21 + ((i * 29.7) % 34));
-          dum.scale.set(s * 1.15, s * 0.85, s * 1.15); dum.rotation.y = i * 1.1; dum.updateMatrix();
-          treeInst.setMatrixAt(i, dum.matrix);
+        // เส้นแบ่งเลนสีขาวประรอบวงเวียน
+        const laneDashMat = new THREE.MeshBasicMaterial({ color: 0xe5e7eb, side: THREE.DoubleSide });
+        for (let d = 0; d < 32; d++) {
+          const ang = (d / 32) * Math.PI * 2;
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 1.5), laneDashMat);
+          dash.rotation.x = -Math.PI / 2;
+          dash.rotation.z = -ang;
+          dash.position.set(vmX + Math.cos(ang) * 16.8, gndY + 0.05, vmZ + Math.sin(ang) * 16.8);
+          vista.add(dash);
         }
-        treeInst.instanceMatrix.needsUpdate = true; bkk.add(treeInst);
 
-        // Thai Temple Complex (Golden Chedi + Red-Gold Tiered Ubosot Roof)
-        const tGrp = new THREE.Group();
-        const tGold = new THREE.MeshStandardMaterial({ color: 0xebb948, roughness: 0.24, metalness: 0.84 });
-        const tRed = new THREE.MeshStandardMaterial({ color: 0x8f2922, roughness: 0.55 });
-        const tCream = new THREE.MeshStandardMaterial({ color: 0xe8decb, roughness: 0.76 });
-        const tBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.2, 6.4), tCream); tBase.position.y = 1.1; tGrp.add(tBase);
-        const tBell = new THREE.Mesh(new THREE.ConeGeometry(1.9, 6.8, 20), tGold); tBell.position.y = 5.6; tGrp.add(tBell);
-        const tSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.22, 2.2, 10), tGold); tSpire.position.y = 9.6; tGrp.add(tSpire);
-        const hall = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 7.6), tCream); hall.position.set(6.0, 1.3, -1.5); tGrp.add(hall);
-        const roof1 = new THREE.Mesh(new THREE.ConeGeometry(4.8, 2.6, 4), tRed);
-        roof1.rotation.y = Math.PI / 4; roof1.scale.set(0.75, 1.0, 1.45); roof1.position.set(6.0, 3.8, -1.5); tGrp.add(roof1);
-        const chofaF = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.3, 6), tGold); chofaF.position.set(6.0, 5.2, 1.9); tGrp.add(chofaF);
-        const chofaB = chofaF.clone(); chofaB.position.z = -4.9; tGrp.add(chofaB);
-        tGrp.position.set(-34, -24, 11.5); bkk.add(tGrp);
+        // ถนนราชวิถีและพหลโยธินเชื่อมเข้าวงเวียน
+        [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(function (a) {
+          const spokeRoad = new THREE.Mesh(new THREE.PlaneGeometry(11.0, 56), asphaltMat);
+          spokeRoad.rotation.x = -Math.PI / 2;
+          spokeRoad.rotation.z = a;
+          spokeRoad.position.set(vmX + Math.sin(a) * 44, gndY + 0.01, vmZ + Math.cos(a) * 44);
+          vista.add(spokeRoad);
+        });
 
-        // Elevated Expressway + Moving Headlights (White) & Taillights (Red)
-        const roadX = -11.5, roadY = -12.5;
-        const concMat = new THREE.MeshStandardMaterial({ color: 0x76716a, roughness: 0.88 });
-        const hwy = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.7, 130), new THREE.MeshStandardMaterial({ color: 0x2c2f34, roughness: 0.90 }));
-        hwy.position.set(roadX, roadY, 0); bkk.add(hwy);
-        const hwyGL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 130), concMat); hwyGL.position.set(roadX - 3.45, roadY + 0.45, 0); bkk.add(hwyGL);
-        const hwyGR = hwyGL.clone(); hwyGR.position.x = roadX + 3.45; bkk.add(hwyGR);
-
-        const carGeo = new THREE.BoxGeometry(0.85, 0.24, 1.65);
-        bkkAnim.carsFwd = new THREE.InstancedMesh(carGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.9, 1.4) }), 18);
-        bkkAnim.carsBwd = new THREE.InstancedMesh(carGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.22, 0.16) }), 18);
-        for (let i = 0; i < 18; i++) {
-          bkkAnim.carsFwdD.push({ x: roadX - 1.5 + (i % 2) * 1.1, z: -60 + i * 6.8 + (i % 3) * 1.2, sp: 7.5 + (i % 4) * 1.4 });
-          bkkAnim.carsBwdD.push({ x: roadX + 0.8 + (i % 2) * 1.1, z: -60 + i * 6.5 + (i % 3) * 1.5, sp: 8.0 + (i % 3) * 1.6 });
+        // แนวต้นไม้ใหญ่เขียวชอุ่มริมถนนหน้ารพ.ราชวิถี (ตามภาพอาคารอุบัติเหตุฉุกเฉิน) + รอบวงเวียน
+        const treeTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 2.6, 7), new THREE.MeshStandardMaterial({ color: 0x4d3a2a, roughness: 0.92 }), 36);
+        const treeCanopyInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.75, 1), new THREE.MeshStandardMaterial({ color: 0x2e6432, roughness: 0.86 }), 36);
+        const tdum = new THREE.Object3D();
+        let tIdx = 0;
+        // แถวต้นไม้หน้ารพ.ราชวิถี (ด้านใกล้หน้าต่าง x = -11 ถึง -15)
+        for (let k = 0; k < 14 && tIdx < 36; k++) {
+          const tz = -22 + k * 3.4, tx = -12.5 - (k % 2) * 1.8, sc = 0.85 + (k % 3) * 0.16;
+          tdum.position.set(tx, gndY + 1.3, tz); tdum.scale.set(sc, sc, sc); tdum.rotation.set(0, k * 0.8, 0); tdum.updateMatrix();
+          treeTrunkInst.setMatrixAt(tIdx, tdum.matrix);
+          tdum.position.set(tx, gndY + 3.4 + sc * 0.4, tz); tdum.scale.set(sc * 1.25, sc * 0.92, sc * 1.25); tdum.updateMatrix();
+          treeCanopyInst.setMatrixAt(tIdx, tdum.matrix);
+          tIdx++;
         }
-        bkk.add(bkkAnim.carsFwd); bkk.add(bkkAnim.carsBwd);
+        // ไม้พุ่มและต้นไม้ประดับรอบเกาะกลางและมุมถนนอนุสาวรีย์ฯ
+        for (let k = 0; k < 22 && tIdx < 36; k++) {
+          const ang = (k / 22) * Math.PI * 2;
+          const rad = (k % 3 === 0) ? 10.6 : 23.2;
+          const sc = (k % 3 === 0) ? 0.55 : (0.95 + (k % 4) * 0.15);
+          const tx = vmX + Math.cos(ang) * rad, tz = vmZ + Math.sin(ang) * rad;
+          tdum.position.set(tx, gndY + 1.1 * sc, tz); tdum.scale.set(sc, sc, sc); tdum.rotation.set(0, ang, 0); tdum.updateMatrix();
+          treeTrunkInst.setMatrixAt(tIdx, tdum.matrix);
+          tdum.position.set(tx, gndY + 2.8 * sc, tz); tdum.scale.set(sc * 1.2, sc * 0.85, sc * 1.2); tdum.updateMatrix();
+          treeCanopyInst.setMatrixAt(tIdx, tdum.matrix);
+          tIdx++;
+        }
+        treeTrunkInst.instanceMatrix.needsUpdate = true;
+        treeCanopyInst.instanceMatrix.needsUpdate = true;
+        vista.add(treeTrunkInst); vista.add(treeCanopyInst);
 
-        // 14 Skyscrapers + Foreground Luxury Condo (15 Buildings Total — Sky Pool, Helipad, HVAC, Rotating Crane, ZERO Silhouettes)
-        const darkTrim = new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.48, metalness: 0.45 });
-        const beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.22, 0.16) });
+        // 10.3 อนุสาวรีย์ชัยสมรภูมิ (Victory Monument 3D Hero Landmark)
+        const monGrp = new THREE.Group();
+        monGrp.position.set(vmX, gndY, vmZ);
+
+        // เกาะกลางสวนหญ้าสีเขียว + รั้วเสาสีขาวรอบเกาะกลาง
+        const islandCurb = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 12.4, 0.35, 48), concMat);
+        islandCurb.position.y = 0.175; monGrp.add(islandCurb);
+        const lawnDisc = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.6, 0.38, 48), grassMat);
+        lawnDisc.position.y = 0.20; monGrp.add(lawnDisc);
+
+        // เสารั้วสีขาวประดับรอบสนามหญ้า (32 เสา + ราวรั้ววงกลม)
+        for (let f = 0; f < 32; f++) {
+          const fa = (f / 32) * Math.PI * 2;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.05, 0.24), whiteFenceMat);
+          post.position.set(Math.cos(fa) * 11.4, 0.85, Math.sin(fa) * 11.4); monGrp.add(post);
+        }
+        const fenceRail = new THREE.Mesh(new THREE.TorusGeometry(11.4, 0.06, 6, 48), whiteFenceMat);
+        fenceRail.rotation.x = Math.PI / 2; fenceRail.position.y = 1.02; monGrp.add(fenceRail);
+
+        // ลานขั้นบันไดหินอ่อนวงกลม 3 ชั้น
+        const step1 = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 10.2, 0.55, 36), stoneCreamMat); step1.position.y = 0.65; monGrp.add(step1);
+        const step2 = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.1, 0.55, 36), stoneCreamMat); step2.position.y = 1.20; monGrp.add(step2);
+        const step3 = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 8.0, 0.60, 36), stoneCreamMat); step3.position.y = 1.78; monGrp.add(step3);
+
+        // ห้องโถงฐานแปดเหลี่ยมพร้อมแผ่นจารึกรายชื่อผู้กล้า
+        const lowerDrum = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.5, 3.0, 10), stonePlaqueMat);
+        lowerDrum.position.y = 3.55; monGrp.add(lowerDrum);
+        const lowerCornice = new THREE.Mesh(new THREE.CylinderGeometry(6.65, 6.45, 0.42, 10), whiteFenceMat);
+        lowerCornice.position.y = 5.18; monGrp.add(lowerCornice);
+
+        // แท่นฐานชั้นกลาง (ทรงแปดเหลี่ยมเรียงหินสีทราย)
+        const midBase = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 5.4, 1.95, 10), stoneCreamMat);
+        midBase.position.y = 6.32; monGrp.add(midBase);
+        const upperPedestal = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 3.2, 10), stoneDarkMat);
+        upperPedestal.position.y = 8.85; monGrp.add(upperPedestal);
+
+        // ประติมากรรมรูปหล่อ 5 เหล่า (ทหารบก, ทหารเรือ, ทหารอากาศ, ตำรวจ, พลเรือน) ยืนรอบแท่น 5 ทิศ
+        for (let st = 0; st < 5; st++) {
+          const sa = (st / 5) * Math.PI * 2 + 0.15;
+          const stGrp = new THREE.Group();
+          const stPlinth = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.75, 1.15), stoneDarkMat);
+          stPlinth.position.y = 0.375; stGrp.add(stPlinth);
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.36, 1.45, 8), statueBronzeMat);
+          torso.position.y = 1.65; stGrp.add(torso);
+          const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.95, 8), statueBronzeMat);
+          legs.position.y = 1.05; stGrp.add(legs);
+          const headSt = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), statueBronzeMat);
+          headSt.position.y = 2.55; stGrp.add(headSt);
+          stGrp.position.set(Math.cos(sa) * 3.85, 7.25, Math.sin(sa) * 3.85);
+          stGrp.rotation.y = -sa + Math.PI * 0.5;
+          monGrp.add(stGrp);
+        }
+
+        // ยอดเสาอนุสาวรีย์ชัยสมรภูมิทรงดาบปลายปืน 5 แฉก สูงสง่าขึ้นสู่ท้องฟ้า
+        const obeliskCore = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 2.15, 19.5, 5), stoneDarkMat);
+        obeliskCore.position.y = 20.1; monGrp.add(obeliskCore);
+
+        // สันครีบดาบปลายปืน 5 ด้านรอบแกนกลาง + ปลายแหลมทรงโค้ง
+        for (let r = 0; r < 5; r++) {
+          const ra = (r / 5) * Math.PI * 2;
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 19.2, 1.15), stoneCreamMat);
+          rib.position.set(Math.cos(ra) * 1.12, 19.8, Math.sin(ra) * 1.12);
+          rib.rotation.y = -ra + Math.PI * 0.5;
+          rib.rotation.x = 0.068;
+          monGrp.add(rib);
+        }
+        const obeliskTip = new THREE.Mesh(new THREE.ConeGeometry(0.74, 3.2, 5), stoneDarkMat);
+        obeliskTip.position.y = 31.3; monGrp.add(obeliskTip);
+
+        vista.add(monGrp);
+
+        // 10.4 ทางยกระดับโค้งรถไฟฟ้า BTS อนุสาวรีย์ชัยสมรภูมิ (โค้งโอบด้านหลังอนุสาวรีย์ฯ ตามภาพตัวอย่างที่ 2!)
+        const btsY = gndY + 6.9;
+        const btsCurvePts = [
+          new THREE.Vector3(vmX - 18, btsY, vmZ - 58),
+          new THREE.Vector3(vmX - 24, btsY, vmZ - 26),
+          new THREE.Vector3(vmX - 24, btsY, vmZ + 2),
+          new THREE.Vector3(vmX - 17, btsY, vmZ + 28),
+          new THREE.Vector3(vmX - 4,  btsY, vmZ + 56)
+        ];
+        const btsCurve = new THREE.CatmullRomCurve3(btsCurvePts);
+        bkkAnim.btsCurve = btsCurve;
+
+        // คานทางยกระดับโค้ง BTS + ราวกันตก
+        const btsBeamGeo = new THREE.TubeGeometry(btsCurve, 48, 1.35, 6, false);
+        const btsBeam = new THREE.Mesh(btsBeamGeo, concMat);
+        btsBeam.scale.set(1.0, 0.42, 1.0);
+        btsBeam.position.y = btsY * (1 - 0.42) - 0.45;
+        vista.add(btsBeam);
+
+        // เสาตอม่อ BTS เรียงตามแนวโค้ง
+        const ptTmp = new THREE.Vector3();
+        for (let p = 0; p <= 10; p++) {
+          btsCurve.getPointAt(p / 10, ptTmp);
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 7.6, 1.5), concMat);
+          pillar.position.set(ptTmp.x, gndY + 3.6, ptTmp.z);
+          vista.add(pillar);
+        }
+
+        // หลังคาสถานีรถไฟฟ้า BTS อนุสาวรีย์ชัยสมรภูมิ (ด้านขวาของแนวโค้ง)
+        const stnPos = btsCurve.getPointAt(0.76);
+        const stnTan = btsCurve.getTangentAt(0.76);
+        const stnGrp = new THREE.Group();
+        const stnRoof = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.35, 16.0), new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.45, metalness: 0.30 }));
+        stnRoof.position.y = 3.2; stnGrp.add(stnRoof);
+        const stnLight = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 14.5), ledWarmMat);
+        stnLight.position.y = 2.98; stnGrp.add(stnLight);
+        [-6.5, 0, 6.5].forEach(function (sz) {
+          const cL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.2, 8), darkTrim); cL.position.set(-2.2, 1.6, sz); stnGrp.add(cL);
+          const cR = cL.clone(); cR.position.x = 2.2; stnGrp.add(cR);
+        });
+        stnGrp.position.set(stnPos.x, btsY + 0.1, stnPos.z);
+        stnGrp.rotation.y = Math.atan2(stnTan.x, stnTan.z);
+        vista.add(stnGrp);
+
+        // ขบวนรถไฟฟ้า BTS 2 ขบวนวิ่งสวนกันตามแนวโค้งด้านหลังอนุสาวรีย์ฯ
+        const buildBtsTrain = function () {
+          const tr = new THREE.Group();
+          const bW = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.30, metalness: 0.18 });
+          const sB = new THREE.MeshStandardMaterial({ color: 0x164a8a, roughness: 0.38 });
+          const sR = new THREE.MeshStandardMaterial({ color: 0xc93038, roughness: 0.38 });
+          const wL = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 0.45, 0.62) });
+          for (let c = 0; c < 4; c++) {
+            const car = new THREE.Group();
+            const hull = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.48, 3.85), bW); hull.position.y = 0.74; car.add(hull);
+            const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.16, 3.86), sB); b1.position.y = 0.42; car.add(b1);
+            const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 3.86), sR); b2.position.y = 0.56; car.add(b2);
+            const wb = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.48, 3.45), wL); wb.position.y = 0.96; car.add(wb);
+            car.position.z = (c - 1.5) * 4.05; tr.add(car);
+          }
+          return tr;
+        };
+        bkkAnim.trainA = buildBtsTrain(); vista.add(bkkAnim.trainA);
+        bkkAnim.trainB = buildBtsTrain(); vista.add(bkkAnim.trainB);
+
+        // 10.5 รถยนต์และรถเมล์สีน้ำเงินวิ่งวนรอบวงเวียนอนุสาวรีย์ชัยสมรภูมิ (ตามภาพตัวอย่างทั้ง 2 รูป!)
+        const carInstGeo = new THREE.BoxGeometry(1.15, 0.78, 2.35);
+        const carInstMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.35, metalness: 0.45 });
+        const busInstGeo = new THREE.BoxGeometry(1.55, 1.85, 5.20);
+        const busInstMat = new THREE.MeshStandardMaterial({ color: 0x1d5fd1, roughness: 0.38, metalness: 0.20 });
+        bkkAnim.rbCarsMesh = new THREE.InstancedMesh(carInstGeo, carInstMat, 14);
+        bkkAnim.rbBusesMesh = new THREE.InstancedMesh(busInstGeo, busInstMat, 4);
+        for (let i = 0; i < 14; i++) {
+          bkkAnim.rbCarData.push({
+            angle: (i / 14) * Math.PI * 2,
+            radius: 14.0 + (i % 3) * 2.1,
+            speed: 0.11 + (i % 4) * 0.025
+          });
+        }
+        for (let i = 0; i < 4; i++) {
+          bkkAnim.rbBusData.push({
+            angle: (i / 4) * Math.PI * 2 + 0.4,
+            radius: 19.2,
+            speed: 0.085 + (i % 2) * 0.015
+          });
+        }
+        vista.add(bkkAnim.rbCarsMesh);
+        vista.add(bkkAnim.rbBusesMesh);
+
+        // 10.6 อาคารและตึกสูงล้อมรอบอนุสาวรีย์ชัยสมรภูมิ (ฝั่งพญาไท / ดินแดง / เซ็นจูรี / เซ็นเตอร์วัน)
+        const beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.25, 0.18) });
         bkkAnim.beaconMats.push(beaconMat);
-        const poolGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 1.15, 1.32) });
 
-        // ใช้ชุดพื้นผิวอาคาร 4 สไตล์หมุนเวียน (ลด VRAM ลง ~10 เท่า ป้องกันจอดำ/ค้างบนเดสก์ท็อปและมือถือ)
         const facadePool = [
-          makeBangkokFacadeTextures('#3b414a', '#243548', 5, 15, 1),
-          makeBangkokFacadeTextures('#4a4642', '#2c3d4f', 6, 18, 2),
-          makeBangkokFacadeTextures('#3e454e', '#203244', 4, 12, 3),
-          makeBangkokFacadeTextures('#343a44', '#1d2d3e', 5, 16, 4)
+          makeVictoryAreaBuildingTextures('#dce2e8', '#4f7494', 5, 14, 1),
+          makeVictoryAreaBuildingTextures('#cfc8bc', '#3e5d78', 6, 16, 2),
+          makeVictoryAreaBuildingTextures('#e2dfd9', '#4a6b8a', 4, 12, 3),
+          makeVictoryAreaBuildingTextures('#b8c2cc', '#365068', 5, 18, 4)
         ].map(function (fx) {
           return new THREE.MeshStandardMaterial({
             map: fx.map,
-            emissive: new THREE.Color(1, 0.94, 0.85),
+            emissive: new THREE.Color(1, 0.96, 0.90),
             emissiveMap: fx.emissiveMap,
-            emissiveIntensity: 0.88,
+            emissiveIntensity: 0.35,
             roughnessMap: fx.roughnessMap,
-            roughness: 0.42,
-            metalness: 0.28
+            roughness: 0.46,
+            metalness: 0.22
           });
         });
 
         [
-          { x: -38, z: -15, w: 9.5, h: 36, d: 9.5, matIdx: 0, helipad: true },
-          { x: -47, z: -2,  w: 11,  h: 44, d: 11,  matIdx: 1, spire: true },
-          { x: -32, z: 7.5, w: 8.2, h: 31, d: 8.2, matIdx: 2, pool: true },
-          { x: -53, z: -19, w: 10.5,h: 49, d: 10.5,matIdx: 3, pixel: true },
-          { x: -43, z: 17,  w: 9.2, h: 34, d: 9.2, matIdx: 1 },
-          { x: -62, z: -8,  w: 11,  h: 40, d: 10,  matIdx: 0, crane: true },
-          { x: -58, z: 12,  w: 10,  h: 37, d: 10,  matIdx: 2, spire: true },
-          { x: -35, z: -29, w: 9.5, h: 33, d: 9.5, matIdx: 3 },
-          { x: -48, z: 29,  w: 10,  h: 36, d: 10,  matIdx: 0 },
-          { x: -72, z: -26, w: 12,  h: 46, d: 12,  matIdx: 1 },
-          { x: -74, z: 4,   w: 13,  h: 42, d: 12,  matIdx: 2 },
-          { x: -70, z: 26,  w: 11,  h: 38, d: 11,  matIdx: 3 },
-          { x: -29, z: -22, w: 8.5, h: 29, d: 8.5, matIdx: 2 },
-          { x: -55, z: -34, w: 11,  h: 41, d: 10,  matIdx: 0 }
+          { x: -72, z: -26, w: 12, h: 36, d: 11, matIdx: 0, spire: true },
+          { x: -76, z: -8,  w: 14, h: 28, d: 12, matIdx: 1 },
+          { x: -74, z: 14,  w: 13, h: 38, d: 12, matIdx: 3, spire: true },
+          { x: -64, z: 32,  w: 12, h: 30, d: 12, matIdx: 2 },
+          { x: -58, z: -38, w: 13, h: 32, d: 11, matIdx: 2 },
+          { x: -38, z: -42, w: 14, h: 22, d: 11, matIdx: 1 },
+          { x: -34, z: 34,  w: 15, h: 24, d: 12, matIdx: 0 },
+          { x: -86, z: 3,   w: 14, h: 44, d: 14, matIdx: 3, spire: true },
+          { x: -82, z: -36, w: 13, h: 34, d: 12, matIdx: 0 },
+          { x: -80, z: 30,  w: 13, h: 35, d: 12, matIdx: 1 }
         ].forEach(function (t) {
           const bldg = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), facadePool[t.matIdx % facadePool.length]);
-          const roofY = -24 + t.h;
-          bldg.position.set(t.x, -24 + t.h * 0.5, t.z); bkk.add(bldg);
-          const parapet = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.25, 0.7, t.d + 0.25), darkTrim); parapet.position.set(t.x, roofY + 0.35, t.z); bkk.add(parapet);
-          const hvac = new THREE.Mesh(new THREE.BoxGeometry(t.w * 0.36, 1.3, t.d * 0.32), concMat); hvac.position.set(t.x - t.w * 0.16, roofY + 0.9, t.z + t.d * 0.14); bkk.add(hvac);
+          const roofY = gndY + t.h;
+          bldg.position.set(t.x, gndY + t.h * 0.5, t.z); vista.add(bldg);
+          const parapet = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.3, 0.7, t.d + 0.3), darkTrim);
+          parapet.position.set(t.x, roofY + 0.35, t.z); vista.add(parapet);
           if (t.spire) {
-            const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.30, 8.2, 10), darkTrim); sp.position.set(t.x, roofY + 4.1, t.z); bkk.add(sp);
-            const bc = new THREE.Mesh(new THREE.SphereGeometry(0.30, 10, 10), beaconMat); bc.position.set(t.x, roofY + 8.3, t.z); bkk.add(bc);
-          }
-          if (t.pixel) {
-            for (let p = 0; p < 6; p++) {
-              const notch = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.3, 2.8), darkTrim); notch.position.set(t.x + t.w * 0.45, -7 + p * 4.6, t.z - 2.4 + p); bkk.add(notch);
-            }
-            const crown = new THREE.Mesh(new THREE.BoxGeometry(t.w * 0.78, 0.45, t.d * 0.78), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.25, 0.92) }));
-            crown.position.set(t.x, roofY + 0.9, t.z); bkk.add(crown);
-          }
-          if (t.pool) {
-            const pool = new THREE.Mesh(new THREE.PlaneGeometry(t.w * 0.55, t.d * 0.72), poolGlowMat);
-            pool.rotation.x = -Math.PI / 2; pool.position.set(t.x + t.w * 0.16, roofY + 0.75, t.z); bkk.add(pool);
-          }
-          if (t.helipad) {
-            const hr = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.2, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
-            hr.rotation.x = -Math.PI / 2; hr.position.set(t.x + 1.0, roofY + 0.76, t.z - 1.0); bkk.add(hr);
-          }
-          if (t.crane) {
-            const cMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55, metalness: 0.4 });
-            const mast = new THREE.Mesh(new THREE.BoxGeometry(0.55, 8.5, 0.55), cMat); mast.position.set(t.x, roofY + 4.25, t.z); bkk.add(mast);
-            const armG = new THREE.Group(); armG.position.set(t.x, roofY + 8.3, t.z);
-            const jib = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.45, 0.45), cMat); jib.position.x = 3.2; armG.add(jib);
-            bkk.add(armG); bkkAnim.craneArm = armG;
+            const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.28, 7.2, 8), darkTrim); sp.position.set(t.x, roofY + 3.6, t.z); vista.add(sp);
+            const bc = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), beaconMat); bc.position.set(t.x, roofY + 7.3, t.z); vista.add(bc);
           }
         });
 
-        // Foreground Modern Condominium across BTS (Balconies + Clean Lit Rooms — NO Silhouettes)
-        const condoGrp = new THREE.Group(), cW = 8.4, cH = 31.5, cD = 9.4;
-        const cBody = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, cD), facadePool[2]);
-        cBody.position.y = cH * 0.5; condoGrp.add(cBody);
-        const balcMat = new THREE.MeshStandardMaterial({ color: 0x6e6860, roughness: 0.76 });
-        const balcGlass = new THREE.MeshPhysicalMaterial({ color: 0xd8eaf8, roughness: 0.12, transparent: true, opacity: 0.36 });
-        for (let fl = 0; fl < 7; fl++) {
-          const by = 14.0 + fl * 2.75;
-          const slab = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.16, cD * 0.94), balcMat); slab.position.set(cW * 0.5 + 0.34, by, 0); condoGrp.add(slab);
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.82, cD * 0.92), balcGlass); rail.position.set(cW * 0.5 + 0.68, by + 0.48, 0); condoGrp.add(rail);
-        }
-        const bushMat = new THREE.MeshStandardMaterial({ color: 0x3b6641, roughness: 0.88 });
-        for (let i = 0; i < 6; i++) {
-          const bush = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), bushMat); bush.position.set(2.5, cH + 0.55, -3.5 + i * 1.4); condoGrp.add(bush);
-        }
-        condoGrp.position.set(-25.0, -24, -3.4); bkk.add(condoGrp);
-
-        // Dual BTS Viaduct + Elevated Station Canopy + 2 Opposing 4-Car BTS Trains
-        const btsX = -15.5, btsY = -1.65;
-        const viaduct = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.95, 118), concMat); viaduct.position.set(btsX, btsY - 0.5, 0); bkk.add(viaduct);
-        const paraL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 118), concMat); paraL.position.set(btsX - 2.1, btsY + 0.16, 0); bkk.add(paraL);
-        const paraR = paraL.clone(); paraR.position.x = btsX + 2.1; bkk.add(paraR);
-        for (let pz = -48; pz <= 48; pz += 12) {
-          const pil = new THREE.Mesh(new THREE.BoxGeometry(1.3, 22.5, 1.4), concMat); pil.position.set(btsX, btsY - 12, pz); bkk.add(pil);
-        }
-        const stnGrp = new THREE.Group();
-        const stnRoof = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.28, 18.0), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.35 }));
-        stnRoof.position.y = 3.2; stnGrp.add(stnRoof);
-        const stnLight = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.12, 16.5), ledWarmMat); stnLight.position.y = 3.0; stnGrp.add(stnLight);
-        [-8, 0, 8].forEach(function (sz) {
-          const cL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.2, 10), darkTrim); cL.position.set(-2.6, 1.6, sz); stnGrp.add(cL);
-          const cR = cL.clone(); cR.position.x = 2.6; stnGrp.add(cR);
-        });
-        stnGrp.position.set(btsX, btsY, -28); bkk.add(stnGrp);
-
-        const buildTrain = function (dirSign) {
-          const tr = new THREE.Group();
-          const bW = new THREE.MeshStandardMaterial({ color: 0xebeef2, roughness: 0.32, metalness: 0.18 });
-          const sB = new THREE.MeshStandardMaterial({ color: 0x164a8a, roughness: 0.38 });
-          const sR = new THREE.MeshStandardMaterial({ color: 0xc93038, roughness: 0.38 });
-          const wL = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.38, 1.26, 1.04) });
-          const hM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 2.1, 1.6) });
-          const tM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.2, 0.15) });
-          for (let c = 0; c < 4; c++) {
-            const car = new THREE.Group();
-            const h = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.48, 4.35), bW); h.position.y = 0.74; car.add(h);
-            const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.16, 4.36), sB); b1.position.y = 0.42; car.add(b1);
-            const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 4.36), sR); b2.position.y = 0.56; car.add(b2);
-            const wb = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.46, 3.85), wL); wb.position.y = 0.96; car.add(wb);
-            if (c === 0) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.18, 0.08), dirSign < 0 ? hM : tM); lg.position.set(0, 0.45, -2.20); car.add(lg); }
-            if (c === 3) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.18, 0.08), dirSign > 0 ? hM : tM); lg.position.set(0, 0.45, 2.20); car.add(lg); }
-            car.position.z = (c - 1.5) * 4.55; tr.add(car);
-          }
-          return tr;
-        };
-        bkkAnim.trainA = buildTrain(-1); bkkAnim.trainA.position.set(btsX + 0.95, btsY, 24); bkk.add(bkkAnim.trainA);
-        bkkAnim.trainB = buildTrain(1); bkkAnim.trainB.position.set(btsX - 0.95, btsY, -36); bkk.add(bkkAnim.trainB);
-
-        room.add(bkk);
+        room.add(vista);
         scene.add(room);
       })();
 
@@ -1513,8 +1603,8 @@
           goalTgt = new THREE.Vector3(shiftX * 0.35, headY + 0.02, 0.05);
           goalPos = new THREE.Vector3(shiftX * 0.35 + 0.05, headY + 0.04, 0.72);
         } else if (state.camPreset === 'room') {
-          goalTgt = new THREE.Vector3(-0.20, 0.96, -0.25);
-          goalPos = new THREE.Vector3(1.18, 1.36, 2.45);
+          goalTgt = new THREE.Vector3(-0.35, 1.02, -0.25);
+          goalPos = new THREE.Vector3(1.25, 1.32, 2.35);
         } else {
           goalTgt = new THREE.Vector3(shiftX, headY - 0.22, 0.08);
           goalPos = new THREE.Vector3(shiftX + 0.14, headY - 0.05, isPortrait ? 1.82 : 1.56);
@@ -1614,7 +1704,6 @@
             if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
           });
 
-          // ค้นหากระดูกศีรษะแบบยืดหยุ่น (รองรับทั้ง head.x, head_x, headx, c_head.x, DEF-head)
           const headPatterns = [/^head\.x$/, /^head[_-]?x$/, /^def[-_.]?head(\.x)?$/, /^c_head(\.x)?$/, /^head$/, /head/];
           for (let hp = 0; hp < headPatterns.length && !tiaRig.head; hp++) {
             for (let bi = 0; bi < bones.length; bi++) {
@@ -1680,7 +1769,6 @@
           }
 
           setCameraPreset(state.camPreset, true);
-          // รอเรนเดอร์จริง 2 เฟรมเพื่อให้ภาพห้องและคุณฌิชาขึ้นจอสมบูรณ์ก่อนส่งสัญญาณพร้อมเริ่มพูด
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
               if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(true);
@@ -1712,7 +1800,6 @@
             }
           } catch (_) {}
         }
-        // กรณีไม่พบไฟล์ .GLB ในเซิร์ฟเวอร์ ให้แจ้งระบบว่าฉากห้อง 3 มิติพร้อมแสดงผลแล้วเพื่อไม่ให้หน้าโหลดค้าง
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
             if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
@@ -1724,6 +1811,7 @@
       const tmpSun = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpMat = new THREE.Matrix4();
       const tmpInvP = new THREE.Matrix4(), tmpPos = new THREE.Vector3(), tmpSc = new THREE.Vector3();
       const tmpToCam = new THREE.Vector3(), carDum = new THREE.Object3D();
+      const tmpBtsPos = new THREE.Vector3(), tmpBtsTan = new THREE.Vector3();
 
       function onResize() {
         if (disposed) return;
@@ -1745,7 +1833,7 @@
         const dt = Math.min(0.05, clock.getDelta());
         const t = clock.elapsedTime;
 
-        // Auto FPS Watchdog: smoothly step down to High 60FPS if device struggles in Auto Ultra
+        // Auto FPS Watchdog
         if (!fpsWatch.checked && state.gpuMode === 'auto' && state.effectiveGpuQuality === 'ultra' && t > 4.5) {
           fpsWatch.elapsed += dt;
           fpsWatch.frames += 1;
@@ -1769,31 +1857,11 @@
           }
         }
 
+        // 1. ใบไม้ไทรใบสักพริ้วเบาๆ + กาแฟอุ่นมีควันจางๆ + นาฬิกาเวลาจริง
         for (let i = 0; i < treeLeafPivots.length; i++) {
           const pv = treeLeafPivots[i];
           pv.rotation.x = pv.userData.baseX + Math.sin(t * 1.15 + pv.userData.phase) * 0.018;
           pv.rotation.z = pv.userData.baseZ + Math.cos(t * 0.92 + pv.userData.phase * 1.3) * 0.015;
-        }
-
-        if (bkkAnim.trainA) { bkkAnim.trainA.position.z -= dt * 5.6; if (bkkAnim.trainA.position.z < -56) bkkAnim.trainA.position.z = 56; }
-        if (bkkAnim.trainB) { bkkAnim.trainB.position.z += dt * 4.8; if (bkkAnim.trainB.position.z > 56) bkkAnim.trainB.position.z = -56; }
-        if (bkkAnim.riverBump) bkkAnim.riverBump.offset.y = (t * 0.025) % 1.0;
-        if (bkkAnim.craneArm) bkkAnim.craneArm.rotation.y = Math.sin(t * 0.08) * 0.65;
-        for (let i = 0; i < bkkAnim.beaconMats.length; i++) {
-          const p = Math.sin(t * 2.8 + i) > 0.1 ? 2.4 : 0.25;
-          bkkAnim.beaconMats[i].color.setRGB(p, 0.18 * (p / 2.4), 0.14 * (p / 2.4));
-        }
-        for (let i = 0; i < bkkAnim.clouds.length; i++) {
-          const cl = bkkAnim.clouds[i]; cl.position.z += dt * (cl.userData.speed || 0.2); if (cl.position.z > 52) cl.position.z = -52;
-        }
-        if (bkkAnim.carsFwd && bkkAnim.carsBwd) {
-          for (let i = 0; i < bkkAnim.carsFwdD.length; i++) {
-            const cf = bkkAnim.carsFwdD[i]; cf.z -= dt * cf.sp; if (cf.z < -62) cf.z = 62;
-            carDum.position.set(cf.x, -12.0, cf.z); carDum.updateMatrix(); bkkAnim.carsFwd.setMatrixAt(i, carDum.matrix);
-            const cb = bkkAnim.carsBwdD[i]; cb.z += dt * cb.sp; if (cb.z > 62) cb.z = -62;
-            carDum.position.set(cb.x, -12.0, cb.z); carDum.updateMatrix(); bkkAnim.carsBwd.setMatrixAt(i, carDum.matrix);
-          }
-          bkkAnim.carsFwd.instanceMatrix.needsUpdate = true; bkkAnim.carsBwd.instanceMatrix.needsUpdate = true;
         }
         if (bkkAnim.clockCtx && bkkAnim.clockTex) {
           const mNow = new Date().getMinutes();
@@ -1805,10 +1873,87 @@
           st.scale.setScalar(0.75 + ph * 0.9); st.material.opacity = Math.sin(ph * Math.PI) * 0.16;
         }
 
+        // 2. เคลื่อนไหววิวภายนอก: รถไฟฟ้า BTS 2 ขบวนบนทางโค้ง + รถยนต์/รถเมล์วิ่งรอบวงเวียนอนุสาวรีย์ฯ + เมฆลอย
+        if (bkkAnim.btsCurve && bkkAnim.trainA && bkkAnim.trainB) {
+          bkkAnim.trainAU = (bkkAnim.trainAU + dt * 0.042) % 1.0;
+          bkkAnim.btsCurve.getPointAt(bkkAnim.trainAU, tmpBtsPos);
+          bkkAnim.btsCurve.getTangentAt(bkkAnim.trainAU, tmpBtsTan);
+          bkkAnim.trainA.position.set(tmpBtsPos.x + 0.72, tmpBtsPos.y + 0.12, tmpBtsPos.z);
+          bkkAnim.trainA.rotation.y = Math.atan2(tmpBtsTan.x, tmpBtsTan.z);
+
+          bkkAnim.trainBU = (bkkAnim.trainBU - dt * 0.036 + 1.0) % 1.0;
+          bkkAnim.btsCurve.getPointAt(bkkAnim.trainBU, tmpBtsPos);
+          bkkAnim.btsCurve.getTangentAt(bkkAnim.trainBU, tmpBtsTan);
+          bkkAnim.trainB.position.set(tmpBtsPos.x - 0.72, tmpBtsPos.y + 0.12, tmpBtsPos.z);
+          bkkAnim.trainB.rotation.y = Math.atan2(-tmpBtsTan.x, -tmpBtsTan.z);
+        }
+
+        if (bkkAnim.rbCarsMesh && bkkAnim.rbCarData.length) {
+          for (let i = 0; i < bkkAnim.rbCarData.length; i++) {
+            const cd = bkkAnim.rbCarData[i];
+            cd.angle = (cd.angle + dt * cd.speed) % (Math.PI * 2);
+            carDum.position.set(
+              bkkAnim.rbCenterX + Math.cos(cd.angle) * cd.radius,
+              bkkAnim.rbRoadY,
+              bkkAnim.rbCenterZ + Math.sin(cd.angle) * cd.radius
+            );
+            carDum.rotation.set(0, -cd.angle, 0);
+            carDum.scale.set(1, 1, 1);
+            carDum.updateMatrix();
+            bkkAnim.rbCarsMesh.setMatrixAt(i, carDum.matrix);
+          }
+          bkkAnim.rbCarsMesh.instanceMatrix.needsUpdate = true;
+        }
+        if (bkkAnim.rbBusesMesh && bkkAnim.rbBusData.length) {
+          for (let i = 0; i < bkkAnim.rbBusData.length; i++) {
+            const bd = bkkAnim.rbBusData[i];
+            bd.angle = (bd.angle + dt * bd.speed) % (Math.PI * 2);
+            carDum.position.set(
+              bkkAnim.rbCenterX + Math.cos(bd.angle) * bd.radius,
+              bkkAnim.rbRoadY + 0.54,
+              bkkAnim.rbCenterZ + Math.sin(bd.angle) * bd.radius
+            );
+            carDum.rotation.set(0, -bd.angle, 0);
+            carDum.scale.set(1, 1, 1);
+            carDum.updateMatrix();
+            bkkAnim.rbBusesMesh.setMatrixAt(i, carDum.matrix);
+          }
+          bkkAnim.rbBusesMesh.instanceMatrix.needsUpdate = true;
+        }
+        for (let i = 0; i < bkkAnim.beaconMats.length; i++) {
+          const p = Math.sin(t * 2.8 + i) > 0.1 ? 2.2 : 0.25;
+          bkkAnim.beaconMats[i].color.setRGB(p, 0.18 * (p / 2.2), 0.14 * (p / 2.2));
+        }
+        for (let i = 0; i < bkkAnim.clouds.length; i++) {
+          const cl = bkkAnim.clouds[i]; cl.position.z += dt * (cl.userData.speed || 0.2); if (cl.position.z > 62) cl.position.z = -62;
+        }
+
+        // 3. อัปเดตใบหน้า อารมณ์กลางประโยค (Emotion Beats) สายตา ลิปซิงค์ และศีรษะของคุณฌิชา
         if (activeRoot) {
           if (activeMixer && activeClip) activeMixer.update(dt);
 
-          // 1. รับคำสั่งท่าทางศีรษะที่ค้างไว้ (Head Gesture Trigger)
+          // 3.0 ไทม์ไลน์เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค (Intra-Sentence Emotion Beats)
+          if (state.speaking && state.emotionBeats && state.emotionBeats.length > 0 && state.totalDurMs > 200) {
+            const spProg = THREE.MathUtils.clamp((performance.now() - state.playStartMs) / state.totalDurMs, 0.0, 1.0);
+            let targetBeatIdx = -1;
+            for (let bi = 0; bi < state.emotionBeats.length; bi++) {
+              if (spProg >= (state.emotionBeats[bi].at || 0)) targetBeatIdx = bi;
+            }
+            if (targetBeatIdx > state.activeBeatIndex && targetBeatIdx >= 0) {
+              state.activeBeatIndex = targetBeatIdx;
+              const beat = state.emotionBeats[targetBeatIdx];
+              if (beat.emotion && EMOTIONS[beat.emotion]) state.emotion = beat.emotion;
+              state.secondaryEmotion = (beat.secondaryEmotion && EMOTIONS[beat.secondaryEmotion]) ? beat.secondaryEmotion : null;
+              if (typeof beat.intensity === 'number') state.intensity = THREE.MathUtils.clamp(beat.intensity, 0.25, 1.15);
+              state.secondaryIntensity = state.secondaryEmotion ? 0.36 : 0.0;
+              if (beat.gazeMode) state.gazeMode = beat.gazeMode;
+              if (beat.headGesture && beat.headGesture !== 'none') {
+                state.pendingGesture = { type: beat.headGesture, dur: 1.45 };
+              }
+            }
+          }
+
+          // 3.1 รับคำสั่งท่าทางศีรษะที่ค้างไว้
           if (state.pendingGesture) {
             sim.gestureType = state.pendingGesture.type;
             sim.gestureStartTs = t;
@@ -1816,7 +1961,7 @@
             state.pendingGesture = null;
           }
 
-          // 2. ผสมอารมณ์หลัก + อารมณ์รอง + ระดับความเข้ม [0, 1] (Dual-Emotion Continuous Blending)
+          // 3.2 ผสมอารมณ์หลัก + อารมณ์รอง + ระดับความเข้ม [0, 1] (Dual-Emotion Blending)
           const priEm = EMOTIONS[state.emotion] || EMOTIONS.NEUTRAL;
           const priI = THREE.MathUtils.clamp(state.intensity !== undefined ? state.intensity : 1.0, 0.0, 1.15);
           const secEm = (state.secondaryEmotion && EMOTIONS[state.secondaryEmotion] && state.secondaryEmotion !== state.emotion)
@@ -1824,7 +1969,6 @@
             : null;
           const secI = secEm ? THREE.MathUtils.clamp(state.secondaryIntensity || 0.35, 0.0, 0.85) : 0.0;
 
-          // ซ้อนสถานะ THINKING / LISTENING เบาๆ ระหว่างรอ AI หรือฟังผู้เรียน
           const thinkW = (state.thinking && !state.speaking) ? 0.58 : 0.0;
           const listenW = (state.listening && !state.speaking && !state.thinking) ? 0.45 : 0.0;
 
@@ -1843,7 +1987,13 @@
             for (const mk in morphMap) {
               target[mk] = Math.min(1.0, (target[mk] || 0) + morphMap[mk] * scale);
             }
-          // 3. อาการคางสั่นกลั้นน้ำตาและสะอื้นเบาๆ (Grief Chin, Eyelid & Sobbing Breath Micro-Tremor)
+          };
+          addMorphSet(priEm.morphs, priI);
+          if (secEm && secI > 0.01) addMorphSet(secEm.morphs, secI);
+          if (thinkW > 0.01) addMorphSet(EMOTIONS.THINKING.morphs, thinkW);
+          if (listenW > 0.01) addMorphSet(EMOTIONS.LISTENING.morphs, listenW);
+
+          // 3.3 อาการคางสั่นกลั้นน้ำตาและสะอื้นเบาๆ (Grief Micro-Tremor & Sob Cycle)
           const griefPower = (state.emotion === 'GRIEF' ? priI : 0) + (state.secondaryEmotion === 'GRIEF' ? secI : 0);
           let griefSobPitch = 0;
           if (griefPower > 0.25) {
@@ -1859,7 +2009,7 @@
             target.eyeSquintRight = THREE.MathUtils.clamp((target.eyeSquintRight || 0) + sobCycle * 0.09, 0, 0.62);
           }
 
-          // 4. ความไม่สมมาตรธรรมชาติของใบหน้ามนุษย์ (Natural Asymmetry ~8-10%)
+          // 3.4 ความไม่สมมาตรธรรมชาติของใบหน้ามนุษย์
           if (state.emotion !== 'NEUTRAL') {
             const asymBreath = Math.sin(t * 0.65) * 0.035;
             if (target.mouthFrownLeft && target.mouthFrownRight) {
@@ -1873,14 +2023,13 @@
           }
 
           target['Pupil.close'] = THREE.MathUtils.clamp(blendScalar('pupilClose', 0.20), 0.02, 0.55);
-
           if (corneaMats.length) {
             const wetVal = THREE.MathUtils.clamp(blendScalar('tearWet', 0.10), 0.02, 1.0);
             const targetOp = 0.032 + wetVal * 0.058;
             corneaMats.forEach(function (m) { m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4); });
           }
 
-          // 5. การกะพริบตาที่ปรับตามอารมณ์ (เศร้ากะพริบช้าและนานกว่า ช็อกเบิกตากว้าง)
+          // 3.5 กะพริบตาตามอารมณ์
           const blinkDur = blendScalar('blinkDur', 0.175);
           if (t >= sim.nextBlinkTs) {
             const db = t - sim.nextBlinkTs;
@@ -1905,7 +2054,7 @@
             target.eyeBlinkRight = Math.max(target.eyeBlinkRight || 0, sim.blink);
           }
 
-          // 6. จิตวิทยาสายตา 5 โหมด (Clinical Gaze Psychology: สบตา / หลบตาเศร้า / เหลือบตาคิด / จ้องตึงเครียด / ฟัง)
+          // 3.6 จิตวิทยาสายตา 5 โหมด + หันศีรษะมองตามกล้องอัตโนมัติ (±39° ค้างมุมไม่บิดคอ)
           const resolvedGaze = (state.gazeMode && state.gazeMode !== 'auto')
             ? state.gazeMode
             : (state.thinking && !state.speaking ? 'avert_side' : (state.listening && !state.speaking ? 'listening' : (priEm.defaultGaze || 'eye_contact')));
@@ -1918,7 +2067,6 @@
             sim.nextSaccadeTs = t + sacInterval + Math.random() * 1.8;
           }
 
-          // จังหวะหลบสายตาเป็นช่วงๆ เมื่อเศร้า (avert_down) หรือกำลังคิด/สับสน (avert_side)
           let gazeOffsetYaw = 0, gazeOffsetPitch = 0, eyeOnlyOffsetYaw = 0, eyeOnlyOffsetPitch = 0;
           if (resolvedGaze === 'avert_down' || resolvedGaze === 'avert_side') {
             if (!sim.avertActive && t >= sim.nextAvertTs) {
@@ -1946,9 +2094,8 @@
             sim.avertActive = false;
           }
 
-          // ระบบหันศีรษะและเหลือบสายตามองตามกล้องอัตโนมัติ (จำกัดมุมคอธรรมชาติ ±39° และค้างมุมไว้จนกว่าผู้เรียนจะหมุนกลับมา)
           let headGoalYaw = 0, headGoalPitch = 0, eyeYawTarget = 0, eyePitchTarget = 0;
-          const HEAD_MAX_YAW = 0.68;      // ~39 องศา (หันสุดระดับธรรมชาติ คอไม่บิด)
+          const HEAD_MAX_YAW = 0.68;
           const HEAD_MAX_PITCH_UP = -0.26;
           const HEAD_MAX_PITCH_DN = 0.30;
 
@@ -1964,16 +2111,13 @@
             tmpToCam.copy(camera.position).sub(tiaRig.headWorldPos);
             let rawYaw = Math.atan2(tmpToCam.x, tmpToCam.z);
             const rawPitch = -Math.atan2(tmpToCam.y, Math.max(0.15, Math.hypot(tmpToCam.x, tmpToCam.z)));
-
             if (Math.abs(rawYaw) < 2.35) {
               if (Math.abs(rawYaw) > 0.12) sim.gazeHoldSign = rawYaw > 0 ? 1 : -1;
             } else if (sim.gazeHoldSign !== 0) {
               rawYaw = sim.gazeHoldSign * Math.abs(rawYaw);
             }
-
             headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.80 + gazeOffsetYaw, -HEAD_MAX_YAW, HEAD_MAX_YAW);
             headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.65 + gazeOffsetPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
-
             eyeYawTarget = THREE.MathUtils.clamp((rawYaw - sim.headYaw) + eyeOnlyOffsetYaw, -0.82, 0.82);
             eyePitchTarget = THREE.MathUtils.clamp((rawPitch - sim.headPitch) + eyeOnlyOffsetPitch, -0.58, 0.58);
           }
@@ -1985,7 +2129,7 @@
           if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
           else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
 
-          // 7. Hybrid Audio-RMS + Phoneme 15-Viseme Lip-Sync (แม่นยำตามคลื่นเสียง 24kHz จริง)
+          // 3.7 Hybrid Audio-RMS + Phoneme 15-Viseme Lip-Sync
           let speakEnergy = 0;
           let liveRms = -1;
           if (state.speaking && typeof state.voiceLevelProvider === 'function') {
@@ -1994,11 +2138,8 @@
               if (typeof lvl === 'number' && lvl >= 0) liveRms = lvl;
             } catch (_) {}
           }
-          if (liveRms >= 0) {
-            sim.smoothRms += (liveRms - sim.smoothRms) * (1 - Math.exp(-dt * 28.0));
-          } else {
-            sim.smoothRms *= Math.exp(-dt * 14.0);
-          }
+          if (liveRms >= 0) sim.smoothRms += (liveRms - sim.smoothRms) * (1 - Math.exp(-dt * 28.0));
+          else sim.smoothRms *= Math.exp(-dt * 14.0);
 
           if (state.speaking) {
             const el = performance.now() - state.playStartMs;
@@ -2022,7 +2163,6 @@
                 }
                 speakEnergy = w;
               } else if (useHybridRms && rmsGate > 0.18) {
-                // กรณีเสียงจริงยังดังอยู่ช่วงปลายประโยคหรือสะอื้น แม้คิวตัวอักษรเว้นวรรค
                 target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, rmsGate * 0.42);
                 target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.26);
                 speakEnergy = rmsGate * 0.65;
@@ -2036,7 +2176,6 @@
               speakEnergy = s1 * 0.75;
             }
 
-            // Speech-Prosody Brow Accent: ขยับคิ้วเน้นอารมณ์ตามจังหวะพลังเสียงพูด
             if (speakEnergy > 0.22 && state.emotion !== 'ANGRY') {
               const accent = (speakEnergy - 0.22) * 0.22;
               target.browInnerUp = Math.min(1.0, (target.browInnerUp || 0) + accent);
@@ -2056,7 +2195,7 @@
             for (const name in dict) { inf[dict[name]] = sim.weights[name] || 0; }
           }
 
-          // 8. การเคลื่อนไหวศีรษะ + ท่าทางพยักหน้า/ส่ายหน้า/เอียงคอสงสัย + จังหวะหายใจตามอารมณ์
+          // 3.8 ศีรษะ, ท่าทางพยักหน้า/ส่ายหน้า/เอียงคอ, ผมหางม้า และนิ้วมือ
           if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
             let gestPitch = 0, gestYaw = 0, gestRoll = 0;
             if (sim.gestureType) {
@@ -2067,17 +2206,13 @@
                 const gp = ge / Math.max(0.1, sim.gestureDur);
                 const env = Math.sin(gp * Math.PI);
                 if (sim.gestureType === 'nod' || sim.gestureType === 'nod_slow') {
-                  const freq = sim.gestureType === 'nod' ? 2.0 : 1.25;
-                  gestPitch = Math.sin(gp * Math.PI * 2 * freq) * 0.11 * env;
+                  gestPitch = Math.sin(gp * Math.PI * 2 * (sim.gestureType === 'nod' ? 2.0 : 1.25)) * 0.11 * env;
                 } else if (sim.gestureType === 'shake' || sim.gestureType === 'shake_slow') {
-                  const freq = sim.gestureType === 'shake' ? 2.2 : 1.35;
-                  gestYaw = Math.sin(gp * Math.PI * 2 * freq) * 0.15 * env;
+                  gestYaw = Math.sin(gp * Math.PI * 2 * (sim.gestureType === 'shake' ? 2.2 : 1.35)) * 0.15 * env;
                 } else if (sim.gestureType === 'tilt' || sim.gestureType === 'curious_tilt') {
-                  gestRoll = 0.11 * env;
-                  gestPitch = -0.03 * env;
+                  gestRoll = 0.11 * env; gestPitch = -0.03 * env;
                 } else if (sim.gestureType === 'sigh_drop') {
-                  gestPitch = 0.13 * Math.sin(gp * Math.PI);
-                  gestRoll = -0.04 * env;
+                  gestPitch = 0.13 * Math.sin(gp * Math.PI); gestRoll = -0.04 * env;
                 }
               }
             }
@@ -2198,6 +2333,8 @@
           state.intensity = 1.0;
           state.secondaryIntensity = 0.0;
           state.gazeMode = 'auto';
+          state.emotionBeats = [];
+          state.activeBeatIndex = -1;
         }
       },
       setAffectiveState: function (cfg) {
@@ -2209,9 +2346,17 @@
         if (typeof cfg.secondaryIntensity === 'number') state.secondaryIntensity = Math.max(0.0, Math.min(0.85, cfg.secondaryIntensity));
         else state.secondaryIntensity = state.secondaryEmotion ? 0.38 : 0.0;
         state.gazeMode = cfg.gazeMode || 'auto';
+        if (Array.isArray(cfg.emotionBeats)) {
+          state.emotionBeats = cfg.emotionBeats.slice();
+          state.activeBeatIndex = -1;
+        }
         if (cfg.headGesture && cfg.headGesture !== 'none') {
           state.pendingGesture = { type: cfg.headGesture, dur: cfg.gestureDur || 1.65 };
         }
+      },
+      setEmotionBeats: function (beats) {
+        state.emotionBeats = Array.isArray(beats) ? beats.slice() : [];
+        state.activeBeatIndex = -1;
       },
       triggerHeadGesture: function (gestureType, durSec) {
         if (!gestureType || gestureType === 'none') return;
@@ -2220,8 +2365,11 @@
       setThinking: function (active) { state.thinking = Boolean(active); },
       setListening: function (active) { state.listening = Boolean(active); },
       setVoiceLevelProvider: function (fn) { state.voiceLevelProvider = typeof fn === 'function' ? fn : null; },
-      setSpeaking: function (active) { state.speaking = Boolean(active); },
-      triggerSpeech: function (text, durationMs) {
+      setSpeaking: function (active) {
+        state.speaking = Boolean(active);
+        if (!state.speaking) state.activeBeatIndex = -1;
+      },
+      triggerSpeech: function (text, durationMs, beats) {
         const toks = parseTextToVisemes(text);
         let rawTotal = 0;
         for (let i = 0; i < toks.length; i++) rawTotal += toks[i].dur;
@@ -2236,6 +2384,10 @@
         });
         state.totalDurMs = cur;
         state.playStartMs = performance.now();
+        if (Array.isArray(beats)) {
+          state.emotionBeats = beats.slice();
+        }
+        state.activeBeatIndex = -1;
         state.speaking = true;
       },
       setCameraPreset: function (preset) {
@@ -2264,8 +2416,8 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.79',
-    mode: 'consultation-room-bangkok-ultimate-affective-gpu-ultra',
+    version: '2027.80',
+    mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
   };
