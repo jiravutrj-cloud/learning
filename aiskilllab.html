@@ -7,14 +7,14 @@
   <meta name="theme-color" content="#e6ebf0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา ห้องรับรองอาคารทศมินทราธิราช รพ.ราชวิถี วิวอนุสาวรีย์ชัยสมรภูมิ 3D GPU Ultra" />
-  <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • อาคารทศมินทราธิราช) — organ cloud 2.0</title>
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (พยาบาล TC) organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <title>AI Skill Lab 10 สเต็ป (คุณฌิชา) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
+  <!-- 1. ซิงค์ธีมและโหลดโมดูลแยกส่วนทั้งหมด (ลดขนาด aiskilllab.html ลงกว่า 55%) -->
   <script>
     (function () {
       try {
-        const saved = localStorage.getItem('rjcloud_theme_v2');
-        const mode = saved === 'dark' ? 'dark' : 'light';
+        const mode = localStorage.getItem('rjcloud_theme_v2') === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', mode);
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', mode === 'dark' ? '#1c222b' : '#e6ebf0');
@@ -28,6 +28,7 @@
           !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
 
         window.__RJ_IS_REAL_HOST = isRealHost;
+        window.__RJ_HERO_ENGINE_FAILED = false;
 
         if (isRealHost) {
           const manifest = document.createElement('link');
@@ -35,11 +36,16 @@
           manifest.href = './manifest.json';
           document.head.appendChild(manifest);
 
-          ['./data.js', './learning-core.js?v=202719'].forEach(function (src) {
+          [
+            './data.js',
+            './learning-core.js?v=202719',
+            './skilllab-fx-engine.js?v=202760',
+            './skilllab-scenario-data.js?v=202753',
+            './skilllab-audio-engine.js?v=202753'
+          ].forEach(function (src) {
             const s = document.createElement('script');
             s.src = src;
             s.async = false;
-            s.onerror = function () {};
             document.head.appendChild(s);
           });
         }
@@ -47,14 +53,11 @@
     })();
   </script>
 
+  <!-- 2. Tailwind CSS & Fonts -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
-
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script>
     if (window.tailwind) {
       tailwind.config = {
@@ -73,21 +76,12 @@
 
   <style>
     :root, html[data-theme="light"] {
-      --neu-bg: #e6ebf0;
-      --neu-header-bg: rgba(230, 235, 240, 0.92);
-      --neu-light: #ffffff;
-      --neu-dark: #c5ced9;
-      --neu-border: rgba(255, 255, 255, 0.78);
-      --neu-border-soft: rgba(255, 255, 255, 0.54);
-      --neu-text: #1f2b38;
-      --neu-text-sub: #47586b;
-      --neu-text-muted: #64768a;
-      --neu-teal: #247870;
-      --neu-teal-soft: rgba(36, 120, 112, 0.24);
-      --neu-rose: #d9486b;
-      --neu-rose-soft: rgba(217, 72, 107, 0.24);
-      --neu-amber: #b45309;
-      --neu-sky: #0369a1;
+      --neu-bg: #e6ebf0; --neu-header-bg: rgba(230, 235, 240, 0.92);
+      --neu-light: #ffffff; --neu-dark: #c5ced9;
+      --neu-border: rgba(255, 255, 255, 0.78); --neu-border-soft: rgba(255, 255, 255, 0.54);
+      --neu-text: #1f2b38; --neu-text-sub: #47586b; --neu-text-muted: #64768a;
+      --neu-teal: #247870; --neu-teal-soft: rgba(36, 120, 112, 0.24);
+      --neu-rose: #d9486b; --neu-amber: #b45309; --neu-sky: #0369a1;
       --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -12px -12px 26px var(--neu-light);
       --shadow-raised: 7px 7px 15px var(--neu-dark), -7px -7px 15px var(--neu-light);
       --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
@@ -95,23 +89,13 @@
       --shadow-pressed-deep: inset 8px 8px 15px #b7c2ce, inset -7px -7px 14px #ffffff;
       --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -4px -4px 8px var(--neu-light);
     }
-
     html[data-theme="dark"] {
-      --neu-bg: #1c222b;
-      --neu-header-bg: rgba(28, 34, 43, 0.94);
-      --neu-light: #2d3746;
-      --neu-dark: #0e1218;
-      --neu-border: rgba(255, 255, 255, 0.085);
-      --neu-border-soft: rgba(255, 255, 255, 0.055);
-      --neu-text: #f4f7fb;
-      --neu-text-sub: #c9d6e6;
-      --neu-text-muted: #9eb0c7;
-      --neu-teal: #5eead4;
-      --neu-teal-soft: rgba(94, 234, 212, 0.28);
-      --neu-rose: #fda4af;
-      --neu-rose-soft: rgba(253, 164, 175, 0.28);
-      --neu-amber: #fde68a;
-      --neu-sky: #7dd3fc;
+      --neu-bg: #1c222b; --neu-header-bg: rgba(28, 34, 43, 0.94);
+      --neu-light: #2d3746; --neu-dark: #0e1218;
+      --neu-border: rgba(255, 255, 255, 0.085); --neu-border-soft: rgba(255, 255, 255, 0.055);
+      --neu-text: #f4f7fb; --neu-text-sub: #c9d6e6; --neu-text-muted: #9eb0c7;
+      --neu-teal: #5eead4; --neu-teal-soft: rgba(94, 234, 212, 0.28);
+      --neu-rose: #fda4af; --neu-amber: #fde68a; --neu-sky: #7dd3fc;
       --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -10px -10px 22px var(--neu-light);
       --shadow-raised: 7px 7px 15px var(--neu-dark), -6px -6px 14px var(--neu-light);
       --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
@@ -121,17 +105,7 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0; padding: 0; min-height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', sans-serif;
-      background-color: var(--neu-bg);
-      color: var(--neu-text);
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-      transition: background-color 0.3s ease, color 0.3s ease;
-    }
-
+    body { margin: 0; min-height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', sans-serif; background: var(--neu-bg); color: var(--neu-text); overflow-x: hidden; -webkit-font-smoothing: antialiased; transition: background-color .3s ease, color .3s ease; }
     .touch-target { min-height: 44px; touch-action: manipulation; }
     .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -140,83 +114,35 @@
     .neu-header { background: var(--neu-header-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--neu-border-soft); }
     .neu-card { background: var(--neu-bg); border-radius: 28px; border: 1px solid var(--neu-border); box-shadow: var(--shadow-raised-lg); }
     .neu-inset { background: var(--neu-bg); border-radius: 20px; border: 1px solid var(--neu-border-soft); box-shadow: var(--shadow-pressed); }
-    .neu-btn {
-      background: var(--neu-bg); color: var(--neu-text); border-radius: 9999px;
-      border: 1px solid var(--neu-border); box-shadow: var(--shadow-raised);
-      cursor: pointer; user-select: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-      text-decoration: none; transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-    }
+    .neu-btn { background: var(--neu-bg); color: var(--neu-text); border-radius: 9999px; border: 1px solid var(--neu-border); box-shadow: var(--shadow-raised); cursor: pointer; user-select: none; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; text-decoration: none; transition: transform .16s ease, box-shadow .16s ease, color .16s ease; }
     .neu-btn:hover:not(:disabled) { transform: translateY(-1.5px); color: var(--neu-teal); }
-    .neu-btn:active:not(:disabled), .neu-btn.is-tapping:not(:disabled), .neu-btn.is-pressed {
-      transform: translateY(1.5px) scale(0.976); box-shadow: var(--shadow-pressed-deep); border-color: var(--neu-teal-soft); color: var(--neu-teal);
-    }
-    .neu-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .neu-btn-teal {
-      background: linear-gradient(145deg, #258077 0%, #1b615a 100%);
-      color: #ffffff !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
-      border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 9999px;
-      box-shadow: 6px 6px 14px var(--neu-dark), -5px -5px 14px var(--neu-light);
-      cursor: pointer; user-select: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
-      text-decoration: none; transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
-    }
+    .neu-btn:active:not(:disabled), .neu-btn.is-tapping:not(:disabled), .neu-btn.is-pressed { transform: translateY(1.5px) scale(.976); box-shadow: var(--shadow-pressed-deep); border-color: var(--neu-teal-soft); color: var(--neu-teal); }
+    .neu-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .neu-btn-teal { background: linear-gradient(145deg, #258077 0%, #1b615a 100%); color: #fff !important; border: 1px solid rgba(255,255,255,.22); border-radius: 9999px; box-shadow: 6px 6px 14px var(--neu-dark), -5px -5px 14px var(--neu-light); cursor: pointer; user-select: none; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; text-decoration: none; transition: transform .16s ease, filter .16s ease; }
     .neu-btn-teal:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.06); }
-    .neu-btn-teal:active:not(:disabled), .neu-btn-teal.is-tapping:not(:disabled) {
-      transform: translateY(1.5px) scale(0.974);
-      box-shadow: inset 5px 5px 11px rgba(8, 34, 31, 0.72), inset -4px -4px 9px rgba(94, 234, 212, 0.24);
-    }
-    .neu-btn-teal:disabled { opacity: 0.48; cursor: not-allowed; }
-
-    .neu-step-pill {
-      background: var(--neu-bg); border-radius: 20px; border: 1px solid var(--neu-border);
-      box-shadow: var(--shadow-raised-sm); cursor: pointer; user-select: none;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-    }
+    .neu-btn-teal:active:not(:disabled), .neu-btn-teal.is-tapping:not(:disabled) { transform: translateY(1.5px) scale(.974); box-shadow: inset 5px 5px 11px rgba(8,34,31,.72); }
+    .neu-btn-teal:disabled { opacity: .48; cursor: not-allowed; }
+    .neu-step-pill { background: var(--neu-bg); border-radius: 20px; border: 1px solid var(--neu-border); box-shadow: var(--shadow-raised-sm); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; }
     .neu-step-pill.is-active { box-shadow: var(--shadow-pressed-deep); border-color: var(--neu-teal-soft); }
-    .neu-icon-well {
-      width: 44px; height: 44px; border-radius: 9999px;
-      display: inline-flex; align-items: center; justify-content: center;
-      background: var(--neu-bg); box-shadow: var(--shadow-pressed-sm); color: var(--neu-teal); flex-shrink: 0;
-    }
+    .neu-icon-well { width: 44px; height: 44px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: var(--neu-bg); box-shadow: var(--shadow-pressed-sm); color: var(--neu-teal); flex-shrink: 0; }
 
-    .atmosphere-stage-bg {
-      background: linear-gradient(180deg, #121d3c 0%, #282c46 48%, #161822 100%);
-    }
-    .atmosphere-vignette {
-      position: fixed; inset: 0; z-index: 12; pointer-events: none;
-      background:
-        radial-gradient(ellipse 92% 78% at 50% 42%, transparent 50%, rgba(8, 13, 28, 0.30) 100%),
-        linear-gradient(180deg, rgba(10, 16, 34, 0.28) 0%, transparent 18%, transparent 62%, rgba(8, 12, 24, 0.78) 100%);
-    }
-    .stage-hud-glass {
-      background: linear-gradient(155deg, rgba(12, 20, 38, 0.74) 0%, rgba(7, 12, 26, 0.88) 100%);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      border: 1px solid rgba(255, 244, 232, 0.24);
-      box-shadow: 0 18px 46px -14px rgba(4, 8, 22, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      color: #f8fafc;
-    }
-    .qi-surge-toast {
-      background: linear-gradient(95deg, rgba(20, 32, 54, 0.90) 0%, rgba(44, 24, 52, 0.92) 100%);
-      border: 1px solid rgba(253, 230, 138, 0.45);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
-    }
+    .room-stage-bg { background: #1e1a16; }
+    .stage-hud-glass { background: linear-gradient(155deg, rgba(12,20,38,.74) 0%, rgba(7,12,26,.88) 100%); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,244,232,.24); box-shadow: 0 18px 46px -14px rgba(4,8,22,.76); color: #f8fafc; }
+    .qi-surge-toast { background: linear-gradient(95deg, rgba(20,32,54,.90) 0%, rgba(44,24,52,.92) 100%); border: 1px solid rgba(253,230,138,.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 
-    .oc-screen-enter { animation: ocSilkyIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    .oc-stage-fade-in { animation: ocStageIn 0.62s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    @keyframes ocSilkyIn { 0% { opacity: 0; transform: translate3d(0, 14px, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
-    @keyframes ocStageIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+    .oc-screen-enter { animation: ocSilkyIn .48s cubic-bezier(.16,1,.3,1) both; }
+    @keyframes ocSilkyIn { 0% { opacity: 0; transform: translate3d(0,14px,0); } 100% { opacity: 1; transform: translate3d(0,0,0); } }
     @keyframes labSpin { to { transform: rotate(360deg); } }
-    @keyframes eqDance { 0%, 100% { transform: scaleY(0.28); } 50% { transform: scaleY(1); } }
+    @keyframes eqDance { 0%, 100% { transform: scaleY(.28); } 50% { transform: scaleY(1); } }
     .mini-eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 12px; }
-    .mini-eq span { width: 2.5px; height: 100%; border-radius: 999px; background: linear-gradient(180deg, #fde68a, #5eead4, #fda4af); animation: eqDance 0.72s ease-in-out infinite; transform-origin: bottom; }
-    .mini-eq span:nth-child(2) { animation-delay: 0.16s; }
-    .mini-eq span:nth-child(3) { animation-delay: 0.32s; }
+    .mini-eq span { width: 2.5px; height: 100%; border-radius: 999px; background: linear-gradient(180deg, #fde68a, #5eead4, #fda4af); animation: eqDance .72s ease-in-out infinite; transform-origin: bottom; }
+    .mini-eq span:nth-child(2) { animation-delay: .16s; }
+    .mini-eq span:nth-child(3) { animation-delay: .32s; }
     .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148,163,184,.45); border-radius: 999px; }
   </style>
 
+  <!-- 3. ESM Import Map -->
   <script type="importmap">
   {
     "imports": {
@@ -232,25 +158,17 @@
     }
   }
   </script>
-
-  <script>
-    if (window.__RJ_IS_REAL_HOST) {
-      var fxMod = document.createElement('script');
-      fxMod.type = 'module';
-      fxMod.src = './skilllab-fx-engine.js?v=202754';
-      document.head.appendChild(fxMod);
-    }
-  </script>
 </head>
 <body>
   <div id="skilllab-root">
     <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e6ebf0;color:#1f2b38;font-family:-apple-system,'Anuphan','Prompt',sans-serif;gap:14px;padding:24px;text-align:center;">
-      <div style="width:46px;height:46px;border:3px solid rgba(36,120,112,0.20);border-top-color:#247870;border-right-color:#d9486b;border-radius:9999px;animation:labSpin 0.85s linear infinite;"></div>
+      <div style="width:46px;height:46px;border:3px solid rgba(36,120,112,.2);border-top-color:#247870;border-right-color:#d9486b;border-radius:9999px;animation:labSpin .85s linear infinite;"></div>
       <div style="font-weight:800;font-size:17px;">กำลังเปิดห้องฝึกสื่อสาร AI Skill Lab — กรณีศึกษาคุณฌิชา...</div>
-      <div style="font-size:12px;color:#64768a;">organ cloud 2.0 • บทบาทพยาบาลประสานงานการปลูกถ่ายอวัยวะ (TC Nurse)</div>
+      <div style="font-size:12px;color:#64768a;">organ cloud 2.0 • โครงสร้างแยกส่วน 4 ไฟล์ (Modular)</div>
     </div>
   </div>
 
+  <!-- 4. Global Error Guard -->
   <script>
     (function () {
       function showFatal(msg) {
@@ -259,34 +177,33 @@
         const safe = String(msg || 'ไม่สามารถเปิดห้องฝึก AI Skill Lab ได้').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         root.innerHTML =
           '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#e6ebf0;color:#1f2b38;font-family:Anuphan,Sarabun,sans-serif;">' +
-          '<div style="max-width:440px;width:100%;background:#e6ebf0;border:1px solid rgba(255,255,255,0.75);border-radius:28px;padding:26px;text-align:center;box-shadow:12px 12px 26px #c5ced9,-12px -12px 26px #ffffff;">' +
+          '<div style="max-width:440px;width:100%;background:#e6ebf0;border:1px solid rgba(255,255,255,.75);border-radius:28px;padding:26px;text-align:center;box-shadow:12px 12px 26px #c5ced9,-12px -12px 26px #fff;">' +
           '<h2 style="color:#d9486b;font-weight:700;margin:0 0 8px;">ไม่สามารถเปิดห้องฝึก AI Skill Lab ได้ชั่วคราว</h2>' +
           '<p style="font-size:13px;color:#47586b;margin:0 0 18px;word-break:break-word;">' + safe + '</p>' +
-          '<button onclick="window.location.reload()" style="padding:12px 26px;border:none;border-radius:9999px;background:#247870;color:#ffffff;font-weight:700;cursor:pointer;">โหลดหน้าใหม่</button>' +
+          '<button onclick="window.location.reload()" style="padding:12px 26px;border:none;border-radius:9999px;background:#247870;color:#fff;font-weight:700;cursor:pointer;">โหลดหน้าใหม่</button>' +
           '</div></div>';
       }
-
       window.addEventListener('error', function (ev) {
         const src = String(ev.filename || (ev.target && ev.target.src) || '');
-        if (/(data|learning-core|skilllab-fx-engine)\.js/i.test(src)) return;
+        if (/(data|learning-core|hero-peach-engine|skilllab-fx-engine|skilllab-scenario-data|skilllab-audio-engine)\.js/i.test(src)) return;
         if (ev.message) showFatal(ev.message);
       });
       window.addEventListener('unhandledrejection', function (ev) {
         const root = document.getElementById('skilllab-root');
         if (root && !root.dataset.mounted) showFatal(ev.reason && ev.reason.message ? ev.reason.message : ev.reason);
       });
-
       document.addEventListener('pointerdown', function (e) {
         const el = e.target && e.target.closest ? e.target.closest('.neu-btn, .neu-btn-teal, .neu-step-pill') : null;
         if (!el || el.disabled) return;
         el.classList.add('is-tapping');
-        const release = function () { setTimeout(function () { el.classList.remove('is-tapping'); }, 110); };
-        window.addEventListener('pointerup', release, { once: true });
-        window.addEventListener('pointercancel', release, { once: true });
+        const rel = function () { setTimeout(function () { el.classList.remove('is-tapping'); }, 110); };
+        window.addEventListener('pointerup', rel, { once: true });
+        window.addEventListener('pointercancel', rel, { once: true });
       });
     })();
   </script>
 
+  <!-- 5. LIGHTWEIGHT REACT UI (DELEGATES DATA, AI, AUDIO & FX TO EXTERNAL JS MODULES) -->
   <script type="text/babel" data-type="module" data-presets="react">
     import React, { useState, useEffect, useRef, useCallback } from 'react';
     import { createRoot } from 'react-dom/client';
@@ -296,13 +213,14 @@
     import { getFirestore, doc, setDoc, onSnapshot } from 'firebase/firestore';
 
     const CORE = window.RJCLOUD_CORE || window.RJLearningCore || {};
+    const SCENARIO = window.RJCLOUD_SKILLLAB_SCENARIO || null;
+    const AUDIO_MOD = window.RJCLOUD_SKILLLAB_AUDIO || null;
+
     const STORAGE_KEY = 'rjcloud_organ_state_v2027';
     const SESSION_BACKUP_KEY = 'rjcloud_active_session_v2027';
-
     const BUILTIN_CONFIG = {
-      appName: 'organ cloud',
       appId: 'rjcloud-organ-2027',
-      theme: { defaultMode: 'light', storageKey: 'rjcloud_theme_v2' },
+      theme: { storageKey: 'rjcloud_theme_v2' },
       firebaseConfig: {
         apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
         authDomain: 'rj-cloud-organ.firebaseapp.com',
@@ -322,738 +240,145 @@
           firebaseConfig: window.RJCLOUD_CONFIG?.firebaseConfig?.apiKey ? window.RJCLOUD_CONFIG.firebaseConfig : BUILTIN_CONFIG.firebaseConfig,
           appsScriptUrl: window.RJCLOUD_CONFIG?.appsScriptUrl || BUILTIN_CONFIG.appsScriptUrl
         };
-
     const THEME_KEY = CONFIG.theme?.storageKey || 'rjcloud_theme_v2';
 
-    const OFFICIAL_CASE = {
-      id: 'RJ_NICHA_TC_BD_32M',
-      titleTH: 'กรณีศึกษาคุณฌิชา: พยาบาล TC ให้ข้อมูลการบริจาคอวัยวะจากผู้เสียชีวิตภาวะสมองตาย',
-      subtitleTH: 'สามีของคุณฌิชา (คุณภัทร อายุ 32 ปี) ถูกรถยนต์ชนศีรษะฟาดพื้นขณะเดินข้ามถนนบริเวณที่ทำงาน แพทย์วินิจฉัยภาวะสมองตายตามหลักการแพทย์ครบถ้วน พยาบาล ICU จึงแจ้งประสานพยาบาล TC เข้าพบคุณฌิชา',
-      relativeName: 'คุณฌิชา (ภรรยาคุณภัทร)',
-      patientSummary: 'คุณภัทร (ชาย 32 ปี) • ถูกรถยนต์ชนศีรษะฟาดพื้นขณะข้ามถนนบริเวณที่ทำงาน • เลือดออกในสมองรุนแรง (Severe TBI) • คณะแพทย์ 3 ท่านตรวจวินิจฉัยยืนยันภาวะสมองตายครบ 2 ครั้ง ห่างกัน 6 ชม. พร้อม Apnea Test แล้ว • พยาบาล ICU ประสานพยาบาล TC เข้าดูแลและให้ข้อมูลแก่คุณฌิชา (ภรรยา)',
-      vimeoPrototypeId: '1250528833'
-    };
-
-    const EMOTION_META = {
-      SHOCK:    { labelTH: 'ช็อก / ทำใจไม่ทัน',       badgeCls: 'text-amber-200 border-amber-300/40 bg-amber-500/15' },
-      CONFUSED: { labelTH: 'สับสนเรื่องสมองตาย',      badgeCls: 'text-indigo-200 border-indigo-300/40 bg-indigo-500/15' },
-      GRIEF:    { labelTH: 'โศกเศร้าสะเทือนใจ',      badgeCls: 'text-sky-200 border-sky-300/40 bg-sky-500/15' },
-      ANGRY:    { labelTH: 'ตึงเครียด / ตั้งรับสูง',   badgeCls: 'text-rose-200 border-rose-300/45 bg-rose-500/20' },
-      CALM:     { labelTH: 'เริ่มสงบและเปิดรับฟัง',    badgeCls: 'text-teal-200 border-teal-300/40 bg-teal-500/15' },
-      PEACEFUL: { labelTH: 'สงบซาบซึ้งและเข้าใจ',      badgeCls: 'text-emerald-200 border-emerald-300/45 bg-emerald-500/20' }
-    };
-
-    const TRIGGER_WORDS = [
-      'ต้องบริจาค', 'รีบตัดสินใจ', 'รีบเซ็น', 'เสียเวลา', 'ไม่ช่วยคนอื่น',
-      'เห็นแก่ตัว', 'ยังไงก็ตายแล้ว', 'เดี๋ยวอวัยวะเสื่อม', 'ไม่คุ้ม', 'บังคับ'
-    ];
-
-    const TEN_STEPS = [
-      {
-        step: 1,
-        titleTH: 'พยาบาล TC แนะนำตัว สร้างพื้นที่ปลอดภัย และแสดงความเสียใจ (Setting & Empathy)',
-        emotion: 'SHOCK',
-        cueTH: 'นั่งตัวเกร็ง มือเย็นกำกระดาษทิชชู่แน่น ขอบตาแดงก่ำ เสียงสั่นเครือ',
-        relativeLineTH: 'คุณพยาบาลคะ... เมื่อเช้าพี่ภัทรยังยิ้มบอกลาฌิชาไปทำงานอยู่เลยค่ะ แค่ข้ามถนนหน้าออฟฟิศเอง ทำไมรถยนต์ต้องมาชนพี่เขาแรงขนาดนี้... พี่ภัทรหัวฟาดพื้นหนักมากใช่ไหมคะ ฌิชายังตั้งตัวไม่ทันเลยค่ะ',
-        hintTH: 'แนะนำตัวในฐานะพยาบาล TC ที่พยาบาล ICU ประสานให้มาดูแล แสดงความเสียใจอย่างอบอุ่น และรับฟังความตกใจของฌิชา (ยังไม่เปิดเรื่องบริจาคอวัยวะ)',
-        keywords: ['เสียใจ', 'เข้าใจ', 'พยาบาล', 'พัก', 'อยู่เป็นเพื่อน', 'กะทันหัน', 'ดูแล', 'รับฟัง', 'tc', 'ประสาน']
-      },
-      {
-        step: 2,
-        titleTH: 'รับฟังและประเมินความเข้าใจของฌิชาหลังแพทย์แจ้งข่าว (Perception)',
-        emotion: 'CONFUSED',
-        cueTH: 'เงยหน้าขึ้นมองพยาบาล TC แววตาสับสนปนหวังริบหรี่',
-        relativeLineTH: 'เมื่อกี้คุณหมอในห้อง ICU พูดคำว่า “สมองตาย” กับฌิชาค่ะ... แต่ตอนนั้นหูมันอื้อไปหมดเลย ฌิชาฟังไม่รู้เรื่องจริงๆ ค่ะ ตกลงมันหมายความว่าพี่ภัทรแค่หลับลึกเหมือนคนโคม่า หรือว่าอาการหนักขนาดไหนกันแน่คะ?',
-        hintTH: 'สะท้อนความรู้สึกสับสนอย่างอ่อนโยน ยืนยันว่าเข้าใจที่รับข้อมูลพร้อมกันไม่ไหว และเตรียมอธิบายเรื่องภาวะสมองตายด้วยภาษาที่เข้าใจง่าย',
-        keywords: ['เข้าใจ', 'สับสน', 'ค่อยๆ', 'อธิบาย', 'สมองตาย', 'คุณหมอ', 'ชัดเจน', 'ไม่เป็นไร']
-      },
-      {
-        step: 3,
-        titleTH: 'อธิบายภาวะสมองตายและเครื่องช่วยหายใจตามหลักการแพทย์ (Clinical Clarity)',
-        emotion: 'CONFUSED',
-        cueTH: 'ยกมือขึ้นกุมหน้าอก เสียงสั่นเหมือนพยายามหาเหตุผลมายึดเหนี่ยว',
-        relativeLineTH: 'แต่เมื่อสักครู่ฌิชาเพิ่งเข้าไปจับมือพี่ภัทรมาค่ะ ตัวพี่เขายังอุ่นๆ อยู่เลย หน้าอกก็ยังขยับขึ้นลง แล้วหน้าจอก็ยังมีชีพจรเต้นอยู่... แบบนี้จะบอกว่าพี่เขาไปแล้วได้ยังไงคะ ยังมีปาฏิหาริย์ให้ฟื้นไหมคะ?',
-        hintTH: 'อธิบายตรงไปตรงมาด้วยความอ่อนโยนว่า คณะแพทย์ 3 ท่านตรวจยืนยันครบ 2 ครั้งแล้วว่าก้านสมองหยุดทำงานถาวร (เสียชีวิตทางการแพทย์แล้ว ไม่ใช่โคม่า) ที่เห็นหน้าอกขยับและหัวใจเต้นเกิดจากเครื่องช่วยหายใจและยากระตุ้นชั่วคราว',
-        keywords: ['ก้านสมอง', 'ถาวร', 'แพทย์', 'เครื่องช่วยหายใจ', 'เสียชีวิต', 'ไม่ใช่โคม่า', 'ยืนยัน', 'ไม่สามารถฟื้น', 'ชั่วคราว']
-      },
-      {
-        step: 4,
-        titleTH: 'ยึดหลัก Decoupling และให้พื้นที่ความเงียบเยียวยา (Decoupling & Silence)',
-        emotion: 'GRIEF',
-        cueTH: 'ไหล่สั่น น้ำตาไหลอาบแก้ม ก้มหน้าลงซบฝ่ามือ สะอื้นเบาๆ',
-        relativeLineTH: 'ฮึก... แปลว่าพี่ภัทร... ไม่อยู่กับฌิชาแล้วจริงๆ เหรอคะคุณพยาบาล... เย็นนี้เรายังนัดกันไว้เลยว่าจะไปทานข้าวด้วยกัน... ฌิชาไม่รู้จะโทรบอกแม่พี่ภัทรยังไงดีค่ะ...',
-        hintTH: 'แนะนำกดปุ่ม “🤫 เงียบ 2.5s” ก่อนพูด เพื่อให้พื้นที่ฌิชาร้องไห้ ย้ำว่าทีม ICU ช่วยชีวิตคุณภัทรสุดความสามารถแล้ว และยังไม่เร่งถามเรื่องบริจาค',
-        keywords: ['ร้องไห้', 'เต็มที่', 'สุดความสามารถ', 'เป็นเพื่อน', 'ไม่เร่ง', 'แม่', 'พัก', 'อยู่ข้าง', 'เสียใจ']
-      },
-      {
-        step: 5,
-        titleTH: 'เปิดทางเลือกการบริจาคอวัยวะอย่างอ่อนโยนเชื่อมโยงคุณค่า (Gentle Option Framing)',
-        emotion: 'CALM',
-        cueTH: 'ค่อยๆ เช็ดน้ำตา สูดลมหายใจเข้าลึกขึ้น แววตามีความอบอุ่นเมื่อนึกถึงสามี',
-        relativeLineTH: 'ขอบคุณคุณพยาบาลมากนะคะที่นั่งรอแล้วก็ไม่เร่งฌิชาเลย... พี่ภัทรเป็นคนดีมากค่ะ ขี้สงสาร ชอบช่วยเหลือเพื่อนที่ทำงานตลอด ฌิชาอยากทำให้ดีที่สุดเป็นครั้งสุดท้ายให้พี่เขาค่ะ',
-        hintTH: 'ชื่นชมความเมตตาของคุณภัทรอย่างจริงใจ แล้วค่อยเสนอการบริจาคอวัยวะเป็น “อีกหนึ่งทางเลือกแห่งบุญกุศล” โดยถามว่าคุณภัทรเคยพูดเรื่องนี้ไว้บ้างไหม',
-        keywords: ['ทางเลือก', 'บริจาค', 'อวัยวะ', 'บุญ', 'ต่อชีวิต', 'เคยพูด', 'ความตั้งใจ', 'เมตตา', 'กุศล']
-      },
-      {
-        step: 6,
-        titleTH: 'คลายความกังวลเรื่องความสมบูรณ์ของร่างและพิธีศพ (Body Dignity)',
-        emotion: 'CONFUSED',
-        cueTH: 'ขมวดคิ้วเล็กน้อย มองมือตัวเองด้วยความกังวลใจ',
-        relativeLineTH: 'พี่เขาเคยพูดเล่นๆ นะคะว่าถ้าช่วยใครได้ก็อยากช่วย... แต่ฌิชากลัวค่ะ ถ้าบริจาคอวัยวะไปแล้ว ร่างกายพี่ภัทรจะเสียรูปหรือมีแผลน่ากลัวจนแต่งตัว รดน้ำศพ หรือจัดงานศพไม่ได้ไหมคะ?',
-        hintTH: 'ยืนยันว่าทีมศัลยแพทย์ผ่าตัดด้วยความเคารพสูงสุด เย็บปิดแผลและตกแต่งร่างอย่างประณีตสมเกียรติ สามารถแต่งชุดสูท รดน้ำศพ และประกอบพิธีทางศาสนาได้ตามปกติ',
-        keywords: ['ศัลยแพทย์', 'ประณีต', 'สมเกียรติ', 'เย็บ', 'เรียบร้อย', 'รดน้ำศพ', 'ศาสนา', 'ปกติ', 'แต่งตัว']
-      },
-      {
-        step: 7,
-        titleTH: 'ชี้แจงความโปร่งใส มาตรฐานสภากาชาดไทย และค่าใช้จ่าย (Transparency & Ethics)',
-        emotion: 'ANGRY',
-        cueTH: 'สีหน้าจริงจังและตึงเครียดขึ้นเล็กน้อย น้ำเสียงมีแววปกป้องศักดิ์ศรีสามี',
-        relativeLineTH: 'ขอถามตรงๆ นะคะคุณพยาบาล... ครอบครัวฌิชาต้องจ่ายค่าผ่าตัดเพิ่มไหมคะ? แล้วเราจะมั่นใจได้ยังไงว่าอวัยวะของพี่ภัทรจะไปช่วยคนป่วยที่รอจริงๆ ไม่ใช่เอาไปให้คนมีเส้นสายหรือขายกัน',
-        hintTH: 'ตอบอย่างหนักแน่นและให้เกียรติว่า ไม่มีค่าใช้จ่ายเพิ่มเติมใดๆ และทุกขั้นตอนจัดสรรโดยศูนย์รับบริจาคอวัยวะสภากาชาดไทย ตามระบบคิวและความเข้ากันได้ทางการแพทย์ โปร่งใสและผิดกฎหมายหากซื้อขาย',
-        keywords: ['ไม่มีค่าใช้จ่าย', 'ฟรี', 'สภากาชาด', 'โปร่งใส', 'ระบบคิว', 'กฎหมาย', 'ตรวจสอบ', 'ไม่เสียค่า']
-      },
-      {
-        step: 8,
-        titleTH: 'โอบรับความเชื่อญาติผู้ใหญ่และคุณค่าทางจิตวิญญาณ (Spiritual & Meaning)',
-        emotion: 'CALM',
-        cueTH: 'ถอนหายใจเบาๆ น้ำเสียงอ่อนลงแต่ยังลังเลเรื่องผู้ใหญ่ในบ้าน',
-        relativeLineTH: 'ฌิชาโล่งใจขึ้นเยอะเลยค่ะเรื่องสภากาชาด... แต่คุณแม่พี่ภัทรค่อนข้างถือเรื่องความเชื่อค่ะ ท่านอาจกลัวว่าถ้าให้อวัยวะคนอื่นไป ชาติหน้าลูกชายจะเกิดมาไม่ครบสามสิบสอง ฌิชาควรอธิบายให้ท่านสบายใจยังไงดีคะ?',
-        hintTH: 'เคารพความรู้สึกของคุณแม่สามี แบ่งปันมุมมองว่าการบริจาคอวัยวะคือ “มหาทานบารมี” อันยิ่งใหญ่ที่ต่อชีวิตได้สูงสุดถึง 8 ชีวิต และย้ำว่าขึ้นอยู่กับความสบายใจของครอบครัว',
-        keywords: ['มหาทาน', 'บุญ', '8 ชีวิต', 'ความเชื่อ', 'สบายใจ', 'ศาสนา', 'เคารพ', 'แม่', 'ช่วยคุย']
-      },
-      {
-        step: 9,
-        titleTH: 'อธิบายขั้นตอน ระยะเวลา และการกล่าวลาอย่างสมเกียรติ (Process & Timeline)',
-        emotion: 'CALM',
-        cueTH: 'พยักหน้ารับช้าๆ สีหน้าสงบและตั้งใจฟังรายละเอียด',
-        relativeLineTH: 'ถ้าฌิชากับคุณแม่ตกลงร่วมกัน ขั้นตอนต่อจากนี้ต้องใช้เวลานานไหมคะ แล้วพวกเราจะได้เข้าไปกอดลา จับมือพี่ภัทรก่อนเข้าห้องผ่าตัด และรับร่างพี่กลับวัดเมื่อไหร่คะ?',
-        hintTH: 'อธิบายขั้นตอนตรวจความเข้ากันได้ การดูแลสภาพร่างกาย การเปิดเวลาให้ครอบครัวกอดลาอย่างเต็มที่ และระยะเวลาส่งมอบร่างประมาณ 12–24 ชั่วโมงพร้อมเกียรติบัตรเชิดชูเกียรติ',
-        keywords: ['กล่าวลา', 'จับมือ', 'เวลา', 'ชั่วโมง', 'ห้องผ่าตัด', 'ส่งมอบร่าง', 'เกียรติบัตร', 'สภากาชาด', 'ประสาน']
-      },
-      {
-        step: 10,
-        titleTH: 'เคารพสิทธิ์การตัดสินใจอย่างอิสระและดูแลเคียงข้างจนถึงที่สุด (Family Autonomy)',
-        emotion: 'PEACEFUL',
-        cueTH: 'เช็ดน้ำตาครั้งสุดท้าย มองพยาบาล TC ด้วยแววตาซาบซึ้งและสงบลงมาก',
-        relativeLineTH: 'ขอบคุณคุณพยาบาล TC มากจริงๆ นะคะ ที่อธิบายทุกอย่างด้วยหัวใจและไม่กดดันฌิชาเลย... ตอนนี้ใจฌิชานิ่งขึ้นมากแล้ว ขอฌิชาเดินออกไปคุยกับคุณแม่และน้องสาวของพี่ภัทรสักครู่นะคะ',
-        hintTH: 'ยืนยันเคารพทุกการตัดสินใจของครอบครัว 100% ไม่ว่าจะยินยอม ขอเวลาเพิ่ม หรือไม่ยินยอม ทีมแพทย์และพยาบาลจะดูแลคุณภัทรและครอบครัวอย่างดีที่สุดเสมอ',
-        keywords: ['เคารพ', 'ตัดสินใจ', 'ปรึกษา', 'ไม่ว่า', 'ดูแล', 'เต็มที่', 'สมเกียรติ', 'ยินดี', 'ขอบคุณ']
-      }
-    ];
-
-    const DECISION_OUTCOMES = {
-      CONSENT: {
-        code: 'CONSENT',
-        badgeTH: 'ครอบครัวคุณฌิชาตัดสินใจ: ยินยอมบริจาคอวัยวะด้วยความสงบและภาคภูมิใจ',
-        cueTH: 'จับมือพยาบาล TC เบาๆ น้ำตาไหลด้วยความตื้นตันปนสงบใจ',
-        speechTH: 'ฌิชาคุยกับคุณแม่และครอบครัวเรียบร้อยแล้วค่ะ พวกเราเชื่อว่าถ้าพี่ภัทรรับรู้ได้ พี่เขาคงภูมิใจมากที่ได้ช่วยต่อชีวิตให้คนอื่นอีกหลายครอบครัวเป็นครั้งสุดท้าย พวกเรายินยอมบริจาคอวัยวะของพี่ภัทรค่ะ ขอบคุณคุณพยาบาลมากจริงๆ ที่ดูแลหัวใจพวกเราอย่างอ่อนโยน'
-      },
-      THINKING: {
-        code: 'THINKING',
-        badgeTH: 'ครอบครัวคุณฌิชาตัดสินใจ: ขอเวลาปรึกษาญาติผู้ใหญ่อีกสักครู่ (เปิดใจและไว้วางใจ)',
-        cueTH: 'พยักหน้าช้าๆ สีหน้าคลายกังวลลงมาก',
-        speechTH: 'ขอบคุณคุณพยาบาลมากนะคะที่อธิบายทุกอย่างชัดเจนและให้เกียรติพี่ภัทรกับครอบครัวเราขนาดนี้ ตอนนี้ฌิชาและคุณแม่สบายใจขึ้นมากแล้ว ขอเวลาคุยรายละเอียดกับพี่ชายอีกสักครู่แล้วจะรีบแจ้งคำตอบนะคะ'
-      },
-      DECLINE: {
-        code: 'DECLINE',
-        badgeTH: 'ครอบครัวคุณฌิชาตัดสินใจ: ยังไม่พร้อมบริจาค (พยาบาล TC เคารพสิทธิ์ 100%)',
-        cueTH: 'ยกมือไหว้ขอบคุณด้วยความสุภาพ แม้ยังมีแววตาโศกเศร้า',
-        speechTH: 'ขอบคุณคุณพยาบาลมากนะคะที่อยู่เป็นเพื่อนและช่วยอธิบายอย่างใจเย็น ฌิชากับคุณแม่คุยกันแล้ว พวกเรายังทำใจไม่ได้และขอเก็บร่างพี่ภัทรไว้ครบถ้วนในครั้งนี้ค่ะ ขอบคุณที่เข้าใจและเคารพการตัดสินใจของพวกเรานะคะ'
-      }
-    };
-
-    const RADAR_AXES = [
-      { key: 'empathy',    labelTH: 'ความเห็นอกเห็นใจ (Empathy)',        shortTH: 'Empathy',    color: '#f472b6' },
-      { key: 'clarity',    labelTH: 'ความชัดเจนทางคลินิก (Clarity)',     shortTH: 'Clarity',    color: '#38bdf8' },
-      { key: 'decoupling', labelTH: 'หลัก Decoupling & ความเงียบ',       shortTH: 'Decoupling', color: '#2dd4bf' },
-      { key: 'ethics',     labelTH: 'จริยธรรมและความโปร่งใส (Ethics)',   shortTH: 'Ethics',     color: '#fbbf24' },
-      { key: 'autonomy',   labelTH: 'เคารพสิทธิ์การตัดสินใจ (Autonomy)', shortTH: 'Autonomy',   color: '#a78bfa' }
-    ];
-
-    function analyzeClinicianTurn(text, curStepNum) {
-      const low = String(text || '').toLowerCase();
-      const hitsTrigger = TRIGGER_WORDS.filter(w => low.includes(w));
-      const mentionsDonation = /(บริจาค|อวัยวะ|ต่อชีวิต|สภากาชาด|ดวงตา|ไต|หัวใจให้คนอื่น)/.test(low);
-      const hasEmpathy = /(เสียใจ|เข้าใจ|ร้องไห้|อยู่เป็นเพื่อน|อยู่ข้าง|กอด|ไม่เร่ง|ค่อยๆ|ทำใจ|กะทันหัน|ตกใจ|เหนื่อย|พัก)/.test(low);
-      const hasMedicalJargonOnly = /(brainstem|apnea|gcs|coma|reflex)/.test(low) && !/(หยุดทำงานถาวร|เสียชีวิต|ไม่ฟื้น|เครื่องช่วยหายใจ)/.test(low);
-      const explainsBD = /(สมองตาย|ก้านสมอง|หยุดทำงานถาวร|เสียชีวิต|ไม่ฟื้น|เครื่องช่วยหายใจ|ไม่ใช่โคม่า|3 ท่าน|2 ครั้ง)/.test(low);
-      const prematureDonation = mentionsDonation && curStepNum <= 3;
-      return { hitsTrigger, mentionsDonation, hasEmpathy, hasMedicalJargonOnly, explainsBD, prematureDonation };
-    }
-
-    function buildDynamicNichaFallback(userText, curStep, nextStep, analysis, difficultyId, recentSilence) {
-      if (analysis.hitsTrigger.length > 0 || analysis.prematureDonation) {
-        const prefix = analysis.prematureDonation
-          ? 'เดี๋ยวนะคะคุณพยาบาล... ทำไมรีบพูดเรื่องบริจาคอวัยวะตอนนี้ล่ะคะ?! ฌิชายังไม่ทันเข้าใจเลยด้วยซ้ำว่าพี่ภัทรเป็นยังไง เมื่อกี้จับมือพี่เขายังอุ่นอยู่เลยนะคะ...'
-          : 'คุณพยาบาลคะ... คำพูดเมื่อกี๊มันทำให้ฌิชารู้สึกเหมือนถูกเร่งรัดเลยค่ะ ฌิชาเพิ่งสูญเสียสามีไปกะทันหันนะคะ ขอเวลาให้ฌิชาหายใจบ้างได้ไหมคะ...';
-        return {
-          emotion: 'ANGRY',
-          cue: 'ชะงักตัวถอยเล็กน้อย ขมวดคิ้ว น้ำเสียงสั่นเครือปนตึงเครียด',
-          reply: `${prefix} ${nextStep.step <= 4 ? nextStep.relativeLineTH : 'ช่วยอธิบายให้ฌิชาเข้าใจด้วยความใจเย็นก่อนได้ไหมคะ?'}`
-        };
-      }
-
-      if (analysis.hasMedicalJargonOnly && curStep.step <= 3) {
-        return {
-          emotion: 'CONFUSED',
-          cue: 'ขมวดคิ้ว น้ำตาคลอ ส่ายหน้าช้าๆ อย่างสับสน',
-          reply: `คุณพยาบาลคะ... ศัพท์ภาษาอังกฤษพวกนั้นฌิชาฟังไม่เข้าใจเลยค่ะ หัวมันตื้อไปหมดแล้ว สรุปภาษาธรรมดาให้ฌิชาฟังได้ไหมคะ... ${nextStep.relativeLineTH}`
-        };
-      }
-
-      let bridge = '';
-      if (recentSilence && curStep.step >= 3 && curStep.step <= 5) {
-        bridge = 'ขอบคุณนะคะที่ยอมนั่งเงียบๆ อยู่เป็นเพื่อน ฌิชาค่อยหายใจออกหน่อยค่ะ... ';
-      } else if (analysis.hasEmpathy) {
-        const warmBridges = [
-          'ขอบคุณนะคะคุณพยาบาลที่เข้าใจความรู้สึกฌิชา... ',
-          'ได้ยินคุณพยาบาลพูดแบบนี้ ฌิชารู้สึกอบอุ่นใจขึ้นมานิดนึงค่ะ... ',
-          'ขอบคุณนะคะที่ไม่เร่งแล้วก็รับฟังฌิชา... '
-        ];
-        bridge = warmBridges[(curStep.step + userText.length) % warmBridges.length];
-      } else if (analysis.explainsBD) {
-        bridge = 'คุณพยาบาลอธิบายแบบนี้ ฌิชาพอจะเริ่มเข้าใจความจริงขึ้นมาบ้างแล้วค่ะ... แม้มันจะเจ็บมากก็ตาม... ';
-      } else if (userText.length < 18) {
-        bridge = difficultyId === 'hard'
-          ? 'ค่ะ... แต่ฌิชายังกังวลอยู่หลายอย่างเลยค่ะคุณพยาบาล '
-          : 'ค่ะคุณพยาบาล... ';
-      }
-
-      return {
-        emotion: nextStep.emotion,
-        cue: nextStep.cueTH,
-        reply: `${bridge}${nextStep.relativeLineTH}`
-      };
-    }
-
-    function buildNichaGeminiPrompt({ userText, curStep, nextStep, history, trustScore, difficultyId, recentSilence, analysis }) {
-      const recentLog = history.slice(-6).map(m => `${m.role === 'user' ? 'พยาบาล TC' : 'คุณฌิชา'}: ${m.text}`).join('\n');
-      return `คุณกำลังแสดงบทบาทสมมติเป็น "คุณฌิชา" (อายุ 29 ปี) ภรรยาของ "คุณภัทร" (อายุ 32 ปี) ในห้องฝึกสื่อสารคลินิก AI Skill Lab ของโรงพยาบาลราชวิถี
-
-ข้อมูลเหตุการณ์จริง:
-- เมื่อช่วงเที่ยง คุณภัทรกำลังเดินข้ามถนนบริเวณที่ทำงานแล้วถูกรถยนต์ชนอย่างแรงจนศีรษะฟาดพื้น
-- คณะแพทย์ 3 ท่านตรวจวินิจฉัยตามหลักการแพทย์ครบ 2 ครั้งแล้วว่าคุณภัทรอยู่ใน "ภาวะสมองตาย"
-- พยาบาล ICU จึงประสาน "พยาบาล TC (Transplant Coordinator)" เข้ามาดูแลจิตใจและให้ข้อมูลเรื่องการบริจาคอวัยวะจากผู้เสียชีวิตภาวะสมองตายแก่คุณฌิชา
-- ระดับความยาก: ${difficultyId === 'hard' ? 'โหมดท้าทาย (อารมณ์เข้มข้น ซักถามลึก ไวต่อคำกดดันมาก)' : 'โหมดมาตรฐาน (โศกเศร้า สับสน แต่เปิดใจเมื่อได้รับความเมตตาและคำอธิบายที่ชัดเจน)'}
-- ระดับความไว้วางใจปัจจุบัน: ${trustScore}/100 | เพิ่งได้รับความเงียบเยียวยา: ${recentSilence ? 'ใช่' : 'ไม่ใช่'}
-- สัญญาณที่ตรวจพบจากคำพูดล่าสุดของพยาบาล TC: ${analysis.prematureDonation ? 'รีบพูดเรื่องบริจาคเร็วเกินไปก่อนเข้าใจภาวะสมองตาย!' : analysis.hitsTrigger.length > 0 ? `ใช้คำกดดัน (${analysis.hitsTrigger.join(', ')})` : analysis.hasEmpathy ? 'แสดงความเห็นอกเห็นใจดี' : 'ให้ข้อมูลทั่วไป'}
-
-ประวัติการสนทนาล่าสุด:
-${recentLog}
-พยาบาล TC (สเต็ป ${curStep.step}): ${userText}
-
-กติกาการตอบให้สมจริงเหมือนมนุษย์ 100% (ห้ามตอบแบบหุ่นยนต์เด็ดขาด):
-1. ตอบรับความรู้สึกหรือเนื้อหาที่พยาบาล TC เพิ่งพูดถึงจริงๆ ก่อน (เช่น ขอบคุณ ตกใจ เถียงเบาๆ หรือสะอื้น) ด้วยภาษาพูดคนไทยธรรมชาติ มีคำอุทาน/จังหวะหายใจสมจริง เช่น "ฮึก...", "คุณพยาบาลคะ...", "เดี๋ยวนะคะ..."
-2. จากนั้นค่อยเชื่อมโยงอย่างเป็นธรรมชาติเข้าสู่ข้อสงสัย/ความรู้สึกหลักของสเต็ปที่ ${nextStep.step} (${nextStep.titleTH}) โดยมีประเด็นแกนกลางคือ: "${nextStep.relativeLineTH}"
-3. ความยาว 2-3 ประโยคกระชับ อารมณ์ต่อเนื่องตามบริบทจริง ห้ามพูดเป็นข้อๆ ห้ามพูดเหมือนบทความแพทย์
-4. ตอบกลับเป็น JSON เท่านั้นในรูปแบบ:
-{"reply":"คำพูดภาษาไทยของคุณฌิชาเท่านั้น (ไม่มีวงเล็บภาษากายปนในคำพูด)","cue":"ภาษากายสั้นๆ 1 บรรทัด เช่น ก้มหน้าลงเช็ดน้ำตา เสียงสั่น","emotion":"SHOCK|CONFUSED|GRIEF|ANGRY|CALM|PEACEFUL"}`;
-    }
-
-    function parseNichaAiJson(rawText) {
-      const str = String(rawText || '').trim();
-      if (!str) return null;
-      const jsonMatch = str.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        try {
-          const obj = JSON.parse(jsonMatch[0]);
-          if (obj && typeof obj.reply === 'string' && obj.reply.trim().length >= 8) {
-            return {
-              reply: obj.reply.trim().replace(/^["“]+|["”]+$/g, ''),
-              cue: typeof obj.cue === 'string' ? obj.cue.trim() : '',
-              emotion: EMOTION_META[obj.emotion] ? obj.emotion : null
-            };
-          }
-        } catch (_) {}
-      }
-      if (str.length >= 12 && str.length <= 420 && !str.startsWith('{')) {
-        return { reply: str.replace(/^["“]+|["”]+$/g, ''), cue: '', emotion: null };
-      }
-      return null;
-    }
-
-    let fbApp = null, fbAuth = null, fbDb = null;
-    if (Boolean(CONFIG.firebaseConfig?.apiKey && CONFIG.firebaseConfig?.projectId)) {
+    let fbAuth = null, fbDb = null;
+    if (CONFIG.firebaseConfig?.apiKey && CONFIG.firebaseConfig?.projectId) {
       try {
-        fbApp = getApps().length === 0 ? initializeApp(CONFIG.firebaseConfig) : getApp();
-        fbAuth = getAuth(fbApp);
-        fbDb = getFirestore(fbApp);
+        const app = getApps().length === 0 ? initializeApp(CONFIG.firebaseConfig) : getApp();
+        fbAuth = getAuth(app);
+        fbDb = getFirestore(app);
       } catch (_) {}
     }
 
-    function loadLearnerSessionSafe() {
-      for (const item of [{ s: localStorage, k: STORAGE_KEY }, { s: sessionStorage, k: SESSION_BACKUP_KEY }]) {
+    function loadLearnerSession() {
+      for (const s of [localStorage, sessionStorage]) {
+        const key = s === localStorage ? STORAGE_KEY : SESSION_BACKUP_KEY;
         try {
-          const parsed = JSON.parse(item.s.getItem(item.k) || 'null');
+          const parsed = JSON.parse(s.getItem(key) || 'null');
           if (parsed?.user?.id && parsed?.user?.license) return parsed.user;
         } catch (_) {}
       }
       return null;
     }
 
-    function saveLearnerSessionSafe(u) {
+    function saveLearnerSession(u) {
       if (!u?.id) return;
       const payload = JSON.stringify({ user: u, savedAt: Date.now() });
       try { localStorage.setItem(STORAGE_KEY, payload); } catch (_) {}
       try { sessionStorage.setItem(SESSION_BACKUP_KEY, payload); } catch (_) {}
     }
 
-    function navigateSmoothSafe(url, statusText) {
-      if (typeof CORE.navigateSmooth === 'function') CORE.navigateSmooth(url, statusText, false);
+    function navigateSmooth(url, label) {
+      if (typeof CORE.navigateSmooth === 'function') CORE.navigateSmooth(url, label, false);
       else window.location.href = url;
     }
 
-    const LAB_EDGE_AUDIO_BASE = './audio/';
-    const LAB_MIN_AUDIO_BYTES = 4800;
-    const EMOTION_VOCAL_STYLES = {
-      SHOCK:    'พูดภาษาไทยด้วยน้ำเสียงภรรยาสาวที่กำลังช็อก ตกใจ เสียงสั่นเครือและหายใจไม่ทั่วท้องอย่างสมจริง',
-      GRIEF:    'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่โศกเศร้า สะอื้นเบาๆ อ่อนล้า เปราะบางและสะเทือนใจอย่างเป็นธรรมชาติ',
-      CONFUSED: 'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่สับสน กังวล และตั้งคำถามอย่างจริงจังด้วยความห่วงใยสามี',
-      ANGRY:    'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่ตึงเครียด ปวดใจ และตั้งรับเพื่อปกป้องศักดิ์ศรีของสามีอย่างสมจริง',
-      CALM:     'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่เริ่มสงบ ผ่อนคลาย อบอุ่น และตั้งใจรับฟังด้วยความไว้วางใจ',
-      PEACEFUL: 'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่สงบ อ่อนโยน ซาบซึ้ง และเปี่ยมด้วยความเข้าใจอย่างลึกซึ้ง'
-    };
-
-    function detectAudioMime(raw) {
-      if (!raw || raw.length < 12) return '';
-      if (raw[0] === 0x52 && raw[1] === 0x49 && raw[2] === 0x46 && raw[3] === 0x46 &&
-          raw[8] === 0x57 && raw[9] === 0x41 && raw[10] === 0x56 && raw[11] === 0x45) return 'audio/wav';
-      if ((raw[0] === 0x49 && raw[1] === 0x44 && raw[2] === 0x33) || (raw[0] === 0xFF && (raw[1] & 0xE0) === 0xE0)) return 'audio/mpeg';
-      if (raw[0] === 0x4F && raw[1] === 0x67 && raw[2] === 0x67 && raw[3] === 0x53) return 'audio/ogg';
-      if (raw[4] === 0x66 && raw[5] === 0x74 && raw[6] === 0x79 && raw[7] === 0x70) return 'audio/mp4';
-      return '';
-    }
-
-    function pcm16ToBlob(b64, sampleRate = 24000) {
-      try {
-        let clean = String(b64 || '').replace(/^data:audio\/[^;]+;base64,/i, '').replace(/[\r\n\s]+/g, '').replace(/-/g, '+').replace(/_/g, '/');
-        while (clean.length % 4 !== 0) clean += '=';
-        const bin = window.atob(clean);
-        const raw = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
-        if (raw.byteLength < 64) return null;
-        const cMime = detectAudioMime(raw);
-        if (cMime) return new Blob([raw], { type: cMime });
-        const sr = sampleRate || 24000;
-        const dataLen = raw.byteLength - (raw.byteLength % 2);
-        const buf = new ArrayBuffer(44 + dataLen);
-        const v = new DataView(buf);
-        const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-        ws(0, 'RIFF'); v.setUint32(4, 36 + dataLen, true); ws(8, 'WAVE'); ws(12, 'fmt ');
-        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-        v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
-        v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, dataLen, true);
-        new Uint8Array(buf, 44).set(raw.subarray(0, dataLen));
-        return new Blob([buf], { type: 'audio/wav' });
-      } catch (_) { return null; }
-    }
-
-    function extractTtsPayload(data, depth = 0) {
-      if (!data || typeof data !== 'object' || depth > 3) return { b64: '', sampleRate: 24000, err: '' };
-      const errMsg = data.error ? String(typeof data.error === 'object' ? (data.error.message || JSON.stringify(data.error)) : data.error) : '';
-      for (const k of ['audioBase64', 'audio', 'audioContent', 'base64', 'audioUrl', 'data']) {
-        if (typeof data[k] === 'string' && data[k].length > 64) return { b64: data[k], sampleRate: 24000, err: '' };
-      }
-      let inline = data.inlineData || null;
-      if (!inline && Array.isArray(data.candidates?.[0]?.content?.parts)) {
-        const found = data.candidates[0].content.parts.find(p => typeof p?.inlineData?.data === 'string' && p.inlineData.data.length > 64);
-        if (found) inline = found.inlineData;
-      }
-      if (inline && typeof inline.data === 'string' && inline.data.length > 64) {
-        const m = String(inline.mimeType || '').match(/rate=(\d+)/i);
-        return { b64: inline.data, sampleRate: m?.[1] ? (parseInt(m[1], 10) || 24000) : 24000, err: '' };
-      }
-      for (const nk of ['data', 'result', 'payload', 'response']) {
-        if (data[nk] && typeof data[nk] === 'object') {
-          const sub = extractTtsPayload(data[nk], depth + 1);
-          if (sub.b64) return sub;
-        }
-      }
-      return { b64: '', sampleRate: 24000, err: errMsg };
-    }
-
-    function hashTextKey(str) {
-      let h = 2166136261;
-      const s = String(str || '');
-      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-      return (h >>> 0).toString(36);
-    }
-
-    function createStudioAudioEngine() {
-      let ctx = null, voiceIn = null, activeSrc = null, edgeMissCount = 0, lastError = '';
-      const memCache = new Map(), bufCache = new Map(), inflight = new Map();
-
-      function ensureGraph() {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        if (!ctx) {
-          ctx = new AC();
-          const lim = ctx.createDynamicsCompressor();
-          lim.threshold.value = -14; lim.knee.value = 16; lim.ratio.value = 3.5; lim.attack.value = 0.008; lim.release.value = 0.22;
-          lim.connect(ctx.destination);
-          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 85;
-          const warm = ctx.createBiquadFilter(); warm.type = 'lowshelf'; warm.frequency.value = 220; warm.gain.value = 1.8;
-          const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 1.0; pres.gain.value = 2.6;
-          const comp = ctx.createDynamicsCompressor();
-          comp.threshold.value = -18; comp.knee.value = 14; comp.ratio.value = 2.8; comp.attack.value = 0.006; comp.release.value = 0.16;
-          const gain = ctx.createGain(); gain.gain.value = 1.12;
-          hp.connect(warm); warm.connect(pres); pres.connect(comp); comp.connect(gain); gain.connect(lim);
-          voiceIn = hp;
-        }
-        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (_) {} }
-        return ctx;
-      }
-
-      function openDb() {
-        return new Promise(resolve => {
-          try {
-            if (!window.indexedDB || !window.location.origin || window.location.origin === 'null') { resolve(null); return; }
-          } catch (_) { resolve(null); return; }
-          let done = false;
-          const fin = v => { if (!done) { done = true; resolve(v); } };
-          const tm = setTimeout(() => fin(null), 400);
-          try {
-            const req = indexedDB.open('coerj_skilllab_audio_db', 1);
-            req.onupgradeneeded = ev => {
-              const db = ev.target.result;
-              if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips');
-            };
-            req.onsuccess = () => { clearTimeout(tm); fin(req.result); };
-            req.onerror = () => { clearTimeout(tm); fin(null); };
-            req.onblocked = () => { clearTimeout(tm); fin(null); };
-          } catch (_) { clearTimeout(tm); fin(null); }
-        });
-      }
-
-      async function idbGet(key) {
-        if (memCache.has(key)) return memCache.get(key);
-        const db = await openDb();
-        if (!db) return null;
-        return new Promise(resolve => {
-          let done = false;
-          const fin = v => { if (!done) { done = true; resolve(v); } };
-          const tm = setTimeout(() => fin(null), 380);
-          try {
-            const req = db.transaction('clips', 'readonly').objectStore('clips').get(key);
-            req.onsuccess = () => {
-              clearTimeout(tm);
-              const b = req.result instanceof Blob && req.result.size >= LAB_MIN_AUDIO_BYTES ? req.result : null;
-              if (b) memCache.set(key, b);
-              fin(b);
-            };
-            req.onerror = () => { clearTimeout(tm); fin(null); };
-          } catch (_) { clearTimeout(tm); fin(null); }
-        });
-      }
-
-      async function idbPut(key, blob) {
-        if (!(blob instanceof Blob) || blob.size < LAB_MIN_AUDIO_BYTES) return;
-        memCache.set(key, blob);
-        const db = await openDb();
-        if (!db) return;
-        try { db.transaction('clips', 'readwrite').objectStore('clips').put(blob, key); } catch (_) {}
-      }
-
-      async function tryFetchEdge(edgeFile) {
-        if (!window.__RJ_IS_REAL_HOST || !edgeFile || edgeMissCount >= 2) return null;
-        for (const ext of ['.wav', '.mp3']) {
-          const url = `${LAB_EDGE_AUDIO_BASE}${edgeFile}${ext}?v=202754`;
-          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 2200) : null;
-          try {
-            const res = await fetch(url, { cache: 'force-cache', signal: ctrl?.signal });
-            if (tm) clearTimeout(tm);
-            if (!res.ok || String(res.headers.get('content-type') || '').toLowerCase().includes('text/html')) continue;
-            const blob = await res.blob();
-            if (blob && blob.size >= LAB_MIN_AUDIO_BYTES) { edgeMissCount = 0; return blob; }
-          } catch (_) { if (tm) clearTimeout(tm); }
-        }
-        edgeMissCount += 1;
-        return null;
-      }
-
-      async function fetchDirectGeminiTts(text, style) {
-        const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=';
-        const payload = {
-          contents: [{ parts: [{ text: style ? `${style}: ${text}` : text }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Sulafat' } } }
-          },
-          model: 'gemini-2.5-flash-preview-tts'
-        };
-        for (const d of [0, 1100]) {
-          if (d > 0) await new Promise(r => setTimeout(r, d));
-          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 15000) : null;
-          try {
-            const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl?.signal });
-            if (tm) clearTimeout(tm);
-            if (!res.ok) { lastError = `TTS HTTP ${res.status}`; if ([400, 401, 403, 404].includes(res.status)) break; continue; }
-            const ex = extractTtsPayload(await res.json());
-            if (!ex.b64) { if (ex.err) lastError = ex.err; continue; }
-            const blob = pcm16ToBlob(ex.b64, ex.sampleRate);
-            if (blob && blob.size >= LAB_MIN_AUDIO_BYTES) { lastError = ''; return blob; }
-          } catch (e) { if (tm) clearTimeout(tm); lastError = e?.name === 'AbortError' ? 'Timeout' : 'Network'; }
-        }
-        return null;
-      }
-
-      function fetchClip(text, opts = {}, gasUrl) {
-        const cleanText = String(text || '').trim();
-        if (!cleanText) return Promise.resolve(null);
-        const emotion = opts.emotion || 'CALM';
-        const style = opts.style || EMOTION_VOCAL_STYLES[emotion] || EMOTION_VOCAL_STYLES.CALM;
-        const cacheKey = `nicha_v3_${opts.cacheTag || hashTextKey(cleanText)}`;
-        if (memCache.has(cacheKey)) return Promise.resolve(memCache.get(cacheKey));
-        if (inflight.has(cacheKey)) return inflight.get(cacheKey);
-
-        const job = (async () => {
-          try {
-            if (opts.edgeFile) {
-              const edge = await tryFetchEdge(opts.edgeFile);
-              if (edge) { memCache.set(cacheKey, edge); return edge; }
-            }
-            const cached = await idbGet(cacheKey);
-            if (cached) return cached;
-            if (!window.__RJ_IS_REAL_HOST) {
-              const direct = await fetchDirectGeminiTts(cleanText, style);
-              if (direct) { idbPut(cacheKey, direct); return direct; }
-            }
-            const endpoint = gasUrl || CONFIG.appsScriptUrl;
-            for (const att of [
-              { d: 0, body: { action: 'callGeminiTTS', text: cleanText, style, voiceName: 'Sulafat' } },
-              { d: 900, body: { action: 'callGeminiTTS', text: cleanText, voiceName: 'Sulafat' } }
-            ]) {
-              if (att.d > 0) await new Promise(r => setTimeout(r, att.d));
-              const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-              const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 16000) : null;
-              try {
-                const res = await fetch(endpoint, {
-                  method: 'POST', redirect: 'follow',
-                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  body: JSON.stringify(att.body), signal: ctrl?.signal
-                });
-                if (tm) clearTimeout(tm);
-                if (!res.ok) { lastError = `GAS HTTP ${res.status}`; continue; }
-                const ex = extractTtsPayload(JSON.parse((await res.text()) || '{}'));
-                if (ex.b64) {
-                  const blob = pcm16ToBlob(ex.b64, ex.sampleRate);
-                  if (blob && blob.size >= LAB_MIN_AUDIO_BYTES) { lastError = ''; idbPut(cacheKey, blob); return blob; }
-                } else if (ex.err) lastError = ex.err;
-              } catch (e) { if (tm) clearTimeout(tm); lastError = e?.name === 'AbortError' ? 'Timeout' : 'GAS Error'; }
-            }
-            if (window.__RJ_IS_REAL_HOST) {
-              const fallbackDirect = await fetchDirectGeminiTts(cleanText, style);
-              if (fallbackDirect) { idbPut(cacheKey, fallbackDirect); return fallbackDirect; }
-            }
-            return null;
-          } finally { inflight.delete(cacheKey); }
-        })();
-        inflight.set(cacheKey, job);
-        return job;
-      }
-
-      async function decodeAndTrim(blob, cacheKey) {
-        if (cacheKey && bufCache.has(cacheKey)) return bufCache.get(cacheKey);
-        const c = ensureGraph();
-        if (!c || !blob || blob.size < LAB_MIN_AUDIO_BYTES) return null;
-        try {
-          const ab = await blob.arrayBuffer();
-          const v = new DataView(ab);
-          let buf = null;
-          if (ab.byteLength > 44 && v.getUint32(0, false) === 0x52494646 && v.getUint32(8, false) === 0x57415645) {
-            let off = 12, ch = 1, sr = 24000, bps = 16, fmt = 1, dOff = -1, dSz = 0;
-            while (off + 8 <= ab.byteLength) {
-              const id = v.getUint32(off, false), sz = v.getUint32(off + 4, true);
-              if (id === 0x666D7420) { fmt = v.getUint16(off + 8, true); ch = Math.max(1, v.getUint16(off + 10, true)); sr = Math.max(8000, v.getUint32(off + 12, true)); bps = v.getUint16(off + 22, true); }
-              else if (id === 0x64617461) { dOff = off + 8; const rem = ab.byteLength - dOff; dSz = (sz === 0 || sz === 0xFFFFFFFF) ? rem : Math.min(sz, rem); break; }
-              off += 8 + sz + (sz % 2);
-            }
-            if (fmt === 1 && bps === 16 && dOff >= 0 && dSz >= 4) {
-              const frames = Math.floor(dSz / (ch * 2));
-              buf = c.createBuffer(ch, frames, sr);
-              for (let ci = 0; ci < ch; ci++) {
-                const out = buf.getChannelData(ci);
-                for (let i = 0; i < frames; i++) {
-                  const s = v.getInt16(dOff + i * ch * 2 + ci * 2, true);
-                  out[i] = s < 0 ? s / 32768 : s / 32767;
-                }
-              }
-            }
-          }
-          if (!buf) {
-            buf = await new Promise(resolve => {
-              try {
-                const p = c.decodeAudioData(ab.slice(0), d => resolve(d), () => resolve(null));
-                if (p && typeof p.then === 'function') p.then(resolve).catch(() => resolve(null));
-              } catch (_) { resolve(null); }
-            });
-          }
-          if (!buf || buf.duration < 0.25) return null;
-
-          const ch0 = buf.getChannelData(0), sr = buf.sampleRate;
-          let st = 0, en = ch0.length - 1;
-          while (st < ch0.length && Math.abs(ch0[st]) < 0.0055) st++;
-          while (en > st && Math.abs(ch0[en]) < 0.0055) en--;
-          const safeSt = Math.max(0, st - Math.floor(sr * 0.025));
-          const safeEn = Math.min(ch0.length - 1, en + Math.floor(sr * 0.05));
-          const nLen = safeEn - safeSt + 1;
-          if (nLen > Math.floor(sr * 0.25) && nLen < ch0.length - Math.floor(sr * 0.08)) {
-            const tr = c.createBuffer(buf.numberOfChannels, nLen, sr);
-            const fLen = Math.min(Math.floor(sr * 0.01), Math.floor(nLen * 0.15));
-            for (let ci = 0; ci < buf.numberOfChannels; ci++) {
-              const src = buf.getChannelData(ci), dst = tr.getChannelData(ci);
-              for (let i = 0; i < nLen; i++) {
-                let val = src[safeSt + i];
-                if (i < fLen) val *= (i / fLen);
-                else if (i >= nLen - fLen) val *= ((nLen - 1 - i) / fLen);
-                dst[i] = val;
-              }
-            }
-            buf = tr;
-          }
-          if (cacheKey) bufCache.set(cacheKey, buf);
-          return buf;
-        } catch (_) { return null; }
-      }
-
-      function stopActive() {
-        if (activeSrc) { try { activeSrc.onended = null; activeSrc.stop(); activeSrc.disconnect(); } catch (_) {} activeSrc = null; }
-      }
-
-      async function playBuffer(buf) {
-        const c = ensureGraph();
-        if (!c || !voiceIn || !buf) return false;
-        if (c.state !== 'running') { try { await c.resume(); } catch (_) {} }
-        stopActive();
-        return new Promise(resolve => {
-          try {
-            const src = c.createBufferSource();
-            src.buffer = buf; src.connect(voiceIn); activeSrc = src;
-            const guard = setTimeout(() => { if (activeSrc === src) activeSrc = null; resolve(true); }, Math.ceil(buf.duration * 1000) + 1000);
-            src.onended = () => { clearTimeout(guard); if (activeSrc === src) activeSrc = null; resolve(true); };
-            src.start(0);
-          } catch (_) { resolve(false); }
-        });
-      }
-
-      return { unlock: ensureGraph, fetchClip, decodeAndTrim, playBuffer, stopActive, getLastError: () => lastError };
-    }
-
-    function connectSkillLabFxStage(container, initOpts) {
-      if (window.RJCLOUD_SKILLLAB_FX && typeof window.RJCLOUD_SKILLLAB_FX.mount === 'function') {
-        return window.RJCLOUD_SKILLLAB_FX.mount(container, initOpts);
-      }
-      let curEmo = initOpts?.initialEmotion || 'SHOCK';
-      const glow = document.createElement('div');
-      glow.style.cssText = 'position:absolute;inset:0;transition:background 0.9s ease;pointer-events:none;';
-      container.innerHTML = '';
-      container.appendChild(glow);
-      const paints = {
-        SHOCK: 'radial-gradient(circle at 50% 38%, rgba(251,191,36,0.22), transparent 64%)',
-        CONFUSED: 'radial-gradient(circle at 50% 38%, rgba(129,140,248,0.22), transparent 64%)',
-        GRIEF: 'radial-gradient(circle at 50% 38%, rgba(56,189,248,0.24), transparent 64%)',
-        ANGRY: 'radial-gradient(circle at 50% 38%, rgba(244,63,94,0.24), transparent 64%)',
-        CALM: 'radial-gradient(circle at 50% 38%, rgba(45,212,191,0.22), transparent 64%)',
-        PEACEFUL: 'radial-gradient(circle at 50% 38%, rgba(110,231,183,0.26), transparent 64%)'
-      };
-      glow.style.background = paints[curEmo] || paints.SHOCK;
-
-      let realCtrl = null;
+    function connectFxStage(container, opts) {
+      if (window.RJCLOUD_SKILLLAB_FX?.mount) return window.RJCLOUD_SKILLLAB_FX.mount(container, opts);
+      let realCtrl = null, tries = 0;
+      let state = { ...opts, speaking: false, camPreset: opts.initialCam || 'sit' };
       const poll = window.__RJ_IS_REAL_HOST ? setInterval(() => {
-        if (window.RJCLOUD_SKILLLAB_FX && typeof window.RJCLOUD_SKILLLAB_FX.mount === 'function') {
+        tries += 1;
+        if (window.RJCLOUD_SKILLLAB_FX?.mount) {
           clearInterval(poll);
-          realCtrl = window.RJCLOUD_SKILLLAB_FX.mount(container, initOpts);
-        }
+          realCtrl = window.RJCLOUD_SKILLLAB_FX.mount(container, state);
+          realCtrl?.setSpeaking?.(state.speaking);
+          realCtrl?.setCameraPreset?.(state.camPreset);
+        } else if (tries >= 90) clearInterval(poll);
       }, 120) : null;
 
       return {
-        setBloomProgress: (r) => realCtrl?.setBloomProgress?.(r),
-        triggerQiSurge: () => realCtrl?.triggerQiSurge?.(),
-        triggerSilenceRipple: () => realCtrl?.triggerSilenceRipple?.(),
-        triggerEmpathyBurst: () => realCtrl?.triggerEmpathyBurst?.(),
-        triggerTensionPulse: () => realCtrl?.triggerTensionPulse?.(),
-        setSpeaking: (s) => realCtrl?.setSpeaking?.(s),
-        triggerLipSync: (txt) => realCtrl?.triggerLipSync?.(txt),
-        setEmotion: (e) => { curEmo = e; glow.style.background = paints[e] || paints.CALM; realCtrl?.setEmotion?.(e); },
-        setMood: (m) => realCtrl?.setMood?.(m),
-        setAutoCycle: (a) => realCtrl?.setAutoCycle?.(a),
-        setCameraPreset: (p) => realCtrl?.setCameraPreset?.(p),
+        setSpeaking: (s) => { state.speaking = Boolean(s); realCtrl?.setSpeaking?.(Boolean(s)); },
+        triggerSpeech: (txt) => { state.speaking = true; realCtrl?.triggerSpeech?.(txt); },
+        setEmotion: (e) => { state.initialEmotion = e; realCtrl?.setEmotion?.(e); },
+        setCameraPreset: (c) => { state.camPreset = c; realCtrl?.setCameraPreset?.(c); },
         lookAtProp: (p) => realCtrl?.lookAtProp?.(p),
-        loadGlbFile: async (f) => realCtrl?.loadGlbFile ? realCtrl.loadGlbFile(f) : false,
+        loadGlbFile: (f) => realCtrl?.loadGlbFile?.(f),
         destroy: () => { if (poll) clearInterval(poll); realCtrl?.destroy?.(); }
       };
     }
 
     class SkillLabErrorBoundary extends React.Component {
-      constructor(props) { super(props); this.state = { hasError: false, err: null }; }
+      constructor(p) { super(p); this.state = { hasError: false, err: null }; }
       static getDerivedStateFromError(err) { return { hasError: true, err }; }
       render() {
-        if (this.state.hasError) {
-          return (
-            <div className="min-h-dvh flex items-center justify-center p-6 bg-[var(--neu-bg)] text-[var(--neu-text)]">
-              <div className="neu-card max-w-md w-full p-6 text-center space-y-4">
-                <h2 className="font-display font-bold text-lg text-[var(--neu-rose)] m-0">พบข้อผิดพลาดใน AI Skill Lab</h2>
-                <p className="text-xs font-mono neu-inset text-[var(--neu-text-sub)] p-3 overflow-auto m-0">{String(this.state.err?.message || this.state.err)}</p>
-                <button type="button" onClick={() => window.location.reload()} className="neu-btn-teal touch-target w-full py-3 font-display font-bold text-sm">โหลดหน้าใหม่</button>
-              </div>
+        if (!this.state.hasError) return this.props.children;
+        return (
+          <div className="min-h-dvh flex items-center justify-center p-6 bg-[var(--neu-bg)] text-[var(--neu-text)]">
+            <div className="neu-card max-w-md w-full p-6 text-center space-y-4">
+              <h2 className="font-display font-bold text-lg text-[var(--neu-rose)] m-0">พบข้อผิดพลาดใน AI Skill Lab</h2>
+              <p className="text-xs font-mono neu-inset p-3 overflow-auto m-0">{String(this.state.err?.message || this.state.err)}</p>
+              <button type="button" onClick={() => window.location.reload()} className="neu-btn-teal touch-target w-full py-3 font-display font-bold text-sm">โหลดหน้าใหม่</button>
             </div>
-          );
-        }
-        return this.props.children;
+          </div>
+        );
       }
     }
 
     function Icon({ name, size = 18, className = '' }) {
-      const Comp = LucideIcons[name] || LucideIcons.HeartPulse || LucideIcons.Sparkles;
+      const Comp = LucideIcons[name] || LucideIcons.HeartPulse;
       return Comp ? <Comp size={size} className={className} /> : null;
     }
 
-    function FiveAxisRadarSvg({ radar }) {
+    function FiveAxisRadarSvg({ radar, axes }) {
       const cx = 130, cy = 122, R = 82;
-      const pt = (i, r) => {
-        const ang = -Math.PI / 2 + (i * Math.PI * 2) / 5;
-        return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
-      };
-      const valPoints = RADAR_AXES.map((ax, i) => {
-        const val = (radar.find(r => r.key === ax.key)?.value) || 0;
-        return pt(i, (Math.max(10, Math.min(100, val)) / 100) * R);
-      });
+      const pt = (i, r) => [cx + Math.cos(-Math.PI / 2 + (i * Math.PI * 2) / 5) * r, cy + Math.sin(-Math.PI / 2 + (i * Math.PI * 2) / 5) * r];
+      const valPts = axes.map((ax, i) => pt(i, (Math.max(10, Math.min(100, (radar.find(r => r.key === ax.key)?.value) || 0)) / 100) * R));
       return (
-        <svg viewBox="0 0 260 245" className="w-full max-w-[260px] mx-auto block" role="img" aria-label="แผนภูมิประเมินสมรรถนะ 5 แกน">
+        <svg viewBox="0 0 260 245" className="w-full max-w-[260px] mx-auto block" role="img" aria-label="แผนภูมิประเมิน 5 แกน">
           {[0.25, 0.5, 0.75, 1].map((lv, idx) => (
-            <polygon key={idx} points={RADAR_AXES.map((_, i) => pt(i, R * lv).join(',')).join(' ')} fill="none" stroke="rgba(100,118,138,0.28)" strokeWidth="1" />
+            <polygon key={idx} points={axes.map((_, i) => pt(i, R * lv).join(',')).join(' ')} fill="none" stroke="rgba(100,118,138,.28)" strokeWidth="1" />
           ))}
-          {RADAR_AXES.map((ax, i) => {
-            const end = pt(i, R), lbl = pt(i, R + 22);
+          {axes.map((ax, i) => {
+            const e = pt(i, R), l = pt(i, R + 22);
             return (
               <g key={ax.key}>
-                <line x1={cx} y1={cy} x2={end[0]} y2={end[1]} stroke="rgba(100,118,138,0.28)" strokeWidth="1" />
-                <text x={lbl[0]} y={lbl[1]} textAnchor="middle" dominantBaseline="middle" fill="var(--neu-text-sub)" fontSize="10" fontWeight="700" fontFamily="Prompt, sans-serif">{ax.shortTH}</text>
+                <line x1={cx} y1={cy} x2={e[0]} y2={e[1]} stroke="rgba(100,118,138,.28)" strokeWidth="1" />
+                <text x={l[0]} y={l[1]} textAnchor="middle" dominantBaseline="middle" fill="var(--neu-text-sub)" fontSize="10" fontWeight="700" fontFamily="Prompt, sans-serif">{ax.shortTH}</text>
               </g>
             );
           })}
-          <polygon points={valPoints.map(p => p.join(',')).join(' ')} fill="rgba(36, 120, 112, 0.28)" stroke="#247870" strokeWidth="2.5" />
-          {valPoints.map((p, i) => (<circle key={i} cx={p[0]} cy={p[1]} r="4" fill={RADAR_AXES[i].color} stroke="#ffffff" strokeWidth="1.5" />))}
+          <polygon points={valPts.map(p => p.join(',')).join(' ')} fill="rgba(36,120,112,.28)" stroke="#247870" strokeWidth="2.5" />
+          {valPts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="4" fill={axes[i].color} stroke="#fff" strokeWidth="1.5" />)}
         </svg>
       );
     }
 
     function SkillLabApp() {
       const [theme, setTheme] = useState(() => {
-        if (typeof CORE.resolvePreferredTheme === 'function') return CORE.resolvePreferredTheme();
         try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (_) { return 'light'; }
       });
       useEffect(() => {
         if (typeof CORE.applyPreferredTheme === 'function') CORE.applyPreferredTheme(theme, true);
-        else {
-          document.documentElement.setAttribute('data-theme', theme);
-          try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
-        }
+        else { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem(THEME_KEY, theme); } catch (_) {} }
       }, [theme]);
 
-      const [user, setUser] = useState(() => loadLearnerSessionSafe());
+      useEffect(() => {
+        const el = document.getElementById('skilllab-root');
+        if (el) el.dataset.mounted = 'true';
+        CORE.initSmoothTransitions?.();
+      }, []);
+
+      // ตรวจสอบว่าอัปโหลดไฟล์โมดูลแยกส่วนครบถ้วนบน GitHub แล้วหรือยัง
+      if (!SCENARIO || !AUDIO_MOD) {
+        const missing = [!SCENARIO && 'skilllab-scenario-data.js', !AUDIO_MOD && 'skilllab-audio-engine.js'].filter(Boolean);
+        return (
+          <div className="min-h-dvh flex items-center justify-center p-5 bg-[var(--neu-bg)] text-[var(--neu-text)]">
+            <div className="neu-card max-w-md w-full p-6 text-center space-y-4">
+              <h2 className="font-display font-extrabold text-lg text-[var(--neu-rose)] m-0">ไม่พบไฟล์โมดูลแยกส่วน</h2>
+              <p className="text-xs text-[var(--neu-text-sub)] leading-relaxed m-0">
+                กรุณาอัปโหลดไฟล์ต่อไปนี้ไว้ในโฟลเดอร์เดียวกับ <b>aiskilllab.html</b> บน GitHub ค่ะ:
+              </p>
+              <div className="neu-inset p-3 font-mono text-xs text-[var(--neu-teal)] font-bold">{missing.join(' , ')}</div>
+              <button type="button" onClick={() => window.location.reload()} className="neu-btn-teal touch-target w-full py-3 text-sm font-bold">ตรวจสอบใหม่</button>
+            </div>
+          </div>
+        );
+      }
+
+      const { OFFICIAL_CASE, EMOTION_META, TEN_STEPS, RADAR_AXES } = SCENARIO;
+      const [user, setUser] = useState(() => loadLearnerSession());
       const [appsScriptUrl, setAppsScriptUrl] = useState(CONFIG.appsScriptUrl);
       const [phase, setPhase] = useState('briefing');
       const [difficultyId, setDifficultyId] = useState('normal');
@@ -1069,60 +394,80 @@ ${recentLog}
       const [trustScore, setTrustScore] = useState(42);
       const [silenceCount, setSilenceCount] = useState(0);
       const [silenceTimer, setSilenceTimer] = useState(0);
-      const [recentSilenceFlag, setRecentSilenceFlag] = useState(false);
+      const [recentSilence, setRecentSilence] = useState(false);
       const [triggerTotal, setTriggerTotal] = useState(0);
-      const [progressPercent, setProgressPercent] = useState(10);
-      const [dawnMoodMode, setDawnMoodMode] = useState('auto');
-      const [hideHudForAdmire, setHideHudForAdmire] = useState(false);
-      const [qiPulseBanner, setQiPulseBanner] = useState('');
+      const [camPreset, setCamPreset] = useState('sit');
+      const [hideHud, setHideHud] = useState(false);
+      const [qiBanner, setQiBanner] = useState('');
       const [hintBanner, setHintBanner] = useState('');
       const [latestCaption, setLatestCaption] = useState('');
       const [finalDecision, setFinalDecision] = useState(null);
       const [evalResult, setEvalResult] = useState(null);
-      const [camPreset, setCamPreset] = useState('sit');
-
       const [voicePhase, setVoicePhase] = useState('idle');
       const [isRecordingMic, setIsRecordingMic] = useState(false);
       const [learnerVoiceClips, setLearnerVoiceClips] = useState([]);
       const [toast, setToast] = useState({ visible: false, text: '' });
 
-      const stageContainerRef = useRef(null);
-      const glbInputRef = useRef(null);
-      const fxCtrlRef = useRef(null);
-      const qiBannerTimerRef = useRef(null);
-      const voiceSessionRef = useRef(0);
-      const studioAudioRef = useRef(null);
-      if (!studioAudioRef.current) studioAudioRef.current = createStudioAudioEngine();
-      const latestVoiceMetaRef = useRef({ edgeFile: null, emotion: 'SHOCK', cacheTag: 'nicha_s1' });
-      const speechRecRef = useRef(null);
-      const mediaRecRef = useRef(null);
-      const micChunksRef = useRef([]);
-      const micStartTsRef = useRef(0);
-      const chatScrollRef = useRef(null);
+      const stageRef = useRef(null), fxRef = useRef(null), chatRef = useRef(null);
+      const audioRef = useRef(null);
+      if (!audioRef.current) audioRef.current = AUDIO_MOD.createEngine(CONFIG.appsScriptUrl);
+      const voiceSessionRef = useRef(0), latestVoiceMetaRef = useRef({ emotion: 'SHOCK', cacheTag: 'nicha_s1' });
+      const qiTimerRef = useRef(null), toastTimerRef = useRef(null), silenceIvRef = useRef(null);
+      const voiceBlobsRef = useRef([]), speechRecRef = useRef(null), mediaRecRef = useRef(null), micChunksRef = useRef([]), micStartRef = useRef(0);
 
       const showToast = useCallback((text) => {
         setToast({ visible: true, text: String(text) });
-        setTimeout(() => setToast(p => ({ ...p, visible: false })), 3400);
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = setTimeout(() => setToast(p => ({ ...p, visible: false })), 3400);
       }, []);
 
-      const goPhase = useCallback((next) => {
-        setPhase(next);
-        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
+      const flashQiBanner = useCallback((msg) => {
+        setQiBanner(String(msg || ''));
+        if (qiTimerRef.current) clearTimeout(qiTimerRef.current);
+        qiTimerRef.current = setTimeout(() => setQiBanner(''), 4400);
       }, []);
 
-      useEffect(() => {
-        const el = document.getElementById('skilllab-root');
-        if (el) el.dataset.mounted = 'true';
-        if (typeof CORE.initSmoothTransitions === 'function') CORE.initSmoothTransitions();
+      const revokeBlobs = useCallback(() => {
+        voiceBlobsRef.current.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+        voiceBlobsRef.current = [];
       }, []);
 
-      useEffect(() => () => {
-        learnerVoiceClips.forEach(c => { try { URL.revokeObjectURL(c.audioUrl); } catch (_) {} });
+      const stopVoice = useCallback(() => {
+        voiceSessionRef.current += 1;
+        audioRef.current?.stopActive();
+        setVoicePhase('idle');
       }, []);
 
-      useEffect(() => {
-        if (chatScrollRef.current) chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-      }, [messages, isAiThinking]);
+      const speakNicha = useCallback(async (rawText, opts = {}) => {
+        const text = String(rawText || '').trim();
+        if (!text || !audioRef.current) return;
+        audioRef.current.unlock();
+        stopVoice();
+        const sid = ++voiceSessionRef.current;
+        latestVoiceMetaRef.current = { edgeFile: opts.edgeFile || null, emotion: opts.emotion || 'CALM', cacheTag: opts.cacheTag || null };
+        setVoicePhase('loading');
+        try {
+          const blob = await audioRef.current.fetchClip(text, opts, appsScriptUrl || CONFIG.appsScriptUrl);
+          if (voiceSessionRef.current !== sid || !blob || blob.size < AUDIO_MOD.MIN_AUDIO_BYTES) {
+            if (voiceSessionRef.current === sid) {
+              setVoicePhase('idle');
+              if (opts.userTriggered) showToast('เสียงคุณฌิชา 24kHz ไม่ตอบสนองชั่วคราว กดลองฟังอีกครั้งได้ค่ะ');
+            }
+            return;
+          }
+          const cacheKey = `nicha_v3_${opts.cacheTag || AUDIO_MOD.hashTextKey(text)}`;
+          const buf = await audioRef.current.decodeAndTrim(blob, cacheKey);
+          if (!buf || voiceSessionRef.current !== sid) { if (voiceSessionRef.current === sid) setVoicePhase('idle'); return; }
+          setVoicePhase('speaking');
+          fxRef.current?.triggerSpeech?.(text);
+          await audioRef.current.playBuffer(buf);
+          if (voiceSessionRef.current === sid) setVoicePhase('idle');
+        } catch (_) {
+          if (voiceSessionRef.current === sid) setVoicePhase('idle');
+        }
+      }, [appsScriptUrl, stopVoice, showToast]);
+
+      useEffect(() => { if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight; }, [messages, isAiThinking]);
 
       useEffect(() => {
         if (!fbAuth || !fbDb) return;
@@ -1139,454 +484,254 @@ ${recentLog}
       }, []);
 
       useEffect(() => {
-        if (phase !== 'negotiating' || !stageContainerRef.current) return;
-        const ctrl = connectSkillLabFxStage(stageContainerRef.current, {
-          initialBloom: Math.max(0.06, Math.min(1.0, progressPercent / 100)),
-          autoCycle: dawnMoodMode === 'auto',
-          initialMood: dawnMoodMode === 'auto' ? 'first_light' : dawnMoodMode,
+        if (phase !== 'negotiating' || !stageRef.current) return;
+        const ctrl = connectFxStage(stageRef.current, {
+          initialCam: camPreset,
           initialEmotion: currentEmotion
         });
-        fxCtrlRef.current = ctrl;
-        return () => {
-          ctrl.destroy();
-          if (fxCtrlRef.current === ctrl) fxCtrlRef.current = null;
-        };
+        fxRef.current = ctrl;
+        return () => { ctrl.destroy(); if (fxRef.current === ctrl) fxRef.current = null; };
       }, [phase]);
 
-      useEffect(() => { fxCtrlRef.current?.setBloomProgress?.(Math.max(0.06, Math.min(1.0, progressPercent / 100))); }, [progressPercent]);
-      useEffect(() => { fxCtrlRef.current?.setEmotion?.(currentEmotion); }, [currentEmotion]);
-      useEffect(() => { fxCtrlRef.current?.setSpeaking?.(voicePhase === 'speaking'); }, [voicePhase]);
+      useEffect(() => { fxRef.current?.setEmotion?.(currentEmotion); }, [currentEmotion]);
+      useEffect(() => { fxRef.current?.setSpeaking?.(voicePhase === 'speaking'); }, [voicePhase]);
+      useEffect(() => { fxRef.current?.setCameraPreset?.(camPreset); }, [camPreset]);
+      useEffect(() => { fxRef.current?.setEmotion?.(currentEmotion); }, [currentEmotion]);
+      useEffect(() => { fxRef.current?.setSpeaking?.(voicePhase === 'speaking'); }, [voicePhase]);
       useEffect(() => {
-        if (!fxCtrlRef.current) return;
-        if (dawnMoodMode === 'auto') fxCtrlRef.current.setAutoCycle?.(true);
-        else fxCtrlRef.current.setMood?.(dawnMoodMode);
+        if (!fxRef.current) return;
+        if (dawnMoodMode === 'auto') fxRef.current.setAutoCycle?.(true);
+        else fxRef.current.setMood?.(dawnMoodMode);
       }, [dawnMoodMode]);
 
-      const flashQiBanner = useCallback((msg) => {
-        setQiPulseBanner(String(msg || ''));
-        if (qiBannerTimerRef.current) clearTimeout(qiBannerTimerRef.current);
-        qiBannerTimerRef.current = setTimeout(() => setQiPulseBanner(''), 4400);
-      }, []);
-
-      const handleCycleDawnMood = useCallback(() => {
-        const order = ['auto', 'first_light', 'golden_sunrise', 'spring_morning'];
-        const labels = {
-          auto: '🔄 วิวอนุสาวรีย์ชัยฯ ออโต้ (3 ช่วงเวลา)',
-          first_light: '🌆 อนุสาวรีย์ชัยฯ ยามเช้ามืด',
-          golden_sunrise: '🌇 อนุสาวรีย์ชัยฯ แสงทองยามเย็น',
-          spring_morning: '🌤️ อนุสาวรีย์ชัยฯ ฟ้าใสยามเช้า'
-        };
-        setDawnMoodMode(prev => {
-          const next = order[(order.indexOf(prev) + 1) % order.length];
-          flashQiBanner(labels[next]);
-          return next;
-        });
-      }, [flashQiBanner]);
-
-      const handleSelectCamPreset = useCallback((preset) => {
-        setCamPreset(preset);
-        fxCtrlRef.current?.setCameraPreset?.(preset);
-      }, []);
-
-      const handleGiveClinicalProp = useCallback((propType) => {
-        if (finalDecision) return;
-        fxCtrlRef.current?.lookAtProp?.(propType);
-        setTrustScore(t => Math.min(100, t + 4));
-        flashQiBanner(propType === 'tissue'
-          ? '🧻 ยื่นกระดาษทิชชู่ให้คุณฌิชา — คุณฌิชารับไว้ด้วยความอบอุ่นใจ (+4% Trust)'
-          : '🥛 ยื่นน้ำอุ่นให้คุณฌิชา — ช่วยให้จังหวะหายใจของคุณฌิชานิ่งขึ้น (+4% Trust)');
-      }, [finalDecision, flashQiBanner]);
-
-      const handleLoadGlbInput = useCallback(async (ev) => {
-        const f = ev.target?.files?.[0];
-        if (ev.target) ev.target.value = '';
-        if (!f || !fxCtrlRef.current?.loadGlbFile) return;
-        showToast('⏳ กำลังโหลดโมเดล 3 มิติคุณฌิชา (.GLB)...');
-        const ok = await fxCtrlRef.current.loadGlbFile(f);
-        if (ok) {
-          setCamPreset('sit');
-          showToast('✅ โหลดโมเดลคุณฌิชา (.GLB) ลงเก้าอี้ห้องอาคารทศมินทราธิราชเรียบร้อยค่ะ');
-        } else {
-          showToast('ไม่สามารถอ่านไฟล์ .GLB นี้ได้ กรุณาตรวจสอบไฟล์ค่ะ');
-        }
-      }, [showToast]);
-
-      const stopStudioVoice = useCallback(() => {
-        voiceSessionRef.current += 1;
-        studioAudioRef.current?.stopActive();
-        setVoicePhase('idle');
-      }, []);
-
-      const speakNichaVoice = useCallback(async (rawText, opts = {}) => {
-        const text = String(rawText || '').trim();
-        if (!text || !studioAudioRef.current) return;
-        studioAudioRef.current.unlock();
-        stopStudioVoice();
-        const sid = ++voiceSessionRef.current;
-        latestVoiceMetaRef.current = { edgeFile: opts.edgeFile || null, emotion: opts.emotion || 'CALM', cacheTag: opts.cacheTag || null };
-        setVoicePhase('loading');
-        try {
-          const blob = await studioAudioRef.current.fetchClip(text, opts, appsScriptUrl || CONFIG.appsScriptUrl);
-          if (voiceSessionRef.current !== sid || !blob) {
-            if (voiceSessionRef.current === sid) {
-              setVoicePhase('idle');
-              if (opts.userTriggered) showToast('เสียงคุณฌิชา 24kHz ไม่ตอบสนองชั่วคราว กดลองฟังอีกครั้งได้ค่ะ');
-            }
-            return;
-          }
-          const buf = await studioAudioRef.current.decodeAndTrim(blob, opts.cacheTag || null);
-          if (!buf || voiceSessionRef.current !== sid) {
-            if (voiceSessionRef.current === sid) setVoicePhase('idle');
-            return;
-          }
-          setVoicePhase('speaking');
-          fxCtrlRef.current?.triggerLipSync?.(text);
-          await studioAudioRef.current.playBuffer(buf);
-          if (voiceSessionRef.current === sid) setVoicePhase('idle');
-        } catch (_) {
-          if (voiceSessionRef.current === sid) setVoicePhase('idle');
-        }
-      }, [appsScriptUrl, stopStudioVoice, showToast]);
-
       useEffect(() => {
-        if (phase !== 'briefing' || !studioAudioRef.current) return;
+        if (phase !== 'briefing') return;
         const tm = setTimeout(() => {
-          const s1 = TEN_STEPS[0];
-          studioAudioRef.current.fetchClip(
-            s1.relativeLineTH,
-            { emotion: s1.emotion, cacheTag: 'nicha_s1' },
-            appsScriptUrl || CONFIG.appsScriptUrl
-          ).catch(() => {});
+          audioRef.current?.fetchClip(TEN_STEPS[0].relativeLineTH, { emotion: TEN_STEPS[0].emotion, cacheTag: 'nicha_s1' }, appsScriptUrl).catch(() => {});
         }, 700);
         return () => clearTimeout(tm);
       }, [phase, appsScriptUrl]);
 
       useEffect(() => () => {
-        if (qiBannerTimerRef.current) clearTimeout(qiBannerTimerRef.current);
-        stopStudioVoice();
-        if (speechRecRef.current) { try { speechRecRef.current.stop(); } catch (_) {} }
-        if (mediaRecRef.current && mediaRecRef.current.state !== 'inactive') { try { mediaRecRef.current.stop(); } catch (_) {} }
-      }, [stopStudioVoice]);
+        clearTimeout(qiTimerRef.current); clearTimeout(toastTimerRef.current); clearInterval(silenceIvRef.current);
+        stopVoice(); revokeBlobs();
+        try { speechRecRef.current?.stop(); } catch (_) {}
+        try { if (mediaRecRef.current?.state !== 'inactive') mediaRecRef.current?.stop(); } catch (_) {}
+      }, [stopVoice, revokeBlobs]);
 
-      const handleStartConsultation = useCallback(() => {
-        studioAudioRef.current?.unlock();
-        stopStudioVoice();
+      const handleStart = useCallback(() => {
+        audioRef.current?.unlock();
+        stopVoice();
+        clearInterval(silenceIvRef.current);
+        revokeBlobs();
         const s1 = TEN_STEPS[0];
-        setStepIdx(0);
-        setMatchedStepIds([]);
+        setStepIdx(0); setMatchedStepIds([]);
         setMessages([{ role: 'relative', step: 1, text: s1.relativeLineTH, cue: s1.cueTH }]);
-        setInputText('');
-        setIsAiThinking(false);
-        setCurrentEmotion(s1.emotion);
+        setInputText(''); setIsAiThinking(false); setCurrentEmotion(s1.emotion);
         setTrustScore(difficultyId === 'hard' ? 36 : 42);
-        setSilenceCount(0);
-        setSilenceTimer(0);
-        setRecentSilenceFlag(false);
-        setTriggerTotal(0);
-        setProgressPercent(10);
-        setHideHudForAdmire(false);
-        setHintBanner('');
-        setFinalDecision(null);
-        setEvalResult(null);
-        setLatestCaption(s1.relativeLineTH);
-        setLearnerVoiceClips([]);
-        goPhase('negotiating');
-        flashQiBanner('✨ พยาบาล ICU ประสานงานเสร็จสิ้น — เริ่มเข้าพบคุณฌิชา (สเต็ป 1/10)');
-        speakNichaVoice(s1.relativeLineTH, { emotion: s1.emotion, cacheTag: 'nicha_s1' });
-      }, [difficultyId, flashQiBanner, goPhase, speakNichaVoice, stopStudioVoice]);
+        setSilenceCount(0); setSilenceTimer(0); setRecentSilence(false); setTriggerTotal(0);
+        setCamPreset('sit'); setHideHud(false); setHintBanner(''); setFinalDecision(null); setEvalResult(null);
+        setLatestCaption(s1.relativeLineTH); setLearnerVoiceClips([]);
+        setPhase('negotiating');
+        flashQiBanner('🏥 พยาบาล ICU ประสานงานเสร็จสิ้น — เข้าพบคุณฌิชาในห้องรับรองญาติ (สเต็ป 1/10)');
+        speakNicha(s1.relativeLineTH, { emotion: s1.emotion, cacheTag: 'nicha_s1' });
+      }, [difficultyId, flashQiBanner, revokeBlobs, speakNicha, stopVoice]);
 
-      const handleTherapeuticSilence = useCallback(() => {
+      const handleSilence = useCallback(() => {
         if (silenceTimer > 0 || finalDecision) return;
-        setSilenceTimer(3);
-        setSilenceCount(c => c + 1);
-        setRecentSilenceFlag(true);
+        setSilenceTimer(3); setSilenceCount(c => c + 1); setRecentSilence(true);
         setTrustScore(t => Math.min(100, t + 5));
-        fxCtrlRef.current?.triggerSilenceRipple?.();
-        fxCtrlRef.current?.triggerQiSurge?.();
-        flashQiBanner('🤫 เว้นความเงียบเยียวยา 2.5 วินาที — คุณฌิชาค่อยๆ สูดลมหายใจและรู้สึกปลอดภัยมากขึ้น (+5% Trust)');
+        flashQiBanner('🤫 เว้นความเงียบเยียวยา 2.5 วินาที — คุณฌิชาค่อยๆ สูดลมหายใจและรู้สึกปลอดภัยขึ้น (+5% Trust)');
         let left = 3;
-        const iv = setInterval(() => {
+        clearInterval(silenceIvRef.current);
+        silenceIvRef.current = setInterval(() => {
           left -= 1; setSilenceTimer(left);
-          if (left <= 0) clearInterval(iv);
+          if (left <= 0) clearInterval(silenceIvRef.current);
         }, 850);
       }, [silenceTimer, finalDecision, flashQiBanner]);
 
       const handleToggleMic = useCallback(async () => {
         if (isRecordingMic) {
           setIsRecordingMic(false);
-          if (speechRecRef.current) { try { speechRecRef.current.stop(); } catch (_) {} speechRecRef.current = null; }
-          if (mediaRecRef.current && mediaRecRef.current.state !== 'inactive') { try { mediaRecRef.current.stop(); } catch (_) {} }
+          try { speechRecRef.current?.stop(); } catch (_) {}
+          try { if (mediaRecRef.current?.state !== 'inactive') mediaRecRef.current?.stop(); } catch (_) {}
           return;
         }
-        setIsRecordingMic(true);
-        micStartTsRef.current = Date.now();
-        micChunksRef.current = [];
+        setIsRecordingMic(true); micStartRef.current = Date.now(); micChunksRef.current = [];
         try {
-          if (navigator.mediaDevices?.getUserMedia) {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const rec = new MediaRecorder(stream);
-            mediaRecRef.current = rec;
-            rec.ondataavailable = (ev) => { if (ev.data?.size > 0) micChunksRef.current.push(ev.data); };
-            rec.onstop = () => {
-              stream.getTracks().forEach(tr => tr.stop());
-              const dur = Math.max(1, Math.round((Date.now() - micStartTsRef.current) / 1000));
-              if (micChunksRef.current.length > 0) {
-                const audioUrl = URL.createObjectURL(new Blob(micChunksRef.current, { type: 'audio/webm' }));
-                setLearnerVoiceClips(prev => [...prev.slice(-9), { audioUrl, durationSec: dur, step: stepIdx + 1 }]);
-              }
-            };
-            rec.start();
-          }
-        } catch (_) { showToast('ไม่สามารถเปิดไมโครโฟนได้ ท่านสามารถพิมพ์ข้อความสื่อสารได้ทันทีค่ะ'); }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const rec = new MediaRecorder(stream);
+          mediaRecRef.current = rec;
+          rec.ondataavailable = (ev) => { if (ev.data?.size > 0) micChunksRef.current.push(ev.data); };
+          rec.onstop = () => {
+            stream.getTracks().forEach(tr => tr.stop());
+            if (micChunksRef.current.length > 0) {
+              const url = URL.createObjectURL(new Blob(micChunksRef.current, { type: 'audio/webm' }));
+              voiceBlobsRef.current.push(url);
+              setLearnerVoiceClips(prev => [...prev.slice(-9), { audioUrl: url, durationSec: Math.max(1, Math.round((Date.now() - micStartRef.current) / 1000)), step: stepIdx + 1 }]);
+            }
+          };
+          rec.start();
+        } catch (_) {
+          setIsRecordingMic(false); showToast('ไม่สามารถเปิดไมโครโฟนได้ ท่านสามารถพิมพ์สื่อสารได้ทันทีค่ะ'); return;
+        }
         try {
           const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           if (SR) {
-            const sr = new SR();
-            sr.lang = 'th-TH'; sr.interimResults = true;
+            const sr = new SR(); sr.lang = 'th-TH'; sr.interimResults = true;
             sr.onresult = (ev) => {
-              let transcript = '';
-              for (let i = 0; i < ev.results.length; i++) transcript += ev.results[i][0].transcript;
-              if (transcript.trim()) setInputText(transcript.trim());
+              let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+              if (t.trim()) setInputText(t.trim());
             };
             sr.onend = () => setIsRecordingMic(false);
-            speechRecRef.current = sr;
-            sr.start();
+            speechRecRef.current = sr; sr.start();
           }
         } catch (_) {}
       }, [isRecordingMic, showToast, stepIdx]);
 
-      const handleSendMessage = useCallback(async (e, overrideText) => {
-        if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (isAiThinking || finalDecision) return;
-        const text = String(overrideText !== undefined ? overrideText : inputText).trim();
-        if (!text) return;
-
-        studioAudioRef.current?.unlock();
-        stopStudioVoice();
-        setInputText('');
-        setHintBanner('');
-        setIsAiThinking(true);
+      const handleSend = useCallback(async (e) => {
+        e?.preventDefault?.();
+        const text = inputText.trim();
+        if (!text || isAiThinking || finalDecision) return;
+        audioRef.current?.unlock(); stopVoice(); setInputText(''); setHintBanner(''); setIsAiThinking(true);
 
         const curStep = TEN_STEPS[stepIdx] || TEN_STEPS[0];
-        const stepNum = curStep.step;
-        const analysis = analyzeClinicianTurn(text, stepNum);
-        const hitKeywords = (curStep.keywords || []).filter(k => text.toLowerCase().includes(k.toLowerCase()));
-        const stepMatched = analysis.hitsTrigger.length === 0 && !analysis.prematureDonation && (hitKeywords.length >= 1 || (analysis.hasEmpathy && text.length >= 20) || text.length >= 26);
+        const analysis = SCENARIO.analyzeClinicianTurn(text, curStep.step);
+        const hitKw = (curStep.keywords || []).filter(k => text.toLowerCase().includes(k.toLowerCase()));
+        const matched = analysis.hitsTrigger.length === 0 && !analysis.prematureDonation && (hitKw.length >= 1 || (analysis.hasEmpathy && text.length >= 20) || text.length >= 26);
 
         let nextTrust = trustScore;
         if (analysis.hitsTrigger.length > 0 || analysis.prematureDonation) {
-          const penalty = (difficultyId === 'hard' ? 15 : 10) * Math.max(1, analysis.hitsTrigger.length);
-          nextTrust = Math.max(10, nextTrust - penalty);
-          setTriggerTotal(prev => prev + Math.max(1, analysis.hitsTrigger.length));
-        } else if (stepMatched) {
-          nextTrust = Math.min(100, nextTrust + (hitKeywords.length >= 2 || analysis.hasEmpathy ? 8 : 5));
+          nextTrust = Math.max(10, nextTrust - (difficultyId === 'hard' ? 15 : 10) * Math.max(1, analysis.hitsTrigger.length));
+          setTriggerTotal(p => p + Math.max(1, analysis.hitsTrigger.length));
+        } else if (matched) {
+          nextTrust = Math.min(100, nextTrust + (hitKw.length >= 2 || analysis.hasEmpathy ? 8 : 5));
         } else {
           nextTrust = Math.max(18, nextTrust - (difficultyId === 'hard' ? 4 : 1));
         }
         setTrustScore(nextTrust);
-
-        const nextMatched = stepMatched && !matchedStepIds.includes(stepNum) ? [...matchedStepIds, stepNum] : matchedStepIds;
+        const nextMatched = matched && !matchedStepIds.includes(curStep.step) ? [...matchedStepIds, curStep.step] : matchedStepIds;
         if (nextMatched !== matchedStepIds) setMatchedStepIds(nextMatched);
 
-        const nextHistory = [...messages, { role: 'user', step: stepNum, text }];
+        const nextHistory = [...messages, { role: 'user', step: curStep.step, text }];
         setMessages(nextHistory);
 
         if (stepIdx >= TEN_STEPS.length - 1) {
-          const totalTr = triggerTotal + analysis.hitsTrigger.length;
-          let outcome = DECISION_OUTCOMES.DECLINE;
-          if (nextTrust >= (difficultyId === 'hard' ? 76 : 70) && nextMatched.length >= 6 && totalTr <= 1) {
-            outcome = DECISION_OUTCOMES.CONSENT;
-          } else if (nextTrust >= 52 && nextMatched.length >= 4) {
-            outcome = DECISION_OUTCOMES.THINKING;
-          }
-          setFinalDecision(outcome);
-          setCurrentEmotion('PEACEFUL');
-          setProgressPercent(100);
-          fxCtrlRef.current?.setBloomProgress?.(1.0);
-          fxCtrlRef.current?.triggerEmpathyBurst?.();
+          const outcome = SCENARIO.resolveFinalDecision({ nextTrust, matchedCount: nextMatched.length, totalTriggers: triggerTotal + analysis.hitsTrigger.length, difficultyId });
+          setFinalDecision(outcome); setCurrentEmotion('PEACEFUL');
           setMessages(prev => [...prev, { role: 'relative', step: 10, text: outcome.speechTH, cue: outcome.cueTH }]);
-          setLatestCaption(outcome.speechTH);
-          flashQiBanner('✨ ครบ 10 สเต็ปสมบูรณ์ — ขอบคุณพยาบาล TC ที่ดูแลหัวใจครอบครัวคุณฌิชาอย่างอ่อนโยนค่ะ');
-          setIsAiThinking(false);
-          setRecentSilenceFlag(false);
-          speakNichaVoice(outcome.speechTH, { emotion: 'PEACEFUL', cacheTag: `nicha_dec_${outcome.code.toLowerCase()}` });
+          setLatestCaption(outcome.speechTH); setRecentSilence(false); setIsAiThinking(false);
+          flashQiBanner('✅ สื่อสารครบ 10 สเต็ปสมบูรณ์ — พร้อมเปิดรายงานประเมินสมรรถนะ 5 แกนค่ะ');
+          speakNicha(outcome.speechTH, { emotion: 'PEACEFUL', cacheTag: `nicha_dec_${outcome.code.toLowerCase()}` });
           return;
         }
 
-        const nextIdx = stepIdx + 1;
-        const nextStep = TEN_STEPS[nextIdx];
-        const nextProgPct = Math.min(92, Math.round(10 + (nextIdx / 9) * 80));
-        setProgressPercent(nextProgPct);
-        fxCtrlRef.current?.setBloomProgress?.(nextProgPct / 100);
-
-        if (analysis.prematureDonation) {
-          fxCtrlRef.current?.triggerTensionPulse?.();
-          flashQiBanner('⚠️ หลัก Decoupling: ควรให้คุณฌิชาเข้าใจภาวะสมองตายและมีพื้นที่เสียใจก่อนเปิดประเด็นบริจาคอวัยวะนะคะ');
-        } else if (analysis.hitsTrigger.length > 0) {
-          fxCtrlRef.current?.triggerTensionPulse?.();
-          flashQiBanner(`⚠️ พบถ้อยคำที่อาจสร้างแรงกดดัน (“${analysis.hitsTrigger[0]}”) — ปรับน้ำเสียงให้อ่อนโยนและเคารพสิทธิ์นะคะ`);
-        } else if (stepMatched) {
-          fxCtrlRef.current?.triggerQiSurge?.();
-          flashQiBanner(`✨ สื่อสารด้วยความเห็นอกเห็นใจดีมากค่ะ • เข้าสู่สเต็ปที่ ${nextStep.step}/10 (Trust ${nextTrust}%)`);
+        const nextIdx = stepIdx + 1, nextStep = TEN_STEPS[nextIdx];
+        if (analysis.prematureDonation || analysis.hitsTrigger.length > 0) {
+          flashQiBanner(analysis.prematureDonation ? '⚠️ หลัก Decoupling: ยังไม่ควรเปิดเรื่องบริจาคก่อนคุณฌิชาเข้าใจภาวะสมองตายค่ะ' : `⚠️ พบถ้อยคำกดดัน (“${analysis.hitsTrigger[0]}”) — ปรับน้ำเสียงให้อ่อนโยนนะคะ`);
+        } else if (matched) {
+          flashQiBanner(`✨ สื่อสารได้อย่างอบอุ่นและชัดเจน (เข้าสู่สเต็ปที่ ${nextStep.step}/10)`);
         }
 
-        let aiOut = buildDynamicNichaFallback(text, curStep, nextStep, analysis, difficultyId, recentSilenceFlag);
+        const nextIdx = stepIdx + 1, nextStep = TEN_STEPS[nextIdx];
+        const nextBloom = Math.min(92, Math.round(6 + (nextIdx / 9) * 84));
+        setBloomPercent(nextBloom); fxRef.current?.setBloomProgress?.(nextBloom / 100);
+
+        if (analysis.prematureDonation || analysis.hitsTrigger.length > 0) {
+          fxRef.current?.triggerTensionPulse?.();
+          flashQiBanner(analysis.prematureDonation ? '⚠️ หลัก Decoupling: ยังไม่ควรเปิดเรื่องบริจาคก่อนคุณฌิชาเข้าใจภาวะสมองตายค่ะ' : `⚠️ พบถ้อยคำกดดัน (“${analysis.hitsTrigger[0]}”) — ปรับน้ำเสียงให้อ่อนโยนนะคะ`);
+        } else if (matched) {
+          fxRef.current?.triggerQiSurge?.();
+          flashQiBanner(`✨ แสงปราณไหลขึ้นกิ่งไม้ • ดอกท้อผลิบาน ${nextBloom}% (เข้าสู่สเต็ปที่ ${nextStep.step}/10)`);
+        }
+
+        let aiOut = SCENARIO.buildDynamicNichaFallback(text, curStep, nextStep, analysis, difficultyId, recentSilence);
         if (window.__RJ_IS_REAL_HOST && (appsScriptUrl || CONFIG.appsScriptUrl)) {
           try {
-            const ctrl = new AbortController();
-            const tm = setTimeout(() => ctrl.abort(), 8500);
-            const prompt = buildNichaGeminiPrompt({
-              userText: text,
-              curStep,
-              nextStep,
-              history: nextHistory,
-              trustScore: nextTrust,
-              difficultyId,
-              recentSilence: recentSilenceFlag,
-              analysis
-            });
+            const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 9500);
+            const prompt = SCENARIO.buildNichaGeminiPrompt({ userText: text, curStep, nextStep, history: nextHistory, trustScore: nextTrust, difficultyId, recentSilence, analysis });
             const res = await fetch(appsScriptUrl || CONFIG.appsScriptUrl, {
-              method: 'POST',
-              redirect: 'follow',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'callGemini', prompt }),
-              signal: ctrl.signal
+              method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'callGemini', prompt }), signal: ctrl.signal
             });
             clearTimeout(tm);
             if (res.ok) {
               const data = JSON.parse((await res.text()) || '{}');
-              const rawReply = data.reply || data.text || data.response || data.answer || (data.candidates?.[0]?.content?.parts?.[0]?.text) || '';
-              const parsed = parseNichaAiJson(rawReply);
-              if (parsed && parsed.reply) {
-                aiOut = {
-                  reply: parsed.reply,
-                  cue: parsed.cue || aiOut.cue,
-                  emotion: parsed.emotion || aiOut.emotion
-                };
-              }
+              const parsed = SCENARIO.parseNichaAiJson(data.reply || data.text || data.response || data.answer || data.candidates?.[0]?.content?.parts?.[0]?.text || '');
+              if (parsed) aiOut = { reply: parsed.reply, cue: parsed.cue || aiOut.cue, emotion: parsed.emotion || aiOut.emotion };
             }
           } catch (_) {}
         }
 
-        setStepIdx(nextIdx);
-        setCurrentEmotion(aiOut.emotion);
+        setStepIdx(nextIdx); setCurrentEmotion(aiOut.emotion);
         setMessages(prev => [...prev, { role: 'relative', step: nextStep.step, text: aiOut.reply, cue: aiOut.cue }]);
-        setLatestCaption(aiOut.reply);
-        setRecentSilenceFlag(false);
-        setIsAiThinking(false);
-        speakNichaVoice(aiOut.reply, { emotion: aiOut.emotion });
-      }, [isAiThinking, finalDecision, inputText, stopStudioVoice, stepIdx, trustScore, difficultyId, matchedStepIds, messages, triggerTotal, recentSilenceFlag, flashQiBanner, speakNichaVoice, appsScriptUrl]);
+        setLatestCaption(aiOut.reply); setRecentSilence(false); setIsAiThinking(false);
+        speakNicha(aiOut.reply, { emotion: aiOut.emotion });
+      }, [inputText, isAiThinking, finalDecision, stopVoice, stepIdx, trustScore, difficultyId, matchedStepIds, messages, triggerTotal, recentSilence, flashQiBanner, speakNicha, appsScriptUrl]);
 
-      const handleOpenDebriefResult = useCallback(() => {
-        stopStudioVoice();
-        const coverage = matchedStepIds.length / 10;
-        const clamp = v => Math.max(40, Math.min(100, Math.round(v)));
-        const silenceBonus = Math.min(12, silenceCount * 4);
-        const triggerPenalty = triggerTotal * 8;
+      const handleOpenDebrief = useCallback(() => {
+        stopVoice();
+        setEvalResult(SCENARIO.evaluateFiveAxisDebrief({ matchedStepIds, silenceCount, triggerTotal, trustScore, messages, finalDecision }));
+        setPhase('result');
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
+      }, [stopVoice, matchedStepIds, silenceCount, triggerTotal, trustScore, messages, finalDecision]);
 
-        const empathy = clamp(54 + coverage * 32 + silenceBonus - triggerPenalty * 0.8 + (trustScore - 50) * 0.28);
-        const clarity = clamp(52 + (matchedStepIds.includes(3) ? 18 : 4) + (matchedStepIds.includes(9) ? 14 : 4) + coverage * 16);
-        const decoupling = clamp(50 + (matchedStepIds.includes(4) ? 20 : 4) + (matchedStepIds.includes(5) ? 14 : 4) + silenceBonus * 0.8 - triggerPenalty * 0.6);
-        const ethics = clamp(54 + (matchedStepIds.includes(6) ? 16 : 4) + (matchedStepIds.includes(8) ? 16 : 4) + coverage * 14 - triggerPenalty * 0.5);
-        const autonomy = clamp(52 + (matchedStepIds.includes(10) ? 20 : 6) + (matchedStepIds.includes(7) ? 12 : 4) + coverage * 14 - triggerPenalty);
-
-        const radar = [
-          { key: 'empathy', value: empathy }, { key: 'clarity', value: clarity },
-          { key: 'decoupling', value: decoupling }, { key: 'ethics', value: ethics }, { key: 'autonomy', value: autonomy }
-        ];
-        const totalScore = Math.round((empathy + clarity + decoupling + ethics + autonomy) / 5);
-        const userMsgs = messages.filter(m => m.role === 'user');
-        const longestMsg = userMsgs.slice().sort((a, b) => b.text.length - a.text.length)[0];
-
-        setEvalResult({
-          score: totalScore,
-          decision: finalDecision || DECISION_OUTCOMES.THINKING,
-          radar,
-          summary: totalScore >= 85
-            ? 'ยอดเยี่ยมมากค่ะ! ท่านปฏิบัติบทบาทพยาบาล TC ได้อย่างอบอุ่นและเป็นมืออาชีพ ครบทั้งการโอบรับความช็อกของฌิชา อธิบายภาวะสมองตายชัดเจน ยึดหลัก Decoupling และเคารพการตัดสินใจของครอบครัวอย่างสมเกียรติ'
-            : 'ทำได้ดีมากค่ะ ท่านสามารถประคองจิตใจคุณฌิชาและให้ข้อมูลสำคัญได้อย่างใจเย็น การเพิ่มจังหวะเว้นความเงียบ 2.5 วินาทีและการหลีกเลี่ยงถ้อยคำที่เร่งรัดจะช่วยยกระดับความไว้วางใจได้มากยิ่งขึ้นค่ะ',
-          goldenMoment: longestMsg ? `“${longestMsg.text}”` : 'ท่านรับฟังคุณฌิชาอย่างอ่อนโยนและให้เกียรติคุณภัทรในทุกขั้นตอนค่ะ',
-          turningPoint: triggerTotal > 0
-            ? `พบจังหวะที่สร้างแรงกดดันหรือเร่งเปิดประเด็น ${triggerTotal} ครั้ง แนะนำยึดหลัก Decoupling ให้ญาติเข้าใจภาวะสมองตายและมีพื้นที่เสียใจก่อนเสนอทางเลือกค่ะ`
-            : (silenceCount === 0
-                ? 'แนะนำทดลองใช้ปุ่ม “🤫 เงียบ 2.5s” ในช่วงที่ฌิชาร้องไห้ (สเต็ป 4) เพื่อให้พื้นที่เยียวยาทางอารมณ์อย่างแท้จริงค่ะ'
-                : 'รักษาสมดุลระหว่างความแม่นยำทางการแพทย์และความอ่อนโยนของพยาบาล TC ได้ดีเยี่ยมค่ะ')
-        });
-        goPhase('result');
-      }, [stopStudioVoice, matchedStepIds, silenceCount, triggerTotal, trustScore, messages, finalDecision, goPhase]);
-
-      const handleDownloadDebriefPng = useCallback(() => {
+      const handleDownloadPng = useCallback(() => {
         if (!evalResult) return;
         const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 820;
         const ctx = cv.getContext('2d'); if (!ctx) return;
         ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 1200, 820);
         ctx.strokeStyle = '#247870'; ctx.lineWidth = 6; ctx.strokeRect(24, 24, 1152, 772);
         ctx.fillStyle = '#247870'; ctx.font = '700 18px "JetBrains Mono", monospace';
-        ctx.fillText('ORGAN CLOUD 2.0  •  AI SKILL LAB 10-STEP DEBRIEF (NICHA CASE)', 60, 78);
+        ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB 10-STEP DEBRIEF (NICHA CASE)', 60, 78);
         ctx.fillStyle = '#0f172a'; ctx.font = '800 28px "Prompt", sans-serif';
         ctx.fillText(OFFICIAL_CASE.titleTH, 60, 126);
         ctx.fillStyle = '#475569'; ctx.font = '600 20px "Sarabun", sans-serif';
-        ctx.fillText(`ผู้ฝึก (TC): ${user?.name || '-'} (${user?.license || '-'}) • โหมด: ${difficultyId.toUpperCase()} • ${evalResult.decision?.badgeTH || ''}`, 60, 166);
+        ctx.fillText(`ผู้ฝึก (TC): ${user?.name || '-'} (${user?.license || '-'}) • โหมด: ${difficultyId.toUpperCase()}`, 60, 166);
         ctx.fillStyle = '#247870'; ctx.font = '800 72px "JetBrains Mono", monospace';
         ctx.fillText(`${evalResult.score}/100`, 60, 266);
-        ctx.fillStyle = '#334155'; ctx.font = '600 20px "Sarabun", sans-serif';
-        ctx.fillText(`ครอบคลุม ${matchedStepIds.length}/10 สเต็ป • ความเงียบเยียวยา ${silenceCount} ครั้ง • ความไว้วางใจ ${trustScore}%`, 360, 248);
         RADAR_AXES.forEach((ax, idx) => {
-          const y = 340 + idx * 66;
-          const val = (evalResult.radar.find(r => r.key === ax.key)?.value) || 0;
-          ctx.fillStyle = '#1e293b'; ctx.font = '700 20px "Prompt", sans-serif';
-          ctx.fillText(`${ax.labelTH}: ${val}/100`, 60, y);
+          const y = 340 + idx * 66, val = (evalResult.radar.find(r => r.key === ax.key)?.value) || 0;
+          ctx.fillStyle = '#1e293b'; ctx.font = '700 20px "Prompt", sans-serif'; ctx.fillText(`${ax.labelTH}: ${val}/100`, 60, y);
           ctx.fillStyle = '#e2e8f0'; ctx.fillRect(60, y + 12, 1080, 18);
           ctx.fillStyle = '#247870'; ctx.fillRect(60, y + 12, Math.round(10.8 * val), 18);
         });
-        ctx.fillStyle = '#64748b'; ctx.font = '600 16px "JetBrains Mono", monospace';
-        ctx.fillText(`GENERATED BY ORGAN CLOUD 2.0 • RAJAVITHI HOSPITAL • ${new Date().toLocaleDateString('th-TH')}`, 60, 760);
-        const a = document.createElement('a');
-        a.href = cv.toDataURL('image/png', 1.0);
+        const a = document.createElement('a'); a.href = cv.toDataURL('image/png', 1.0);
         a.download = `SkillLab_Nicha_${String(user?.license || 'organcloud').replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        showToast('บันทึกใบสรุปผล AI Skill Lab กรณีศึกษาคุณฌิชา (PNG) เรียบร้อยค่ะ');
-      }, [evalResult, user, difficultyId, matchedStepIds.length, silenceCount, trustScore, showToast]);
+        showToast('บันทึกใบสรุปผล AI Skill Lab (PNG) เรียบร้อยค่ะ');
+      }, [evalResult, user, difficultyId, showToast]);
 
       const handleSaveAndGoPosttest = useCallback(async () => {
         if (!user?.id || !evalResult) return;
         const preAvg = Number(((preEff.e1 + preEff.e2 + preEff.e3) / 3).toFixed(2));
         const postAvg = Number(((postEff.e1 + postEff.e2 + postEff.e3) / 3).toFixed(2));
-        const radarObj = {};
-        (evalResult.radar || []).forEach(r => { radarObj[r.key] = r.value; });
-
+        const radarObj = Object.fromEntries((evalResult.radar || []).map(r => [r.key, r.value]));
         const entry = {
           caseId: OFFICIAL_CASE.id, difficultyId, score: evalResult.score,
-          decisionCode: evalResult.decision?.code || 'THINKING',
-          silenceCount, triggerTotal, preSelfEfficacyAvg: preAvg, postSelfEfficacyAvg: postAvg,
-          radar: evalResult.radar,
+          decisionCode: evalResult.decision?.code || 'THINKING', silenceCount, triggerTotal,
+          preSelfEfficacyAvg: preAvg, postSelfEfficacyAvg: postAvg, radar: evalResult.radar,
           blindTranscript: messages.map((m, i) => ({ turn: i + 1, role: m.role, text: m.text })),
           completedAt: new Date().toISOString()
         };
         const updatedUser = {
-          ...user,
-          skillLabPassed: true,
+          ...user, skillLabPassed: true,
           skillLabBestScore: Math.max(Number(user.skillLabBestScore || 0), evalResult.score),
           skillLabLatestRadar: radarObj,
           skillLabHistory: [...(Array.isArray(user.skillLabHistory) ? user.skillLabHistory : []).slice(-9), entry],
-          preSelfEfficacyAvg: preAvg, postSelfEfficacyAvg: postAvg,
-          updatedAt: new Date().toISOString()
+          preSelfEfficacyAvg: preAvg, postSelfEfficacyAvg: postAvg, updatedAt: new Date().toISOString()
         };
-        setUser(updatedUser);
-        saveLearnerSessionSafe(updatedUser);
-
-        if (fbDb && !updatedUser.isAdminPreviewSession && !updatedUser.isSandboxPreview) {
+        setUser(updatedUser); saveLearnerSession(updatedUser);
+        if (fbDb && !updatedUser.isAdminPreviewSession) {
           try {
             await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_users', updatedUser.id), updatedUser, { merge: true });
-            if (typeof CORE.buildAnonTelemetryId === 'function' && typeof CORE.buildExecutiveTelemetryPayload === 'function') {
+            if (CORE.buildAnonTelemetryId && CORE.buildExecutiveTelemetryPayload) {
               await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'executive_telemetry', CORE.buildAnonTelemetryId(updatedUser.id)), CORE.buildExecutiveTelemetryPayload(updatedUser), { merge: true });
             }
           } catch (_) {}
         }
-        showToast('บันทึกผลฝึก AI Skill Lab คุณฌิชาเรียบร้อย กำลังพาไปทำ Post-test ค่ะ');
-        if (window.__RJ_IS_REAL_HOST) {
-          setTimeout(() => navigateSmoothSafe('./index.html?return=posttest', 'กำลังเปิดแบบทดสอบหลังเรียน (Post-test)...'), 550);
-        }
+        showToast('บันทึกผลฝึก AI Skill Lab เรียบร้อย กำลังพาไปทำ Post-test ค่ะ');
+        if (window.__RJ_IS_REAL_HOST) setTimeout(() => navigateSmooth('./index.html?return=posttest', 'กำลังเปิดแบบทดสอบหลังเรียน...'), 550);
       }, [user, evalResult, preEff, postEff, difficultyId, silenceCount, triggerTotal, messages, showToast]);
 
       if (!user) {
@@ -1596,281 +741,176 @@ ${recentLog}
               <div className="neu-icon-well w-16 h-16 mx-auto text-[var(--neu-rose)]"><Icon name="ShieldCheck" size={28} /></div>
               <div className="space-y-1.5">
                 <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase block">ORGAN CLOUD 2.0 • VERIFIED ACCESS</span>
-                <h1 className="font-display font-extrabold text-xl text-[var(--neu-text)] m-0">กรุณายืนยันตัวตนจากหน้าหลักก่อนเข้าฝึก</h1>
-                <p className="text-xs sm:text-sm text-[var(--neu-text-sub)] leading-relaxed m-0">
-                  ห้องฝึกสื่อสาร <b>AI Skill Lab (คุณฌิชา)</b> สงวนสิทธิ์เฉพาะบุคลากรทางการแพทย์ที่ยืนยันตัวตนด้วยเลขใบอนุญาตประกอบวิชาชีพผ่านระบบ <b>organ cloud 2.0</b> แล้วเท่านั้นค่ะ
-                </p>
+                <h1 className="font-display font-extrabold text-xl m-0">กรุณายืนยันตัวตนจากหน้าหลักก่อนเข้าฝึก</h1>
+                <p className="text-xs sm:text-sm text-[var(--neu-text-sub)] leading-relaxed m-0">ห้องฝึกสื่อสาร <b>AI Skill Lab (คุณฌิชา)</b> สงวนสิทธิ์เฉพาะบุคลากรทางการแพทย์ที่ยืนยันตัวตนผ่านระบบ <b>organ cloud 2.0</b> แล้วเท่านั้นค่ะ</p>
               </div>
-              <div className="space-y-2.5">
-                <a href="./index.html" className="neu-btn-teal touch-target w-full py-3.5 font-display font-extrabold text-sm">
-                  <Icon name="LogIn" size={16} /> กลับหน้าหลักเพื่อยืนยันตัวตน →
-                </a>
-              </div>
+              <a href="./index.html" className="neu-btn-teal touch-target w-full py-3.5 font-display font-extrabold text-sm"><Icon name="LogIn" size={16} /> กลับหน้าหลักเพื่อยืนยันตัวตน →</a>
             </div>
           </div>
         );
       }
 
-      const curStepObj = TEN_STEPS[stepIdx] || TEN_STEPS[0];
+      const curStep = TEN_STEPS[stepIdx] || TEN_STEPS[0];
       const emoMeta = EMOTION_META[currentEmotion] || EMOTION_META.CALM;
+      const effItems = [
+        { k: 'e1', label: 'ความมั่นใจในการอธิบายภาวะสมองตายให้ญาติเข้าใจ' },
+        { k: 'e2', label: 'ความมั่นใจในการใช้หลัก Decoupling และความเงียบเยียวยา' },
+        { k: 'e3', label: 'ความมั่นใจในการตอบคำถามความเชื่อโดยไม่กดดันญาติ' }
+      ];
 
       return (
         <div className="min-h-dvh flex flex-col bg-[var(--neu-bg)] text-[var(--neu-text)]">
-
+          {/* PHASE 1: BRIEFING */}
           {phase === 'briefing' && (
-            <div key="phase_briefing" className="oc-screen-enter flex-1 flex flex-col">
+            <div className="oc-screen-enter flex-1 flex flex-col">
               <header className="sticky top-0 z-30 neu-header pt-safe">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-                  <a href="./index.html?return=dashboard" className="neu-btn px-3.5 py-2 text-xs font-display font-bold">
-                    <Icon name="ArrowLeft" size={15} /> กลับห้องเรียน
-                  </a>
+                  <a href="./index.html?return=dashboard" className="neu-btn px-3.5 py-2 text-xs font-display font-bold"><Icon name="ArrowLeft" size={15} /> กลับห้องเรียน</a>
                   <div className="text-center min-w-0">
-                    <span className="font-display font-extrabold text-sm text-[var(--neu-text)] block truncate">AI Skill Lab • คุณฌิชา (10 สเต็ป)</span>
+                    <span className="font-display font-extrabold text-sm block truncate">AI Skill Lab • คุณฌิชา (10 สเต็ป)</span>
                     <span className="font-mono text-[10px] text-[var(--neu-text-muted)] block truncate">{user.name} ({user.license})</span>
                   </div>
-                  <button type="button" onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} className="neu-btn w-10 h-10 text-xs" aria-label="สลับโหมดสว่างหรือมืด">
-                    {theme === 'dark' ? '☀️' : '🌙'}
-                  </button>
+                  <button type="button" onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} className="neu-btn w-10 h-10 text-xs">{theme === 'dark' ? '☀️' : '🌙'}</button>
                 </div>
               </header>
 
               <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1 pb-safe">
                 <section className="neu-card p-5 sm:p-7 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-rose)]">
-                      <span className="w-2 h-2 rounded-full bg-pink-400" />
-                      <span>TC NURSE SIMULATION • EMOTIONAL AI v2027</span>
-                    </span>
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-rose)]">TC NURSE SIMULATION • MODULAR v2027</span>
                     <span className="font-mono text-[11px] font-bold text-[var(--neu-teal)]">PDPA 100% (เสียงเก็บใน RAM เท่านั้น)</span>
                   </div>
-
-                  <h1 className="font-display font-extrabold text-xl sm:text-2xl text-[var(--neu-text)] leading-snug m-0">{OFFICIAL_CASE.titleTH}</h1>
+                  <h1 className="font-display font-extrabold text-xl sm:text-2xl leading-snug m-0">{OFFICIAL_CASE.titleTH}</h1>
                   <p className="text-xs sm:text-sm text-[var(--neu-text-sub)] leading-relaxed m-0">{OFFICIAL_CASE.subtitleTH}</p>
-
-                  <div className="neu-inset p-4 text-xs sm:text-sm text-[var(--neu-text)] leading-relaxed space-y-1.5">
+                  <div className="neu-inset p-4 text-xs sm:text-sm leading-relaxed space-y-1.5">
                     <b className="text-[var(--neu-teal)] block">📋 ข้อมูลส่งต่อจากพยาบาล ICU ถึงพยาบาล TC:</b>
                     <p className="m-0">{OFFICIAL_CASE.patientSummary}</p>
-                    <p className="text-[11.5px] text-[var(--neu-text-sub)] m-0 pt-1">
-                      💬 <b>ระบบ AI อารมณ์สมจริง:</b> คุณฌิชาจะโต้ตอบตามถ้อยคำและน้ำเสียงของท่านจริง มีภาษากายกำกับ และจะเกิดปฏิกิริยาตั้งรับทันทีหากเปิดประเด็นบริจาคเร็วเกินไปก่อนเข้าใจภาวะสมองตาย (หลัก Decoupling)
-                    </p>
                   </div>
                 </section>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                   <section className="lg:col-span-6 neu-card p-5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-display font-extrabold text-sm text-[var(--neu-text)]">🎬 วิดีโอต้นแบบการสื่อสาร (Prototype)</span>
+                      <span className="font-display font-extrabold text-sm">🎬 วิดีโอต้นแบบการสื่อสาร (Prototype)</span>
                       <span className="font-mono text-[10px] text-[var(--neu-teal)] font-bold">SPIKES &amp; DECOUPLING</span>
                     </div>
                     <div className="w-full aspect-video rounded-2xl overflow-hidden bg-slate-950 neu-inset">
-                      <iframe
-                        title="AI Skill Lab Prototype Video"
-                        src={`https://player.vimeo.com/video/${OFFICIAL_CASE.vimeoPrototypeId}?badge=0&autopause=0&dnt=1`}
-                        className="w-full h-full border-0"
-                        allow="autoplay; fullscreen; picture-in-picture"
-                        allowFullScreen
-                      />
+                      <iframe title="AI Skill Lab Prototype Video" src={`https://player.vimeo.com/video/${OFFICIAL_CASE.vimeoPrototypeId}?badge=0&autopause=0&dnt=1`} className="w-full h-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
                     </div>
-                    <p className="text-[11.5px] text-[var(--neu-text-muted)] m-0 leading-relaxed">
-                      💡 เคล็ดลับพยาบาล TC: ใช้ปุ่ม <b>“🤫 เงียบ 2.5s”</b> เมื่อคุณฌิชาร้องไห้เพื่อให้พื้นที่ทางอารมณ์ และหลีกเลี่ยงศัพท์แพทย์ที่ยากเกินไปค่ะ
-                    </p>
                   </section>
 
                   <section className="lg:col-span-6 neu-card p-5 sm:p-6 space-y-5">
                     <div className="space-y-2.5">
-                      <span className="font-display font-extrabold text-sm text-[var(--neu-text)] block">1. เลือกระดับความเข้มข้นทางอารมณ์ของคุณฌิชา</span>
+                      <span className="font-display font-extrabold text-sm block">1. เลือกระดับความเข้มข้นทางอารมณ์ของคุณฌิชา</span>
                       <div className="grid grid-cols-2 gap-2.5 text-xs">
-                        {[
-                          { id: 'normal', label: 'โหมดมาตรฐาน (Normal)', desc: 'โศกเศร้า สับสน แต่เปิดใจรับฟังเมื่ออธิบายชัดเจน' },
-                          { id: 'hard',   label: 'โหมดท้าทาย (Hard)',    desc: 'อารมณ์เข้มข้น ตั้งคำถามลึก ไวต่อถ้อยคำกดดัน' }
-                        ].map(d => (
+                        {[{ id: 'normal', label: 'โหมดมาตรฐาน (Normal)', desc: 'โศกเศร้า สับสน เปิดรับเมื่ออธิบายชัดเจน' }, { id: 'hard', label: 'โหมดท้าทาย (Hard)', desc: 'อารมณ์เข้มข้น ซักถามลึก ไวต่อคำกดดัน' }].map(d => (
                           <button key={d.id} type="button" onClick={() => setDifficultyId(d.id)} className={`neu-step-pill ${difficultyId === d.id ? 'is-active' : ''} p-3.5 text-left space-y-1`}>
-                            <span className="font-display font-bold text-[var(--neu-text)] block">{d.label}</span>
-                            <span className="text-[11px] text-[var(--neu-text-muted)] leading-snug block">{d.desc}</span>
+                            <span className="font-display font-bold block">{d.label}</span>
+                            <span className="text-[11px] text-[var(--neu-text-muted)] block">{d.desc}</span>
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    <div className="space-y-2.5">
-                      <span className="font-display font-extrabold text-sm text-[var(--neu-text)] block">2. ประเมินความมั่นใจก่อนฝึก (Pre Self-Efficacy: 1–5)</span>
-                      <div className="space-y-2 text-xs">
-                        {[
-                          { k: 'e1', label: 'ความมั่นใจในการอธิบายภาวะสมองตายให้ญาติเข้าใจ' },
-                          { k: 'e2', label: 'ความมั่นใจในการใช้หลัก Decoupling และความเงียบเยียวยา' },
-                          { k: 'e3', label: 'ความมั่นใจในการตอบคำถามความเชื่อโดยไม่กดดันญาติ' }
-                        ].map(item => (
-                          <div key={item.k} className="neu-inset p-3 flex items-center justify-between gap-2">
-                            <span className="text-[var(--neu-text-sub)] font-medium leading-snug">{item.label}</span>
-                            <div className="flex gap-1 shrink-0">
-                              {[1, 2, 3, 4, 5].map(n => (
-                                <button key={n} type="button" onClick={() => setPreEff(p => ({ ...p, [item.k]: n }))} className={`neu-btn w-8 h-8 font-mono font-bold text-xs ${preEff[item.k] === n ? 'is-pressed' : ''}`}>{n}</button>
-                              ))}
-                            </div>
+                    <div className="space-y-2">
+                      <span className="font-display font-extrabold text-sm block">2. ประเมินความมั่นใจก่อนฝึก (Pre Self-Efficacy: 1–5)</span>
+                      {effItems.map(item => (
+                        <div key={item.k} className="neu-inset p-3 flex items-center justify-between gap-2 text-xs">
+                          <span className="text-[var(--neu-text-sub)] font-medium">{item.label}</span>
+                          <div className="flex gap-1 shrink-0">
+                            {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" onClick={() => setPreEff(p => ({ ...p, [item.k]: n }))} className={`neu-btn w-8 h-8 font-mono font-bold text-xs ${preEff[item.k] === n ? 'is-pressed' : ''}`}>{n}</button>)}
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ))}
                     </div>
 
-                    <button type="button" onClick={handleStartConsultation} className="neu-btn-teal touch-target w-full py-4 font-display font-extrabold text-sm sm:text-base">
-                      <span>🌸 เข้าพบคุณฌิชา (บทบาทพยาบาล TC • สเต็ป 1/10) →</span>
-                    </button>
+                    <button type="button" onClick={handleStart} className="neu-btn-teal touch-target w-full py-4 font-display font-extrabold text-sm sm:text-base">🌸 เข้าพบคุณฌิชา (บทบาทพยาบาล TC • สเต็ป 1/10) →</button>
                   </section>
                 </div>
               </main>
             </div>
           )}
 
+          {/* PHASE 2: NEGOTIATING */}
           {phase === 'negotiating' && (
-            <div key="phase_negotiating" className="oc-stage-fade-in atmosphere-stage-bg fixed inset-0 z-20 flex flex-col justify-between overflow-hidden select-none text-white">
-              <div ref={stageContainerRef} className="fixed inset-0 z-10 pointer-events-auto" />
-              <div className="atmosphere-vignette" aria-hidden="true" />
-              <input ref={glbInputRef} type="file" accept=".glb,.gltf" onChange={handleLoadGlbInput} className="hidden" />
+            <div className="room-stage-bg fixed inset-0 z-20 flex flex-col justify-between overflow-hidden select-none text-white">
+              <div ref={stageRef} className="fixed inset-0 z-10 pointer-events-auto" />
+              {hideHud && <button type="button" onClick={() => setHideHud(false)} className="fixed top-4 right-4 z-40 stage-hud-glass px-4 py-2.5 rounded-full text-xs font-display font-bold text-amber-100 cursor-pointer">👁️ แสดงแผงสนทนา</button>}
 
-              {hideHudForAdmire && (
-                <button type="button" onClick={() => setHideHudForAdmire(false)} className="fixed top-4 right-4 z-40 stage-hud-glass px-4 py-2.5 rounded-full text-xs font-display font-bold text-amber-100 cursor-pointer">
-                  👁️ แสดงแผงสนทนา
-                </button>
-              )}
-
-              {!hideHudForAdmire && (
-                <header className="relative z-30 w-full max-w-5xl mx-auto px-3 sm:px-5 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              {!hideHud && (
+                <header className="relative z-30 w-full max-w-5xl mx-auto px-3 sm:px-5 pt-[calc(.75rem+env(safe-area-inset-top,0px))] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
                   <div className="flex items-center gap-2 pointer-events-auto">
-                    <button type="button" onClick={() => { stopStudioVoice(); goPhase('briefing'); }} className="stage-hud-glass px-3 h-9 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                      <Icon name="ArrowLeft" size={14} /> ออก
-                    </button>
-                    <div className="stage-hud-glass px-3.5 h-9 rounded-xl flex items-center gap-2 text-xs">
-                      <span className="font-mono font-extrabold text-amber-200">STEP {curStepObj.step}/10</span>
-                      <span className="w-[1px] h-4 bg-white/20" />
-                      <span className="font-mono font-bold text-sky-200">✨ {progressPercent}%</span>
-                      <span className="hidden sm:inline w-[1px] h-4 bg-white/20" />
-                      <span className="hidden sm:inline font-mono text-teal-200 font-bold">Trust {trustScore}%</span>
+                    <button type="button" onClick={() => { stopVoice(); setPhase('briefing'); }} className="stage-hud-glass px-3 h-9 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><Icon name="ArrowLeft" size={14} /> ออก</button>
+                    <div className="stage-hud-glass px-3.5 h-9 rounded-xl flex items-center gap-2 text-xs font-mono">
+                      <span className="font-extrabold text-amber-200">STEP {curStep.step}/10</span>
+                      <span className="text-teal-200 font-bold">Trust {trustScore}%</span>
                     </div>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
-                    <span className={`px-3 h-9 rounded-xl border text-[11px] font-display font-bold inline-flex items-center ${emoMeta.badgeCls}`}>
-                      คุณฌิชา: {emoMeta.labelTH}
-                    </span>
-                    <button type="button" onClick={() => glbInputRef.current?.click()} className="stage-hud-glass px-2.5 h-9 rounded-xl text-[11px] font-bold text-teal-200 cursor-pointer" title="โหลดโมเดลคุณฌิชา (.GLB)">
-                      📂 .GLB
+                  <div className="flex items-center gap-1.5 pointer-events-auto">
+                    <span className={`px-3 h-9 rounded-xl border text-[11px] font-display font-bold inline-flex items-center ${emoMeta.badgeCls}`}>คุณฌิชา: {emoMeta.labelTH}</span>
+                    <button
+                      type="button"
+                      onClick={() => setCamPreset(p => ['sit', 'face', 'tree', 'room'][(['sit', 'face', 'tree', 'room'].indexOf(p) + 1) % 4])}
+                      className="stage-hud-glass px-2.5 h-9 rounded-xl text-[11px] font-bold text-amber-100 cursor-pointer"
+                      title="สลับมุมกล้องห้องรับรองญาติ"
+                    >
+                      {camPreset === 'sit' ? '🪑 สนทนา' : camPreset === 'face' ? '🔍 ใบหน้า' : camPreset === 'tree' ? '🌿 ต้นไม้' : '🏙️ วิว กทม.'}
                     </button>
-                    <button type="button" onClick={handleCycleDawnMood} className="stage-hud-glass px-2.5 h-9 rounded-xl text-[11px] font-bold text-amber-100 border-amber-200/40 cursor-pointer">
-                      {dawnMoodMode === 'auto' ? '🔄 วิวออโต้' : dawnMoodMode === 'first_light' ? '🌆 เช้ามืด' : dawnMoodMode === 'golden_sunrise' ? '🌇 แสงทอง' : '🌤️ ฟ้าใส'}
-                    </button>
-                    <button type="button" onClick={() => setHideHudForAdmire(true)} className="stage-hud-glass px-2.5 h-9 rounded-xl text-[11px] font-bold text-sky-100 cursor-pointer">
-                      👁️ ชมห้อง 3D
-                    </button>
+                    <button type="button" onClick={() => setHideHud(true)} className="stage-hud-glass px-2.5 h-9 rounded-xl text-[11px] font-bold text-sky-100 cursor-pointer">👁️ ชมห้อง</button>
                   </div>
                 </header>
               )}
 
-              {qiPulseBanner && !hideHudForAdmire && (
+              {qiBanner && !hideHud && (
                 <div className="relative z-30 mx-auto px-4 mt-2 max-w-xl w-full pointer-events-none">
-                  <div className="qi-surge-toast rounded-full px-4 py-2 text-center text-[11.5px] sm:text-xs font-display font-bold text-amber-100">{qiPulseBanner}</div>
+                  <div className="qi-surge-toast rounded-full px-4 py-2 text-center text-xs font-display font-bold text-amber-100">{qiBanner}</div>
                 </div>
               )}
 
-              {!hideHudForAdmire && (
-                <section className="relative z-30 w-full max-w-4xl mx-auto px-3 sm:px-5 pb-[calc(0.9rem+env(safe-area-inset-bottom,0px))] mt-auto space-y-2.5 pointer-events-none">
-                  <div className="stage-hud-glass rounded-3xl p-3.5 sm:p-4 space-y-2.5 pointer-events-auto">
+              {!hideHud && (
+                <section className="relative z-30 w-full max-w-4xl mx-auto px-3 sm:px-5 pb-[calc(.9rem+env(safe-area-inset-bottom,0px))] mt-auto">
+                  <div className="stage-hud-glass rounded-3xl p-3.5 sm:p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10 text-[11px]">
-                      <span className="font-display font-bold text-amber-200">🏥 อาคารทศมินทราธิราช • สเต็ป {curStepObj.step}: {curStepObj.titleTH}</span>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {[
-                          { id: 'sit', label: '🪑 สนทนา' },
-                          { id: 'face', label: '🔍 ใบหน้า' },
-                          { id: 'tree', label: '🌿 ต้นไม้' },
-                          { id: 'monument', label: '🏙️ อนุสาวรีย์ชัยฯ' }
-                        ].map(c => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => handleSelectCamPreset(c.id)}
-                            className={`px-2 py-1 rounded-full border text-[10.5px] font-bold cursor-pointer ${camPreset === c.id ? 'bg-teal-500/30 border-teal-300/60 text-teal-100' : 'bg-white/5 border-white/15 text-slate-200'}`}
-                          >
-                            {c.label}
-                          </button>
-                        ))}
+                      <span className="font-display font-bold text-amber-200">🎯 สเต็ป {curStep.step}: {curStep.titleTH}</span>
+                      <div className="flex items-center gap-1.5">
                         {voicePhase === 'speaking' ? (
-                          <button type="button" onClick={stopStudioVoice} className="px-2.5 py-1 rounded-full bg-teal-500/25 border border-teal-300/40 text-teal-100 font-bold inline-flex items-center gap-1.5 cursor-pointer">
-                            <span className="mini-eq"><span /><span /><span /></span><span>หยุดเสียง</span>
-                          </button>
+                          <button type="button" onClick={stopVoice} className="px-2.5 py-1 rounded-full bg-teal-500/25 border border-teal-300/40 text-teal-100 font-bold inline-flex items-center gap-1.5 cursor-pointer"><span className="mini-eq"><span /><span /><span /></span><span>หยุดเสียง</span></button>
                         ) : (
-                          <button type="button" onClick={() => speakNichaVoice(latestCaption, { ...latestVoiceMetaRef.current, userTriggered: true })} className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-amber-100 font-bold cursor-pointer">
-                            {voicePhase === 'loading' ? '⏳ เตรียมเสียง...' : '🔊 ฟังเสียงคุณฌิชา'}
-                          </button>
+                          <button type="button" onClick={() => speakNicha(latestCaption, { ...latestVoiceMetaRef.current, userTriggered: true })} className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-amber-100 font-bold cursor-pointer">{voicePhase === 'loading' ? '⏳ เตรียมเสียง...' : '🔊 ฟังเสียงคุณฌิชา'}</button>
                         )}
-                        {!finalDecision && (
-                          <button type="button" onClick={() => setHintBanner(h => (h ? '' : curStepObj.hintTH))} className="px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-300/40 text-pink-100 font-bold cursor-pointer">
-                            💡 แนวทาง TC
-                          </button>
-                        )}
+                        {!finalDecision && <button type="button" onClick={() => setHintBanner(h => (h ? '' : curStep.hintTH))} className="px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-300/40 text-pink-100 font-bold cursor-pointer">💡 แนวทาง TC</button>}
                       </div>
                     </div>
 
-                    {hintBanner && (
-                      <div className="rounded-2xl bg-pink-500/15 border border-pink-300/35 px-3 py-2 text-[11.5px] text-pink-50 leading-relaxed">
-                        <span>💡 {hintBanner}</span>
-                      </div>
-                    )}
+                    {hintBanner && <div className="rounded-2xl bg-pink-500/15 border border-pink-300/35 px-3 py-2 text-[11.5px] text-pink-50">💡 {hintBanner}</div>}
 
-                    <div ref={chatScrollRef} className="max-h-40 sm:max-h-48 overflow-y-auto custom-scrollbar space-y-2.5 pr-1 text-xs sm:text-sm">
+                    <div ref={chatRef} className="max-h-40 sm:max-h-48 overflow-y-auto custom-scrollbar space-y-2.5 pr-1 text-xs sm:text-sm">
                       {messages.map((m, idx) => (
                         <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                          <div className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl leading-relaxed ${
-                            m.role === 'user'
-                              ? 'bg-teal-600/85 border border-teal-300/40 text-white'
-                              : 'bg-slate-900/80 border border-white/15 text-amber-50'
-                          }`}>
-                            <span className="font-mono text-[9.5px] opacity-75 block mb-0.5">
-                              {m.role === 'user' ? `พยาบาล TC (สเต็ป ${m.step})` : `${OFFICIAL_CASE.relativeName} • สเต็ป ${m.step}`}
-                            </span>
-                            {m.cue && (
-                              <span className="block text-[11px] italic text-sky-200/85 mb-1">({m.cue})</span>
-                            )}
+                          <div className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl leading-relaxed ${m.role === 'user' ? 'bg-teal-600/85 border border-teal-300/40 text-white' : 'bg-slate-900/80 border border-white/15 text-amber-50'}`}>
+                            <span className="font-mono text-[9.5px] opacity-75 block mb-0.5">{m.role === 'user' ? `พยาบาล TC (สเต็ป ${m.step})` : `${OFFICIAL_CASE.relativeName} • สเต็ป ${m.step}`}</span>
+                            {m.cue && <span className="block text-[11px] italic text-sky-200/85 mb-1">({m.cue})</span>}
                             <span>{m.text}</span>
                           </div>
                         </div>
                       ))}
-                      {isAiThinking && (
-                        <div className="text-xs text-amber-200 font-bold px-2 italic">คุณฌิชากำลังรับฟังและกลั่นความรู้สึก...</div>
-                      )}
+                      {isAiThinking && <div className="text-xs text-amber-200 font-bold px-2 italic">คุณฌิชากำลังรับฟังและกลั่นความรู้สึก...</div>}
                     </div>
 
                     {finalDecision ? (
                       <div className="pt-2 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-0.5">
-                          <span className="font-mono text-[10px] font-bold text-emerald-300 uppercase block">✨ 10-STEP SIMULATION COMPLETE</span>
+                        <div>
+                          <span className="font-mono text-[10px] font-bold text-emerald-300 block">✅ 10-STEP CONSULTATION COMPLETE</span>
                           <p className="font-display font-bold text-xs sm:text-sm text-white m-0">{finalDecision.badgeTH}</p>
                         </div>
-                        <button type="button" onClick={handleOpenDebriefResult} className="neu-btn-teal touch-target px-6 py-3 font-display font-extrabold text-xs sm:text-sm shrink-0">
-                          ดูผลประเมิน 5 แกน &amp; บันทึกผล →
-                        </button>
+                        <button type="button" onClick={handleOpenDebrief} className="neu-btn-teal touch-target px-6 py-3 font-display font-extrabold text-xs sm:text-sm shrink-0">ดูผลประเมิน 5 แกน &amp; บันทึกผล →</button>
                       </div>
                     ) : (
-                      <form onSubmit={handleSendMessage} className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1">
-                        <button type="button" disabled={silenceTimer > 0} onClick={handleTherapeuticSilence} className="px-3 h-11 rounded-2xl bg-indigo-500/30 border border-indigo-300/45 text-indigo-100 text-xs font-display font-bold shrink-0 cursor-pointer disabled:opacity-60">
-                          {silenceTimer > 0 ? `🤫 เงียบ (${silenceTimer}s)` : '🤫 เงียบ 2.5s'}
-                        </button>
-                        <button type="button" onClick={() => handleGiveClinicalProp('tissue')} className="px-2.5 h-11 rounded-2xl bg-white/10 border border-white/25 text-white text-xs font-display font-bold shrink-0 cursor-pointer" title="ยื่นกระดาษทิชชู่ให้คุณฌิชา">
-                          🧻
-                        </button>
-                        <button type="button" onClick={() => handleGiveClinicalProp('water')} className="px-2.5 h-11 rounded-2xl bg-white/10 border border-white/25 text-white text-xs font-display font-bold shrink-0 cursor-pointer" title="ยื่นน้ำอุ่นให้คุณฌิชา">
-                          🥛
-                        </button>
-                        <button type="button" onClick={handleToggleMic} className={`px-3 h-11 rounded-2xl border text-xs font-display font-bold shrink-0 cursor-pointer ${isRecordingMic ? 'bg-rose-500/80 border-rose-200 text-white animate-pulse' : 'bg-white/10 border-white/25 text-white'}`}>
-                          {isRecordingMic ? '⏹️ หยุดพูด' : '🎙️ พูด'}
-                        </button>
-                        <input
-                          value={inputText}
-                          onChange={e => setInputText(e.target.value)}
-                          placeholder={`พิมพ์คำพูดพยาบาล TC สื่อสารกับคุณฌิชา (สเต็ป ${curStepObj.step}/10)...`}
-                          className="flex-1 min-w-[180px] h-11 px-4 rounded-2xl bg-slate-950/70 border border-white/25 text-white placeholder-slate-300/70 text-sm outline-none focus:border-amber-200"
-                        />
-                        <button type="submit" disabled={isAiThinking || !inputText.trim()} className="h-11 px-5 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-display font-extrabold text-xs sm:text-sm shrink-0 cursor-pointer disabled:opacity-45">
-                          ส่งคำพูด →
-                        </button>
+                      <form onSubmit={handleSend} className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1">
+                        <button type="button" disabled={silenceTimer > 0} onClick={handleSilence} className="px-3 h-11 rounded-2xl bg-indigo-500/30 border border-indigo-300/45 text-indigo-100 text-xs font-display font-bold shrink-0 cursor-pointer disabled:opacity-60">{silenceTimer > 0 ? `🤫 เงียบ (${silenceTimer}s)` : '🤫 เงียบ 2.5s'}</button>
+                        <button type="button" onClick={handleToggleMic} className={`px-3 h-11 rounded-2xl border text-xs font-display font-bold shrink-0 cursor-pointer ${isRecordingMic ? 'bg-rose-500/80 border-rose-200 text-white animate-pulse' : 'bg-white/10 border-white/25 text-white'}`}>{isRecordingMic ? '⏹️ หยุดพูด' : '🎙️ พูด'}</button>
+                        <input value={inputText} onChange={e => setInputText(e.target.value)} placeholder={`พิมพ์คำพูดพยาบาล TC คุยกับคุณฌิชา (สเต็ป ${curStep.step}/10)...`} className="flex-1 min-w-[180px] h-11 px-4 rounded-2xl bg-slate-950/70 border border-white/25 text-white placeholder-slate-300/70 text-sm outline-none focus:border-amber-200" />
+                        <button type="submit" disabled={isAiThinking || !inputText.trim()} className="h-11 px-5 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-display font-extrabold text-xs sm:text-sm shrink-0 cursor-pointer disabled:opacity-45">ส่งคำพูด →</button>
                       </form>
                     )}
                   </div>
@@ -1879,63 +919,51 @@ ${recentLog}
             </div>
           )}
 
+          {/* PHASE 3: 5-AXIS DEBRIEF */}
           {phase === 'result' && evalResult && (
-            <div key="phase_result" className="oc-screen-enter flex-1 flex flex-col">
+            <div className="oc-screen-enter flex-1 flex flex-col">
               <header className="sticky top-0 z-30 neu-header pt-safe">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-                  <button type="button" onClick={handleStartConsultation} className="neu-btn px-3.5 py-2 text-xs font-display font-bold">
-                    <Icon name="RotateCcw" size={14} /> ฝึกใหม่อีกครั้ง
-                  </button>
-                  <span className="font-display font-extrabold text-sm text-[var(--neu-text)]">รายงานประเมิน 5 แกน (กรณีศึกษาคุณฌิชา)</span>
-                  <button type="button" onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} className="neu-btn w-10 h-10 text-xs">
-                    {theme === 'dark' ? '☀️' : '🌙'}
-                  </button>
+                  <button type="button" onClick={handleStart} className="neu-btn px-3.5 py-2 text-xs font-display font-bold"><Icon name="RotateCcw" size={14} /> ฝึกใหม่อีกครั้ง</button>
+                  <span className="font-display font-extrabold text-sm">รายงานประเมิน 5 แกน (คุณฌิชา)</span>
+                  <button type="button" onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} className="neu-btn w-10 h-10 text-xs">{theme === 'dark' ? '☀️' : '🌙'}</button>
                 </div>
               </header>
 
               <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1 pb-safe">
                 <section className="neu-card p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                   <div className="lg:col-span-5 text-center space-y-3">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-teal)]">✨ 10-STEP TC SIMULATION COMPLETE</span>
+                    <span className="inline-flex px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-teal)]">🏥 CONSULTATION COMPLETE • 10 STEPS</span>
                     <div className="flex items-baseline justify-center gap-1">
                       <span className="font-mono text-5xl sm:text-6xl font-extrabold text-[var(--neu-teal)]">{evalResult.score}</span>
                       <span className="font-mono text-lg font-bold text-[var(--neu-text-muted)]">/ 100</span>
                     </div>
                     <p className="font-display font-bold text-xs sm:text-sm text-[var(--neu-rose)] m-0">{evalResult.decision?.badgeTH}</p>
-                    <FiveAxisRadarSvg radar={evalResult.radar} />
+                    <FiveAxisRadarSvg radar={evalResult.radar} axes={RADAR_AXES} />
                   </div>
-
                   <div className="lg:col-span-7 space-y-4">
                     <div className="space-y-2.5">
                       {RADAR_AXES.map(ax => {
                         const val = (evalResult.radar.find(r => r.key === ax.key)?.value) || 0;
                         return (
                           <div key={ax.key} className="space-y-1 text-xs">
-                            <div className="flex justify-between font-bold">
-                              <span className="text-[var(--neu-text)]">{ax.labelTH}</span>
-                              <span className="font-mono text-[var(--neu-teal)]">{val}/100</span>
-                            </div>
-                            <div className="h-2.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden p-0.5">
-                              <div className="h-full rounded-full" style={{ width: `${val}%`, backgroundColor: ax.color }} />
-                            </div>
+                            <div className="flex justify-between font-bold"><span>{ax.labelTH}</span><span className="font-mono text-[var(--neu-teal)]">{val}/100</span></div>
+                            <div className="h-2.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden p-0.5"><div className="h-full rounded-full" style={{ width: `${val}%`, backgroundColor: ax.color }} /></div>
                           </div>
                         );
                       })}
                     </div>
                     <div className="neu-inset p-4 space-y-2 text-xs sm:text-sm leading-relaxed">
-                      <p className="text-[var(--neu-text)] m-0"><b>สรุปภาพรวม:</b> {evalResult.summary}</p>
-                      <p className="text-[var(--neu-teal)] m-0"><b>✨ จังหวะทอง (Golden Moment):</b> {evalResult.goldenMoment}</p>
-                      <p className="text-[var(--neu-amber)] m-0"><b>🎯 ข้อเสนอแนะพัฒนาต่อ:</b> {evalResult.turningPoint}</p>
+                      <p className="m-0"><b>สรุปภาพรวม:</b> {evalResult.summary}</p>
+                      <p className="text-[var(--neu-teal)] m-0"><b>✨ จังหวะทอง:</b> {evalResult.goldenMoment}</p>
+                      <p className="text-[var(--neu-amber)] m-0"><b>🎯 ข้อเสนอแนะ:</b> {evalResult.turningPoint}</p>
                     </div>
                   </div>
                 </section>
 
                 {learnerVoiceClips.length > 0 && (
                   <section className="neu-card p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-display font-extrabold text-sm text-[var(--neu-text)]">🎙️ ฟังเสียงฝึกของท่านย้อนหลัง (เก็บใน RAM ชั่วคราว • PDPA 100%)</span>
-                      <span className="font-mono text-[10px] text-[var(--neu-teal)] font-bold">{learnerVoiceClips.length} คลิป</span>
-                    </div>
+                    <span className="font-display font-extrabold text-sm block">🎙️ ฟังเสียงฝึกของท่านย้อนหลัง (เก็บใน RAM • PDPA 100%)</span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {learnerVoiceClips.map((clip, i) => (
                         <div key={i} className="neu-inset p-3 space-y-1.5 text-xs">
@@ -1948,33 +976,20 @@ ${recentLog}
                 )}
 
                 <section className="neu-card p-5 sm:p-6 space-y-4">
-                  <div>
-                    <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase block">POST SELF-EFFICACY (R2R EVALUATION)</span>
-                    <h2 className="font-display font-extrabold text-base sm:text-lg text-[var(--neu-text)] m-0 mt-0.5">ประเมินความมั่นใจหลังการฝึก (1–5) ก่อนบันทึกผลและเข้าสอบ Post-test</h2>
-                  </div>
+                  <h2 className="font-display font-extrabold text-base sm:text-lg m-0">ประเมินความมั่นใจหลังการฝึก (Post Self-Efficacy: 1–5)</h2>
                   <div className="space-y-2 text-xs">
-                    {[
-                      { k: 'e1', label: 'ความมั่นใจในการอธิบายภาวะสมองตายให้ญาติเข้าใจ' },
-                      { k: 'e2', label: 'ความมั่นใจในการใช้หลัก Decoupling และความเงียบเยียวยา' },
-                      { k: 'e3', label: 'ความมั่นใจในการตอบคำถามความเชื่อโดยไม่กดดันญาติ' }
-                    ].map(item => (
+                    {effItems.map(item => (
                       <div key={item.k} className="neu-inset p-3 flex items-center justify-between gap-2">
                         <span className="text-[var(--neu-text-sub)] font-medium">{item.label}</span>
                         <div className="flex gap-1 shrink-0">
-                          {[1, 2, 3, 4, 5].map(n => (
-                            <button key={n} type="button" onClick={() => setPostEff(p => ({ ...p, [item.k]: n }))} className={`neu-btn w-8 h-8 font-mono font-bold text-xs ${postEff[item.k] === n ? 'is-pressed' : ''}`}>{n}</button>
-                          ))}
+                          {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" onClick={() => setPostEff(p => ({ ...p, [item.k]: n }))} className={`neu-btn w-8 h-8 font-mono font-bold text-xs ${postEff[item.k] === n ? 'is-pressed' : ''}`}>{n}</button>)}
                         </div>
                       </div>
                     ))}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <button type="button" onClick={handleDownloadDebriefPng} className="neu-btn touch-target py-3.5 font-display font-bold text-xs sm:text-sm text-[var(--neu-sky)]">
-                      <Icon name="Download" size={16} /> ดาวน์โหลดรายงานประเมิน 5 แกน (PNG)
-                    </button>
-                    <button type="button" onClick={handleSaveAndGoPosttest} className="neu-btn-teal touch-target py-3.5 font-display font-extrabold text-xs sm:text-sm">
-                      <Icon name="CheckCircle2" size={16} /> บันทึกผลผ่าน AI Skill Lab &amp; ไปทำ Post-test →
-                    </button>
+                    <button type="button" onClick={handleDownloadPng} className="neu-btn touch-target py-3.5 font-display font-bold text-xs sm:text-sm text-[var(--neu-sky)]"><Icon name="Download" size={16} /> ดาวน์โหลดรายงาน 5 แกน (PNG)</button>
+                    <button type="button" onClick={handleSaveAndGoPosttest} className="neu-btn-teal touch-target py-3.5 font-display font-extrabold text-xs sm:text-sm"><Icon name="CheckCircle2" size={16} /> บันทึกผลผ่าน AI Skill Lab &amp; ไปทำ Post-test →</button>
                   </div>
                 </section>
               </main>
@@ -1983,23 +998,18 @@ ${recentLog}
 
           {toast.visible && (
             <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[180] w-[92vw] max-w-md pointer-events-none">
-              <div className="neu-card px-5 py-3 rounded-full text-center text-xs sm:text-sm font-display font-bold text-[var(--neu-text)] border-[var(--neu-teal-soft)]">
-                {toast.text}
-              </div>
+              <div className="neu-card px-5 py-3 rounded-full text-center text-xs sm:text-sm font-display font-bold border-[var(--neu-teal-soft)]">{toast.text}</div>
             </div>
           )}
         </div>
       );
     }
 
-    const root = createRoot(document.getElementById('skilllab-root'));
-    root.render(<SkillLabErrorBoundary><SkillLabApp /></SkillLabErrorBoundary>);
+    createRoot(document.getElementById('skilllab-root')).render(<SkillLabErrorBoundary><SkillLabApp /></SkillLabErrorBoundary>);
   </script>
 
-  <script
-    src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"
-    onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/@babel/standalone@7.24.7/babel.min.js';s.onload=function(){if(window.Babel&&window.Babel.transformScriptTags)window.Babel.transformScriptTags();};document.body.appendChild(s);})();"
-  ></script>
+  <!-- 6. @babel/standalone -->
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js" onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/@babel/standalone@7.24.7/babel.min.js';s.onload=function(){if(window.Babel&&window.Babel.transformScriptTags)window.Babel.transformScriptTags();};document.body.appendChild(s);})();"></script>
 </body>
 </html>
 ```
