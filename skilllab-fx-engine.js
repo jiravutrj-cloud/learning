@@ -1,7 +1,6 @@
-```javascript
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CONSULTATION ROOM ENGINE (v2027.62)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CONSULTATION ROOM ENGINE (v2027.63)
  * ----------------------------------------------------------------------------
  * ฉาก 3 มิติเต็มรูปแบบ:
  *   1. ห้องรับรองญาติ ICU ระดับ GPU Ultra (พื้นไม้โอ๊ค, พรมทอ, ผนังหินทราเวอร์ทีน,
@@ -1248,9 +1247,8 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.62',
+    version: '2027.63',
     mode: 'consultation-room-bangkok-3d',
     mount: mount
   };
 })(typeof window !== 'undefined' ? window : globalThis);
-```
