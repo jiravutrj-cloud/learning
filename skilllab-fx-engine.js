@@ -1,7 +1,7 @@
 ```javascript
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CONSULTATION ROOM ENGINE (v2027.61)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CONSULTATION ROOM ENGINE (v2027.62)
  * ----------------------------------------------------------------------------
  * แทนที่ฉากต้นดอกท้อเดิมทั้งหมดด้วยฉาก 3 มิติเต็มรูปแบบ:
  *   1. ห้องรับรองญาติ ICU ระดับ GPU Ultra (พื้นไม้โอ๊ค, พรมทอ, ผนังหินทราเวอร์ทีน,
@@ -119,12 +119,18 @@
   let threeDepsPromise = null;
   function loadThreeDeps() {
     if (!threeDepsPromise) {
-      threeDepsPromise = Promise.all([
-        import('three'),
-        import('three/addons/controls/OrbitControls.js'),
-        import('three/addons/loaders/GLTFLoader.js'),
-        import('three/addons/loaders/DRACOLoader.js')
-      ]).then(function (mods) {
+      const importBundle = function (useDirectCdn) {
+        const base = useDirectCdn ? 'https://cdn.jsdelivr.net/npm/three@0.165.0' : '';
+        return Promise.all([
+          import(useDirectCdn ? base + '/build/three.module.js' : 'three'),
+          import(useDirectCdn ? base + '/examples/jsm/controls/OrbitControls.js' : 'three/addons/controls/OrbitControls.js'),
+          import(useDirectCdn ? base + '/examples/jsm/loaders/GLTFLoader.js' : 'three/addons/loaders/GLTFLoader.js'),
+          import(useDirectCdn ? base + '/examples/jsm/loaders/DRACOLoader.js' : 'three/addons/loaders/DRACOLoader.js')
+        ]);
+      };
+      threeDepsPromise = importBundle(false).catch(function () {
+        return importBundle(true);
+      }).then(function (mods) {
         return {
           THREE: mods[0],
           OrbitControls: mods[1].OrbitControls,
@@ -1230,6 +1236,7 @@
         window.removeEventListener('resize', onResize);
         if (rafId) cancelAnimationFrame(rafId);
         if (activeMixer) activeMixer.stopAllAction();
+        try { draco.dispose(); } catch (_) {}
         controls.dispose();
         renderer.dispose();
         if (renderer.domElement && renderer.domElement.parentNode) {
@@ -1287,7 +1294,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.61',
+    version: '2027.62',
     mode: 'consultation-room-bangkok-3d',
     mount: mount
   };
