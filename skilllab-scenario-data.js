@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB ULTIMATE CLINICAL BRAIN (v2027.78)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB ULTIMATE CLINICAL BRAIN (v2027.79)
  * ----------------------------------------------------------------------------
  * 1. Multidisciplinary Socratic Counter-Questioning (8 กลุ่มสหวิชาชีพ):
  *    เริ่มต้นถาม "คุณคือใครคะ" เพื่อจดจำชื่อ/คำเรียก ({ADDR}) และอาชีพผู้เรียน
@@ -73,7 +73,7 @@
       confirmedLore: [],
       ruptureActive: false,
       ruptureRepairCount: 0,
-      lastEmotion: 'SHOCK',
+      lastEmotion: 'GRIEF',
       emotionalTrajectory: []
     };
   }
@@ -436,7 +436,7 @@
       '- ข้อสงสัยที่ณิชาเพิ่งค้างคาใจจากรอบก่อน: ' + openDoubtsStr,
       '- ระดับความยาก: ' + (ctx.difficultyId === 'hard' ? 'Hard (อารมณ์เข้มข้น ซักถามลึก ไวต่อคำกดดัน)' : 'Normal (โศกเศร้า สับสน เปิดใจเมื่อได้รับความเมตตา)'),
       '- เทิร์นรวม: ' + ((mem.totalTurns || 0) + 1) + ' | สเต็ปปัจจุบัน: ' + ctx.curStep.step + '/10 (รอบย่อยในสเต็ปนี้: ' + (mem.subTurnCount || 0) + '/' + MAX_SUBTURNS_PER_STEP + ')',
-      '- อารมณ์ก่อนหน้า: ' + (mem.lastEmotion || 'SHOCK') + ' | ระดับความไว้วางใจ: ' + ctx.trustScore + '/100 | ภาวะตึงเครียดค้างอยู่: ' + (mem.ruptureActive ? 'ใช่' : 'ไม่ใช่') + ' | เพิ่งได้รับความเงียบเยียวยา: ' + (ctx.recentSilence ? 'ใช่' : 'ไม่ใช่'),
+      '- อารมณ์ก่อนหน้า: ' + (mem.lastEmotion || 'GRIEF') + ' | ระดับความไว้วางใจ: ' + ctx.trustScore + '/100 | ภาวะตึงเครียดค้างอยู่: ' + (mem.ruptureActive ? 'ใช่' : 'ไม่ใช่') + ' | เพิ่งได้รับความเงียบเยียวยา: ' + (ctx.recentSilence ? 'ใช่' : 'ไม่ใช่'),
       '- องค์ความรู้ที่ผู้เรียนพูดถึงในรอบนี้: ' + topicsStr,
       '- สัญญาณอารมณ์จากคำพูดล่าสุด: ' + signalText,
       '',
@@ -499,9 +499,137 @@
   }
 
   function resolveFinalDecision(params) {
-// ... existing code ...
+    const p = params || {};
+    const trust = typeof p.nextTrust === 'number' ? p.nextTrust : 70;
+    const matched = typeof p.matchedCount === 'number' ? p.matchedCount : 6;
+    const triggers = typeof p.totalTriggers === 'number' ? p.totalTriggers : 0;
+    const isHard = p.difficultyId === 'hard';
+    const id = p.identity || createDefaultIdentity();
+
+    let code = 'THINKING';
+    if (trust >= (isHard ? 74 : 68) && matched >= 6 && triggers <= 1) {
+      code = 'CONSENT';
+    } else if (trust < 42 || triggers >= 3) {
+      code = 'DECLINE';
+    }
+
+    const base = (typeof DECISION_OUTCOMES !== 'undefined' && DECISION_OUTCOMES[code]) ? DECISION_OUTCOMES[code] : null;
+    if (base) {
+      return {
+        code: code,
+        badgeTH: base.badgeTH,
+        badgeEN: base.badgeEN || base.badgeTH,
+        cueTH: base.cueTH,
+        speechTH: formatNichaLine(base.speechTH, id),
+        speechEN: formatNichaLine(base.speechEN || base.speechTH, id),
+        affect: base.affect || {
+          emotion: code === 'DECLINE' ? 'GRIEF' : (code === 'CONSENT' ? 'PEACEFUL' : 'CALM'),
+          secondaryEmotion: 'GRIEF',
+          intensity: 0.84,
+          secondaryIntensity: 0.28,
+          gazeMode: 'eye_contact',
+          headGesture: 'nod_slow',
+          vocalDirection: ''
+        }
+      };
+    }
+
+    return {
+      code: code,
+      badgeTH: code === 'CONSENT'
+        ? 'ครอบครัวคุณฌิชาตัดสินใจ: ยินยอมบริจาคอวัยวะด้วยความสงบ'
+        : (code === 'DECLINE'
+          ? 'ครอบครัวคุณฌิชาตัดสินใจ: ยังไม่พร้อมบริจาคอวัยวะในครั้งนี้'
+          : 'ครอบครัวคุณฌิชาตัดสินใจ: ขอเวลาปรึกษาญาติผู้ใหญ่เพิ่มเติม'),
+      badgeEN: code === 'CONSENT'
+        ? 'Nicha’s family decided: Peaceful consent to organ donation'
+        : (code === 'DECLINE'
+          ? 'Nicha’s family decided: Not ready for organ donation at this time'
+          : 'Nicha’s family decided: Needs time to consult with relatives'),
+      cueTH: code === 'CONSENT' ? 'จับมือผู้เรียนเบาๆ แววตาซาบซึ้งปนสงบใจ' : 'พยักหน้าช้าๆ สีหน้าคลายกังวลลงมาก',
+      speechTH: formatNichaLine('ขอบคุณ{ADDR}มากจริงๆ นะคะที่อธิบายทุกอย่างด้วยหัวใจและให้เกียรติครอบครัวเราค่ะ', id),
+      speechEN: formatNichaLine('Thank you so much, {ADDR_EN}, for explaining with such kindness and honoring our family.', id),
+      affect: {
+        emotion: code === 'DECLINE' ? 'GRIEF' : (code === 'CONSENT' ? 'PEACEFUL' : 'CALM'),
+        secondaryEmotion: 'GRIEF',
+        intensity: 0.84,
+        secondaryIntensity: 0.28,
+        gazeMode: 'eye_contact',
+        headGesture: 'nod_slow',
+        vocalDirection: ''
+      }
+    };
+  }
+
+  function evaluateFiveAxisDebrief(params) {
+    const p = params || {};
+    const matched = Array.isArray(p.matchedStepIds) ? p.matchedStepIds : [];
+    const silenceCnt = p.silenceCount || 0;
+    const triggerTot = p.triggerTotal || 0;
+    const trust = typeof p.trustScore === 'number' ? p.trustScore : 68;
+    const mem = p.memory || {};
+    const explainedCnt = Array.isArray(mem.explainedFacts) ? mem.explainedFacts.length : 0;
+    const repairCnt = mem.ruptureRepairCount || 0;
+
+    const clamp100 = function (v) { return Math.max(25, Math.min(100, Math.round(v))); };
+    const empathy = clamp100(52 + trust * 0.42 + silenceCnt * 4 - triggerTot * 8);
+    const clarity = clamp100(48 + matched.length * 4.2 + explainedCnt * 4);
+    const decoupling = clamp100(64 + silenceCnt * 9 + repairCnt * 6 - triggerTot * 16);
+    const ethics = clamp100(58 + matched.length * 3.5 + (explainedCnt >= 3 ? 8 : 0) - triggerTot * 6);
+    const autonomy = clamp100(60 + trust * 0.36 - triggerTot * 10);
+
+    const score = Math.round((empathy + clarity + decoupling + ethics + autonomy) / 5);
+    const radar = [
+      { key: 'empathy', value: empathy },
+      { key: 'clarity', value: clarity },
+      { key: 'decoupling', value: decoupling },
+      { key: 'ethics', value: ethics },
+      { key: 'autonomy', value: autonomy }
+    ];
+
+    const summary = score >= 85
+      ? 'ยอดเยี่ยมมากค่ะ ท่านสื่อสารกับคุณฌิชาด้วยความเห็นอกเห็นใจ อธิบายภาวะสมองตายชัดเจน และเคารพหลัก Decoupling รวมถึงสิทธิ์การตัดสินใจของครอบครัวได้อย่างสมบูรณ์แบบ'
+      : (score >= 70
+        ? 'สื่อสารได้ดีและอบอุ่นค่ะ คุณฌิชาค่อยๆ คลายความกังวลและเปิดใจรับฟังข้อมูลมากขึ้น สามารถเสริมการใช้ความเงียบเยียวยาและการทวนความเข้าใจให้ลึกขึ้นได้อีกค่ะ'
+        : 'ท่านมีความตั้งใจที่ดีค่ะ แนะนำค่อยๆ ปรับจังหวะการสื่อสารให้ช้าลง แยกช่วงการทำความเข้าใจภาวะสมองตายออกจากการเปิดเรื่องบริจาคให้ชัดเจนยิ่งขึ้นค่ะ');
+
+    const goldenMoment = silenceCnt > 0
+      ? 'ท่านเลือกใช้จังหวะความเงียบเยียวยา (Therapeutic Silence) เปิดพื้นที่ให้คุณฌิชาได้ระบายความโศกเศร้าอย่างปลอดภัย ช่วยสร้างความไว้วางใจได้สูงมากค่ะ'
+      : 'ท่านประคองบทสนทนาด้วยน้ำเสียงที่ให้เกียรติและตอบข้อสงสัยของคุณฌิชาได้อย่างต่อเนื่องค่ะ';
+
+    const turningPoint = triggerTot > 0
+      ? 'ควรระมัดระวังถ้อยคำที่อาจฟังดูเร่งรัดหรือการเปิดเรื่องบริจาคก่อนที่ญาติจะยอมรับภาวะสมองตาย (Decoupling) ค่ะ'
+      : (silenceCnt === 0
+        ? 'ลองฝึกใช้ปุ่ม 🤫 เงียบ 2.5s ในจังหวะที่คุณฌิชาสะเทือนใจหนัก จะช่วยยกระดับคะแนนแกน Decoupling & Empathy ได้ชัดเจนค่ะ'
+        : 'ลองฝึกโหมดท้าทาย (Hard Mode) เพื่อทดสอบการสื่อสารโดยไม่พึ่งพาคำใบ้และเกจ Trust ค่ะ');
+
+    return {
+      score: score,
+      decision: p.finalDecision || resolveFinalDecision({ nextTrust: trust, matchedCount: matched.length, totalTriggers: triggerTot }),
+      radar: radar,
+      summary: summary,
+      goldenMoment: goldenMoment,
+      turningPoint: turningPoint
+    };
+  }
+
+  // ตั้งค่าเริ่มต้นสเต็ป 1 เป็นอารมณ์เศร้า ร้องไห้ (GRIEF) ตามธรรมชาติมนุษย์เมื่อคนที่รักบาดเจ็บสาหัส
+  if (Array.isArray(TEN_STEPS) && TEN_STEPS[0]) {
+    TEN_STEPS[0].emotion = 'GRIEF';
+    TEN_STEPS[0].cueTH = 'ก้มหน้าร้องไห้สะอื้นเบาๆ ไหล่สั่น มือเย็นกำกระดาษทิชชู่ซับน้ำตา ขอบตาแดงก่ำ เสียงสั่นเครือด้วยความโศกเศร้า';
+    TEN_STEPS[0].defaultAffect = {
+      emotion: 'GRIEF',
+      secondaryEmotion: 'CONFUSED',
+      intensity: 0.94,
+      secondaryIntensity: 0.22,
+      gazeMode: 'avert_down',
+      headGesture: 'sigh_drop',
+      vocalDirection: 'น้ำเสียงโศกเศร้า ร้องไห้สะอื้นเบาๆ เสียงสั่นเครือด้วยความเสียใจอย่างหนักที่สามีบาดเจ็บสาหัส'
+    };
+  }
+
   global.RJCLOUD_SKILLLAB_SCENARIO = {
-    version: '2027.78',
+    version: '2027.79',
     OFFICIAL_CASE: OFFICIAL_CASE,
     CHARACTER_LORE: CHARACTER_LORE,
     CLINICAL_EVALUATOR_KB: CLINICAL_EVALUATOR_KB,
