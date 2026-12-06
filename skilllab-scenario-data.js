@@ -1,6 +1,7 @@
+```javascript
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB SCENARIO DATA & EMOTIONAL AI BRAIN (v2027.53)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB SCENARIO DATA & EMOTIONAL AI BRAIN (v2027.61)
  * ----------------------------------------------------------------------------
  * กรณีศึกษา: คุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี)
  * เหตุการณ์: สามีถูกรถยนต์ชนศีรษะฟาดพื้นขณะข้ามถนนบริเวณที่ทำงาน -> สมองตาย
@@ -320,7 +321,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_SCENARIO = {
-    version: '2027.53',
+    version: '2027.61',
     OFFICIAL_CASE: OFFICIAL_CASE,
     EMOTION_META: EMOTION_META,
     TRIGGER_WORDS: TRIGGER_WORDS,
@@ -335,3 +336,4 @@
     evaluateFiveAxisDebrief: evaluateFiveAxisDebrief
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+```
