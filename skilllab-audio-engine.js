@@ -1,7 +1,6 @@
-```javascript
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 24kHz STUDIO AUDIO ENGINE (v2027.62)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 24kHz STUDIO AUDIO ENGINE (v2027.63)
  * ----------------------------------------------------------------------------
  * แยกภาระระบบเสียง TTS 24kHz (Sulafat), แคช IndexedDB, ตัวถอดรหัส PCM16/WAV,
  * ตัดช่วงเงียบอัตโนมัติ และ WebAudio Mastering Chain ออกจาก aiskilllab.html
@@ -188,7 +187,7 @@
       if (!global.__RJ_IS_REAL_HOST || !edgeFile || edgeMissCount >= 2) return null;
       const exts = ['.wav', '.mp3'];
       for (let i = 0; i < exts.length; i++) {
-        const url = EDGE_AUDIO_BASE + edgeFile + exts[i] + '?v=202762';
+        const url = EDGE_AUDIO_BASE + edgeFile + exts[i] + '?v=202763';
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 2200) : null;
         try {
@@ -373,11 +372,10 @@
   }
 
   global.RJCLOUD_SKILLLAB_AUDIO = {
-    version: '2027.62',
+    version: '2027.63',
     MIN_AUDIO_BYTES: MIN_AUDIO_BYTES,
     EMOTION_VOCAL_STYLES: EMOTION_VOCAL_STYLES,
     hashTextKey: hashTextKey,
     createEngine: createEngine
   };
 })(typeof window !== 'undefined' ? window : globalThis);
-```
