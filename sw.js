@@ -1,42 +1,48 @@
 /**
  * ============================================================================
- * rjcloud.organ 2.0 — Offline-Ready Service Worker (sw.js • ไฟล์ 7/7)
- * Organ Transplantation Center of Rajavithi Hospital
+ * organ cloud 2.0 — Offline-Ready Service Worker (sw.js • v2027.93 Clean-Slate)
+ * ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี
  *
  * ความสามารถหลัก (Zero-Cost PWA Architecture):
- * 1. Pre-cache ไฟล์หลักของแพลตฟอร์มแบบ Resilient (ไม่ล่มแม้บางไฟล์ยังไม่ถูกอัปโหลด)
- * 2. Network-First สำหรับหน้า HTML — ได้เวอร์ชันล่าสุดเสมอเมื่อมีเน็ต และสลับใช้ออฟไลน์ทันทีในห้อง ICU/ER
- *    (เปิดดูสรุป 1 นาที 20 บท, Flashcards, Pocket Phrasebook และโหมดอุ่นเครื่อง 30 วิได้แม้ออฟไลน์)
- * 3. Stale-While-Revalidate สำหรับไฟล์โมดูล JS/CSS และไลบรารี UI ภายนอกที่เชื่อถือได้
- * 4. PDPA & Real-Time Guard — ห้ามแคชคำขอ POST, Firebase Auth/Firestore, OTP, Gemini AI, TTS และวิดีโอ
+ * 1. Pre-cache ไฟล์หลักของระบบแบบ Resilient (ตัดไฟล์เก่า skilllab-engine.js และ audio/*.wav เดิมออกแล้ว)
+ * 2. Network-First สำหรับหน้า HTML (รวม aiskilllab.html) และโมดูล skilllab-*.js — ได้โค้ดล่าสุดเสมอเมื่อมีเน็ต
+ * 3. Cache-First สำหรับโมเดล 3 มิติ (.glb เช่น Tia_Nicha_CasualSit_BlackHair_20MB.glb) — ประหยัดเน็ตโรงพยาบาลและมือถือ
+ * 4. Network-First แบบปลอดภัยสำหรับโฟลเดอร์ ./audio/ (ไม่แคช 404/HTML ระหว่างรอสร้างชุดเสียงใหม่)
+ * 5. Stale-While-Revalidate แบบแยกเวอร์ชัน Query String สำหรับโมดูลหลักและ CDN UI/Fonts
+ * 6. PDPA & Real-Time Guard — ห้ามแคช POST, admin.html, Firebase, OTP, Gemini AI/TTS และวิดีโอ (YouTube/Vimeo/Drive)
  * ============================================================================
  */
 
-const CACHE_VERSION = 'v2027-01';
+const CACHE_VERSION = 'v2027-93';
 const APP_SHELL_CACHE = `rjcloud-shell-${CACHE_VERSION}`;
 const RUNTIME_CDN_CACHE = `rjcloud-cdn-${CACHE_VERSION}`;
+const MODEL_3D_CACHE = `rjcloud-3d-${CACHE_VERSION}`;
+const ACTIVE_CACHES = [APP_SHELL_CACHE, RUNTIME_CDN_CACHE, MODEL_3D_CACHE];
 
 /**
- * รายการไฟล์หลักภายในโดเมนเดียวกันที่จะแคชไว้ใช้ออฟไลน์ในห้อง ICU/ER
+ * รายการไฟล์หลักภายในโดเมนเดียวกันที่จะ Pre-cache ไว้ใช้ออฟไลน์
+ * หมายเหตุ: ไม่ Pre-cache ไฟล์ .glb ขนาด ~20 MB และโฟลเดอร์ audio/ ตอน install เพื่อป้องกันเน็ตมือถือ/รพ. หน่วง
  */
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './aiskilllab.html',
+  './onsite.html',
   './verify.html',
   './executive.html',
   './manifest.json',
-  './styles.css',
   './data.js',
   './learning-core.js',
   './cert-engine.js',
-  './ai-interactive.js',
-  './skilllab-engine.js',
-  './keynote-launch.js'
+  './keynote-launch.js',
+  './hero-peach-engine.js',
+  './skilllab-fx-engine.js',
+  './skilllab-scenario-data.js',
+  './skilllab-audio-engine.js'
 ];
 
 /**
- * โดเมนภายนอกที่อนุญาตให้แคชแบบ Stale-While-Revalidate เพื่อให้ UI/ฟอนต์เปิดได้แม้ออฟไลน์
+ * โดเมนภายนอกที่อนุญาตให้แคชแบบ Stale-While-Revalidate เพื่อให้ UI/ฟอนต์/3D Engine เปิดได้รวดเร็ว
  */
 const ALLOWED_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -49,7 +55,7 @@ const ALLOWED_CDN_HOSTS = [
 ];
 
 /**
- * โดเมนหรือเส้นทางที่ห้ามแคชเด็ดขาด (เพื่อความปลอดภัย PDPA และความสดใหม่ของข้อมูล Cloud)
+ * โดเมนหรือเส้นทางที่ห้ามแคชเด็ดขาด (เพื่อความปลอดภัย PDPA และความสดใหม่ของข้อมูล Cloud / วิดีโอสตรีม)
  */
 const BYPASS_HOST_PATTERNS = [
   'firestore.googleapis.com',
@@ -62,6 +68,9 @@ const BYPASS_HOST_PATTERNS = [
   'youtube.com',
   'ytimg.com',
   'googlevideo.com',
+  'vimeo.com',
+  'player.vimeo.com',
+  'vimeocdn.com',
   'drive.google.com',
   'docs.google.com',
   'www.gstatic.com/firebasejs'
@@ -89,6 +98,37 @@ function isAllowedCdn(urlObj) {
 }
 
 /**
+ * ตรวจสอบว่าเป็นไฟล์โมเดล 3 มิติ (.glb / .gltf รวมถึง Tia_Nicha_CasualSit_BlackHair_20MB.glb) หรือไม่
+ */
+function isModel3DAsset(urlObj) {
+  const path = (urlObj.pathname || '').toLowerCase();
+  return path.endsWith('.glb') || path.endsWith('.gltf');
+}
+
+/**
+ * ตรวจสอบว่าเป็นโมดูลโค้ด AI Skill Lab (skilllab-*.js) ที่ต้องใช้ Network-First เสมอหรือไม่
+ */
+function isSkillLabJsAsset(urlObj) {
+  const path = (urlObj.pathname || '').toLowerCase();
+  return /(?:^|\/)skilllab-[^/]+\.js$/i.test(path);
+}
+
+/**
+ * ตรวจสอบว่าเป็นไฟล์เสียงในโฟลเดอร์ ./audio/ หรือไฟล์เสียงสแตติกหรือไม่
+ */
+function isAudioAsset(urlObj) {
+  const path = (urlObj.pathname || '').toLowerCase();
+  return path.includes('/audio/') || /\.(wav|mp3|ogg|m4a)$/i.test(path);
+}
+
+/**
+ * ตรวจสอบว่า Response สมบูรณ์และปลอดภัยสำหรับการเขียนลง Cache API (ป้องกัน 206 Partial Content)
+ */
+function isCacheableFullResponse(res) {
+  return Boolean(res && res.ok && res.status === 200);
+}
+
+/**
  * สร้างหน้า HTML สำรองกรณีผู้เรียนเปิดหน้าใหม่ขณะออฟไลน์ที่ยังไม่เคยถูกแคชไว้
  */
 function buildOfflineFallbackResponse() {
@@ -97,24 +137,24 @@ function buildOfflineFallbackResponse() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>โหมดออฟไลน์ — rjcloud.organ 2.0</title>
+  <title>โหมดออฟไลน์ — organ cloud 2.0</title>
   <style>
-    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:#020612; color:#f8fafc; font-family:-apple-system,BlinkMacSystemFont,'Anuphan','Sarabun',sans-serif; text-align:center; }
-    .card { max-width:420px; width:100%; background:#061229; border:1px solid rgba(186,230,253,0.28); border-radius:24px; padding:28px 22px; box-shadow:0 24px 48px rgba(0,0,0,0.65); }
-    h1 { margin:0 0 8px; font-size:20px; color:#6ee7b7; }
-    p { margin:0 0 18px; font-size:14px; line-height:1.65; color:#dbeafe; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:#e6ebf0; color:#1f2b38; font-family:-apple-system,BlinkMacSystemFont,'Anuphan','Sarabun',sans-serif; text-align:center; }
+    .card { max-width:420px; width:100%; background:#e6ebf0; border:1px solid rgba(255,255,255,0.76); border-radius:28px; padding:28px 22px; box-shadow:12px 12px 26px #c5ced9,-12px -12px 26px #ffffff; }
+    h1 { margin:0 0 8px; font-size:20px; color:#247870; }
+    p { margin:0 0 18px; font-size:14px; line-height:1.65; color:#47586b; }
     .actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
     a, button { padding:11px 20px; border-radius:9999px; font-weight:700; font-size:13px; text-decoration:none; border:none; cursor:pointer; }
-    .primary { background:linear-gradient(95deg,#d7fbe6,#c6f3f9,#b3c8ff); color:#050b16; }
-    .soft { background:rgba(147,197,253,0.14); color:#f8fafc; border:1px solid rgba(186,230,253,0.25); }
+    .primary { background:linear-gradient(145deg,#258077,#1b615a); color:#ffffff; box-shadow:5px 5px 12px #c5ced9,-5px -5px 12px #ffffff; }
+    .soft { background:#e6ebf0; color:#1f2b38; border:1px solid rgba(255,255,255,0.76); box-shadow:5px 5px 12px #c5ced9,-5px -5px 12px #ffffff; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>โหมดออฟไลน์ (สัญญาณอินเทอร์เน็ตขาดหาย)</h1>
-    <p>ขณะนี้ไม่สามารถเชื่อมต่ออินเทอร์เน็ตได้ แต่คุณยังสามารถกลับไปเปิดหน้าหลักเพื่ออ่านสรุป 1 นาที, Flashcards, คลังคำพูดพกพา และโหมดอุ่นเครื่อง 30 วิที่แคชไว้บนเครื่องได้ค่ะ</p>
+    <p>ขณะนี้ไม่สามารถเชื่อมต่ออินเทอร์เน็ตได้ แต่คุณยังสามารถกลับไปเปิดหน้าหลักของ organ cloud 2.0 เพื่ออ่านเนื้อหาที่แคชไว้บนเครื่องได้ค่ะ</p>
     <div class="actions">
-      <a href="./index.html" class="primary">กลับหน้าหลัก rjcloud.organ 2.0</a>
+      <a href="./index.html" class="primary">กลับหน้าหลัก organ cloud 2.0</a>
       <button type="button" class="soft" onclick="window.location.reload()">ลองเชื่อมต่อใหม่</button>
     </div>
   </div>
@@ -139,7 +179,7 @@ self.addEventListener('install', (event) => {
             try {
               const req = new Request(assetPath, { cache: 'reload' });
               const res = await fetch(req);
-              if (res && res.ok) {
+              if (isCacheableFullResponse(res)) {
                 await cache.put(assetPath, res.clone());
               }
             } catch (_) {
@@ -154,7 +194,7 @@ self.addEventListener('install', (event) => {
 });
 
 // ============================================================================
-// 2. ACTIVATE: ลบแคชเวอร์ชันเก่าอัตโนมัติและเข้าควบคุมทุกแท็บทันที
+// 2. ACTIVATE: ลบแคชเวอร์ชันเก่าอัตโนมัติ (รวม skilllab-engine.js และ audio เก่า)
 // ============================================================================
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -163,7 +203,7 @@ self.addEventListener('activate', (event) => {
         const keys = await caches.keys();
         await Promise.all(
           keys.map((key) => {
-            if (key !== APP_SHELL_CACHE && key !== RUNTIME_CDN_CACHE) {
+            if (!ACTIVE_CACHES.includes(key)) {
               return caches.delete(key);
             }
             return Promise.resolve();
@@ -176,7 +216,11 @@ self.addEventListener('activate', (event) => {
 });
 
 // ============================================================================
-// 3. FETCH: แยกกลยุทธ์แคชตามประเภททรัพยากร (Network-First vs Stale-While-Revalidate)
+// 3. FETCH: แยกกลยุทธ์แคชตามประเภททรัพยากร
+//    - .glb/.gltf (Tia_Nicha_CasualSit_BlackHair_20MB.glb) -> Cache-First
+//    - HTML (รวม aiskilllab.html) และ skilllab-*.js -> Network-First
+//    - ./audio/* -> Network-First (กันแคช 404/HTML ระหว่างรอสร้างเสียงใหม่)
+//    - Same-origin อื่นๆ & CDN -> Stale-While-Revalidate (เคารพ Query String เวอร์ชัน)
 // ============================================================================
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -189,25 +233,54 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1) ข้ามคำขอที่เกี่ยวกับ PDPA, Firebase, OTP, AI และวิดีโอสตรีม
+  // 1) ข้ามคำขอที่เกี่ยวกับ PDPA, admin.html, Firebase, OTP, AI และวิดีโอสตรีม
   if (shouldBypassCache(urlObj)) return;
 
   const isSameOrigin = urlObj.origin === self.location.origin;
 
-  // 2) หน้าเว็บ HTML (Navigation): ใช้ Network-First เพื่อให้ได้อัปเดตล่าสุดจาก GitHub Pages เสมอ
-  if (request.mode === 'navigate' || (isSameOrigin && urlObj.pathname.endsWith('.html'))) {
+  // 2) โมเดล 3 มิติ (.glb / .gltf เช่น Tia_Nicha_CasualSit_BlackHair_20MB.glb): Cache-First
+  if (isSameOrigin && isModel3DAsset(urlObj)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(MODEL_3D_CACHE);
+        const hasRangeHeader = request.headers && request.headers.has('range');
+        if (!hasRangeHeader) {
+          const cachedExact = await cache.match(request);
+          if (cachedExact) return cachedExact;
+          const cachedFallback = await cache.match(request, { ignoreSearch: true });
+          if (cachedFallback) return cachedFallback;
+        }
+        try {
+          const networkRes = await fetch(request);
+          if (!hasRangeHeader && isCacheableFullResponse(networkRes)) {
+            cache.put(request, networkRes.clone()).catch(() => {});
+          }
+          return networkRes;
+        } catch (_) {
+          const cachedOffline = await cache.match(request, { ignoreSearch: true });
+          return cachedOffline || new Response('', { status: 503, statusText: 'Offline 3D Model' });
+        }
+      })()
+    );
+    return;
+  }
+
+  // 3) หน้าเว็บ HTML (รวม aiskilllab.html): Network-First เพื่อให้ได้อัปเดตล่าสุดจาก GitHub Pages เสมอ
+  if (request.mode === 'navigate' || (isSameOrigin && urlObj.pathname.toLowerCase().endsWith('.html'))) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(APP_SHELL_CACHE);
         try {
           const networkRes = await fetch(request);
-          if (networkRes && networkRes.ok) {
+          if (isCacheableFullResponse(networkRes)) {
             cache.put(request, networkRes.clone()).catch(() => {});
           }
           return networkRes;
         } catch (_) {
-          const cachedExact = await cache.match(request, { ignoreSearch: true });
+          const cachedExact = await cache.match(request);
           if (cachedExact) return cachedExact;
+          const cachedNoQuery = await cache.match(request, { ignoreSearch: true });
+          if (cachedNoQuery) return cachedNoQuery;
           const cachedIndex = await cache.match('./index.html');
           return cachedIndex || buildOfflineFallbackResponse();
         }
@@ -216,33 +289,79 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3) ไฟล์โมดูลภายในโดเมนเดียวกัน (JS / CSS / JSON): Stale-While-Revalidate
+  // 4) โมดูลโค้ด AI Skill Lab (skilllab-*.js): Network-First เสมอเพื่อไม่ให้โค้ด 3 มิติและสมองคลินิกค้างรุ่นเก่า
+  if (isSameOrigin && isSkillLabJsAsset(urlObj)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(APP_SHELL_CACHE);
+        try {
+          const freshReq = new Request(request, { cache: 'no-cache' });
+          const networkRes = await fetch(freshReq);
+          if (isCacheableFullResponse(networkRes)) {
+            cache.put(request, networkRes.clone()).catch(() => {});
+          }
+          return networkRes;
+        } catch (_) {
+          const cachedExact = await cache.match(request);
+          if (cachedExact) return cachedExact;
+          const cachedNoQuery = await cache.match(request, { ignoreSearch: true });
+          return cachedNoQuery || new Response('', { status: 503, statusText: 'Offline SkillLab Module' });
+        }
+      })()
+    );
+    return;
+  }
+
+  // 5) ไฟล์เสียงใน ./audio/: Network-First แบบปลอดภัย (ไม่แคชหน้า 404/HTML และอัปเดตทันทีเมื่อสร้างชุดเสียงใหม่)
+  if (isSameOrigin && isAudioAsset(urlObj)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(APP_SHELL_CACHE);
+        try {
+          const networkRes = await fetch(request);
+          const contentType = String(networkRes.headers.get('content-type') || '').toLowerCase();
+          if (isCacheableFullResponse(networkRes) && !contentType.includes('text/html')) {
+            cache.put(request, networkRes.clone()).catch(() => {});
+          }
+          return networkRes;
+        } catch (_) {
+          const cached = (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true }));
+          return cached || new Response('', { status: 503, statusText: 'Offline Audio' });
+        }
+      })()
+    );
+    return;
+  }
+
+  // 6) ไฟล์โมดูลภายในโดเมนเดียวกันอื่นๆ (JS / CSS / JSON / รูปภาพ): Stale-While-Revalidate (เคารพ Query String)
   if (isSameOrigin) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(APP_SHELL_CACHE);
-        const cached = (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true }));
+        const cachedExact = await cache.match(request);
         const networkPromise = fetch(request)
           .then((res) => {
-            if (res && res.ok) {
+            if (isCacheableFullResponse(res)) {
               cache.put(request, res.clone()).catch(() => {});
             }
             return res;
           })
           .catch(() => null);
 
-        if (cached) {
+        if (cachedExact) {
           event.waitUntil(networkPromise);
-          return cached;
+          return cachedExact;
         }
         const fresh = await networkPromise;
-        return fresh || new Response('', { status: 503, statusText: 'Offline' });
+        if (fresh) return fresh;
+        const cachedOffline = await cache.match(request, { ignoreSearch: true });
+        return cachedOffline || new Response('', { status: 503, statusText: 'Offline' });
       })()
     );
     return;
   }
 
-  // 4) ไลบรารี UI และฟอนต์จาก CDN ที่เชื่อถือได้: Stale-While-Revalidate
+  // 7) ไลบรารี UI และฟอนต์จาก CDN ที่เชื่อถือได้: Stale-While-Revalidate
   if (isAllowedCdn(urlObj)) {
     event.respondWith(
       (async () => {
@@ -250,7 +369,7 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(request);
         const networkPromise = fetch(request)
           .then((res) => {
-            if (res && (res.ok || res.type === 'opaque')) {
+            if (res && (isCacheableFullResponse(res) || res.type === 'opaque')) {
               cache.put(request, res.clone()).catch(() => {});
             }
             return res;
@@ -279,5 +398,7 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
     );
+  } else if (data.type === 'CLEAR_MODEL_CACHE') {
+    event.waitUntil(caches.delete(MODEL_3D_CACHE));
   }
 });
