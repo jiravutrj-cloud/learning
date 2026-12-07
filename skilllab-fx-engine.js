@@ -1752,6 +1752,16 @@
                 obj.userData.__baseMorphs = Array.from(obj.morphTargetInfluences);
                 morphMeshes.push(obj);
               }
+              const orig = Array.isArray(obj.material) ? obj.material : [obj.material];
+              let hasFaceAlphaCard = false;
+              let hasHairAlphaCard = false;
+              const next = orig.map(function (m) {
+                if (!m) return m;
+                const ml = (m.name || '').toLowerCase();
+                const all = ml + ' ' + low;
+                if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear') || all.includes('lash') || ml.includes('hed_las') || all.includes('brow') || ml.includes('hed_brw')) {
+                  hasFaceAlphaCard = true;
+                }
                 if (all.includes('hair') || all.includes('pony')) {
                   hasHairAlphaCard = true;
                 }
@@ -1878,11 +1888,11 @@
               if (/(spline|pony|bang|strand)/.test(lo) && !/(ctrl|wgt|ik|centerweight)/.test(lo)) {
                 tiaRig.ponyChain.push({ bone: b, restQ: b.quaternion.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(), fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize() });
               } else if (/(thumb|index|middle|ring|pinky)/.test(lo) && !/(base|ctrl|wgt|ik|ref)/.test(lo)) {
-                // คำนวณแกนหมุน "ลงด้านล่างจริงในแกนโลก" (fDir × Down) รายนิ้ว เพื่อให้นิ้วทั้งสองข้างโค้งลงโอบหัวเข่า ไม่กระดกขึ้น
+                // คำนวณแกนหมุน "ลงแนวดิ่งจริง" (curlAxis) และ "หุบชิดเข้าหานิ้วนาง" (tuckAxis) รายนิ้ว
+                b.getWorldPosition(fPosA);
                 const childBone = (b.children || []).find(function (ch) { return ch && ch.isBone; });
                 let hasDir = false;
                 if (childBone) {
-                  b.getWorldPosition(fPosA);
                   childBone.getWorldPosition(fPosB);
                   fDirW.subVectors(fPosB, fPosA);
                   if (fDirW.lengthSq() > 1e-6) { fDirW.normalize(); hasDir = true; }
@@ -1891,17 +1901,27 @@
                   b.getWorldQuaternion(fWorldQ);
                   fDirW.set(0, 1, 0).applyQuaternion(fWorldQ).normalize();
                 }
+                const isRight = /(?:[._-]r(?:$|[._-]))|(?:^r[._-])|right/i.test(lo);
                 const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
                 if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
                 else curlAxisW.normalize();
+
+                const toCenterW = new THREE.Vector3(hipPos.x - fPosA.x, 0, 0);
+                if (toCenterW.lengthSq() > 1e-4) toCenterW.normalize();
+                else toCenterW.set(isRight ? 1 : -1, 0, 0);
+                const tuckAxisW = new THREE.Vector3().crossVectors(fDirW, toCenterW);
+                if (tuckAxisW.lengthSq() < 0.01) tuckAxisW.set(0, isRight ? -1 : 1, 0);
+                else tuckAxisW.normalize();
+
                 tiaRig.fingerChains.push({
                   bone: b,
                   restQ: b.quaternion.clone(),
                   curlAxis: curlAxisW.applyQuaternion(invP).normalize(),
+                  tuckAxis: tuckAxisW.applyQuaternion(invP).normalize(),
                   seg: lo.includes('3') ? 3 : (lo.includes('2') ? 2 : 1),
                   isThumb: lo.includes('thumb'),
                   isPinky: lo.includes('pinky'),
-                  isRight: /(?:[._-]r(?:$|[._-]))|(?:^r[._-])|right/i.test(lo)
+                  isRight: isRight
                 });
               }
             });
@@ -2397,6 +2417,74 @@
             }
           }
 
+          // 3.8 หันศีรษะและท่าทางตามอารมณ์/มุมกล้อง + ฟิสิกส์ผมหางม้าตามศีรษะ
+          if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
+            let gestP = 0, gestY = 0, gestR = 0;
+            if (sim.gestureType) {
+              const gEl = t - sim.gestureStartTs;
+              if (gEl >= sim.gestureDur) {
+                sim.gestureType = null;
+              } else {
+                const p = THREE.MathUtils.clamp(gEl / Math.max(0.2, sim.gestureDur), 0, 1);
+                const env = Math.sin(p * Math.PI);
+                if (sim.gestureType === 'nod') gestP = Math.sin(p * Math.PI * 2.0) * 0.13 * env;
+                else if (sim.gestureType === 'nod_slow') gestP = Math.sin(p * Math.PI) * 0.11;
+                else if (sim.gestureType === 'shake') gestY = Math.sin(p * Math.PI * 3.0) * 0.15 * env;
+                else if (sim.gestureType === 'shake_slow') gestY = Math.sin(p * Math.PI * 2.0) * 0.11 * env;
+                else if (sim.gestureType === 'tilt') gestR = env * 0.13;
+                else if (sim.gestureType === 'sigh_drop') gestP = env * 0.11;
+              }
+            }
+
+            const breathRate = blendScalar('breathRate', 1.0);
+            const listenNod = (state.listening && !state.speaking && !state.thinking) ? Math.sin(t * 2.1) * 0.022 : 0;
+            const nodP = speakEnergy > 0.05 ? Math.sin(t * 4.4) * 0.032 * speakEnergy : Math.sin(t * 1.15 * breathRate) * 0.012;
+            const nodY = speakEnergy > 0.05 ? Math.cos(t * 2.4) * 0.026 * speakEnergy : Math.sin(t * 0.52) * 0.014;
+            const gP = THREE.MathUtils.clamp(blendScalar('headPitch', 0) + headGoalPitch + nodP + listenNod + griefSobPitch + gestP, -0.34, 0.42);
+            const gY = THREE.MathUtils.clamp(blendScalar('headYaw', 0) + headGoalYaw + nodY + gestY, -0.82, 0.82);
+            const gR = THREE.MathUtils.clamp(blendScalar('headRoll', 0) + Math.sin(t * 0.44) * 0.018 + gestR, -0.24, 0.24);
+
+            const hlr = 1 - Math.exp(-dt * 5.6);
+            sim.headPitch += (gP - sim.headPitch) * hlr;
+            sim.headYaw   += (gY - sim.headYaw) * hlr;
+            sim.headRoll  += (gR - sim.headRoll) * hlr;
+
+            tiaRig.head.quaternion.copy(tiaRig.headRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.right, sim.headPitch); tiaRig.head.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.up,    sim.headYaw);   tiaRig.head.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.fwd,   sim.headRoll);  tiaRig.head.quaternion.premultiply(tmpQ);
+            tiaRig.head.updateMatrixWorld(true);
+
+            if (tiaRig.ponyRoot && tiaRig.ponyRelMat && tiaRig.ponyRoot.parent) {
+              tiaRig.ponyRoot.parent.updateMatrixWorld(true);
+              tmpMat.multiplyMatrices(tiaRig.head.matrixWorld, tiaRig.ponyRelMat);
+              tmpInvP.copy(tiaRig.ponyRoot.parent.matrixWorld).invert();
+              tmpMat.premultiply(tmpInvP).decompose(tmpPos, tmpQ, tmpSc);
+              tiaRig.ponyRoot.position.copy(tmpPos);
+              tiaRig.ponyRoot.quaternion.copy(tmpQ);
+            }
+
+            const yawVel = (sim.headYaw - sim.prevYaw) / Math.max(0.005, dt);
+            const pitchVel = (sim.headPitch - sim.prevPitch) / Math.max(0.005, dt);
+            sim.prevYaw = sim.headYaw;
+            sim.prevPitch = sim.headPitch;
+
+            if (tiaRig.ponyChain.length) {
+              const targetZ = THREE.MathUtils.clamp(-yawVel * 0.052 + Math.sin(t * 1.1) * 0.018, -0.22, 0.22);
+              const targetX = THREE.MathUtils.clamp(-pitchVel * 0.042 + Math.cos(t * 0.9) * 0.015, -0.18, 0.18);
+              const pl = 1 - Math.exp(-dt * 4.5);
+              sim.hairVelZ += (targetZ - sim.hairVelZ) * pl;
+              sim.hairVelX += (targetX - sim.hairVelX) * pl;
+              for (let i = 0; i < tiaRig.ponyChain.length; i++) {
+                const p = tiaRig.ponyChain[i];
+                const w = 0.55 + (i % 6) * 0.14;
+                p.bone.quaternion.copy(p.restQ);
+                tmpQ.setFromAxisAngle(p.fwd, sim.hairVelZ * w); p.bone.quaternion.premultiply(tmpQ);
+                tmpQ.setFromAxisAngle(p.right, sim.hairVelX * w); p.bone.quaternion.premultiply(tmpQ);
+              }
+            }
+          }
+
           if (tiaRig.fingerChains.length) {
             const targetFinger = THREE.MathUtils.clamp(blendScalar('fingerTension', 0), 0, 0.12);
             sim.fingerCur += (targetFinger - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
@@ -2404,24 +2492,36 @@
               const f = tiaRig.fingerChains[i];
               const micro = Math.sin(t * 1.2 + i * 0.45) * 0.007;
               let ang = 0;
+              let tuckAng = 0;
               if (f.isThumb) {
                 ang = sim.fingerCur * 0.14 + micro;
+              } else if (f.isPinky && !f.isRight) {
+                // เก็บนิ้วก้อยมือซ้ายที่ห้อยยื่นพ้นเข่าให้โค้งโอบรับแนวเข่าและหุบชิดนิ้วนางอย่างเป็นธรรมชาติ
+                if (f.seg === 1) { ang = 0.10 + sim.fingerCur * 0.12 + micro * 0.5; tuckAng = 0.16; }
+                else if (f.seg === 2) { ang = 0.25 + sim.fingerCur * 0.18 + micro * 0.5; tuckAng = 0.06; }
+                else { ang = 0.22 + sim.fingerCur * 0.18 + micro * 0.5; tuckAng = 0.02; }
               } else if (f.isPinky && f.isRight) {
-                // ยกนิ้วก้อยมือขวาขึ้นจากผิวกางเกงยีนส์เล็กน้อย (~3.8° ที่โคนนิ้ว) ไม่ให้จมผ้าและคงทรงธรรมชาติ
-                if (f.seg === 1) ang = -0.068 + micro * 0.4;
-                else if (f.seg === 2) ang = -0.030 + micro * 0.4;
-                else ang = -0.008 + micro * 0.4;
+                // นิ้วก้อยมือขวา: ยกโคนพ้นผิวกางเกงยีนส์ + หุบชิดนิ้วนาง + โค้งปลายรับโค้งเข่าไม่ชี้ห้อย
+                if (f.seg === 1) { ang = -0.042 + micro * 0.4; tuckAng = 0.13; }
+                else if (f.seg === 2) { ang = 0.032 + micro * 0.4; tuckAng = 0.04; }
+                else { ang = 0.058 + micro * 0.4; tuckAng = 0.01; }
               } else if (f.seg === 1) {
-                // รักษาข้อโคนนิ้วให้อยู่เหนือผิวกางเกงยีนส์พอดี (ยกพ้นผิว ~1.2° กันนิ้วจมผ้า)
-                ang = (f.isPinky ? 0.008 : -0.022) + micro * 0.5;
+                // รักษาข้อโคนนิ้วให้อยู่เหนือผิวกางเกงยีนส์พอดี (กันนิ้วจมผ้า)
+                ang = -0.022 + micro * 0.5;
               } else if (f.seg === 2) {
-                ang = (f.isPinky ? 0.022 : 0.0) + sim.fingerCur * 0.20 + micro;
+                ang = sim.fingerCur * 0.20 + micro;
               } else {
-                // โค้งลงเบาๆ เฉพาะปลายนิ้ว (และกดปลายนิ้วก้อยซ้ายลงเล็กน้อยไม่ให้กระดก)
-                ang = (f.isPinky ? 0.028 : 0.008) + sim.fingerCur * 0.24 + micro;
+                ang = 0.008 + sim.fingerCur * 0.24 + micro;
               }
               f.bone.quaternion.copy(f.restQ);
-              if (Math.abs(ang) > 1e-4) { tmpQ.setFromAxisAngle(f.curlAxis, ang); f.bone.quaternion.premultiply(tmpQ); }
+              if (Math.abs(tuckAng) > 1e-4 && f.tuckAxis) {
+                tmpQ.setFromAxisAngle(f.tuckAxis, tuckAng);
+                f.bone.quaternion.premultiply(tmpQ);
+              }
+              if (Math.abs(ang) > 1e-4) {
+                tmpQ.setFromAxisAngle(f.curlAxis, ang);
+                f.bone.quaternion.premultiply(tmpQ);
+              }
             }
           }
         }
@@ -2560,7 +2660,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.83',
+    version: '2027.84',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
