@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.81)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.82)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
  *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
@@ -8,7 +8,8 @@
  *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
  *    - Intra-Sentence Emotion Beats Timeline (เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค)
  *    - Balanced Eyelid/Brow Morphs & Shadow-Free Lash/Brow Cards (แก้ขอบตา/ใต้คิ้วดำ)
- *    - Exact World-Down Finger Curl Axis (นิ้วมือทั้ง 2 ข้างโค้งลงโอบหัวเข่าธรรมชาติ ไม่กระดกขึ้น)
+ *    - Exact World-Down Finger Curl Axis (นิ้วมือทั้ง 2 ข้างวางแนบเข่าธรรมชาติ ไม่จมไม่กระดก)
+ *    - Camera-Following Head & Eye Contact (±43° ค้างมุมไม่บิดคอ)
  *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
  * 3. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
  *    มองผ่านกระจกเห็นอนุสาวรีย์ชัยสมรภูมิ, สกายวอล์กวงเวียน, ป้ายรถเมล์หน้ารพ.,
@@ -1764,12 +1765,14 @@
                 if (seenMats.has(m)) return seenMats.get(m);
                 const phys = m.isMeshPhysicalMaterial ? m : new THREE.MeshPhysicalMaterial();
                 if (!m.isMeshPhysicalMaterial) {
-                  phys.name = m.name; phys.color.copy(m.color);
+                  phys.name = m.name;
+                  if (m.color) phys.color.copy(m.color);
                   phys.map = m.map; phys.normalMap = m.normalMap;
                   if (m.normalScale) phys.normalScale.copy(m.normalScale);
                   phys.roughnessMap = m.roughnessMap; phys.metalnessMap = m.metalnessMap;
                   phys.aoMap = m.aoMap; phys.aoMapIntensity = m.aoMapIntensity;
-                  phys.emissive.copy(m.emissive); phys.emissiveMap = m.emissiveMap; phys.emissiveIntensity = m.emissiveIntensity;
+                  if (m.emissive) phys.emissive.copy(m.emissive);
+                  phys.emissiveMap = m.emissiveMap; phys.emissiveIntensity = m.emissiveIntensity;
                   phys.alphaMap = m.alphaMap; phys.roughness = m.roughness; phys.metalness = m.metalness;
                   phys.transparent = m.transparent; phys.opacity = m.opacity; phys.alphaTest = m.alphaTest;
                   phys.side = m.side; phys.depthWrite = m.depthWrite;
@@ -2230,6 +2233,15 @@
                 sim.doubleBlink = true; sim.nextBlinkTs = t + 0.17;
               } else {
                 sim.doubleBlink = false;
+                sim.nextBlinkTs = t + (griefPower > 0.35 ? 1.8 : 2.5) + Math.random() * 2.8;
+              }
+            }
+          }
+          if (sim.blink > 0.001) {
+            target.eyeBlinkLeft = Math.max(target.eyeBlinkLeft || 0, sim.blink);
+            target.eyeBlinkRight = Math.max(target.eyeBlinkRight || 0, sim.blink);
+          }
+
           // 3.6 จิตวิทยาสายตา 5 โหมด + หันศีรษะและกลอกตามองตามมุมกล้องอัตโนมัติ (±43° ค้างมุมไม่บิดคอ)
           if (tiaRig.head) {
             tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
@@ -2614,7 +2626,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.81',
+    version: '2027.82',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
