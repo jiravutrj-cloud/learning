@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.85)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.87)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
  *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
@@ -8,8 +8,8 @@
  *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
  *    - Intra-Sentence Emotion Beats Timeline (เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค)
  *    - Balanced Eyelid/Brow Morphs & Shadow-Free Lash/Brow Cards (แก้ขอบตา/ใต้คิ้วดำ)
- *    - Full 10-Finger Precision Alignment (แยกซ้าย-ขวาแม่นยำทั้งชื่อและพิกัด X เรียงนิ้วครบไม่จมกางเกง)
- *    - Camera-Following Head & Eye Contact (±43° ค้างมุมไม่บิดคอ)
+ *    - Full 10-Finger Precision Alignment (คงนิ้วสวย 9 นิ้ว + พับเฉพาะนิ้วก้อยฝั่งขวาของภาพเข้าหาเข่า)
+ *    - Camera-Following Head & Eye Contact (±43° ค้างมุมไม่บิดคอ) + Ponytail Physics
  *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
  * 3. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
  *    มองผ่านกระจกเห็นอนุสาวรีย์ชัยสมรภูมิ, สกายวอล์กวงเวียน, ป้ายรถเมล์หน้ารพ.,
@@ -2442,11 +2442,95 @@
               if (gEl >= sim.gestureDur) {
                 sim.gestureType = null;
               } else {
-                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): คงนิ้วชี้-กลาง-นางไว้เหมือนเดิม ปรับเฉพาะนิ้วก้อยให้โค้งพับเข้าหาแนวเข่าและชิดนิ้วนาง
+                const gp = gEl / Math.max(0.1, sim.gestureDur);
+                const fade = Math.sin(gp * Math.PI);
+                if (sim.gestureType === 'nod') gestP = Math.sin(gp * Math.PI * 4) * 0.11 * fade;
+                else if (sim.gestureType === 'nod_slow') gestP = Math.sin(gp * Math.PI * 2) * 0.085 * fade;
+                else if (sim.gestureType === 'shake') gestY = Math.sin(gp * Math.PI * 4) * 0.14 * fade;
+                else if (sim.gestureType === 'shake_slow') gestY = Math.sin(gp * Math.PI * 2) * 0.095 * fade;
+                else if (sim.gestureType === 'tilt') gestR = Math.sin(gp * Math.PI) * 0.12 * fade;
+                else if (sim.gestureType === 'sigh_drop') gestP = Math.sin(gp * Math.PI) * 0.13 * fade;
+              }
+            }
+
+            const listenNod = (state.listening && !state.speaking && !state.thinking)
+              ? Math.sin(t * 2.15) * 0.026
+              : 0;
+            const breathRate = blendScalar('breathRate', 1.0);
+            const nodP = speakEnergy > 0.05
+              ? Math.sin(t * 4.4) * 0.032 * speakEnergy
+              : Math.sin(t * 1.15 * breathRate) * 0.012;
+            const nodY = speakEnergy > 0.05
+              ? Math.cos(t * 2.4) * 0.026 * speakEnergy
+              : Math.sin(t * 0.52) * 0.014;
+
+            const basePitch = blendScalar('headPitch', 0.0);
+            const baseYaw = blendScalar('headYaw', 0.0);
+            const baseRoll = blendScalar('headRoll', 0.0);
+
+            const gP = THREE.MathUtils.clamp(basePitch + headGoalPitch + nodP + gestP + listenNod + griefSobPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
+            const gY = THREE.MathUtils.clamp(baseYaw + headGoalYaw + nodY + gestY, -HEAD_MAX_YAW, HEAD_MAX_YAW);
+            const gR = THREE.MathUtils.clamp(baseRoll + Math.sin(t * 0.44) * 0.018 + gestR, -0.22, 0.22);
+
+            const hlr = 1 - Math.exp(-dt * (camIsMoving ? 7.5 : 5.2));
+            sim.headPitch += (gP - sim.headPitch) * hlr;
+            sim.headYaw += (gY - sim.headYaw) * hlr;
+            sim.headRoll += (gR - sim.headRoll) * hlr;
+
+            tiaRig.head.quaternion.copy(tiaRig.headRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.right, sim.headPitch); tiaRig.head.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.up, sim.headYaw); tiaRig.head.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.fwd, sim.headRoll); tiaRig.head.quaternion.premultiply(tmpQ);
+            tiaRig.head.updateMatrixWorld(true);
+
+            if (tiaRig.ponyRoot && tiaRig.ponyRelMat && tiaRig.ponyRoot.parent) {
+              tiaRig.ponyRoot.parent.updateMatrixWorld(true);
+              tmpMat.multiplyMatrices(tiaRig.head.matrixWorld, tiaRig.ponyRelMat);
+              tmpInvP.copy(tiaRig.ponyRoot.parent.matrixWorld).invert();
+              tmpMat.premultiply(tmpInvP).decompose(tmpPos, tmpQ, tmpSc);
+              tiaRig.ponyRoot.position.copy(tmpPos);
+              tiaRig.ponyRoot.quaternion.copy(tmpQ);
+            }
+
+            const yawVel = (sim.headYaw - sim.prevYaw) / Math.max(0.005, dt);
+            const pitchVel = (sim.headPitch - sim.prevPitch) / Math.max(0.005, dt);
+            sim.prevYaw = sim.headYaw;
+            sim.prevPitch = sim.headPitch;
+
+            if (tiaRig.ponyChain.length) {
+              const targetZ = THREE.MathUtils.clamp(-yawVel * 0.055 + Math.sin(t * 1.1) * 0.018, -0.22, 0.22);
+              const targetX = THREE.MathUtils.clamp(-pitchVel * 0.045 + Math.cos(t * 0.9) * 0.014, -0.18, 0.18);
+              const pl = 1 - Math.exp(-dt * 4.5);
+              sim.hairVelZ += (targetZ - sim.hairVelZ) * pl;
+              sim.hairVelX += (targetX - sim.hairVelX) * pl;
+              for (let i = 0; i < tiaRig.ponyChain.length; i++) {
+                const p = tiaRig.ponyChain[i];
+                const w = 0.55 + (i % 6) * 0.14;
+                p.bone.quaternion.copy(p.restQ);
+                tmpQ.setFromAxisAngle(p.fwd, sim.hairVelZ * w); p.bone.quaternion.premultiply(tmpQ);
+                tmpQ.setFromAxisAngle(p.right, sim.hairVelX * w); p.bone.quaternion.premultiply(tmpQ);
+              }
+            }
+          }
+
+          // 3.9 จัดเรียงนิ้วมือทั้ง 10 นิ้ว (คงนิ้วสวยทั้ง 9 นิ้วไว้เดิม 100% ปรับพับเฉพาะนิ้วก้อยฝั่งขวาของภาพเข้าหาแนวเข่า)
+          if (tiaRig.fingerChains.length) {
+            const goalF = THREE.MathUtils.clamp(blendScalar('fingerTension', 0.0), 0.0, 0.20);
+            sim.fingerCur += (goalF - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
+            for (let i = 0; i < tiaRig.fingerChains.length; i++) {
+              const f = tiaRig.fingerChains[i];
+              const micro = Math.sin(t * 1.35 + i * 0.45) * 0.008;
+              let ang = 0;
+              let tuckAng = 0;
+
+              if (f.isThumb) {
+                ang = sim.fingerCur * 0.14 + micro * 0.5;
+              } else if (f.isRight) {
+                // มือขวาคุณฌิชา (ฝั่งซ้ายของภาพ): คงตำแหน่งสวยเดิมไม่จมผ้ายีนส์ครบทั้ง 5 นิ้ว
                 if (f.fingerKind === 'pinky') {
-                  if (f.seg === 1) { ang = 0.20 + sim.fingerCur * 0.08 + micro * 0.4; tuckAng = 0.24; }
-                  else if (f.seg === 2) { ang = 0.38 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.08; }
-                  else { ang = 0.30 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.04; }
+                  if (f.seg === 1) { ang = -0.085 + micro * 0.3; tuckAng = 0.10; }
+                  else if (f.seg === 2) { ang = -0.032 + micro * 0.3; tuckAng = 0.04; }
+                  else { ang = 0.004 + micro * 0.3; }
                 } else if (f.fingerKind === 'ring') {
                   if (f.seg === 1) { ang = -0.062 + micro * 0.4; tuckAng = 0.02; }
                   else if (f.seg === 2) ang = -0.010 + sim.fingerCur * 0.10 + micro;
@@ -2456,17 +2540,16 @@
                   else if (f.seg === 2) ang = 0.008 + sim.fingerCur * 0.12 + micro;
                   else ang = 0.014 + sim.fingerCur * 0.14 + micro;
                 } else {
-                  // index มือขวา
                   if (f.seg === 1) ang = -0.032 + micro * 0.4;
                   else if (f.seg === 2) ang = 0.010 + sim.fingerCur * 0.12 + micro;
                   else ang = 0.016 + sim.fingerCur * 0.14 + micro;
                 }
               } else {
-                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): เรียงนิ้วชิดสวยรับโค้งเข่า และเก็บนิ้วก้อยไม่ให้แยกห่างหรือชี้ห้อย
+                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): คงนิ้วชี้-กลาง-นางเดิม 100% ปรับพับเฉพาะนิ้วก้อยเข้าหาแนวเข่าและชิดนิ้วนาง
                 if (f.fingerKind === 'pinky') {
-                  if (f.seg === 1) { ang = 0.055 + sim.fingerCur * 0.08 + micro * 0.4; tuckAng = 0.22; }
-                  else if (f.seg === 2) { ang = 0.175 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.08; }
-                  else { ang = 0.155 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.04; }
+                  if (f.seg === 1) { ang = 0.22 + sim.fingerCur * 0.08 + micro * 0.4; tuckAng = 0.24; }
+                  else if (f.seg === 2) { ang = 0.38 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.08; }
+                  else { ang = 0.30 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.04; }
                 } else if (f.fingerKind === 'ring') {
                   if (f.seg === 1) ang = -0.034 + micro * 0.4;
                   else if (f.seg === 2) ang = 0.015 + sim.fingerCur * 0.14 + micro;
@@ -2476,7 +2559,6 @@
                   else if (f.seg === 2) ang = 0.014 + sim.fingerCur * 0.14 + micro;
                   else ang = 0.020 + sim.fingerCur * 0.16 + micro;
                 } else {
-                  // index มือซ้าย
                   if (f.seg === 1) ang = -0.026 + micro * 0.4;
                   else if (f.seg === 2) ang = 0.012 + sim.fingerCur * 0.14 + micro;
                   else ang = 0.018 + sim.fingerCur * 0.16 + micro;
@@ -2630,7 +2712,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.86',
+    version: '2027.87',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
