@@ -1,14 +1,14 @@
 /* ============================================================================
  * organ cloud 2.0 — e-Learning Keynote Launch Audio & Dawn Symphony Module
  * File: keynote-launch.js (Drop-in Production Module for learn.coerj.com)
- * Version: 2027.48-bilingual-studio-24khz
+ * Version: 2027.93-nicha-studio-24khz
  * Public Export: window.RJCLOUD_KEYNOTE
  * Fixes:
  *   1. Locks Studio 24kHz Female Voice ("Sulafat") across all 6 segments (1/6..6/6)
  *   2. Bilingual Flow: Thai (1/6..3/6 ending with "ขอบคุณค่ะ") -> English (4/6..6/6)
- *   3. Eliminates silent drop after 1/6 via WebAudio AudioBufferSourceNode on
- *      unlocked AudioContext + Quota-Safe Single-Lookahead + Backoff Retries
- *   4. Hybrid Edge Audio (./audio/keynote-1..6.wav -> 0.05s) + IndexedDB/RAM + Live TTS
+ *   3. Updated Script (v2027.93): AI Skill Lab กรณีศึกษาคุณฌิชา ห้องรับรองญาติ 3 มิติ อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี
+ *      พร้อมประกาศนียบัตรและใบรับรองดิจิทัล QR (ไม่กล่าวถึงหน่วยคะแนนในเสียงบรรยาย)
+ *   4. Bumps IndexedDB cache key (kn_v93_) & Edge version (?v=202793) to invalidate legacy audio clips
  *   5. Binary PCM16/WAV Magic-Byte Guard + Auto Silence Trim + Vocal EQ + Sidechain Ducking
  *   6. Auto-mounts cleanly on .hero-dawn-stage & auto-stops when entering Auth/Dashboard
  * ============================================================================ */
@@ -16,7 +16,7 @@
 (function (global) {
   'use strict';
 
-  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.53-no-subtitle-studio') {
+  if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === '2027.93-nicha-studio-24khz') {
     return;
   }
 
@@ -30,6 +30,10 @@
 
   function resolveAppsScriptUrl() {
     try {
+      const savedGas = global.localStorage && global.localStorage.getItem('rjcloud_gas_url');
+      if (savedGas && /^https?:\/\//i.test(savedGas.trim())) {
+        return savedGas.trim();
+      }
       if (global.RJCLOUD_CONFIG && global.RJCLOUD_CONFIG.appsScriptUrl) {
         return global.RJCLOUD_CONFIG.appsScriptUrl;
       }
@@ -71,8 +75,8 @@
       lang: 'th',
       voiceName: 'Sulafat',
       style: 'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่อบอุ่น ชัดถ้อยชัดคำ น่าเชื่อถือระดับสตูดิโอ',
-      caption: '2/6 • ห้องเรียน 5 ขั้นตอน เทียบโอน Onsite อัตโนมัติ พร้อมประกาศนียบัตร QR และหน่วยคะแนน CNEU',
-      text: 'ภายในแพลตฟอร์มประกอบด้วยเส้นทางการเรียนรู้ครบ 5 ขั้นตอน ตั้งแต่แบบทดสอบก่อนเรียน บทเรียนออนไลน์พร้อมผู้ช่วยวิชาการเอไอ ระบบเทียบโอนชั่วโมงอบรมออนไซต์อัตโนมัติ และใบประกาศนียบัตรดิจิทัลคิวอาร์ พร้อมสิทธิ์หน่วยคะแนนการศึกษาต่อเนื่อง ซีเอ็นอียู สำหรับพยาบาลวิชาชีพค่ะ',
+      caption: '2/6 • ห้องเรียน 5 ขั้นตอน เทียบโอน Onsite อัตโนมัติ พร้อมประกาศนียบัตรและใบรับรองดิจิทัล QR',
+      text: 'ภายในแพลตฟอร์มประกอบด้วยเส้นทางการเรียนรู้ครบ 5 ขั้นตอน ตั้งแต่แบบทดสอบก่อนเรียน บทเรียนออนไลน์พร้อมผู้ช่วยวิชาการเอไอ ระบบเทียบโอนชั่วโมงอบรมออนไซต์อัตโนมัติ จนถึงแบบทดสอบหลังเรียน และใบประกาศนียบัตรดิจิทัลพร้อมคิวอาร์โค้ดสำหรับตรวจสอบรับรองค่ะ',
       gapAfterMs: 70
     },
     {
@@ -81,8 +85,8 @@
       lang: 'th',
       voiceName: 'Sulafat',
       style: 'พูดภาษาไทยด้วยน้ำเสียงผู้หญิงที่อบอุ่น ซาบซึ้ง เปี่ยมด้วยเมตตาแห่งการให้ชีวิต ระดับสตูดิโอ',
-      caption: '3/6 • ห้องฝึกสื่อสาร AI Skill Lab 10 สเต็ป หลัก SPIKES & Decoupling เพราะ 1 ผู้ให้ = 8 ชีวิตใหม่ ขอบคุณค่ะ',
-      text: 'พร้อมสัมผัสห้องฝึกสื่อสาร เอไอ สกิล แล็บ 10 สเต็ป ด้วยหลักสไปค์และดีคัปปลิ้ง บนฉากต้นดอกท้ออรุณรุ่ง ที่ปกป้องข้อมูลเสียงตามมาตรฐานพีดีพีเอร้อยเปอร์เซ็นต์ เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญแตะปุ่มเข้าสู่ระบบเพื่อเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ',
+      caption: '3/6 • ห้องฝึก AI Skill Lab 10 สเต็ป กรณีศึกษาคุณฌิชา • ห้องรับรอง 3 มิติ อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี ขอบคุณค่ะ',
+      text: 'พร้อมสัมผัสห้องฝึกสื่อสาร เอไอ สกิล แล็บ 10 สเต็ป กรณีศึกษาคุณฌิชา ภายในห้องรับรองญาติสามมิติ อาคารอุบัติเหตุฉุกเฉิน โรงพยาบาลราชวิถี ด้วยหลักสไปค์และดีคัปปลิ้ง ที่ปกป้องข้อมูลตามมาตรฐานพีดีพีเอร้อยเปอร์เซ็นต์ เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญแตะปุ่มเข้าสู่ระบบเพื่อเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ',
       gapAfterMs: 150
     },
     {
@@ -101,8 +105,8 @@
       lang: 'en',
       voiceName: 'Sulafat',
       style: 'Speak in warm, clear, informative international female English at broadcast quality.',
-      caption: '5/6 • [EN] 5-step clinical journey, automated Onsite credit transfer, QR certificates, and CNEU for nurses.',
-      text: 'Explore our structured five-step clinical learning journey featuring pre-test diagnostics, AI-assisted modules, automated onsite hour transfer, QR-verified digital certificates, and CNEU credits for registered nurses.',
+      caption: '5/6 • [EN] 5-step clinical journey, automated Onsite credit transfer, and QR-verified digital certificates.',
+      text: 'Explore our structured five-step clinical learning journey featuring pre-test diagnostics, AI-assisted video modules, automated onsite hour transfer, post-test assessment, and QR-verified digital certificates for multidisciplinary healthcare professionals.',
       gapAfterMs: 55
     },
     {
@@ -111,8 +115,8 @@
       lang: 'en',
       voiceName: 'Sulafat',
       style: 'Speak in warm, heartfelt, compassionate international female English.',
-      caption: '6/6 • [EN] 10-step AI Skill Lab (SPIKES & Decoupling • 100% PDPA) — 1 donor saves up to 8 lives. Thank you.',
-      text: 'Practice compassionate family communication in our ten-step AI Skill Lab built on SPIKES and decoupling under the blooming dawn peach tree with full PDPA privacy protection, because one donor can save up to eight lives. Please tap Enter System to begin. Thank you.',
+      caption: '6/6 • [EN] 10-step AI Skill Lab (Nicha Case • 3D Emergency Bldg Room, Rajavithi Hospital) — 1 donor saves up to 8 lives. Thank you.',
+      text: 'Practice compassionate family communication with Nicha in our ten-step AI Skill Lab inside the 3D family room of the Emergency Building at Rajavithi Hospital, built on SPIKES and decoupling with full PDPA privacy protection, because one donor can save up to eight lives. Please tap Enter System to begin. Thank you.',
       gapAfterMs: 0
     }
   ];
@@ -502,7 +506,7 @@
     if (!isRealHostEnv() || !seg || !seg.edgeFile || edgeMissCount >= 2) return null;
     const exts = ['.wav', '.mp3'];
     for (let i = 0; i < exts.length; i++) {
-      const url = EDGE_AUDIO_BASE + seg.edgeFile + exts[i] + '?v=202753';
+      const url = EDGE_AUDIO_BASE + seg.edgeFile + exts[i] + '?v=202793';
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 2600) : null;
       try {
@@ -572,7 +576,7 @@
 
   function fetchStudioClip(seg) {
     if (!seg || !seg.text) return Promise.resolve(null);
-    const cacheKey = 'kn_v48_' + seg.key;
+    const cacheKey = 'kn_v93_' + seg.key;
     if (memAudioCache.has(cacheKey)) return Promise.resolve(memAudioCache.get(cacheKey));
     if (inflightMap.has(cacheKey)) return inflightMap.get(cacheKey);
 
@@ -767,7 +771,7 @@
     const ensureIdx = function (idx) {
       if (idx < 0 || idx >= total) return Promise.resolve(null);
       const seg = KEYNOTE_SEGMENTS[idx];
-      const key = 'kn_v48_' + seg.key;
+      const key = 'kn_v93_' + seg.key;
       return fetchStudioClip(seg).then(function (blob) {
         if (blob && audioCtx) decodeAndTrimBuffer(blob, key).catch(function () {});
         return blob;
@@ -779,7 +783,7 @@
     for (let i = 0; i < total; i++) {
       if (voiceSessionId !== sid) return;
       const seg = KEYNOTE_SEGMENTS[i];
-      const key = 'kn_v48_' + seg.key;
+      const key = 'kn_v93_' + seg.key;
 
       if (!memAudioCache.has(key)) {
         voiceLoading = true;
@@ -977,7 +981,7 @@
 
     // Pre-warm Edge ./audio/keynote-1.wav quietly in background while Welcome Card is shown
     tryFetchEdgeAudio(KEYNOTE_SEGMENTS[0]).then(function (b) {
-      if (b) memAudioCache.set('kn_v48_' + KEYNOTE_SEGMENTS[0].key, b);
+      if (b) memAudioCache.set('kn_v93_' + KEYNOTE_SEGMENTS[0].key, b);
     }).catch(function () {});
   }
 
@@ -1067,7 +1071,7 @@
   }
 
   global.RJCLOUD_KEYNOTE = {
-    version: '2027.53-no-subtitle-studio',
+    version: '2027.93-nicha-studio-24khz',
     segments: KEYNOTE_SEGMENTS,
     start: startKeynoteNarration,
     stop: stopAll,
