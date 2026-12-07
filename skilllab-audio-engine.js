@@ -531,6 +531,98 @@
             clearTimeout(tm);
             fin(null);
           };
+        } catch (_) {
+          clearTimeout(tm);
+          fin(null);
+        }
+      });
+    }
+
+    async function idbGet(key) {
+      if (memCache.has(key)) return memCache.get(key);
+      var db = await openDb();
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        var done = false;
+        var fin = function (v) {
+          if (!done) {
+            done = true;
+            resolve(v);
+          }
+        };
+        var tm = setTimeout(function () {
+          fin(null);
+        }, 450);
+        try {
+          var tx = db.transaction('clips', 'readonly');
+          var req = tx.objectStore('clips').get(key);
+          req.onsuccess = function () {
+            clearTimeout(tm);
+            var b = req.result;
+            if (b instanceof Blob && b.size >= MIN_AUDIO_BYTES) {
+              memCache.set(key, b);
+              fin(b);
+            } else {
+              fin(null);
+            }
+          };
+          req.onerror = function () {
+            clearTimeout(tm);
+            fin(null);
+          };
+        } catch (_) {
+          clearTimeout(tm);
+          fin(null);
+        }
+      });
+    }
+
+    function idbPut(key, blob) {
+      if (!blob || blob.size < MIN_AUDIO_BYTES) return;
+      memCache.set(key, blob);
+      openDb().then(function (db) {
+        if (!db) return;
+        try {
+          db.transaction('clips', 'readwrite').objectStore('clips').put(blob, key);
+        } catch (_) {}
+      });
+    }
+
+    async function tryFetchEdge(edgeFile, lang) {
+      if (!edgeFile || !isRealWebHost() || edgeMissCount >= 6) return null;
+      var suffix = lang === 'en' && !/-en$/i.test(edgeFile) ? '-en' : '';
+      var candidates = suffix ? [edgeFile + suffix, edgeFile] : [edgeFile];
+      for (var i = 0; i < candidates.length; i++) {
+        var url = EDGE_AUDIO_BASE + candidates[i] + '.wav?v=' + EDGE_AUDIO_VER;
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var tm = ctrl
+          ? setTimeout(function () {
+              try {
+                ctrl.abort();
+              } catch (_) {}
+            }, 3800)
+          : null;
+        try {
+          var res = await fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'force-cache' });
+          if (tm) clearTimeout(tm);
+          if (res.ok) {
+            var blob = await res.blob();
+            if (blob && blob.size >= MIN_AUDIO_BYTES) {
+              var head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+              if (detectAudioMime(head)) {
+                edgeMissCount = 0;
+                return blob;
+              }
+            }
+          }
+        } catch (_) {
+          if (tm) clearTimeout(tm);
+        }
+      }
+      edgeMissCount += 1;
+      return null;
+    }
+
     // เรียก Gemini TTS โดยตรงแบบ 3-Tier Failover (3.8 -> 3.8-lite -> 2.5) หากผู้ใช้ใส่ Backup API Key ในหน้าตั้งค่า
     async function requestDirectGeminiOnce(apiKey, cleanText, voiceName, style) {
       var lastErr = 'Direct Gemini failed';
