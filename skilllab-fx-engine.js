@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.88)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.89)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
  *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
@@ -2489,6 +2489,24 @@
 
             const yawVel = (sim.headYaw - sim.prevYaw) / Math.max(0.005, dt);
             const pitchVel = (sim.headPitch - sim.prevPitch) / Math.max(0.005, dt);
+            sim.prevYaw = sim.headYaw;
+            sim.prevPitch = sim.headPitch;
+
+            if (tiaRig.ponyChain.length) {
+              const tZ = THREE.MathUtils.clamp(-yawVel * 0.055 + Math.sin(t * 1.1) * 0.020, -0.22, 0.22);
+              const tX = THREE.MathUtils.clamp(-pitchVel * 0.045 + Math.cos(t * 0.9) * 0.016, -0.18, 0.18);
+              const pl = 1 - Math.exp(-dt * 4.5);
+              sim.hairVelZ += (tZ - sim.hairVelZ) * pl;
+              sim.hairVelX += (tX - sim.hairVelX) * pl;
+              for (let i = 0; i < tiaRig.ponyChain.length; i++) {
+                const p = tiaRig.ponyChain[i], w = 0.55 + (i % 6) * 0.14;
+                p.bone.quaternion.copy(p.restQ);
+                tmpQ.setFromAxisAngle(p.fwd, sim.hairVelZ * w); p.bone.quaternion.premultiply(tmpQ);
+                tmpQ.setFromAxisAngle(p.right, sim.hairVelX * w); p.bone.quaternion.premultiply(tmpQ);
+              }
+            }
+          }
+
           // 3.9 จัดเรียงนิ้วมือทั้ง 10 นิ้ว (คงนิ้วสวยทั้ง 9 นิ้วไว้เดิม 100% และยกนิ้วก้อยฝั่งขวาของภาพขึ้นเสมอกับอีกข้าง)
           if (tiaRig.fingerChains.length) {
             const goalF = THREE.MathUtils.clamp(blendScalar('fingerTension', 0.0), 0.0, 0.20);
@@ -2526,25 +2544,6 @@
                   if (f.seg === 1) { ang = -0.095 + micro * 0.3; tuckAng = 0.12; }
                   else if (f.seg === 2) { ang = -0.035 + micro * 0.3; tuckAng = 0.05; }
                   else { ang = 0.005 + micro * 0.3; }
-                } else if (f.fingerKind === 'ring') {
-                  if (f.seg === 1) { ang = -0.062 + micro * 0.4; tuckAng = 0.02; }
-                  else if (f.seg === 2) ang = -0.010 + sim.fingerCur * 0.10 + micro;
-                  else ang = 0.010 + sim.fingerCur * 0.12 + micro;
-                } else if (f.fingerKind === 'middle') {
-                  if (f.seg === 1) ang = -0.044 + micro * 0.4;
-                  else if (f.seg === 2) ang = 0.008 + sim.fingerCur * 0.12 + micro;
-                  else ang = 0.014 + sim.fingerCur * 0.14 + micro;
-                } else {
-                  if (f.seg === 1) ang = -0.032 + micro * 0.4;
-                  else if (f.seg === 2) ang = 0.010 + sim.fingerCur * 0.12 + micro;
-                  else ang = 0.016 + sim.fingerCur * 0.14 + micro;
-                }
-              } else {
-                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): คงนิ้วชี้-กลาง-นางเดิม 100% ปรับพับเฉพาะนิ้วก้อยเข้าหาแนวเข่าและชิดนิ้วนาง
-                if (f.fingerKind === 'pinky') {
-                  if (f.seg === 1) { ang = 0.22 + sim.fingerCur * 0.08 + micro * 0.4; tuckAng = 0.24; }
-                  else if (f.seg === 2) { ang = 0.38 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.08; }
-                  else { ang = 0.30 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.04; }
                 } else if (f.fingerKind === 'ring') {
                   if (f.seg === 1) ang = -0.034 + micro * 0.4;
                   else if (f.seg === 2) ang = 0.015 + sim.fingerCur * 0.14 + micro;
@@ -2707,7 +2706,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.88',
+    version: '2027.89',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
