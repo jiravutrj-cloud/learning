@@ -39,7 +39,7 @@
             [
               './data.js',
               './learning-core.js?v=202793',
-              './cert-engine.js',
+              './cert-engine.js?v=202793',
               './keynote-launch.js?v=202793',
               './hero-peach-engine.js?v=202744'
             ].forEach(function (src) {
@@ -2263,6 +2263,7 @@
             const studySecondsRef = useRef(studySeconds);
             useEffect(() => { studySecondsRef.current = studySeconds; }, [studySeconds]);
             const skillLabReturnHandledRef = useRef(false);
+            const publishedCertSyncRef = useRef('');
 
             useEffect(() => {
                 try {
@@ -2408,6 +2409,89 @@
                     } catch (_) {}
                 }
             }, []);
+
+            // Publish PDPA Zero-PII public verification record to Firestore: certificates/{certificateCode}
+            const publishPublicCertificateRecord = useCallback(async (targetUser) => {
+                if (!fbDb || !targetUser?.certificateCode || targetUser.isSandboxPreview || targetUser.isAdminPreviewSession) return false;
+                const certCode = String(targetUser.certificateCode || '').trim().toUpperCase();
+                if (!certCode) return false;
+                try {
+                    const certEngine = window.RJCLOUD_CERT || CERT;
+                    const allowPublicCneu = Boolean(SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true);
+                    const hrsStr = String(activeCourse?.trainingHours || cneuConfig?.trainingHours || certTemplate?.trainingHours || '8');
+                    const mergedCertTpl = {
+                        ...certTemplate,
+                        courseTitleTH: activeCourse?.titleTH || certTemplate?.courseTitleTH || DEFAULT_CERT_TEMPLATE.courseTitleTH,
+                        courseTitleEN: activeCourse?.titleEN || certTemplate?.courseTitleEN || DEFAULT_CERT_TEMPLATE.courseTitleEN,
+                        trainingHours: hrsStr,
+                        showPublicCneu: allowPublicCneu
+                    };
+                    const mergedCneuCfg = {
+                        ...cneuConfig,
+                        trainingHours: hrsStr,
+                        showPublicCneu: allowPublicCneu
+                    };
+
+                    let payload = null;
+                    if (typeof certEngine.buildPublicCertPayload === 'function') {
+                        payload = certEngine.buildPublicCertPayload({
+                            code: certCode,
+                            user: targetUser,
+                            finalName: targetUser.name,
+                            nameEN: targetUser.nameEN || '',
+                            license: targetUser.license || targetUser.id || '',
+                            finalHospital: targetUser.hospital || '',
+                            certTemplate: mergedCertTpl,
+                            cneuConfig: mergedCneuCfg,
+                            issuedAt: targetUser.certificateIssuedAt || new Date().toISOString()
+                        });
+                    } else {
+                        const isNurseReal = isNurseCneuEligibleSafe(targetUser);
+                        payload = {
+                            code: certCode,
+                            name: targetUser.name || 'ผู้สำเร็จการอบรม',
+                            nameEN: targetUser.nameEN || '',
+                            license: targetUser.license || targetUser.id || '',
+                            position: targetUser.position || 'บุคลากรทางการแพทย์',
+                            professionGroup: targetUser.professionGroup || 'บุคลากรสหวิชาชีพ',
+                            cneuEligible: isNurseReal,
+                            creditType: 'HOURS',
+                            creditLabelTH: `รับรองระยะเวลาการฝึกอบรมมาตรฐานวิชาชีพ จำนวน ${hrsStr} ชั่วโมง`,
+                            trainingHours: hrsStr,
+                            hospital: targetUser.hospital || '',
+                            department: targetUser.department || '',
+                            province: targetUser.province || '',
+                            courseTitleTH: mergedCertTpl.courseTitleTH,
+                            courseTitleEN: mergedCertTpl.courseTitleEN,
+                            orgTitleTH: mergedCertTpl.orgTitleTH || DEFAULT_CERT_TEMPLATE.orgTitleTH,
+                            signerName: mergedCertTpl.signerName || DEFAULT_CERT_TEMPLATE.signerName,
+                            signerPosition: mergedCertTpl.signerPosition || DEFAULT_CERT_TEMPLATE.signerPosition,
+                            posttestScore: targetUser.posttest || 'ผ่านเกณฑ์มาตรฐาน (≥ 80%)',
+                            skillLabBestScore: typeof targetUser.skillLabLastScore === 'number'
+                                ? targetUser.skillLabLastScore
+                                : (typeof targetUser.skillLabBestScore === 'number' ? targetUser.skillLabBestScore : null),
+                            cneuActivityCode: '',
+                            cneuCredits: '',
+                            cmeActivityCode: '',
+                            cmeCredits: '',
+                            issuedAt: targetUser.certificateIssuedAt || new Date().toISOString(),
+                            status: 'valid'
+                        };
+                    }
+
+                    // PDPA Zero-PII Guard: ensure email & phone never leak into public certificates collection
+                    if (payload && typeof payload === 'object') {
+                        delete payload.email;
+                        delete payload.phone;
+                        payload.updatedAt = new Date().toISOString();
+                        await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'certificates', certCode), payload, { merge: true });
+                        return true;
+                    }
+                } catch (err) {
+                    console.warn('Public certificate registry sync warning:', err);
+                }
+                return false;
+            }, [activeCourse, certTemplate, cneuConfig]);
 
             // Ingest latest AI Skill Lab v2027.93 result from localStorage['rjcloud_skilllab_history_v2'][0] & handle ?return=posttest
             useEffect(() => {
@@ -2840,16 +2924,18 @@
                 const pct = Math.round((correct / total) * 100);
                 const scoreStr = `${correct}/${total} (${pct}%)`;
 
+                const isPostPassed = mode === 'posttest' && pct >= MIN_POSTTEST_PERCENT;
                 const patch = mode === 'pretest'
                     ? { pretest: scoreStr, pretestScore: correct, pretestPercent: pct }
                     : {
                         posttest: scoreStr,
                         posttestScore: correct,
                         posttestPercent: pct,
-                        passed: pct >= MIN_POSTTEST_PERCENT
+                        passed: isPostPassed || Boolean(user.passed),
+                        ...(isPostPassed ? { status: 'ผ่าน', certificateClaimed: true } : {})
                     };
 
-                if (mode === 'posttest' && pct >= MIN_POSTTEST_PERCENT && !user.certificateCode) {
+                if (isPostPassed && !user.certificateCode) {
                     const rnd = Math.floor(1000 + Math.random() * 9000);
                     patch.certificateCode = `${certTemplate.certPrefix || 'RJC-2027'}-${String(user.license).slice(-4)}-${rnd}`;
                     patch.certificateIssuedAt = new Date().toISOString();
@@ -2857,6 +2943,10 @@
 
                 const updated = { ...user, ...patch, studySeconds, updatedAt: new Date().toISOString() };
                 await persistUserState(updated);
+                if (isPostPassed && updated.certificateCode) {
+                    await publishPublicCertificateRecord(updated);
+                    publishedCertSyncRef.current = `${updated.certificateCode}|${updated.posttest || ''}|${updated.skillLabLastScore ?? ''}|${updated.name || ''}|${updated.hospital || ''}`;
+                }
                 setQuizSubmitting(false);
 
                 if (mode === 'pretest') {
@@ -2882,9 +2972,22 @@
                 showToast('บันทึกแบบประเมินความพึงพอใจเรียบร้อย ขอบคุณค่ะ');
             };
 
+            // Auto-sync public verification record when viewing certificate (supports existing passed learners & refreshed Skill Lab scores)
+            useEffect(() => {
+                if (view !== 'certificate' || !user?.certificateCode || !step4PostDone || user.isSandboxPreview || user.isAdminPreviewSession) return;
+                const syncKey = `${user.certificateCode}|${user.posttest || ''}|${user.skillLabLastScore ?? ''}|${user.name || ''}|${user.hospital || ''}`;
+                if (publishedCertSyncRef.current === syncKey) return;
+                publishedCertSyncRef.current = syncKey;
+                publishPublicCertificateRecord(user);
+            }, [view, user, step4PostDone, publishPublicCertificateRecord]);
+
             useEffect(() => {
                 if (view !== 'certificate' || !user || !certCanvasRef.current) return;
-                const verifyUrl = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}verify.html?code=${encodeURIComponent(user.certificateCode || user.license)}`;
+                const certEngine = window.RJCLOUD_CERT || CERT;
+                const certCodeForQr = user.certificateCode || user.license;
+                const verifyUrl = typeof certEngine.buildVerifyUrl === 'function'
+                    ? certEngine.buildVerifyUrl(certCodeForQr, certTemplate?.certPrefix)
+                    : `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}verify.html?code=${encodeURIComponent(certCodeForQr)}`;
                 const allowPublicCneu = Boolean(SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true);
                 const displayCertTemplate = allowPublicCneu
                     ? certTemplate
@@ -2899,9 +3002,12 @@
                     ? user
                     : { ...user, cneuEligible: false };
 
-                if (typeof CERT.drawCertificate === 'function') {
+                if (typeof certEngine.drawCertificate === 'function') {
                     try {
-                        CERT.drawCertificate(certCanvasRef.current, displayCertTemplate, displayUser, displayCneuConfig, displayCourse, verifyUrl);
+                        const res = certEngine.drawCertificate(certCanvasRef.current, displayCertTemplate, displayUser, displayCneuConfig, displayCourse, verifyUrl);
+                        if (res && typeof res.catch === 'function') {
+                            res.catch(() => drawCertificateFallback(certCanvasRef.current, displayCertTemplate, displayUser, displayCneuConfig, displayCourse, verifyUrl));
+                        }
                         return;
                     } catch (_) {}
                 }
