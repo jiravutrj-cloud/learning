@@ -1907,9 +1907,20 @@
                 const matchLeftName  = /(?:[._-]|\d)l(?:$|[._-])|(?:^l[._-])|left/i.test(lo);
                 const isRight = matchRightName ? true : (matchLeftName ? false : (fPosA.x < hipPos.x));
 
-                const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
-                if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
-                else curlAxisW.normalize();
+                const fingerKind = lo.includes('thumb') ? 'thumb'
+                  : (lo.includes('index') ? 'index'
+                  : (lo.includes('middle') ? 'middle'
+                  : (lo.includes('ring') ? 'ring' : 'pinky')));
+
+                // เฉพาะนิ้วก้อยมือซ้าย (ฝั่งขวาของภาพ) ที่ปลายนิ้วชี้เกือบดิ่งลง ใช้แกน +X พับโค้งเข้าหาแนวเข่าตรงๆ กันแกนกลับทิศ
+                let curlAxisW;
+                if (!isRight && fingerKind === 'pinky') {
+                  curlAxisW = new THREE.Vector3(1, 0, 0);
+                } else {
+                  curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
+                  if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
+                  else curlAxisW.normalize();
+                }
 
                 const toCenterW = new THREE.Vector3(hipPos.x - fPosA.x, 0, 0);
                 if (toCenterW.lengthSq() > 1e-4) toCenterW.normalize();
@@ -1917,11 +1928,6 @@
                 const tuckAxisW = new THREE.Vector3().crossVectors(fDirW, toCenterW);
                 if (tuckAxisW.lengthSq() < 0.01) tuckAxisW.set(0, isRight ? -1 : 1, 0);
                 else tuckAxisW.normalize();
-
-                const fingerKind = lo.includes('thumb') ? 'thumb'
-                  : (lo.includes('index') ? 'index'
-                  : (lo.includes('middle') ? 'middle'
-                  : (lo.includes('ring') ? 'ring' : 'pinky')));
 
                 tiaRig.fingerChains.push({
                   bone: b,
@@ -2436,85 +2442,11 @@
               if (gEl >= sim.gestureDur) {
                 sim.gestureType = null;
               } else {
-                const p = THREE.MathUtils.clamp(gEl / Math.max(0.2, sim.gestureDur), 0, 1);
-                const env = Math.sin(p * Math.PI);
-                if (sim.gestureType === 'nod') gestP = Math.sin(p * Math.PI * 2.0) * 0.13 * env;
-                else if (sim.gestureType === 'nod_slow') gestP = Math.sin(p * Math.PI) * 0.11;
-                else if (sim.gestureType === 'shake') gestY = Math.sin(p * Math.PI * 3.0) * 0.15 * env;
-                else if (sim.gestureType === 'shake_slow') gestY = Math.sin(p * Math.PI * 2.0) * 0.11 * env;
-                else if (sim.gestureType === 'tilt') gestR = env * 0.13;
-                else if (sim.gestureType === 'sigh_drop') gestP = env * 0.11;
-              }
-            }
-
-            const breathRate = blendScalar('breathRate', 1.0);
-            const listenNod = (state.listening && !state.speaking && !state.thinking) ? Math.sin(t * 2.1) * 0.022 : 0;
-            const nodP = speakEnergy > 0.05 ? Math.sin(t * 4.4) * 0.032 * speakEnergy : Math.sin(t * 1.15 * breathRate) * 0.012;
-            const nodY = speakEnergy > 0.05 ? Math.cos(t * 2.4) * 0.026 * speakEnergy : Math.sin(t * 0.52) * 0.014;
-            const gP = THREE.MathUtils.clamp(blendScalar('headPitch', 0) + headGoalPitch + nodP + listenNod + griefSobPitch + gestP, -0.34, 0.42);
-            const gY = THREE.MathUtils.clamp(blendScalar('headYaw', 0) + headGoalYaw + nodY + gestY, -0.82, 0.82);
-            const gR = THREE.MathUtils.clamp(blendScalar('headRoll', 0) + Math.sin(t * 0.44) * 0.018 + gestR, -0.24, 0.24);
-
-            const hlr = 1 - Math.exp(-dt * 5.6);
-            sim.headPitch += (gP - sim.headPitch) * hlr;
-            sim.headYaw   += (gY - sim.headYaw) * hlr;
-            sim.headRoll  += (gR - sim.headRoll) * hlr;
-
-            tiaRig.head.quaternion.copy(tiaRig.headRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.right, sim.headPitch); tiaRig.head.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.up,    sim.headYaw);   tiaRig.head.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.fwd,   sim.headRoll);  tiaRig.head.quaternion.premultiply(tmpQ);
-            tiaRig.head.updateMatrixWorld(true);
-
-            if (tiaRig.ponyRoot && tiaRig.ponyRelMat && tiaRig.ponyRoot.parent) {
-              tiaRig.ponyRoot.parent.updateMatrixWorld(true);
-              tmpMat.multiplyMatrices(tiaRig.head.matrixWorld, tiaRig.ponyRelMat);
-              tmpInvP.copy(tiaRig.ponyRoot.parent.matrixWorld).invert();
-              tmpMat.premultiply(tmpInvP).decompose(tmpPos, tmpQ, tmpSc);
-              tiaRig.ponyRoot.position.copy(tmpPos);
-              tiaRig.ponyRoot.quaternion.copy(tmpQ);
-            }
-
-            const yawVel = (sim.headYaw - sim.prevYaw) / Math.max(0.005, dt);
-            const pitchVel = (sim.headPitch - sim.prevPitch) / Math.max(0.005, dt);
-            sim.prevYaw = sim.headYaw;
-            sim.prevPitch = sim.headPitch;
-
-            if (tiaRig.ponyChain.length) {
-              const targetZ = THREE.MathUtils.clamp(-yawVel * 0.052 + Math.sin(t * 1.1) * 0.018, -0.22, 0.22);
-              const targetX = THREE.MathUtils.clamp(-pitchVel * 0.042 + Math.cos(t * 0.9) * 0.015, -0.18, 0.18);
-              const pl = 1 - Math.exp(-dt * 4.5);
-              sim.hairVelZ += (targetZ - sim.hairVelZ) * pl;
-              sim.hairVelX += (targetX - sim.hairVelX) * pl;
-              for (let i = 0; i < tiaRig.ponyChain.length; i++) {
-                const p = tiaRig.ponyChain[i];
-                const w = 0.55 + (i % 6) * 0.14;
-                p.bone.quaternion.copy(p.restQ);
-                tmpQ.setFromAxisAngle(p.fwd, sim.hairVelZ * w); p.bone.quaternion.premultiply(tmpQ);
-                tmpQ.setFromAxisAngle(p.right, sim.hairVelX * w); p.bone.quaternion.premultiply(tmpQ);
-              }
-            }
-          }
-
-          if (tiaRig.fingerChains.length) {
-            // จำกัดแรงกำนิ้วตามอารมณ์ไม่ให้ดึงนิ้วลงทะลุผิวกางเกงยีนส์
-            const targetFinger = THREE.MathUtils.clamp(blendScalar('fingerTension', 0), 0, 0.06);
-            sim.fingerCur += (targetFinger - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
-            for (let i = 0; i < tiaRig.fingerChains.length; i++) {
-              const f = tiaRig.fingerChains[i];
-              const micro = Math.sin(t * 1.2 + i * 0.45) * 0.0055;
-              let ang = 0;
-              let tuckAng = 0;
-
-              if (f.fingerKind === 'thumb') {
-                if (f.seg === 1) ang = -0.024 + micro * 0.4;
-                else ang = sim.fingerCur * 0.12 + micro * 0.4;
-              } else if (f.isRight) {
-                // มือขวาคุณฌิชา (ฝั่งซ้ายของภาพ): ไล่ระดับยกเหนือความโค้งต้นขาให้เห็นครบทั้ง 5 นิ้วและเล็บชัดเจน ไม่จมผ้า
+                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): คงนิ้วชี้-กลาง-นางไว้เหมือนเดิม ปรับเฉพาะนิ้วก้อยให้โค้งพับเข้าหาแนวเข่าและชิดนิ้วนาง
                 if (f.fingerKind === 'pinky') {
-                  if (f.seg === 1) { ang = -0.105 + micro * 0.35; tuckAng = 0.08; }
-                  else if (f.seg === 2) { ang = -0.028 + micro * 0.35; tuckAng = 0.03; }
-                  else { ang = 0.012 + micro * 0.35; tuckAng = 0.01; }
+                  if (f.seg === 1) { ang = 0.20 + sim.fingerCur * 0.08 + micro * 0.4; tuckAng = 0.24; }
+                  else if (f.seg === 2) { ang = 0.38 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.08; }
+                  else { ang = 0.30 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.04; }
                 } else if (f.fingerKind === 'ring') {
                   if (f.seg === 1) { ang = -0.062 + micro * 0.4; tuckAng = 0.02; }
                   else if (f.seg === 2) ang = -0.010 + sim.fingerCur * 0.10 + micro;
@@ -2698,7 +2630,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.85',
+    version: '2027.86',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
