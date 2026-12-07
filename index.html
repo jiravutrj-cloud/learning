@@ -38,9 +38,9 @@
 
             [
               './data.js',
-              './learning-core.js?v=202719',
+              './learning-core.js?v=202793',
               './cert-engine.js',
-              './keynote-launch.js?v=202753',
+              './keynote-launch.js?v=202793',
               './hero-peach-engine.js?v=202744'
             ].forEach(function (src) {
               const s = document.createElement('script');
@@ -565,7 +565,7 @@
             ]);
 
         const PROFESSION_GROUPS = [
-            { id: 'พยาบาล', label: 'พยาบาล', desc: 'พยาบาลวิชาชีพ / TC / ICU / ER / OR (สิทธิ์ CNEU)', defaultPos: 'พยาบาลวิชาชีพชำนาญการ' },
+            { id: 'พยาบาล', label: 'พยาบาล', desc: 'พยาบาลวิชาชีพ / TC / ICU / ER / OR', defaultPos: 'พยาบาลวิชาชีพชำนาญการ' },
             { id: 'แพทย์', label: 'แพทย์', desc: 'แพทย์ / ศัลยแพทย์ / วิสัญญี / อายุรแพทย์', defaultPos: 'นายแพทย์ชำนาญการ' },
             { id: 'บุคลากรสหวิชาชีพ', label: 'บุคลากรสหวิชาชีพ', desc: 'เภสัชกร / เทคนิคการแพทย์ / สังคมสงเคราะห์', defaultPos: 'บุคลากรสหวิชาชีพ' }
         ];
@@ -816,21 +816,29 @@
             return prof === 'พยาบาล' || prof.includes('พยาบาล');
         }
 
+        // ปิดการแสดงข้อความ CNEU ฝั่งหน้าบ้านชั่วคราว (ไม่กระทบฐานข้อมูล elearning_users และระบบรายงานหลังบ้าน admin.html)
+        const SHOW_PUBLIC_CNEU = false;
+
         function resolveCreditMetaSafe(u, cneuCfg, courseObj) {
             const hrs = String(courseObj?.trainingHours || cneuCfg?.trainingHours || '8');
-            if (typeof CERT.getCertificateCreditMeta === 'function') {
-                return CERT.getCertificateCreditMeta(u, { ...cneuCfg, trainingHours: hrs }, { ...cneuCfg, trainingHours: hrs });
-            }
             const isNurse = isNurseCneuEligibleSafe(u);
-            if (isNurse) {
-                const code = cneuCfg?.activityCode || 'CNEU-2027-0148';
-                const cr = courseObj?.cneuCredits || cneuCfg?.cneuCredits || '8.0';
-                return {
-                    isNurse: true,
-                    badgeLabel: `CNEU • ${cr} หน่วยคะแนน`,
-                    lineTextTH: `รับรองหน่วยคะแนนการศึกษาต่อเนื่องทางการพยาบาล (CNEU) รหัส ${code} จำนวน ${cr} หน่วยคะแนน`
-                };
+            const allowPublicCneu = Boolean(SHOW_PUBLIC_CNEU || cneuCfg?.showPublicCneu === true);
+
+            if (allowPublicCneu) {
+                if (typeof CERT.getCertificateCreditMeta === 'function') {
+                    return CERT.getCertificateCreditMeta(u, { ...cneuCfg, trainingHours: hrs }, { ...cneuCfg, trainingHours: hrs });
+                }
+                if (isNurse) {
+                    const code = cneuCfg?.activityCode || 'CNEU-2027-0148';
+                    const cr = courseObj?.cneuCredits || cneuCfg?.cneuCredits || '8.0';
+                    return {
+                        isNurse: true,
+                        badgeLabel: `CNEU • ${cr} หน่วยคะแนน`,
+                        lineTextTH: `รับรองหน่วยคะแนนการศึกษาต่อเนื่องทางการพยาบาล (CNEU) รหัส ${code} จำนวน ${cr} หน่วยคะแนน`
+                    };
+                }
             }
+
             const prof = String(u?.professionGroup || 'บุคลากรสหวิชาชีพ');
             if (prof === 'แพทย์' && (cneuCfg?.cmeActivityCode || cneuCfg?.cmeCredits)) {
                 return {
@@ -842,7 +850,7 @@
             return {
                 isNurse: false,
                 badgeLabel: `${hrs} ชม. มาตรฐานวิชาชีพ`,
-                lineTextTH: `รับรองระยะเวลาการฝึกอบรมมาตรฐานวิชาชีพจำนวน ${hrs} ชั่วโมง`
+                lineTextTH: `รับรองระยะเวลาการฝึกอบรมมาตรฐานวิชาชีพจำนวน ${hrs} ชั่วโมง พร้อมประกาศนียบัตรดิจิทัล QR`
             };
         }
 
@@ -2735,6 +2743,7 @@
                         name: profileForm.name.trim(),
                         nameEN: profileForm.nameEN.trim(),
                         professionGroup: profileForm.professionGroup,
+                        cneuEligible: isNurseCneuEligibleSafe({ professionGroup: profileForm.professionGroup, position: profileForm.position }),
                         position: profileForm.position,
                         hospital: profileForm.hospital.trim(),
                         department: profileForm.department,
@@ -2876,13 +2885,27 @@
             useEffect(() => {
                 if (view !== 'certificate' || !user || !certCanvasRef.current) return;
                 const verifyUrl = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}verify.html?code=${encodeURIComponent(user.certificateCode || user.license)}`;
+                const allowPublicCneu = Boolean(SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true);
+                const displayCertTemplate = allowPublicCneu
+                    ? certTemplate
+                    : { ...certTemplate, cneuActivityCode: '', cneuCredits: '' };
+                const displayCneuConfig = allowPublicCneu
+                    ? cneuConfig
+                    : { ...cneuConfig, activityCode: '', cneuCredits: '' };
+                const displayCourse = allowPublicCneu
+                    ? activeCourse
+                    : { ...activeCourse, cneuCredits: '' };
+                const displayUser = allowPublicCneu
+                    ? user
+                    : { ...user, cneuEligible: false };
+
                 if (typeof CERT.drawCertificate === 'function') {
                     try {
-                        CERT.drawCertificate(certCanvasRef.current, certTemplate, user, cneuConfig, activeCourse, verifyUrl);
+                        CERT.drawCertificate(certCanvasRef.current, displayCertTemplate, displayUser, displayCneuConfig, displayCourse, verifyUrl);
                         return;
                     } catch (_) {}
                 }
-                drawCertificateFallback(certCanvasRef.current, certTemplate, user, cneuConfig, activeCourse, verifyUrl);
+                drawCertificateFallback(certCanvasRef.current, displayCertTemplate, displayUser, displayCneuConfig, displayCourse, verifyUrl);
             }, [view, user, certTemplate, cneuConfig, activeCourse]);
 
             const handleDownloadCertificate = () => {
