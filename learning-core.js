@@ -1,6 +1,6 @@
 /* ============================================================================
  * organ cloud 2.0 — Core Learning, Central Data Center, PDPA & 24kHz Audio Engine
- * File: learning-core.js (Zero-Build Standalone Module)
+ * File: learning-core.js (Zero-Build Standalone Module • v2027.93 Cloudflare Edge)
  * Public Exports: window.RJCLOUD_CORE (Alias: window.RJLearningCore)
  * ============================================================================ */
 
@@ -21,6 +21,10 @@
     SKILLLAB_ACTIVE_LICENSE: 'rjcloud_skilllab_active_license_v2',
     SKILLLAB_GPU_MODE: 'rjcloud_skilllab_gpu_mode_v2'
   };
+
+  const DEFAULT_CLOUDFLARE_GATEWAY_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+  const LEGACY_APPS_SCRIPT_URL =
+    'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
 
   const BUILTIN_CONFIG = {
     appName: 'organ cloud',
@@ -50,8 +54,10 @@
       appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e',
       measurementId: 'G-X5YLDTC6V4'
     },
-    appsScriptUrl:
-      'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec'
+    // ใช้ Cloudflare Worker Edge Gateway เป็นเส้นทางหลัก (พร้อมเก็บ Apps Script เดิมเป็นตัวสำรอง)
+    gatewayUrl: DEFAULT_CLOUDFLARE_GATEWAY_URL,
+    appsScriptUrl: DEFAULT_CLOUDFLARE_GATEWAY_URL,
+    legacyAppsScriptUrl: LEGACY_APPS_SCRIPT_URL
   };
 
   /**
@@ -64,6 +70,7 @@
         ? global.RJCLOUD_CONFIG
         : {};
     const extFb = ext.firebaseConfig && ext.firebaseConfig.apiKey ? ext.firebaseConfig : null;
+    const primaryGateway = ext.gatewayUrl || ext.appsScriptUrl || BUILTIN_CONFIG.gatewayUrl;
     return Object.assign({}, BUILTIN_CONFIG, ext, {
       adminEmails:
         Array.isArray(ext.adminEmails) && ext.adminEmails.length > 0
@@ -77,7 +84,9 @@
       firebaseConfig: extFb
         ? Object.assign({}, BUILTIN_CONFIG.firebaseConfig, extFb)
         : Object.assign({}, BUILTIN_CONFIG.firebaseConfig),
-      appsScriptUrl: ext.appsScriptUrl || BUILTIN_CONFIG.appsScriptUrl
+      gatewayUrl: primaryGateway,
+      appsScriptUrl: primaryGateway,
+      legacyAppsScriptUrl: ext.legacyAppsScriptUrl || BUILTIN_CONFIG.legacyAppsScriptUrl
     });
   }
 
@@ -426,10 +435,12 @@
       const recCourse = String(rec.targetCourseId || rec.courseId || 'organ_donation_core').trim();
       const statusText = String(rec.status || '').trim().toLowerCase();
       const isCancelled =
+        Boolean(rec.revoked) ||
         Boolean(rec.cancelled) ||
         Boolean(rec.isCancelled) ||
         statusText === 'cancelled' ||
         statusText === 'canceled' ||
+        statusText === 'revoked' ||
         statusText === 'ยกเลิก';
 
       return !isCancelled && recCourse === targetCourseId;
@@ -976,6 +987,7 @@
    */
   function setAdminPreviewSkillLabSession(adminProfile, gasUrl) {
     const p = adminProfile && typeof adminProfile === 'object' ? adminProfile : {};
+    const cfg = getResolvedConfig();
     const previewUser = {
       id: String(p.license || p.id || 'ADMIN-PREVIEW-2027').trim().toUpperCase(),
       license: String(p.license || p.id || 'ADMIN-PREVIEW-2027').trim().toUpperCase(),
@@ -985,7 +997,7 @@
       position: p.position || 'ผู้ดูแลระบบ organ cloud 2.0',
       hospital: p.hospital || 'โรงพยาบาลราชวิถี',
       department: p.department || 'เขตสุขภาพที่ 13 (กรุงเทพมหานคร)',
-      email: p.email || getResolvedConfig().contactEmail,
+      email: p.email || cfg.contactEmail,
       userType: 'Admin Preview',
       isAdminPreview: true
     };
@@ -996,7 +1008,7 @@
         global.localStorage.setItem(STORAGE_KEYS.USER_LEGACY, flat);
         global.localStorage.setItem(
           STORAGE_KEYS.GAS_URL,
-          String(gasUrl || getResolvedConfig().appsScriptUrl)
+          String(gasUrl || cfg.gatewayUrl || cfg.appsScriptUrl)
         );
         global.localStorage.setItem(
           STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE,
@@ -1692,7 +1704,7 @@
   }
 
   // ============================================================================
-  // 7. LESSON HELPERS, 24kHz STUDIO GUIDE AUDIO & PUBLIC API EXPORT
+  // 7. LESSON HELPERS, 24kHz STUDIO GUIDE AUDIO (DUAL-GATEWAY FAILOVER)
   // ============================================================================
 
   /**
@@ -1733,16 +1745,20 @@
   }
 
   /**
-   * สร้างไฟล์เสียง AI สตูดิโอ 24kHz เท่านั้น (ผ่าน Code.gs -> Gemini TTS + Anti-Hiss DSP + IndexedDB Cache)
+   * สร้างไฟล์เสียง AI สตูดิโอ 24kHz เท่านั้น (Cloudflare Worker Edge Gateway หลัก -> สลับ Apps Script สำรองอัตโนมัติ)
    * กฎเหล็ก: ห้ามตกกลับไปใช้ window.speechSynthesis ของเบราว์เซอร์โดยเด็ดขาด
    */
   async function fetchStudioGuideBlob(text, gasUrl, voiceName) {
     const cleanText = prepareNaturalThaiSpeech(text);
     const chosenVoice = voiceName || 'Sulafat';
-    const endpoint = gasUrl || getResolvedConfig().appsScriptUrl;
+    const cfg = getResolvedConfig();
+    const primaryEndpoint = gasUrl || cfg.gatewayUrl || cfg.appsScriptUrl;
+    const fallbackEndpoint = cfg.legacyAppsScriptUrl;
 
     if (!cleanText) throw new Error('ไม่มีข้อความสำหรับสร้างเสียงสตูดิโอ');
-    if (!endpoint) throw new Error('ไม่พบปลายทางเซิร์ฟเวอร์เสียงสตูดิโอ (GAS URL)');
+    if (!primaryEndpoint && !fallbackEndpoint) {
+      throw new Error('ไม่พบปลายทางเซิร์ฟเวอร์เสียงสตูดิโอ (Gateway URL)');
+    }
 
     const cacheKey = 'tts24k_' + chosenVoice + '_' + buildAnonTelemetryId(cleanText);
     const cached = await getCachedAudio(cacheKey);
@@ -1750,72 +1766,94 @@
       return cached;
     }
 
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      redirect: 'follow',
-      body: JSON.stringify({
-        action: 'callGeminiTTS',
-        text: cleanText,
-        voiceName: chosenVoice
-      })
-    });
-
-    if (!res.ok) {
-      throw new Error('เชื่อมต่อระบบเสียงสตูดิโอไม่สำเร็จ (HTTP ' + res.status + ')');
+    const endpointsToTry = [primaryEndpoint];
+    if (fallbackEndpoint && fallbackEndpoint !== primaryEndpoint) {
+      endpointsToTry.push(fallbackEndpoint);
     }
 
-    const rawText = await res.text();
-    let data = {};
-    try {
-      data = JSON.parse(rawText || '{}');
-    } catch (_) {
-      throw new Error('ข้อมูลตอบกลับจากเซิร์ฟเวอร์เสียงสตูดิโอไม่ถูกต้อง');
+    let lastErr = new Error('เชื่อมต่อระบบเสียงสตูดิโอไม่สำเร็จ');
+
+    for (let eIdx = 0; eIdx < endpointsToTry.length; eIdx++) {
+      const endpoint = endpointsToTry[eIdx];
+      if (!endpoint) continue;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
+          body: JSON.stringify({
+            action: 'callGeminiTTS',
+            text: cleanText,
+            voiceName: chosenVoice
+          })
+        });
+
+        if (!res.ok) {
+          lastErr = new Error('เชื่อมต่อระบบเสียงสตูดิโอไม่สำเร็จ (HTTP ' + res.status + ')');
+          continue;
+        }
+
+        const rawText = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(rawText || '{}');
+        } catch (_) {
+          lastErr = new Error('ข้อมูลตอบกลับจากเซิร์ฟเวอร์เสียงสตูดิโอไม่ถูกต้อง');
+          continue;
+        }
+
+        const base64Audio =
+          data.audioBase64 ||
+          data.audio ||
+          data.audioContent ||
+          data.pcmBase64 ||
+          data.wavBase64 ||
+          (data.inlineData && data.inlineData.data) ||
+          (data.data && (data.data.audioBase64 || data.data.audio || data.data.audioContent)) ||
+          (data.result && (data.result.audioBase64 || data.result.audio)) ||
+          (data.candidates &&
+            data.candidates[0] &&
+            data.candidates[0].content &&
+            data.candidates[0].content.parts &&
+            data.candidates[0].content.parts[0] &&
+            data.candidates[0].content.parts[0].inlineData &&
+            data.candidates[0].content.parts[0].inlineData.data);
+
+        if (!base64Audio) {
+          lastErr = new Error(data.error || 'ไม่พบข้อมูลเสียงสตูดิโอ 24kHz จากเซิร์ฟเวอร์');
+          continue;
+        }
+
+        const mimeHint = String(
+          data.mimeType ||
+            (data.inlineData && data.inlineData.mimeType) ||
+            (data.candidates &&
+              data.candidates[0] &&
+              data.candidates[0].content &&
+              data.candidates[0].content.parts &&
+              data.candidates[0].content.parts[0] &&
+              data.candidates[0].content.parts[0].inlineData &&
+              data.candidates[0].content.parts[0].inlineData.mimeType) ||
+            ''
+        );
+        const rateMatch = mimeHint.match(/rate=(\d+)/i);
+        const detectedRate = rateMatch ? Number(rateMatch[1]) : 24000;
+
+        const wavBlob = pcm16ToWavBlob(base64Audio, detectedRate || 24000);
+        if (!wavBlob || wavBlob.size <= 44) {
+          lastErr = new Error('ข้อมูลเสียง 24kHz ที่ได้รับไม่สมบูรณ์ กรุณาลองใหม่อีกครั้ง');
+          continue;
+        }
+
+        await setCachedAudio(cacheKey, wavBlob);
+        return wavBlob;
+      } catch (err) {
+        lastErr = err instanceof Error ? err : new Error(String(err || 'Network error'));
+      }
     }
 
-    const base64Audio =
-      data.audioBase64 ||
-      data.audio ||
-      data.audioContent ||
-      data.pcmBase64 ||
-      data.wavBase64 ||
-      (data.inlineData && data.inlineData.data) ||
-      (data.data && (data.data.audioBase64 || data.data.audio || data.data.audioContent)) ||
-      (data.result && (data.result.audioBase64 || data.result.audio)) ||
-      (data.candidates &&
-        data.candidates[0] &&
-        data.candidates[0].content &&
-        data.candidates[0].content.parts &&
-        data.candidates[0].content.parts[0] &&
-        data.candidates[0].content.parts[0].inlineData &&
-        data.candidates[0].content.parts[0].inlineData.data);
-
-    if (!base64Audio) {
-      throw new Error(data.error || 'ไม่พบข้อมูลเสียงสตูดิโอ 24kHz จากเซิร์ฟเวอร์');
-    }
-
-    const mimeHint = String(
-      data.mimeType ||
-        (data.inlineData && data.inlineData.mimeType) ||
-        (data.candidates &&
-          data.candidates[0] &&
-          data.candidates[0].content &&
-          data.candidates[0].content.parts &&
-          data.candidates[0].content.parts[0] &&
-          data.candidates[0].content.parts[0].inlineData &&
-          data.candidates[0].content.parts[0].inlineData.mimeType) ||
-        ''
-    );
-    const rateMatch = mimeHint.match(/rate=(\d+)/i);
-    const detectedRate = rateMatch ? Number(rateMatch[1]) : 24000;
-
-    const wavBlob = pcm16ToWavBlob(base64Audio, detectedRate || 24000);
-    if (!wavBlob || wavBlob.size <= 44) {
-      throw new Error('ข้อมูลเสียง 24kHz ที่ได้รับไม่สมบูรณ์ กรุณาลองใหม่อีกครั้ง');
-    }
-
-    await setCachedAudio(cacheKey, wavBlob);
-    return wavBlob;
+    throw lastErr;
   }
 
   // ============================================================================
