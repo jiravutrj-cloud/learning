@@ -1694,6 +1694,7 @@
         lookPropTarget: null, lookPropEndTs: 0,
         headPitch: 0, headYaw: 0, headRoll: 0,
         gazeHoldSign: 0, smoothRms: 0,
+        lastCamPos: new THREE.Vector3(), camMovedUntil: 0,
         prevYaw: 0, prevPitch: 0, hairVelX: 0, hairVelZ: 0, fingerCur: 0
       };
 
@@ -1806,133 +1807,133 @@
                 obj.castShadow = false;
               }
             });
-            obj.material = Array.isArray(obj.material) ? next : next[0];
-            // ปิดการทอดเงาของแผ่นขนตา/คิ้ว/กระจกตา/ผมโปร่งใส เพื่อไม่ให้เงาสี่เหลี่ยมดำทับเปลือกตาและใต้คิ้ว
-            if (hasFaceAlphaCard) {
-              obj.castShadow = false;
-              obj.receiveShadow = false;
-            } else if (hasHairAlphaCard) {
-              obj.castShadow = false;
-            }
-          });
 
-          scene.add(root);
-          activeRoot = root;
+            scene.add(root);
+            activeRoot = root;
 
-          if (gltf.animations && gltf.animations.length > 0) {
-            activeMixer = new THREE.AnimationMixer(root);
-            const sitClip = gltf.animations.find(function (a) { return (a.name || '').toLowerCase().includes('sit'); }) || gltf.animations[0];
-            if (sitClip) {
-              activeClip = activeMixer.clipAction(sitClip);
-              activeClip.reset().play();
-              activeMixer.update(0.02);
-            }
-          }
-
-          root.updateMatrixWorld(true);
-          const box = new THREE.Box3(), vTmp = new THREE.Vector3();
-          root.traverse(function (obj) {
-            if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
-            const pos = obj.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 1000));
-            for (let i = 0; i < pos.count; i += step) {
-              if (obj.isSkinnedMesh && obj.getVertexPosition) obj.getVertexPosition(i, vTmp); else vTmp.fromBufferAttribute(pos, i);
-              vTmp.applyMatrix4(obj.matrixWorld);
-              if (Number.isFinite(vTmp.y)) box.expandByPoint(vTmp);
-            }
-          });
-          if (box.isEmpty()) box.setFromObject(root);
-          const ctr = new THREE.Vector3(); box.getCenter(ctr);
-          root.position.set(-ctr.x, -box.min.y, -ctr.z);
-          root.updateMatrixWorld(true);
-
-          let pelvis = null;
-          const bones = [];
-          root.traverse(function (o) {
-            if (!o.isBone) return;
-            bones.push(o);
-            const lo = (o.name || '').toLowerCase();
-            if (!pelvis && /^(root\.x|root[_-]?x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
-            if (!tiaRig.head && /^(head\.x|def[-_.]head|head)$/.test(lo)) tiaRig.head = o;
-            if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
-          });
-
-          const hipPos = new THREE.Vector3(0, 0.52, 0);
-          if (pelvis) pelvis.getWorldPosition(hipPos);
-          if (tiaRig.head) {
-            tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
-            tiaRig.headRestQ = tiaRig.head.quaternion.clone();
-            const invHeadP = new THREE.Quaternion();
-            if (tiaRig.head.parent) tiaRig.head.parent.getWorldQuaternion(invHeadP).invert();
-            tiaRig.headAxes = {
-              right: new THREE.Vector3(1, 0, 0).applyQuaternion(invHeadP).normalize(),
-              up:    new THREE.Vector3(0, 1, 0).applyQuaternion(invHeadP).normalize(),
-              fwd:   new THREE.Vector3(0, 0, 1).applyQuaternion(invHeadP).normalize()
-            };
-            if (tiaRig.ponyRoot) {
-              tiaRig.ponyRelMat = new THREE.Matrix4().multiplyMatrices(tiaRig.head.matrixWorld.clone().invert(), tiaRig.ponyRoot.matrixWorld);
-            }
-          }
-          const fPosA = new THREE.Vector3();
-          const fPosB = new THREE.Vector3();
-          const fDirW = new THREE.Vector3();
-          const fWorldQ = new THREE.Quaternion();
-          const worldDown = new THREE.Vector3(0, -1, 0);
-          bones.forEach(function (b) {
-            const lo = (b.name || '').toLowerCase();
-            const invP = new THREE.Quaternion();
-            if (b.parent) b.parent.getWorldQuaternion(invP).invert();
-            if (/(spline|pony|bang|strand)/.test(lo) && !/(ctrl|wgt|ik|centerweight)/.test(lo)) {
-              tiaRig.ponyChain.push({ bone: b, restQ: b.quaternion.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(), fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize() });
-            } else if (/(thumb|index|middle|ring|pinky)/.test(lo) && !/(base|ctrl|wgt|ik|ref)/.test(lo)) {
-              // คำนวณแกนหมุน "ลงด้านล่างจริงในแกนโลก" (fDir × Down) รายนิ้ว เพื่อให้นิ้วทั้งสองข้างโค้งลงโอบหัวเข่า ไม่กระดกขึ้น
-              const childBone = (b.children || []).find(function (ch) { return ch && ch.isBone; });
-              let hasDir = false;
-              if (childBone) {
-                b.getWorldPosition(fPosA);
-                childBone.getWorldPosition(fPosB);
-                fDirW.subVectors(fPosB, fPosA);
-                if (fDirW.lengthSq() > 1e-6) { fDirW.normalize(); hasDir = true; }
-              }
-              if (!hasDir) {
-                b.getWorldQuaternion(fWorldQ);
-                fDirW.set(0, 1, 0).applyQuaternion(fWorldQ).normalize();
-              }
-              const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
-              if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
-              else curlAxisW.normalize();
-              tiaRig.fingerChains.push({
-                bone: b,
-                restQ: b.quaternion.clone(),
-                curlAxis: curlAxisW.applyQuaternion(invP).normalize(),
-                seg: lo.includes('3') ? 3 : (lo.includes('2') ? 2 : 1),
-                isThumb: lo.includes('thumb'),
-                isPinky: lo.includes('pinky')
-              });
-            }
-          });
-
-          let minSeatY = Infinity, sumX = 0, sumZ = 0, hits = 0;
-          root.traverse(function (obj) {
-            if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
-            if (!/(jean|body|whl_by|tia)/i.test(obj.name || '')) return;
-            const pos = obj.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 2200));
-            for (let i = 0; i < pos.count; i += step) {
-              if (obj.isSkinnedMesh && obj.getVertexPosition) obj.getVertexPosition(i, vTmp); else vTmp.fromBufferAttribute(pos, i);
-              vTmp.applyMatrix4(obj.matrixWorld);
-              const dx = vTmp.x - hipPos.x, dz = vTmp.z - hipPos.z;
-              if (dx * dx + dz * dz < 0.048 && vTmp.y > 0.20 && vTmp.y < hipPos.y + 0.05) {
-                if (vTmp.y < minSeatY) minSeatY = vTmp.y;
-                sumX += vTmp.x; sumZ += vTmp.z; hits++;
+            if (gltf.animations && gltf.animations.length > 0) {
+              activeMixer = new THREE.AnimationMixer(root);
+              const sitClip = gltf.animations.find(function (a) { return (a.name || '').toLowerCase().includes('sit'); }) || gltf.animations[0];
+              if (sitClip) {
+                activeClip = activeMixer.clipAction(sitClip);
+                activeClip.reset().play();
+                activeMixer.update(0.02);
               }
             }
-          });
-          const seatY = Number.isFinite(minSeatY) ? THREE.MathUtils.clamp(minSeatY - 0.008, 0.26, 0.64) : 0.44;
-          const seatX = hits > 8 ? (sumX / hits) : hipPos.x;
-          const seatZ = hits > 8 ? (sumZ / hits) : hipPos.z;
-          if (chairRig.group && chairRig.seatGroup && chairRig.stemMesh) {
-            chairRig.group.position.set(seatX, 0, seatZ - 0.02);
-            chairRig.seatGroup.position.y = seatY;
-            const stemH = Math.max(0.10, seatY - 0.10);
+
+            root.updateMatrixWorld(true);
+            const box = new THREE.Box3(), vTmp = new THREE.Vector3();
+            root.traverse(function (obj) {
+              if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
+              const pos = obj.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 1000));
+              for (let i = 0; i < pos.count; i += step) {
+                if (obj.isSkinnedMesh && obj.getVertexPosition) obj.getVertexPosition(i, vTmp); else vTmp.fromBufferAttribute(pos, i);
+                vTmp.applyMatrix4(obj.matrixWorld);
+                if (Number.isFinite(vTmp.y)) box.expandByPoint(vTmp);
+              }
+            });
+            if (box.isEmpty()) box.setFromObject(root);
+            const ctr = new THREE.Vector3(); box.getCenter(ctr);
+            root.position.set(-ctr.x, -box.min.y, -ctr.z);
+            root.updateMatrixWorld(true);
+
+            let pelvis = null;
+            const bones = [];
+            root.traverse(function (o) {
+              if (!o.isBone) return;
+              bones.push(o);
+              const lo = (o.name || '').toLowerCase();
+              if (!pelvis && /^(root\.x|root[_-]?x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
+              if (!tiaRig.head && /^(c_)?(def[-_.]?)?head([._-]?x|x)?$/.test(lo)) tiaRig.head = o;
+              if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
+            });
+            if (!tiaRig.head) {
+              tiaRig.head = bones.find(function (b) {
+                const lo = (b.name || '').toLowerCase();
+                return lo.includes('head') && !/(end|top|hair|pony|ctrl|wgt|ik|target|ref)/.test(lo);
+              }) || null;
+            }
+
+            const hipPos = new THREE.Vector3(0, 0.52, 0);
+            if (pelvis) pelvis.getWorldPosition(hipPos);
+            if (tiaRig.head) {
+              tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
+              tiaRig.headRestQ = tiaRig.head.quaternion.clone();
+              const invHeadP = new THREE.Quaternion();
+              if (tiaRig.head.parent) tiaRig.head.parent.getWorldQuaternion(invHeadP).invert();
+              tiaRig.headAxes = {
+                right: new THREE.Vector3(1, 0, 0).applyQuaternion(invHeadP).normalize(),
+                up:    new THREE.Vector3(0, 1, 0).applyQuaternion(invHeadP).normalize(),
+                fwd:   new THREE.Vector3(0, 0, 1).applyQuaternion(invHeadP).normalize()
+              };
+              if (tiaRig.ponyRoot) {
+                tiaRig.ponyRelMat = new THREE.Matrix4().multiplyMatrices(tiaRig.head.matrixWorld.clone().invert(), tiaRig.ponyRoot.matrixWorld);
+              }
+            }
+            const fPosA = new THREE.Vector3();
+            const fPosB = new THREE.Vector3();
+            const fDirW = new THREE.Vector3();
+            const fWorldQ = new THREE.Quaternion();
+            const worldDown = new THREE.Vector3(0, -1, 0);
+            bones.forEach(function (b) {
+              const lo = (b.name || '').toLowerCase();
+              const invP = new THREE.Quaternion();
+              if (b.parent) b.parent.getWorldQuaternion(invP).invert();
+              if (/(spline|pony|bang|strand)/.test(lo) && !/(ctrl|wgt|ik|centerweight)/.test(lo)) {
+                tiaRig.ponyChain.push({ bone: b, restQ: b.quaternion.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(), fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize() });
+              } else if (/(thumb|index|middle|ring|pinky)/.test(lo) && !/(base|ctrl|wgt|ik|ref)/.test(lo)) {
+                // คำนวณแกนหมุน "ลงด้านล่างจริงในแกนโลก" (fDir × Down) รายนิ้ว เพื่อให้นิ้วทั้งสองข้างโค้งลงโอบหัวเข่า ไม่กระดกขึ้น
+                const childBone = (b.children || []).find(function (ch) { return ch && ch.isBone; });
+                let hasDir = false;
+                if (childBone) {
+                  b.getWorldPosition(fPosA);
+                  childBone.getWorldPosition(fPosB);
+                  fDirW.subVectors(fPosB, fPosA);
+                  if (fDirW.lengthSq() > 1e-6) { fDirW.normalize(); hasDir = true; }
+                }
+                if (!hasDir) {
+                  b.getWorldQuaternion(fWorldQ);
+                  fDirW.set(0, 1, 0).applyQuaternion(fWorldQ).normalize();
+                }
+                const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
+                if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
+                else curlAxisW.normalize();
+                tiaRig.fingerChains.push({
+                  bone: b,
+                  restQ: b.quaternion.clone(),
+                  curlAxis: curlAxisW.applyQuaternion(invP).normalize(),
+                  seg: lo.includes('3') ? 3 : (lo.includes('2') ? 2 : 1),
+                  isThumb: lo.includes('thumb'),
+                  isPinky: lo.includes('pinky')
+                });
+              }
+            });
+
+            let minSeatY = Infinity, sumX = 0, sumZ = 0, hits = 0;
+            root.traverse(function (obj) {
+              if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
+              if (!/(jean|body|whl_by|tia)/i.test(obj.name || '')) return;
+              const pos = obj.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 2200));
+              for (let i = 0; i < pos.count; i += step) {
+                if (obj.isSkinnedMesh && obj.getVertexPosition) obj.getVertexPosition(i, vTmp); else vTmp.fromBufferAttribute(pos, i);
+                vTmp.applyMatrix4(obj.matrixWorld);
+                const dx = vTmp.x - hipPos.x, dz = vTmp.z - hipPos.z;
+                if (dx * dx + dz * dz < 0.048 && vTmp.y > 0.20 && vTmp.y < hipPos.y + 0.05) {
+                  if (vTmp.y < minSeatY) minSeatY = vTmp.y;
+                  sumX += vTmp.x; sumZ += vTmp.z; hits++;
+                }
+              }
+            });
+            const seatY = Number.isFinite(minSeatY) ? THREE.MathUtils.clamp(minSeatY - 0.008, 0.26, 0.64) : 0.44;
+            const seatX = hits > 8 ? (sumX / hits) : hipPos.x;
+            const seatZ = hits > 8 ? (sumZ / hits) : hipPos.z;
+            if (chairRig.group && chairRig.seatGroup && chairRig.stemMesh) {
+              chairRig.group.position.set(seatX, 0, seatZ - 0.02);
+              chairRig.seatGroup.position.y = seatY;
+              const stemH = Math.max(0.10, seatY - 0.10);
+              chairRig.stemMesh.scale.y = stemH;
+              chairRig.stemMesh.position.y = 0.02 + stemH * 0.5;
+            }
             setCameraPreset(state.camPreset, true);
             requestAnimationFrame(function () {
               requestAnimationFrame(function () {
@@ -2229,17 +2230,16 @@
                 sim.doubleBlink = true; sim.nextBlinkTs = t + 0.17;
               } else {
                 sim.doubleBlink = false;
-                const baseGap = state.emotion === 'SHOCK' ? 3.2 : (griefPower > 0.4 ? 1.8 : 2.3);
-                sim.nextBlinkTs = t + baseGap + Math.random() * 2.5;
-              }
-            }
+          // 3.6 จิตวิทยาสายตา 5 โหมด + หันศีรษะและกลอกตามองตามมุมกล้องอัตโนมัติ (±43° ค้างมุมไม่บิดคอ)
+          if (tiaRig.head) {
+            tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
           }
-          if (sim.blink > 0.001) {
-            target.eyeBlinkLeft = Math.max(target.eyeBlinkLeft || 0, sim.blink);
-            target.eyeBlinkRight = Math.max(target.eyeBlinkRight || 0, sim.blink);
+          if (sim.lastCamPos.distanceToSquared(camera.position) > 0.0004) {
+            sim.lastCamPos.copy(camera.position);
+            sim.camMovedUntil = t + 2.4;
           }
+          const camIsMoving = t < sim.camMovedUntil;
 
-          // 3.6 จิตวิทยาสายตา 5 โหมด + หันศีรษะมองตามกล้องอัตโนมัติ (±39° ค้างมุมไม่บิดคอ)
           const resolvedGaze = (state.gazeMode && state.gazeMode !== 'auto')
             ? state.gazeMode
             : (state.thinking && !state.speaking ? 'avert_side' : (state.listening && !state.speaking ? 'listening' : (priEm.defaultGaze || 'eye_contact')));
@@ -2269,7 +2269,8 @@
               sim.nextAvertTs = t + (resolvedGaze === 'avert_down' ? (1.6 + Math.random() * 2.2) : (2.2 + Math.random() * 2.6));
             }
             if (sim.avertActive || (state.thinking && !state.speaking)) {
-              const avMul = state.thinking && !state.speaking ? 0.95 : 1.0;
+              // เมื่อผู้ใช้หมุนหรือขยับมุมกล้อง ให้ลดการหลบตาชั่วคราวเพื่อให้คุณฌิชาหันหน้าสบตามุมกล้องชัดเจน
+              const avMul = (state.thinking && !state.speaking ? 0.95 : 1.0) * (camIsMoving ? 0.12 : 1.0);
               gazeOffsetYaw = sim.avertDirX * 0.42 * avMul;
               gazeOffsetPitch = sim.avertDirY * 0.55 * avMul;
               eyeOnlyOffsetYaw = sim.avertDirX * 0.85 * avMul;
@@ -2280,9 +2281,9 @@
           }
 
           let headGoalYaw = 0, headGoalPitch = 0, eyeYawTarget = 0, eyePitchTarget = 0;
-          const HEAD_MAX_YAW = 0.68;
-          const HEAD_MAX_PITCH_UP = -0.26;
-          const HEAD_MAX_PITCH_DN = 0.30;
+          const HEAD_MAX_YAW = 0.76;
+          const HEAD_MAX_PITCH_UP = -0.32;
+          const HEAD_MAX_PITCH_DN = 0.36;
 
           if (sim.lookPropTarget && t < sim.lookPropEndTs) {
             tmpToCam.copy(sim.lookPropTarget).sub(tiaRig.headWorldPos);
@@ -2301,8 +2302,8 @@
             } else if (sim.gazeHoldSign !== 0) {
               rawYaw = sim.gazeHoldSign * Math.abs(rawYaw);
             }
-            headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.80 + gazeOffsetYaw, -HEAD_MAX_YAW, HEAD_MAX_YAW);
-            headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.65 + gazeOffsetPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
+            headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.86 + gazeOffsetYaw, -HEAD_MAX_YAW, HEAD_MAX_YAW);
+            headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.72 + gazeOffsetPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
             eyeYawTarget = THREE.MathUtils.clamp((rawYaw - sim.headYaw) + eyeOnlyOffsetYaw, -0.82, 0.82);
             eyePitchTarget = THREE.MathUtils.clamp((rawPitch - sim.headPitch) + eyeOnlyOffsetPitch, -0.58, 0.58);
           }
