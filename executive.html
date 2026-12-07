@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="th" data-theme="dark">
+<html lang="th" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#020612">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Dashboard 13 เขตสุขภาพ (PDPA Zero-PII) — rjcloud.organ 2.0</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#e6ebf0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Dashboard ผู้บริหาร 13 เขตสุขภาพ (PDPA Zero-PII) — organ cloud 2.0</title>
 
-    <!-- ซิงค์โหมดมืด/สว่างทันที + โหลดไฟล์ร่วมเฉพาะเมื่ออยู่บนโดเมนเว็บจริง (ป้องกัน 404 ในโหมดพรีวิว) -->
+    <!-- ซิงค์ธีมสว่างมาตรฐาน/มืดทันที (rjcloud_theme_v2) + โหลดโมดูลกลางเฉพาะโดเมนจริง -->
     <script>
       (function () {
         try {
-          const saved = localStorage.getItem('rjcloud_theme') || 'dark';
-          const mode = saved === 'light' ? 'light' : 'dark';
+          const saved = localStorage.getItem('rjcloud_theme_v2') || localStorage.getItem('rjcloud_theme');
+          const mode = saved === 'dark' ? 'dark' : 'light';
           document.documentElement.setAttribute('data-theme', mode);
           const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', mode === 'dark' ? '#020612' : '#edf6fd');
+          if (meta) meta.setAttribute('content', mode === 'dark' ? '#1c222b' : '#e6ebf0');
         } catch (_) {}
 
         try {
@@ -24,19 +24,14 @@
           const isRealHost =
             (loc.protocol === 'https:' || loc.protocol === 'http:') &&
             loc.origin !== 'null' &&
-            !/(googleusercontent|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
+            !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
           if (isRealHost) {
             const manifest = document.createElement('link');
             manifest.rel = 'manifest';
             manifest.href = './manifest.json';
             document.head.appendChild(manifest);
 
-            const css = document.createElement('link');
-            css.rel = 'stylesheet';
-            css.href = './styles.css';
-            document.head.appendChild(css);
-
-            ['./data.js', './learning-core.js'].forEach(function (src) {
+            ['./data.js', './learning-core.js?v=202793'].forEach(function (src) {
               const s = document.createElement('script');
               s.src = src;
               s.async = false;
@@ -48,11 +43,11 @@
       })();
     </script>
 
-    <!-- Tailwind CSS & ฟอนต์ภาษาไทยสไตล์ Apple -->
+    <!-- Tailwind CSS & Apple-Inspired Thai Typography -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <script>
       if (window.tailwind) {
@@ -60,14 +55,9 @@
           theme: {
             extend: {
               fontFamily: {
-                display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Anuphan', 'Prompt', 'sans-serif'],
-                sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Anuphan', 'Sarabun', 'sans-serif'],
-                mono: ['SF Mono', 'ui-monospace', 'JetBrains Mono', 'monospace']
-              },
-              colors: {
-                void: { 950: '#020612', 900: '#061229', 800: '#0c1f42', 700: '#153263' },
-                aurora: { 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669' },
-                prism: { 200: '#bae6fd', 300: '#7dd3fc', 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7' }
+                display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Prompt', 'Anuphan', 'Inter', 'sans-serif'],
+                sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', 'sans-serif'],
+                mono: ['JetBrains Mono', 'SF Mono', 'ui-monospace', 'monospace']
               }
             }
           }
@@ -76,175 +66,231 @@
     </script>
 
     <style>
-      :root, html[data-theme="dark"] {
-        --bg-page: #020612;
-        --text-main: #f8fafc;
-        --text-secondary: #dbeafe;
-        --text-muted: #93b4d8;
-        --glass-bg: linear-gradient(145deg, rgba(16, 40, 86, 0.54) 0%, rgba(5, 16, 40, 0.82) 100%);
-        --glass-border: rgba(186, 230, 253, 0.24);
-        --glass-shadow: 0 24px 54px -18px rgba(0, 8, 28, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-        --header-bg: rgba(4, 12, 30, 0.82);
-        --surface-soft: rgba(147, 197, 253, 0.08);
-        --surface-soft-hover: rgba(147, 197, 253, 0.16);
-        --surface-border: rgba(186, 230, 253, 0.18);
-        --input-bg: rgba(6, 18, 44, 0.82);
-        --input-border: rgba(147, 197, 253, 0.3);
-        --input-text: #f8fafc;
-        --accent-text: #6ee7b7;
-        --accent-prism: #67e8f9;
-        --grid-line: rgba(147, 197, 253, 0.055);
-        --aura-1: rgba(22, 92, 196, 0.34);
-        --aura-2: rgba(56, 189, 248, 0.22);
-        --aura-3: rgba(168, 85, 247, 0.16);
-      }
-      html[data-theme="light"] {
-        --bg-page: #edf6fd;
-        --text-main: #0c1b33;
-        --text-secondary: #284366;
-        --text-muted: #5a7496;
-        --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(232, 244, 253, 0.82) 100%);
-        --glass-border: rgba(255, 255, 255, 0.96);
-        --glass-shadow: 0 18px 42px -14px rgba(15, 58, 125, 0.14);
-        --header-bg: rgba(244, 250, 255, 0.88);
-        --surface-soft: rgba(255, 255, 255, 0.78);
-        --surface-soft-hover: rgba(255, 255, 255, 0.98);
-        --surface-border: rgba(125, 175, 226, 0.32);
-        --input-bg: rgba(255, 255, 255, 0.95);
-        --input-border: rgba(148, 184, 222, 0.65);
-        --input-text: #0c1b33;
-        --accent-text: #047857;
-        --accent-prism: #0369a1;
-        --grid-line: rgba(22, 92, 196, 0.04);
-        --aura-1: rgba(75, 152, 232, 0.24);
-        --aura-2: rgba(169, 214, 247, 0.36);
-        --aura-3: rgba(192, 132, 252, 0.14);
+      /* ============================================================================
+       * 1. NEUMORPHIC SOFT UI SYSTEM TOKENS — organ cloud 2.0 (LIGHT DEFAULT & DARK)
+       * ============================================================================ */
+      :root, html[data-theme="light"] {
+        --neu-bg: #e6ebf0;
+        --neu-header-bg: rgba(230, 235, 240, 0.94);
+        --neu-light: #ffffff;
+        --neu-dark: #c5ced9;
+        --neu-border: rgba(255, 255, 255, 0.76);
+        --neu-border-soft: rgba(255, 255, 255, 0.52);
+        --neu-divider: rgba(148, 163, 184, 0.28);
+        --neu-text: #1f2b38;
+        --neu-text-sub: #47586b;
+        --neu-text-muted: #64768a;
+        --neu-teal: #247870;
+        --neu-teal-soft: rgba(36, 120, 112, 0.22);
+        --neu-rose: #d9486b;
+        --neu-rose-soft: rgba(217, 72, 107, 0.20);
+        --neu-amber: #b45309;
+        --neu-sky: #0369a1;
+        --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -12px -12px 26px var(--neu-light);
+        --shadow-raised: 7px 7px 15px var(--neu-dark), -7px -7px 15px var(--neu-light);
+        --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
+        --shadow-pressed: inset 6px 6px 12px var(--neu-dark), inset -6px -6px 12px var(--neu-light);
+        --shadow-pressed-deep: inset 8px 8px 15px #b7c2ce, inset -7px -7px 14px #ffffff;
+        --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -4px -4px 8px var(--neu-light);
       }
 
+      html[data-theme="dark"] {
+        --neu-bg: #1c222b;
+        --neu-header-bg: rgba(28, 34, 43, 0.94);
+        --neu-light: #2d3746;
+        --neu-dark: #0e1218;
+        --neu-border: rgba(255, 255, 255, 0.085);
+        --neu-border-soft: rgba(255, 255, 255, 0.055);
+        --neu-divider: rgba(255, 255, 255, 0.08);
+        --neu-text: #f4f7fb;
+        --neu-text-sub: #c9d6e6;
+        --neu-text-muted: #9eb0c7;
+        --neu-teal: #5eead4;
+        --neu-teal-soft: rgba(94, 234, 212, 0.28);
+        --neu-rose: #fda4af;
+        --neu-rose-soft: rgba(253, 164, 175, 0.28);
+        --neu-amber: #fde68a;
+        --neu-sky: #7dd3fc;
+        --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -10px -10px 22px var(--neu-light);
+        --shadow-raised: 7px 7px 15px var(--neu-dark), -6px -6px 14px var(--neu-light);
+        --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
+        --shadow-pressed: inset 6px 6px 12px var(--neu-dark), inset -5px -5px 11px var(--neu-light);
+        --shadow-pressed-deep: inset 8px 8px 16px #090c10, inset -6px -6px 13px #313c4d;
+        --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
       html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
       body {
         margin: 0;
-        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Anuphan', 'Sarabun', sans-serif;
-        font-size: 16px;
-        line-height: 1.65;
-        background-color: var(--bg-page);
-        color: var(--text-main);
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        background-color: var(--neu-bg);
+        color: var(--neu-text);
         overflow-x: hidden;
         -webkit-font-smoothing: antialiased;
-        transition: background-color 0.28s ease, color 0.28s ease;
+        transition: background-color 0.32s ease, color 0.32s ease;
       }
 
-      .touch-target { min-height: 46px; touch-action: manipulation; }
+      .touch-target { min-height: 44px; touch-action: manipulation; }
       .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
       .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
       @media (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
 
-      .spatial-aura {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        background:
-          radial-gradient(ellipse 90% 55% at 50% 108%, var(--aura-1) 0%, transparent 66%),
-          radial-gradient(circle at 86% 14%, var(--aura-2) 0%, transparent 48%),
-          radial-gradient(circle at 14% 28%, var(--aura-3) 0%, transparent 46%);
-        pointer-events: none;
+      .neu-header {
+        background: var(--neu-header-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--neu-border-soft);
       }
-      .spatial-grid {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        background-image:
-          linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-          linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-        background-size: 44px 44px;
-        mask-image: radial-gradient(ellipse at center, black 42%, transparent 94%);
-        pointer-events: none;
+      .neu-card {
+        background: var(--neu-bg);
+        border-radius: 28px;
+        border: 1px solid var(--neu-border);
+        box-shadow: var(--shadow-raised-lg);
+        transition: background-color 0.32s ease, box-shadow 0.25s ease, border-color 0.25s ease;
       }
-      .spatial-card {
-        background: var(--glass-bg);
-        backdrop-filter: blur(22px) saturate(165%);
-        -webkit-backdrop-filter: blur(22px) saturate(165%);
-        border: 1px solid var(--glass-border);
-        box-shadow: var(--glass-shadow);
+      .neu-inset {
+        background: var(--neu-bg);
+        border-radius: 20px;
+        border: 1px solid var(--neu-border-soft);
+        box-shadow: var(--shadow-pressed);
       }
-      .spatial-header {
-        background: var(--header-bg);
-        backdrop-filter: blur(22px) saturate(160%);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
-        border-bottom: 1px solid var(--surface-border);
+      .neu-input {
+        background: var(--neu-bg);
+        color: var(--neu-text);
+        border-radius: 16px;
+        border: 1px solid var(--neu-border-soft);
+        box-shadow: var(--shadow-pressed-sm);
+        outline: none;
+        transition: box-shadow 0.22s ease, border-color 0.22s ease;
       }
-      .spatial-soft { background: var(--surface-soft); border: 1px solid var(--surface-border); }
-      .spatial-soft:hover { background: var(--surface-soft-hover); }
-      .spatial-input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--input-text); }
-      .spatial-input:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22); }
+      .neu-input::placeholder { color: var(--neu-text-muted); }
+      .neu-input:focus {
+        border-color: var(--neu-teal);
+        box-shadow: var(--shadow-pressed), 0 0 0 2px var(--neu-teal-soft);
+      }
 
-      .rjc2-pill-btn {
-        background: linear-gradient(95deg, #d7fbe6 0%, #c6f3f9 48%, #b3c8ff 100%);
-        color: #050b16 !important;
-        box-shadow: 0 10px 28px -6px rgba(134, 239, 172, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.72) inset;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      .neu-btn {
+        background: var(--neu-bg);
+        color: var(--neu-text);
+        border-radius: 9999px;
+        border: 1px solid var(--neu-border);
+        box-shadow: var(--shadow-raised);
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        text-decoration: none;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, color 0.2s ease, border-color 0.2s ease;
       }
-      .rjc2-pill-btn:hover { transform: translateY(-1px) scale(1.015); }
-      .rjc2-pill-btn:active { transform: scale(0.98); }
+      .neu-btn:hover:not(:disabled) { transform: translateY(-1.5px); color: var(--neu-teal); }
+      .neu-btn:active:not(:disabled),
+      .neu-btn.is-tapping:not(:disabled),
+      .neu-btn.is-pressed {
+        transform: translateY(1.5px) scale(0.978);
+        box-shadow: var(--shadow-pressed-deep);
+        border-color: var(--neu-teal-soft);
+        color: var(--neu-teal);
+      }
+      .neu-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-      .text-primary-adaptive { color: var(--text-main); }
-      .text-secondary-adaptive { color: var(--text-secondary); }
-      .text-muted-adaptive { color: var(--text-muted); }
-      .text-accent-adaptive { color: var(--accent-text); }
-      .text-prism-adaptive { color: var(--accent-prism); }
+      .neu-btn-teal {
+        background: linear-gradient(145deg, #258077 0%, #1b615a 100%);
+        color: #ffffff !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 9999px;
+        box-shadow: 6px 6px 14px var(--neu-dark), -5px -5px 14px var(--neu-light);
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        text-decoration: none;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+      }
+      .neu-btn-teal:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.07); }
+      .neu-btn-teal:active:not(:disabled),
+      .neu-btn-teal.is-tapping:not(:disabled) {
+        transform: translateY(1.5px) scale(0.975);
+        background: linear-gradient(145deg, #1a5c56 0%, #22756d 100%);
+        box-shadow: inset 5px 5px 11px rgba(8, 34, 31, 0.72), inset -4px -4px 9px rgba(94, 234, 212, 0.24);
+      }
+      .neu-btn-teal:disabled { opacity: 0.48; cursor: not-allowed; }
 
+      .neu-step-pill {
+        background: var(--neu-bg);
+        border-radius: 20px;
+        border: 1px solid var(--neu-border);
+        box-shadow: var(--shadow-raised-sm);
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      }
+      .neu-step-pill:hover { transform: translateY(-1px); }
+      .neu-step-pill:active,
+      .neu-step-pill.is-tapping,
+      .neu-step-pill.is-active {
+        transform: translateY(1.5px) scale(0.985);
+        box-shadow: var(--shadow-pressed-deep);
+        border-color: var(--neu-teal-soft);
+      }
+
+      .neu-divide > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid var(--neu-divider); }
       .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
-      .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-      .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(147, 197, 253, 0.38); border-radius: 999px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--neu-dark); border-radius: 999px; }
 
-      /* แถบไฟแอมเบียน + คลื่นเสียง Equalizer สไตล์ Apple Intelligence */
-      @keyframes rjcAmbientRun {
+      /* แถบไฟแอมเบียน + คลื่นเสียง Equalizer ตอน AI บรรยายสรุป */
+      @keyframes ocAmbientRun {
         0% { background-position: 0% 50%; }
         50% { background-position: 100% 50%; }
         100% { background-position: 0% 50%; }
       }
-      @keyframes rjcAmbientGlowPulse {
-        0%, 100% { box-shadow: 0 0 0 1px rgba(110, 231, 183, 0.45), 0 0 28px -4px rgba(56, 189, 248, 0.5), 0 0 54px -10px rgba(192, 132, 252, 0.38); }
-        50% { box-shadow: 0 0 0 1.5px rgba(103, 232, 249, 0.85), 0 0 42px -2px rgba(110, 231, 183, 0.68), 0 0 68px -8px rgba(56, 189, 248, 0.52); }
-      }
-      @keyframes rjcWaveBar {
+      @keyframes ocWaveBar {
         0%, 100% { transform: scaleY(0.28); opacity: 0.65; }
         50% { transform: scaleY(1); opacity: 1; }
       }
+      @keyframes ocScreenSilkyIn {
+        0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.992); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+      @keyframes execSpin { to { transform: rotate(360deg); } }
+
+      .oc-screen-enter { animation: ocScreenSilkyIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) both; }
       .rjc-ambient-bar {
         height: 4px;
         width: 100%;
-        background: linear-gradient(90deg, #6ee7b7, #38bdf8, #818cf8, #f0abfc, #fde68a, #6ee7b7);
+        background: linear-gradient(90deg, #247870, #5eead4, #c5a059, #fda4af, #d9486b, #247870);
         background-size: 300% 100%;
-        animation: rjcAmbientRun 2s linear infinite;
-        box-shadow: 0 0 18px rgba(56, 189, 248, 0.85);
-      }
-      .rjc-ambient-card-active {
-        animation: rjcAmbientGlowPulse 2.4s ease-in-out infinite;
-        border-color: rgba(110, 231, 183, 0.68) !important;
+        animation: ocAmbientRun 2.2s linear infinite;
       }
       .rjc-wave-eq {
         display: inline-flex;
         align-items: center;
         gap: 2.5px;
-        height: 15px;
+        height: 14px;
       }
       .rjc-wave-eq span {
         width: 2.5px;
         height: 100%;
         border-radius: 9999px;
-        background: linear-gradient(180deg, #fde68a, #6ee7b7, #38bdf8);
-        animation: rjcWaveBar 0.82s ease-in-out infinite;
+        background: linear-gradient(180deg, #247870, #5eead4, #d9486b);
+        animation: ocWaveBar 0.82s ease-in-out infinite;
       }
       .rjc-wave-eq span:nth-child(2) { animation-delay: 0.14s; }
       .rjc-wave-eq span:nth-child(3) { animation-delay: 0.28s; }
       .rjc-wave-eq span:nth-child(4) { animation-delay: 0.42s; }
       .rjc-wave-eq span:nth-child(5) { animation-delay: 0.56s; }
       @media (prefers-reduced-motion: reduce) {
-        .rjc-ambient-bar, .rjc-wave-eq span { animation: none !important; }
+        .rjc-ambient-bar, .rjc-wave-eq span, .oc-screen-enter { animation: none !important; }
       }
-
-      @keyframes execSpin { to { transform: rotate(360deg); } }
     </style>
 
     <!-- ESM Import Map (React 18, Lucide Icons, Firebase 11) -->
@@ -263,31 +309,40 @@
     </script>
 </head>
 <body>
-    <!-- หน้าจอโหลดเริ่มต้น -->
+    <!-- หน้าจอโหลดเริ่มต้น (Soft Daylight Neumorphic) -->
     <div id="executive-root">
-        <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#020612;color:#f8fafc;font-family:-apple-system,'Anuphan','Prompt',sans-serif;gap:14px;padding:24px;text-align:center;">
-            <div style="width:46px;height:46px;border:3px solid rgba(56,189,248,0.22);border-top-color:#6ee7b7;border-right-color:#38bdf8;border-radius:9999px;animation:execSpin 0.85s linear infinite;"></div>
-            <div style="font-weight:800;font-size:17px;">กำลังเปิด Dashboard สถิติภาพรวม 13 เขตสุขภาพ...</div>
-            <div style="font-size:12px;color:#93b4d8;">rjcloud.organ 2.0 • PDPA Zero-PII &amp; Zero-Cost 1-Read Scalability Guard</div>
+        <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e6ebf0;color:#1f2b38;font-family:-apple-system,'Anuphan','Prompt',sans-serif;gap:14px;padding:24px;text-align:center;">
+            <div style="width:46px;height:46px;border:3px solid rgba(36,120,112,0.20);border-top-color:#247870;border-right-color:#d9486b;border-radius:9999px;animation:execSpin 0.85s linear infinite;"></div>
+            <div style="font-weight:800;font-size:17px;">กำลังเปิด Dashboard ผู้บริหาร 13 เขตสุขภาพ (organ cloud 2.0)...</div>
+            <div style="font-size:12px;color:#64768a;">PDPA Zero-PII &amp; Eco 1-Read Scalability Guard</div>
         </div>
     </div>
 
-    <!-- Global Error & Mount Guard ป้องกันหน้าขาว -->
+    <!-- Global Error Guard + Global Tactile Sinking Press Feedback -->
     <script>
       window.addEventListener('error', function (ev) {
         const src = String(ev.filename || (ev.target && ev.target.src) || '');
-        if (src.includes('data.js') || src.includes('learning-core.js') || src.includes('styles.css')) return;
+        if (/(data|learning-core)\.js/i.test(src)) return;
         const root = document.getElementById('executive-root');
         if (root && !root.dataset.mounted && ev.message) {
           const safeMsg = String(ev.message || 'Unknown error').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           root.innerHTML =
-            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#020612;color:#f8fafc;font-family:Sarabun,sans-serif;">' +
-            '<div style="max-width:440px;width:100%;background:#061229;border:1px solid rgba(244,63,94,0.4);border-radius:24px;padding:24px;text-align:center;">' +
-            '<h2 style="color:#fda4af;font-weight:700;margin:0 0 8px;">ไม่สามารถเปิดหน้า Dashboard ได้ชั่วคราว</h2>' +
-            '<p style="font-size:13px;color:#dbeafe;margin:0 0 16px;">' + safeMsg + '</p>' +
-            '<button onclick="window.location.reload()" style="padding:12px 24px;border:none;border-radius:14px;background:#34d399;color:#020612;font-weight:700;cursor:pointer;">โหลดหน้าใหม่</button>' +
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#e6ebf0;color:#1f2b38;font-family:Anuphan,Sarabun,sans-serif;">' +
+            '<div style="max-width:440px;width:100%;background:#e6ebf0;border:1px solid rgba(255,255,255,0.75);border-radius:28px;padding:24px;text-align:center;box-shadow:12px 12px 26px #c5ced9,-12px -12px 26px #ffffff;">' +
+            '<h2 style="color:#d9486b;font-weight:700;margin:0 0 8px;">ไม่สามารถเปิดหน้า Dashboard ได้ชั่วคราว</h2>' +
+            '<p style="font-size:13px;color:#47586b;margin:0 0 16px;">' + safeMsg + '</p>' +
+            '<button onclick="window.location.reload()" style="padding:12px 24px;border:none;border-radius:9999px;background:#247870;color:#ffffff;font-weight:700;cursor:pointer;">โหลดหน้าใหม่</button>' +
             '</div></div>';
         }
+      });
+
+      document.addEventListener('pointerdown', function (e) {
+        const el = e.target && e.target.closest ? e.target.closest('.neu-btn, .neu-btn-teal, .neu-step-pill') : null;
+        if (!el || el.disabled) return;
+        el.classList.add('is-tapping');
+        const release = function () { setTimeout(function () { el.classList.remove('is-tapping'); }, 110); };
+        window.addEventListener('pointerup', release, { once: true });
+        window.addEventListener('pointercancel', release, { once: true });
       });
     </script>
 
@@ -300,14 +355,14 @@
         import { getFirestore, collection, doc, onSnapshot } from 'firebase/firestore';
 
         // ============================================================================
-        // 1. CONFIGURATION, 13 HEALTH REGIONS & ZERO-PII SANITIZER
+        // 1. CONFIGURATION, 13 HEALTH REGIONS & AI SKILL LAB v2027.93 5-AXIS RUBRIC
         // ============================================================================
-        const CORE = window.RJCLOUD_CORE || {};
+        const CORE = window.RJCLOUD_CORE || window.RJLearningCore || {};
         const BUILTIN_CONFIG = {
-            appName: 'rjcloud.organ',
-            themeName: 'rjcloud.organ 2.0',
+            appName: 'organ cloud',
+            themeName: 'organ cloud 2.0',
             appId: 'rjcloud-organ-2027',
-            theme: { defaultMode: 'dark', storageKey: 'rjcloud_theme' },
+            theme: { defaultMode: 'light', storageKey: 'rjcloud_theme_v2' },
             firebaseConfig: {
                 apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
                 authDomain: 'rj-cloud-organ.firebaseapp.com',
@@ -325,14 +380,15 @@
             : {
                 ...BUILTIN_CONFIG,
                 ...(window.RJCLOUD_CONFIG || {}),
-                theme: { ...BUILTIN_CONFIG.theme, ...(window.RJCLOUD_CONFIG?.theme || {}) },
+                theme: { ...BUILTIN_CONFIG.theme, ...(window.RJCLOUD_CONFIG?.theme || {}), defaultMode: 'light', storageKey: 'rjcloud_theme_v2' },
                 firebaseConfig: (window.RJCLOUD_CONFIG?.firebaseConfig?.apiKey)
                     ? window.RJCLOUD_CONFIG.firebaseConfig
                     : BUILTIN_CONFIG.firebaseConfig,
                 appsScriptUrl: window.RJCLOUD_CONFIG?.appsScriptUrl || BUILTIN_CONFIG.appsScriptUrl
             };
 
-        const THEME_KEY = CONFIG.theme?.storageKey || 'rjcloud_theme';
+        const THEME_KEY = CONFIG.theme?.storageKey || 'rjcloud_theme_v2';
+        const MIN_POSTTEST_PERCENT = Number(CONFIG.learningRules?.minPosttestPercent || 80);
 
         const BASE_REGIONS = [
             { id: 'R1', name: 'เขตสุขภาพที่ 1', area: 'ภาคเหนือตอนบน', provinces: 'เชียงใหม่, เชียงราย, ลำปาง, แพร่, น่าน, พะเยา, ลำพูน, แม่ฮ่องสอน' },
@@ -350,19 +406,20 @@
             { id: 'BKK', name: 'เขตสุขภาพที่ 13 (กทม.)', area: 'กรุงเทพมหานคร & กรมการแพทย์', provinces: 'รพ.ราชวิถี, สำนักการแพทย์ กทม. และเครือข่ายโรงพยาบาลส่วนกลาง' }
         ];
 
+        // 5 แกนสมรรถนะสื่อสาร AI Skill Lab v2027.93 (กรณีศึกษาคุณฌิชา)
         const RADAR_AXES = [
-            { key: 'setting', labelTH: 'ห้องรับรอง & บทบาท', shortTH: 'ห้องรับรอง' },
-            { key: 'empathy', labelTH: 'รับรู้อารมณ์ร่วม', shortTH: 'อารมณ์ร่วม' },
-            { key: 'clarity', labelTH: 'ข้อมูลภาวะสมองตาย', shortTH: 'ข้อมูลคลินิก' },
-            { key: 'vocal', labelTH: 'น้ำเสียง & ความเงียบ', shortTH: 'ความเงียบ 2.5 วิ' },
-            { key: 'dignity', labelTH: 'ไม่เร่งรัด & เกียรติร่าง', shortTH: 'ให้เกียรติร่าง' }
+            { key: 'empathy', labelTH: 'ความเห็นอกเห็นใจ (Empathy)', shortTH: 'Empathy' },
+            { key: 'clarity', labelTH: 'ความชัดเจนทางคลินิก (Clarity)', shortTH: 'Clarity' },
+            { key: 'decoupling', labelTH: 'การแยกประเด็น (Decoupling)', shortTH: 'Decoupling' },
+            { key: 'ethics', labelTH: 'จริยธรรมวิชาชีพ (Ethics)', shortTH: 'Ethics' },
+            { key: 'autonomy', labelTH: 'เคารพการตัดสินใจญาติ (Autonomy)', shortTH: 'Autonomy' }
         ];
 
         const DOMAIN_LIST = [
-            { id: 'policy_ethics', shortName: 'กฎหมาย & จริยธรรม', color: '#38bdf8' },
-            { id: 'brain_death_donor', shortName: 'สมองตาย & Donor', color: '#34d399' },
-            { id: 'procurement_transplant', shortName: 'จัดเก็บ & ปลูกถ่าย', color: '#a78bfa' },
-            { id: 'family_communication', shortName: 'สื่อสารกับญาติ', color: '#fbbf24' }
+            { id: 'policy_ethics', shortName: 'กฎหมาย & จริยธรรม', color: '#0369a1' },
+            { id: 'brain_death_donor', shortName: 'สมองตาย & Donor', color: '#247870' },
+            { id: 'procurement_transplant', shortName: 'จัดเก็บ & ปลูกถ่าย', color: '#7c3aed' },
+            { id: 'family_communication', shortName: 'สื่อสารกับญาติ', color: '#d9486b' }
         ];
 
         let fbApp = null, fbAuth = null, fbDb = null;
@@ -390,74 +447,152 @@
             return 'OTHER';
         }
 
+        function parsePosttestPassedSafe(raw) {
+            if (!raw) return false;
+            if (raw.status === 'ผ่าน' || raw.passed === true) return true;
+            if (typeof raw.posttestPercent === 'number' && raw.posttestPercent >= MIN_POSTTEST_PERCENT) return true;
+            const m = String(raw.posttest || '').match(/(\d+)\s*\/\s*(\d+)/);
+            if (m) return Math.round((Number(m[1]) / (Number(m[2]) || 40)) * 100) >= MIN_POSTTEST_PERCENT;
+            return false;
+        }
+
+        function resolveSatisfactionSafe(raw) {
+            if (!raw) return null;
+            if (typeof raw.satisfactionScore === 'number' && raw.satisfactionScore > 0) return Number(raw.satisfactionScore);
+            if (raw.evaluation && raw.evaluation.ratings && typeof raw.evaluation.ratings === 'object') {
+                const vals = Object.values(raw.evaluation.ratings).map(Number).filter(n => Number.isFinite(n) && n > 0);
+                if (vals.length > 0) return Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2));
+            }
+            return null;
+        }
+
+        function extractV93AxesSafe(raw) {
+            const latest = raw?.skillLabLatest && typeof raw.skillLabLatest === 'object' ? raw.skillLabLatest : null;
+            const src = raw?.skillLabAxes || latest?.axes || raw?.radar || raw?.skillLabLatestRadar || null;
+            if (!src || typeof src !== 'object') return null;
+
+            const hasV93Keys = ['empathy', 'clarity', 'decoupling', 'ethics', 'autonomy'].some(
+                k => src[k] !== undefined && src[k] !== null && src[k] !== '' && Number.isFinite(Number(src[k]))
+            );
+            if (hasV93Keys) {
+                const out = {};
+                let cnt = 0;
+                RADAR_AXES.forEach(a => {
+                    const n = Number(src[a.key]);
+                    if (src[a.key] !== undefined && src[a.key] !== null && src[a.key] !== '' && Number.isFinite(n)) {
+                        out[a.key] = n;
+                        cnt += 1;
+                    }
+                });
+                return cnt > 0 ? out : null;
+            }
+
+            // Backward-compatible fallback for older telemetry docs (setting/empathy/clarity/vocal/dignity)
+            const hasLegacyKeys = ['setting', 'vocal', 'dignity'].some(k => Number.isFinite(Number(src[k])));
+            if (hasLegacyKeys) {
+                return {
+                    empathy: Number(src.empathy || 0),
+                    clarity: Number(src.clarity || 0),
+                    decoupling: Number(src.setting || 0),
+                    ethics: Number(src.vocal || 0),
+                    autonomy: Number(src.dignity || 0)
+                };
+            }
+            return null;
+        }
+
         /**
-         * ตัดข้อมูลส่วนบุคคล (PII) ออก 100% คงไว้เฉพาะสถิติรวมเชิงนโยบาย
+         * ตัดข้อมูลส่วนบุคคล (PII) ออก 100% คงไว้เฉพาะสถิติรวมเชิงนโยบาย (รองรับ AI Skill Lab v2027.93)
          */
         function sanitizeToStatsOnly(raw) {
             if (!raw || typeof raw !== 'object') return null;
+            const latest = raw.skillLabLatest && typeof raw.skillLabLatest === 'object' ? raw.skillLabLatest : null;
             const hist = Array.isArray(raw.skillLabHistory) ? raw.skillLabHistory : [];
-            const latestHist = hist.length > 0 ? hist[hist.length - 1] : null;
-            let radar = null;
-            if (raw.radar && typeof raw.radar === 'object') {
-                radar = raw.radar;
-            } else if (raw.skillLabLatestRadar && typeof raw.skillLabLatestRadar === 'object') {
-                radar = raw.skillLabLatestRadar;
-            } else if (latestHist && Array.isArray(latestHist.radar) && latestHist.radar.length > 0) {
-                radar = {};
-                latestHist.radar.forEach(item => { if (item?.key) radar[item.key] = Number(item.value || 0); });
+            const lastHist = hist.length > 0 ? hist[hist.length - 1] : null;
+
+            let radar = extractV93AxesSafe(raw);
+            if (!radar && lastHist && Array.isArray(lastHist.radar) && lastHist.radar.length > 0) {
+                const tmp = {};
+                lastHist.radar.forEach(item => { if (item?.key) tmp[item.key] = Number(item.value || 0); });
+                radar = extractV93AxesSafe({ radar: tmp });
             }
 
             const domains = Array.isArray(raw.domains)
                 ? raw.domains
                 : (Array.isArray(raw.aiRoadmap?.domains) ? raw.aiRoadmap.domains.map(d => ({ id: d.id, percent: Number(d.percent || 0) })) : []);
 
-            const bestLabScore = typeof raw.skillLabBestScore === 'number'
-                ? raw.skillLabBestScore
-                : (hist.length > 0 ? Math.max(...hist.map(h => Number(h.score || 0))) : null);
+            const scoreCandidates = [
+                raw.skillLabLastScore,
+                latest?.score,
+                raw.skillLabBestScore,
+                lastHist?.score
+            ];
+            let skillLabScore = null;
+            for (const c of scoreCandidates) {
+                const n = Number(c);
+                if (c !== undefined && c !== null && c !== '' && Number.isFinite(n)) {
+                    skillLabScore = Math.round(n);
+                    break;
+                }
+            }
+
+            const decRaw = String(raw.skillLabDecisionCode || latest?.decisionCode || lastHist?.decisionCode || '').trim().toUpperCase();
+            const decisionCode = ['CONSENT', 'THINKING', 'DECLINE'].includes(decRaw) ? decRaw : '';
+
+            const preEffRaw = raw.preSelfEfficacyAvg ?? latest?.preSelfEfficacyAvg ?? null;
+            const postEffRaw = raw.postSelfEfficacyAvg ?? latest?.postSelfEfficacyAvg ?? null;
 
             return {
                 regionId: raw.regionId || resolveRegionId(raw.department),
-                status: raw.status === 'ผ่าน' ? 'ผ่าน' : 'กำลังเรียน',
+                professionGroup: raw.professionGroup || 'บุคลากรสหวิชาชีพ',
+                learnerRoleId: String(raw.skillLabLearnerRoleId || latest?.learnerRoleId || '').trim(),
+                learnerRoleLabel: String(raw.skillLabLearnerRoleLabel || latest?.learnerRoleLabel || '').trim(),
+                status: parsePosttestPassedSafe(raw) ? 'ผ่าน' : 'กำลังเรียน',
                 progress: Number(raw.progress || 0),
-                hasLab: Boolean(raw.hasLab || raw.skillLabPassed || hist.length > 0 || radar),
-                skillLabBestScore: bestLabScore,
+                hasLab: Boolean(raw.hasLab || raw.skillLabPassed || latest || hist.length > 0 || radar || skillLabScore !== null),
+                skillLabScore,
+                decisionCode,
                 radar,
                 domains,
-                satisfactionScore: (typeof raw.satisfactionScore === 'number' && raw.satisfactionScore > 0)
-                    ? Number(raw.satisfactionScore)
-                    : null,
-                susScore: (typeof raw.susScore === 'number' && raw.susScore >= 0)
-                    ? Number(raw.susScore)
-                    : null,
-                preSelfEfficacyAvg: (typeof raw.preSelfEfficacyAvg === 'number' && raw.preSelfEfficacyAvg > 0)
-                    ? Number(raw.preSelfEfficacyAvg)
-                    : null,
-                postSelfEfficacyAvg: (typeof raw.postSelfEfficacyAvg === 'number' && raw.postSelfEfficacyAvg > 0)
-                    ? Number(raw.postSelfEfficacyAvg)
-                    : null
+                satisfactionScore: resolveSatisfactionSafe(raw),
+                susScore: (typeof raw.susScore === 'number' && raw.susScore >= 0) ? Number(raw.susScore) : null,
+                preSelfEfficacyAvg: (preEffRaw !== null && Number.isFinite(Number(preEffRaw)) && Number(preEffRaw) > 0) ? Number(preEffRaw) : null,
+                postSelfEfficacyAvg: (postEffRaw !== null && Number.isFinite(Number(postEffRaw)) && Number(postEffRaw) > 0) ? Number(postEffRaw) : null
             };
         }
 
         function buildAdminPreviewRows() {
             const rows = [];
+            const decisionsPool = ['CONSENT', 'CONSENT', 'THINKING', 'THINKING', 'DECLINE'];
+            const rolePool = [
+                { id: 'icu_nurse', label: 'พยาบาล ICU' },
+                { id: 'transplant_coord', label: 'พยาบาลประสานงาน TC' },
+                { id: 'physician', label: 'แพทย์' },
+                { id: 'er_nurse', label: 'พยาบาล ER' }
+            ];
             BASE_REGIONS.forEach((r, rIdx) => {
                 const count = r.id === 'BKK' ? 28 : 8 + ((rIdx * 5) % 14);
                 for (let i = 0; i < count; i++) {
                     const passed = i < Math.round(count * 0.72);
-                    const hasLab = i < Math.round(count * 0.8);
+                    const hasLab = i < Math.round(count * 0.84);
                     const base = 74 + ((rIdx * 3 + i * 2) % 21);
+                    const role = rolePool[(rIdx + i) % rolePool.length];
                     rows.push({
                         regionId: r.id,
+                        professionGroup: role.id === 'physician' ? 'แพทย์' : 'พยาบาล',
+                        learnerRoleId: role.id,
+                        learnerRoleLabel: role.label,
                         status: passed ? 'ผ่าน' : 'กำลังเรียน',
-                        progress: passed ? 95 : 55,
+                        progress: passed ? 100 : 55,
                         hasLab,
-                        skillLabBestScore: hasLab ? base : null,
+                        skillLabScore: hasLab ? base : null,
+                        decisionCode: hasLab ? decisionsPool[(rIdx + i) % decisionsPool.length] : '',
                         radar: hasLab ? {
-                            setting: Math.min(98, base + 4),
-                            empathy: Math.min(98, base + 2),
-                            clarity: Math.min(98, base - 3),
-                            vocal: Math.min(98, base - 6),
-                            dignity: Math.min(98, base + 5)
+                            empathy: Math.min(98, base + 4),
+                            clarity: Math.min(98, base - 2),
+                            decoupling: Math.min(98, base - 5),
+                            ethics: Math.min(98, base + 3),
+                            autonomy: Math.min(98, base + 2)
                         } : null,
                         domains: [
                             { id: 'policy_ethics', percent: Math.min(98, base + 3) },
@@ -480,6 +615,7 @@
             const {
                 total, maxRegion, minRegion, avgCsat, csatCount, avgSkillScore, passRate,
                 hasNationalDomains, hasNationalRadar, nationalWeakestDomain, nationalWeakestAxis,
+                nationalAxisScaleMax, decisions, decisionTotal,
                 avgSusNum, susCount, susGrade, avgPreEff, avgPostEff, effGain, effPairedCount
             } = analytics;
 
@@ -490,35 +626,38 @@
             if (q.includes('sus') || q.includes('วิจัย') || q.includes('r2r') || q.includes('มั่นใจ') || q.includes('usability') || q.includes('efficacy')) {
                 const susText = avgSusNum !== null
                     ? `${avgSusNum}/100 (${susGrade} จากผู้ประเมิน ${susCount} ราย)`
-                    : 'รอเก็บข้อมูลจากขั้นที่ 5';
+                    : 'รอเก็บข้อมูลจากแบบประเมินความพึงพอใจ';
                 const effText = avgPreEff !== null && avgPostEff !== null
                     ? `ก่อนฝึก ${avgPreEff}/5 → หลังฝึก ${avgPostEff}/5 (เพิ่มขึ้น ${Number(effGain) >= 0 ? `+${effGain}` : effGain} จาก ${effPairedCount} ราย)`
-                    : 'รอเก็บข้อมูลจากห้องฝึก AI Skill Lab';
-                return `สรุปตัวชี้วัดงานวิจัย R2R และมาตรฐานสากล (PDPA Zero-PII):\n\n• ดัชนีความง่ายในการใช้งาน (SUS Score): ${susText}\n• ความมั่นใจก่อน–หลังฝึก (Pre → Post Self-Efficacy): ${effText}\n• ดัชนี Empathy จาก AI Skill Lab เฉลี่ย: ${avgSkillScore}/100 | ความพึงพอใจ CSAT: ${avgCsat}/5.0\n\nข้อมูลชุดนี้พร้อมนำไปใช้อ้างอิงเทียบเคียงมาตรฐานสากลและการพัฒนาคุณภาพ R2R ได้ทันทีค่ะ`;
+                    : 'รอเก็บข้อมูลจากห้องฝึก AI Skill Lab v2027.93';
+                const decText = decisionTotal > 0
+                    ? `CONSENT ${decisions.CONSENT} (${Math.round((decisions.CONSENT / decisionTotal) * 100)}%) • THINKING ${decisions.THINKING} • DECLINE ${decisions.DECLINE}`
+                    : 'รอข้อมูลผลตัดสินใจ';
+                return `สรุปตัวชี้วัดงานวิจัย R2R และ AI Skill Lab v2027.93 (PDPA Zero-PII):\n\n• ดัชนีความง่ายในการใช้งาน (SUS Score): ${susText}\n• ความมั่นใจก่อน–หลังฝึก (Pre → Post Self-Efficacy): ${effText}\n• คะแนนเฉลี่ย AI Skill Lab (กรณีศึกษาคุณฌิชา): ${avgSkillScore}/100 | ผลตัดสินใจญาติ: ${decText}\n• ความพึงพอใจ CSAT เฉลี่ย: ${avgCsat}/5.0\n\nข้อมูลชุดนี้พร้อมนำไปใช้อ้างอิงพัฒนาคุณภาพงาน R2R ได้ทันทีค่ะ`;
             }
 
             if (q.includes('อ่อน') || q.includes('จุดอ่อน') || q.includes('อบรมเสริม') || q.includes('ทักษะ') || q.includes('เรดาร์') || q.includes('skill')) {
                 if (!hasNationalDomains && !hasNationalRadar) {
-                    return 'ขณะนี้ระบบทำงานในโหมดประหยัด (Eco 1-Read Mode) เพื่อประหยัดโควต้าอ่าน Firebase ฟรี >99% ค่ะ กรุณากดปุ่ม “โหลดเรดาร์ 5 แกน & เจาะลึกรายเขต” ด้านบนเพื่อให้ AI วิเคราะห์จุดอ่อนรายหมวดคลินิกและรายแกนทักษะให้ละเอียดค่ะ';
+                    return 'ขณะนี้ระบบทำงานในโหมดประหยัด (Eco 1-Read Mode) เพื่อประหยัดโควต้าอ่าน Firebase ฟรี >99% ค่ะ กรุณากดปุ่ม “โหลดเจาะลึกรายเขต” ด้านบนเพื่อให้ AI วิเคราะห์จุดอ่อนรายหมวดคลินิกและรายแกนทักษะให้ละเอียดค่ะ';
                 }
                 const lines = [];
-                if (hasNationalDomains && nationalWeakestDomain) {
-                    lines.push(`• หมวดความรู้ที่ควรเร่งเสริมระดับประเทศ: ${nationalWeakestDomain.shortName} (เฉลี่ย ${nationalWeakestDomain.avg}%)`);
-                }
                 if (hasNationalRadar && nationalWeakestAxis) {
-                    lines.push(`• แกนสื่อสาร AI Skill Lab ที่ควรเน้นซ้อมเพิ่ม: ${nationalWeakestAxis.labelTH} (เฉลี่ย ${nationalWeakestAxis.avg}/100)`);
+                    lines.push(`• แกนสื่อสาร AI Skill Lab 5 แกนที่ควรเน้นซ้อมเพิ่มระดับประเทศ: ${nationalWeakestAxis.labelTH} (เฉลี่ย ${nationalWeakestAxis.avg}/${nationalAxisScaleMax})`);
+                }
+                if (hasNationalDomains && nationalWeakestDomain) {
+                    lines.push(`• หมวดความรู้คลินิกที่ควรเร่งเสริมระดับประเทศ: ${nationalWeakestDomain.shortName} (เฉลี่ย ${nationalWeakestDomain.avg}%)`);
                 }
                 if (activeRegion && (activeRegion.hasDomainData || activeRegion.hasRadarData)) {
-                    lines.push(`• เฉพาะพื้นที่ที่เลือก (${activeRegion.name}): แนะนำจัด Workshop เสริมด้าน ${activeRegion.weakestDomain.shortName} และ ${activeRegion.weakestAxis.labelTH}`);
+                    lines.push(`• เฉพาะพื้นที่ที่เลือก (${activeRegion.name}): แนะนำจัด Workshop เสริมด้าน ${activeRegion.hasRadarData ? activeRegion.weakestAxis.labelTH : activeRegion.weakestDomain.shortName}`);
                 }
-                return `การวิเคราะห์จุดอ่อนเชิงนโยบาย (PDPA Zero-PII):\n\n${lines.join('\n')}\n\nข้อเสนอแนะ: ใช้โหมด Micro-Drill 4 ด่านคำถามหนักใน AI Skill Lab เพื่อปิดช่องว่างทักษะดังกล่าวทั่วทุกเขตสุขภาพค่ะ`;
+                return `การวิเคราะห์จุดอ่อนเชิงนโยบาย (PDPA Zero-PII):\n\n${lines.join('\n')}\n\nข้อเสนอแนะ: ส่งเสริมการฝึกซ้ำกรณีศึกษาคุณฌิชาใน AI Skill Lab 3 มิติ เพื่อยกระดับทักษะ Decoupling และ Autonomy ทั่วทุกเขตสุขภาพค่ะ`;
             }
 
             if (q.includes('เขต') || q.includes('พื้นที่') || q.includes('สนับสนุน')) {
-                return `ภาพรวมความครอบคลุมเชิงพื้นที่ 13 เขตสุขภาพ:\n\n• เขตนำร่องที่มีบุคลากรเข้าร่วมสูงสุด: ${maxRegion.name} (${maxRegion.users.toLocaleString()} ราย • สอบผ่าน ${maxRegion.passed.toLocaleString()} ราย)\n• พื้นที่ควรเร่งสนับสนุนเชิงรุก: ${minRegion.name} (${minRegion.users.toLocaleString()} ราย)\n\nข้อเสนอแนะ: ส่งลิงก์แพลตฟอร์มและเปิดรอบ Micro-Drill 3 นาทีให้พยาบาล ICU/ER ใน ${minRegion.name} เพื่อลดช่องว่างความเหลื่อมล้ำค่ะ`;
+                return `ภาพรวมความครอบคลุมเชิงพื้นที่ 13 เขตสุขภาพ:\n\n• เขตนำร่องที่มีบุคลากรเข้าร่วมสูงสุด: ${maxRegion.name} (${maxRegion.users.toLocaleString()} ราย • สอบผ่าน ${maxRegion.passed.toLocaleString()} ราย)\n• พื้นที่ควรเร่งสนับสนุนเชิงรุก: ${minRegion.name} (${minRegion.users.toLocaleString()} ราย)\n\nข้อเสนอแนะ: เชิญชวนทีม ICU/ER/OR ใน ${minRegion.name} เข้าฝึกห้องจำลอง AI Skill Lab 3 มิติ และเรียนออนไลน์ผ่าน organ cloud 2.0 เพื่อลดความเหลื่อมล้ำเชิงพื้นที่ค่ะ`;
             }
 
-            return `สรุปภาพรวมบุคลากรระดับประเทศ (PDPA Zero-PII):\n\n• ผู้เข้าร่วมอบรมทั้งหมด: ${total.users.toLocaleString()} ราย | สอบผ่าน Post-test ≥80% แล้ว ${total.passed.toLocaleString()} ราย (${passRate}%)\n• ผ่านการฝึก AI Skill Lab 3D: ${total.lab.toLocaleString()} ราย | ดัชนี Empathy เฉลี่ย: ${avgSkillScore}/100\n• ความพึงพอใจ CSAT เฉลี่ย: ${avgCsat}/5.0 (จาก ${csatCount.toLocaleString()} ผู้ประเมิน)`;
+            return `สรุปภาพรวมบุคลากรระดับประเทศ organ cloud 2.0 (PDPA Zero-PII):\n\n• ผู้เข้าร่วมอบรมทั้งหมด: ${total.users.toLocaleString()} ราย | สอบผ่าน Post-test ≥80% แล้ว ${total.passed.toLocaleString()} ราย (${passRate}%)\n• ผ่านการฝึก AI Skill Lab 3 มิติ (กรณีศึกษาคุณฌิชา): ${total.lab.toLocaleString()} ราย | คะแนนเฉลี่ย: ${avgSkillScore}/100\n• ความพึงพอใจ CSAT เฉลี่ย: ${avgCsat}/5.0 (จาก ${csatCount.toLocaleString()} ผู้ประเมิน)`;
         }
 
         function copyTextSafe(text) {
@@ -548,19 +687,19 @@
         // ============================================================================
         const SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-        /**
-         * แปลง Base64 PCM16 เป็น WAV Blob คุณภาพสตูดิโอ (รองรับทำงานเดี่ยวได้แม้ learning-core.js ไม่โหลด)
-         */
         function pcmToWavBlobSafe(base64PCM, sampleRate = 24000) {
             try {
                 if (typeof CORE.pcm16ToWavBlob === 'function') {
                     return CORE.pcm16ToWavBlob(base64PCM, sampleRate);
                 }
-                const bin = window.atob(base64PCM);
+                let clean = String(base64PCM || '').replace(/^data:audio\/[^;]+;base64,/i, '').replace(/[\r\n\s]+/g, '');
+                const bin = window.atob(clean);
                 const bytes = new Uint8Array(bin.length);
                 for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                const off = (bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49) ? 44 : 0;
-                const pcmLen = Math.max(0, bytes.length - off);
+                if (bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[8] === 0x57 && bytes[9] === 0x41) {
+                    return new Blob([bytes], { type: 'audio/wav' });
+                }
+                const pcmLen = bytes.length - (bytes.length % 2);
                 const buf = new ArrayBuffer(44 + pcmLen);
                 const v = new DataView(buf);
                 const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -568,16 +707,26 @@
                 v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
                 v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
                 v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, pcmLen, true);
-                new Uint8Array(buf, 44).set(bytes.subarray(off));
+                new Uint8Array(buf, 44).set(bytes.subarray(0, pcmLen));
                 return new Blob([buf], { type: 'audio/wav' });
             } catch (_) {
                 return null;
             }
         }
 
-        /**
-         * แบ่งรายงานผู้บริหารเป็นช่วงประโยคธรรมชาติ (ไม่ใช้ Lookbehind Regex เพื่อรองรับ Safari/iOS ทุกรุ่น)
-         */
+        function extractTtsBase64Safe(res) {
+            if (!res || typeof res !== 'object') return { b64: '', rate: 24000 };
+            const inline = res.inlineData || res.candidates?.[0]?.content?.parts?.find(p => p?.inlineData?.data)?.inlineData || null;
+            if (inline && inline.data) {
+                const m = String(inline.mimeType || '').match(/rate=(\d+)/i);
+                return { b64: inline.data, rate: m ? (parseInt(m[1], 10) || 24000) : 24000 };
+            }
+            for (const k of ['audioBase64', 'audio', 'audioContent', 'base64']) {
+                if (typeof res[k] === 'string' && res[k].length > 64) return { b64: res[k], rate: 24000 };
+            }
+            return { b64: '', rate: 24000 };
+        }
+
         function splitExecutiveSpeechChunks(rawText, maxChars = 190) {
             let clean = String(rawText || '')
                 .replace(/📊/g, ' ')
@@ -610,12 +759,13 @@
             return chunks.filter(Boolean);
         }
 
-        /**
-         * โหลดไฟล์เสียง AI คุณภาพสตูดิโอ 24kHz PCM WAV (รอสูงสุด 45 วิ/ช่วง + ลองใหม่อัตโนมัติ 2 รอบ)
-         * ไม่สลับไปใช้เสียงหุ่นยนต์จากเบราว์เซอร์เด็ดขาด
-         */
         async function fetchStudioExecutiveTtsChunk({ appsScriptUrl, text, signal }) {
-            if (!appsScriptUrl || !navigator.onLine) return null;
+            let endpoint = appsScriptUrl;
+            if (!endpoint) {
+                try { endpoint = localStorage.getItem('rjcloud_gas_url') || CONFIG.appsScriptUrl; } catch (_) {}
+            }
+            if (!endpoint || !navigator.onLine) return null;
+
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (signal && signal.aborted) return null;
                 const ctrl = new AbortController();
@@ -624,7 +774,7 @@
                 const tm = setTimeout(() => ctrl.abort(), 45000);
 
                 try {
-                    const rawRes = await fetch(appsScriptUrl, {
+                    const rawRes = await fetch(endpoint, {
                         method: 'POST',
                         redirect: 'follow',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -642,11 +792,10 @@
                     if (signal && signal.aborted) return null;
 
                     const res = JSON.parse((await rawRes.text()) || '{}');
-                    if (res && res.status === 'success' && res.inlineData && res.inlineData.data) {
-                        const rateMatch = String(res.inlineData.mimeType || '').match(/rate=(\d+)/);
-                        const rate = parseInt(rateMatch ? rateMatch[1] : '24000', 10);
-                        const blob = pcmToWavBlobSafe(res.inlineData.data, rate);
-                        if (blob && blob.size > 0) return blob;
+                    const { b64, rate } = extractTtsBase64Safe(res);
+                    if (b64) {
+                        const blob = pcmToWavBlobSafe(b64, rate);
+                        if (blob && blob.size > 44) return blob;
                     }
                 } catch (_) {
                     clearTimeout(tm);
@@ -661,7 +810,7 @@
         }
 
         // ============================================================================
-        // 2. SHARED UI PRIMITIVES & 5-AXIS RADAR SVG
+        // 2. SHARED UI PRIMITIVES & 5-AXIS RADAR SVG (organ cloud 2.0)
         // ============================================================================
         class ExecutiveErrorBoundary extends React.Component {
             constructor(props) { super(props); this.state = { hasError: false, err: null }; }
@@ -669,11 +818,11 @@
             render() {
                 if (this.state.hasError) {
                     return (
-                        <div className="min-h-dvh flex items-center justify-center p-6 bg-void-950 text-white">
-                            <div className="spatial-card max-w-md w-full rounded-3xl p-6 text-center space-y-4 border-rose-500/40">
-                                <h2 className="font-display font-bold text-lg text-rose-400">พบข้อผิดพลาดในการแสดงผล Dashboard</h2>
-                                <p className="text-xs font-mono bg-rose-500/10 text-rose-200 p-3 rounded-xl overflow-auto">{String(this.state.err?.message || this.state.err)}</p>
-                                <button type="button" onClick={() => window.location.reload()} className="rjc2-pill-btn touch-target w-full py-3 rounded-full font-display font-bold text-sm">โหลดหน้าใหม่</button>
+                        <div className="min-h-dvh flex items-center justify-center p-6 bg-[var(--neu-bg)] text-[var(--neu-text)]">
+                            <div className="neu-card max-w-md w-full p-6 text-center space-y-4">
+                                <h2 className="font-display font-bold text-lg text-[var(--neu-rose)] m-0">พบข้อผิดพลาดในการแสดงผล Dashboard</h2>
+                                <p className="text-xs font-mono neu-inset text-[var(--neu-text-sub)] p-3 overflow-auto m-0">{String(this.state.err?.message || this.state.err)}</p>
+                                <button type="button" onClick={() => window.location.reload()} className="neu-btn-teal touch-target w-full py-3 font-display font-bold text-sm">โหลดหน้าใหม่</button>
                             </div>
                         </div>
                     );
@@ -690,8 +839,8 @@
         function ThemeToggleButton({ theme, onToggle }) {
             const isDark = theme === 'dark';
             return (
-                <button type="button" onClick={onToggle} aria-label="สลับโหมดมืดหรือสว่าง" className="spatial-soft px-2.5 sm:px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 text-primary-adaptive shrink-0">
-                    <Icon name={isDark ? 'Sun' : 'Moon'} size={15} className={isDark ? 'text-amber-300' : 'text-indigo-600'} />
+                <button type="button" onClick={onToggle} aria-label="สลับโหมดมืดหรือสว่าง" className="neu-btn px-3.5 py-2 font-display font-bold text-xs shrink-0">
+                    <span>{isDark ? '☀️' : '🌙'}</span>
                     <span className="hidden sm:inline">{isDark ? 'โหมดสว่าง' : 'โหมดมืด'}</span>
                 </button>
             );
@@ -700,52 +849,56 @@
         function ToastBanner({ toast }) {
             if (!toast.visible) return null;
             return (
-                <div className="fixed top-[calc(1rem+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[160] w-[92vw] max-w-md pointer-events-none">
-                    <div className={`px-4 py-3 rounded-2xl shadow-2xl border backdrop-blur-2xl flex items-center gap-2 text-xs sm:text-sm font-bold text-white ${
-                        toast.type === 'error' ? 'bg-rose-700/95 border-rose-400/60' : 'bg-emerald-700/95 border-emerald-400/60'
-                    }`}>
-                        <Icon name={toast.type === 'error' ? 'AlertCircle' : 'CheckCircle2'} size={16} className="shrink-0" />
+                <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[180] w-[92vw] max-w-md pointer-events-none">
+                    <div className="neu-card px-5 py-3.5 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-display font-bold text-[var(--neu-text)] border-[var(--neu-teal-soft)]">
+                        <Icon
+                            name={toast.type === 'error' ? 'AlertCircle' : 'CheckCircle2'}
+                            size={17}
+                            className={toast.type === 'error' ? 'text-[var(--neu-rose)] shrink-0' : 'text-[var(--neu-teal)] shrink-0'}
+                        />
                         <span>{toast.text}</span>
                     </div>
                 </div>
             );
         }
 
-        function FiveAxisRadarSVG({ radarObj, theme }) {
+        function FiveAxisRadarSVG({ radarObj, scaleMax = 100, theme }) {
             const isDark = theme === 'dark';
+            const maxVal = scaleMax > 0 ? scaleMax : 100;
             const w = 290, h = 248, cx = w / 2, cy = h / 2, maxR = 68;
             const pt = (idx, ratio) => {
                 const ang = (Math.PI * 2 * idx) / RADAR_AXES.length - Math.PI / 2;
                 return [cx + Math.cos(ang) * maxR * ratio, cy + Math.sin(ang) * maxR * ratio];
             };
-            const dataPts = RADAR_AXES.map((a, i) => pt(i, Math.max(0, Math.min(100, Number(radarObj?.[a.key] || 0))) / 100));
+            const dataPts = RADAR_AXES.map((a, i) => pt(i, Math.max(0, Math.min(maxVal, Number(radarObj?.[a.key] || 0))) / maxVal));
 
             return (
                 <svg viewBox={`0 0 ${w} ${h}`} className="w-full max-w-[290px] mx-auto overflow-visible">
                     <defs>
-                        <linearGradient id="execRadarFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stopColor="#34d399" stopOpacity="0.48" />
-                            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.22" />
+                        <linearGradient id="execRadarFillV93" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor={isDark ? '#5eead4' : '#247870'} stopOpacity="0.42" />
+                            <stop offset="100%" stopColor={isDark ? '#fda4af' : '#d9486b'} stopOpacity="0.22" />
                         </linearGradient>
                     </defs>
                     {[0.25, 0.5, 0.75, 1].map((lv, li) => (
-                        <polygon key={li} points={RADAR_AXES.map((_, i) => pt(i, lv).join(',')).join(' ')} fill="none" stroke={isDark ? 'rgba(147,197,253,0.22)' : 'rgba(15,58,125,0.16)'} strokeWidth="1" />
+                        <polygon key={li} points={RADAR_AXES.map((_, i) => pt(i, lv).join(',')).join(' ')} fill="none" stroke={isDark ? 'rgba(201,214,230,0.20)' : 'rgba(71,88,107,0.18)'} strokeWidth="1" />
                     ))}
                     {RADAR_AXES.map((_, i) => {
                         const [x, y] = pt(i, 1);
-                        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={isDark ? 'rgba(147,197,253,0.2)' : 'rgba(15,58,125,0.14)'} strokeWidth="1" />;
+                        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={isDark ? 'rgba(201,214,230,0.18)' : 'rgba(71,88,107,0.16)'} strokeWidth="1" />;
                     })}
-                    <polygon points={dataPts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')} fill="url(#execRadarFill)" stroke="#34d399" strokeWidth="2.3" />
+                    <polygon points={dataPts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')} fill="url(#execRadarFillV93)" stroke={isDark ? '#5eead4' : '#247870'} strokeWidth="2.4" />
                     {dataPts.map(([x, y], i) => (
-                        <circle key={i} cx={x} cy={y} r="3.6" fill="#34d399" stroke={isDark ? '#020612' : '#ffffff'} strokeWidth="1.5" />
+                        <circle key={i} cx={x} cy={y} r="3.8" fill={isDark ? '#5eead4' : '#247870'} stroke={isDark ? '#1c222b' : '#ffffff'} strokeWidth="1.6" />
                     ))}
                     {RADAR_AXES.map((a, i) => {
                         const [lx, ly] = pt(i, 1.38);
+                        const rawVal = Number(radarObj?.[a.key] || 0);
                         return (
                             <g key={a.key}>
-                                <text x={lx} y={ly - 4} textAnchor="middle" fill={isDark ? '#dbeafe' : '#284366'} fontSize="9.2" fontWeight="700">{a.shortTH}</text>
-                                <text x={lx} y={ly + 9} textAnchor="middle" fill={isDark ? '#6ee7b7' : '#047857'} fontSize="10" fontFamily="JetBrains Mono, monospace" fontWeight="700">
-                                    {Number(radarObj?.[a.key] || 0)}
+                                <text x={lx} y={ly - 4} textAnchor="middle" fill={isDark ? '#c9d6e6' : '#47586b'} fontSize="9.5" fontWeight="700">{a.shortTH}</text>
+                                <text x={lx} y={ly + 9} textAnchor="middle" fill={isDark ? '#5eead4' : '#247870'} fontSize="10" fontFamily="JetBrains Mono, monospace" fontWeight="700">
+                                    {rawVal}/{maxVal}
                                 </text>
                             </g>
                         );
@@ -764,17 +917,24 @@
             }, []);
 
             const [theme, setTheme] = useState(() => {
+                if (typeof CORE.resolvePreferredTheme === 'function') return CORE.resolvePreferredTheme();
                 try {
-                    const saved = localStorage.getItem(THEME_KEY);
-                    if (saved === 'light' || saved === 'dark') return saved;
-                } catch (_) {}
-                return CONFIG.theme?.defaultMode === 'light' ? 'light' : 'dark';
+                    const saved = localStorage.getItem(THEME_KEY) || localStorage.getItem('rjcloud_theme');
+                    return saved === 'dark' ? 'dark' : 'light';
+                } catch (_) { return 'light'; }
             });
             useEffect(() => {
-                document.documentElement.setAttribute('data-theme', theme);
-                const meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute('content', theme === 'dark' ? '#020612' : '#edf6fd');
-                try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+                if (typeof CORE.applyPreferredTheme === 'function') {
+                    CORE.applyPreferredTheme(theme, true);
+                } else {
+                    document.documentElement.setAttribute('data-theme', theme);
+                    const meta = document.querySelector('meta[name="theme-color"]');
+                    if (meta) meta.setAttribute('content', theme === 'dark' ? '#1c222b' : '#e6ebf0');
+                    try {
+                        localStorage.setItem(THEME_KEY, theme);
+                        localStorage.setItem('rjcloud_theme', theme);
+                    } catch (_) {}
+                }
             }, [theme]);
             const toggleTheme = useCallback(() => setTheme(p => (p === 'dark' ? 'light' : 'dark')), []);
 
@@ -785,7 +945,10 @@
             const [autoFallbackDeep, setAutoFallbackDeep] = useState(false);
             const [telemetryStats, setTelemetryStats] = useState(() => (isAdminPreview ? buildAdminPreviewRows() : []));
             const [fallbackStats, setFallbackStats] = useState([]);
-            const [appsScriptUrl, setAppsScriptUrl] = useState(CONFIG.appsScriptUrl || '');
+            const [appsScriptUrl, setAppsScriptUrl] = useState(() => {
+                try { return localStorage.getItem('rjcloud_gas_url') || CONFIG.appsScriptUrl || ''; }
+                catch (_) { return CONFIG.appsScriptUrl || ''; }
+            });
             const [isLoadingCloud, setIsLoadingCloud] = useState(isCloudConfigured && !isAdminPreview);
             const [isLoadingDeep, setIsLoadingDeep] = useState(false);
 
@@ -809,6 +972,7 @@
             useEffect(() => {
                 const el = document.getElementById('executive-root');
                 if (el) el.dataset.mounted = 'true';
+                if (typeof CORE.initSmoothTransitions === 'function') CORE.initSmoothTransitions();
                 try {
                     const isLocalOrHttps = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
                     if ('serviceWorker' in navigator && isLocalOrHttps && window.location.href.startsWith('http')) {
@@ -910,7 +1074,7 @@
                 };
             }, [authReady, isAdminPreview]);
 
-            // 1C. On-Demand Deep Telemetry (เมื่อผู้ใช้กดเจาะลึกเรดาร์ 5 แกน หรือยังไม่มีเอกสารสรุป 1 ใบ)
+            // 1C. On-Demand Deep Telemetry (เมื่อกดเจาะลึกรายเขต หรือยังไม่มีเอกสารสรุป 1 ใบ)
             const shouldLoadDeepCollection = Boolean(!isAdminPreview && authReady && fbDb && (deepTelemetryEnabled || autoFallbackDeep));
             useEffect(() => {
                 if (!shouldLoadDeepCollection) {
@@ -971,7 +1135,7 @@
                 [telemetryStats, fallbackStats]
             );
 
-            // 2. Real-Time Analytics Engine (รองรับทั้งโหมดประหยัด 1 Read และโหมดเจาะลึก)
+            // 2. Real-Time Analytics Engine (รองรับ Eco 1-Read Summary + v2027.93 5-Axis & Decisions + Deep Telemetry)
             const analytics = useMemo(() => {
                 const buildSusMeta = (susSum, susCount) => {
                     const avgSusNum = susCount > 0 ? Math.round(susSum / susCount) : null;
@@ -997,7 +1161,32 @@
                     const skillScoreSum = Number(g.skillScoreSum || 0);
                     const skillScoreCount = Number(g.skillScoreCount || 0);
 
-                    const emptyRadar = { setting: 0, empathy: 0, clarity: 0, vocal: 0, dignity: 0 };
+                    const decisions = {
+                        CONSENT: Number(g.decision_CONSENT || 0),
+                        THINKING: Number(g.decision_THINKING || 0),
+                        DECLINE: Number(g.decision_DECLINE || 0)
+                    };
+                    const decisionTotal = decisions.CONSENT + decisions.THINKING + decisions.DECLINE;
+
+                    const nationalRadar = {};
+                    let hasNationalRadar = false;
+                    let maxAxisVal = 0;
+                    RADAR_AXES.forEach(ax => {
+                        const cnt = Number(g[`axis_${ax.key}_count`] || 0);
+                        const sum = Number(g[`axis_${ax.key}_sum`] || 0);
+                        if (cnt > 0) {
+                            const avg = Number((sum / cnt).toFixed(1));
+                            nationalRadar[ax.key] = avg;
+                            hasNationalRadar = true;
+                            if (avg > maxAxisVal) maxAxisVal = avg;
+                        } else {
+                            nationalRadar[ax.key] = 0;
+                        }
+                    });
+                    const nationalAxisScaleMax = maxAxisVal > 0 && maxAxisVal <= 20 ? 20 : 100;
+                    const axisSorted = RADAR_AXES.map(a => ({ ...a, avg: nationalRadar[a.key] || 0 })).sort((a, b) => a.avg - b.avg);
+
+                    const emptyRadar = { empathy: 0, clarity: 0, decoupling: 0, ethics: 0, autonomy: 0 };
                     const emptyDomains = DOMAIN_LIST.map(d => ({ ...d, avg: 0 }));
                     const regionList = BASE_REGIONS.map(r => {
                         const users = Number(g[`region_${r.id}`] || 0);
@@ -1009,12 +1198,13 @@
                             lab: 0,
                             passed,
                             radar: emptyRadar,
+                            radarScaleMax: 100,
                             domains: emptyDomains,
                             hasRadarData: false,
                             hasDomainData: false,
                             weakestDomain: emptyDomains[0],
                             weakestAxis: { ...RADAR_AXES[0], avg: 0 },
-                            avgEmpathy: 0,
+                            avgSkillScore: 0,
                             passPct: users > 0 ? Math.round((passed / users) * 100) : 0
                         };
                     });
@@ -1030,12 +1220,15 @@
                         avgCsat: csatCount > 0 ? (csatSum / csatCount).toFixed(1) : '0.0',
                         csatCount,
                         avgSkillScore: skillScoreCount > 0 ? Math.round(skillScoreSum / skillScoreCount) : 0,
-                        hasNationalRadar: false,
+                        decisions,
+                        decisionTotal,
+                        hasNationalRadar,
+                        nationalAxisScaleMax,
                         hasNationalDomains: false,
-                        nationalRadar: emptyRadar,
+                        nationalRadar,
                         nationalDomains: emptyDomains,
                         nationalWeakestDomain: emptyDomains[0],
-                        nationalWeakestAxis: { ...RADAR_AXES[0], avg: 0 },
+                        nationalWeakestAxis: axisSorted[0] || { ...RADAR_AXES[0], avg: 0 },
                         ...buildSusMeta(Number(g.susSum || 0), Number(g.susCount || 0)),
                         ...buildEffMeta(Number(g.preEffSum || 0), Number(g.preEffCount || 0), Number(g.postEffSum || 0), Number(g.postEffCount || 0))
                     };
@@ -1043,8 +1236,11 @@
 
                 // โหมดเจาะลึก (Deep Telemetry / Preview Mode)
                 const makeAcc = () => ({
-                    radarSum: { setting: 0, empathy: 0, clarity: 0, vocal: 0, dignity: 0 },
-                    radarCount: 0,
+                    radarSum: { empathy: 0, clarity: 0, decoupling: 0, ethics: 0, autonomy: 0 },
+                    radarCount: { empathy: 0, clarity: 0, decoupling: 0, ethics: 0, autonomy: 0 },
+                    radarMaxVal: 0,
+                    scoreSum: 0,
+                    scoreCount: 0,
                     domainSum: { policy_ethics: 0, brain_death_donor: 0, procurement_transplant: 0, family_communication: 0 },
                     domainCount: { policy_ethics: 0, brain_death_donor: 0, procurement_transplant: 0, family_communication: 0 }
                 });
@@ -1056,11 +1252,22 @@
                 let csatSum = 0, csatCount = 0, susSum = 0, susCount = 0;
                 let preEffSum = 0, preEffCount = 0, postEffSum = 0, postEffCount = 0;
                 let skillScoreSum = 0, skillScoreCount = 0;
+                const decisions = { CONSENT: 0, THINKING: 0, DECLINE: 0 };
 
                 const accumulate = (acc, row) => {
+                    if (typeof row.skillLabScore === 'number' && Number.isFinite(row.skillLabScore)) {
+                        acc.scoreSum += row.skillLabScore;
+                        acc.scoreCount += 1;
+                    }
                     if (row.radar) {
-                        RADAR_AXES.forEach(a => { acc.radarSum[a.key] += Number(row.radar[a.key] || 0); });
-                        acc.radarCount += 1;
+                        RADAR_AXES.forEach(a => {
+                            const v = Number(row.radar[a.key]);
+                            if (row.radar[a.key] !== undefined && row.radar[a.key] !== null && Number.isFinite(v)) {
+                                acc.radarSum[a.key] += v;
+                                acc.radarCount[a.key] += 1;
+                                if (v > acc.radarMaxVal) acc.radarMaxVal = v;
+                            }
+                        });
                     }
                     if (Array.isArray(row.domains)) {
                         row.domains.forEach(d => {
@@ -1077,9 +1284,12 @@
                     if (isPassed) totalPassed++; else totalLearning++;
                     if (row.hasLab) {
                         totalLab++;
-                        if (typeof row.skillLabBestScore === 'number' && row.skillLabBestScore > 0) {
-                            skillScoreSum += row.skillLabBestScore;
+                        if (typeof row.skillLabScore === 'number' && row.skillLabScore >= 0) {
+                            skillScoreSum += row.skillLabScore;
                             skillScoreCount += 1;
+                        }
+                        if (row.decisionCode && decisions[row.decisionCode] !== undefined) {
+                            decisions[row.decisionCode] += 1;
                         }
                     }
                     if (typeof row.satisfactionScore === 'number' && row.satisfactionScore > 0) {
@@ -1113,10 +1323,12 @@
                 });
 
                 const finalizeAcc = (acc) => {
-                    const hasRadar = acc.radarCount > 0;
+                    const hasRadar = RADAR_AXES.some(a => acc.radarCount[a.key] > 0);
+                    const scaleMax = acc.radarMaxVal > 0 && acc.radarMaxVal <= 20 ? 20 : 100;
                     const radar = {};
                     RADAR_AXES.forEach(a => {
-                        radar[a.key] = hasRadar ? Math.round(acc.radarSum[a.key] / acc.radarCount) : 0;
+                        const cnt = acc.radarCount[a.key] || 0;
+                        radar[a.key] = cnt > 0 ? Number((acc.radarSum[a.key] / cnt).toFixed(1)) : 0;
                     });
                     const domains = DOMAIN_LIST.map(d => {
                         const cnt = acc.domainCount[d.id] || 0;
@@ -1125,18 +1337,21 @@
                     const hasDomains = domains.some(d => d.count > 0);
                     const sortedDomains = [...domains].sort((a, b) => a.avg - b.avg);
                     const axisEntries = RADAR_AXES.map(a => ({ ...a, avg: radar[a.key] || 0 })).sort((a, b) => a.avg - b.avg);
-                    const avgEmpathy = hasRadar
-                        ? Math.round(RADAR_AXES.reduce((s, a) => s + (radar[a.key] || 0), 0) / RADAR_AXES.length)
-                        : 0;
+                    const avgSkillScore = acc.scoreCount > 0
+                        ? Math.round(acc.scoreSum / acc.scoreCount)
+                        : (hasRadar
+                            ? Math.round((RADAR_AXES.reduce((s, a) => s + (radar[a.key] || 0), 0) / (RADAR_AXES.length * scaleMax)) * 100)
+                            : 0);
 
                     return {
                         radar,
+                        scaleMax,
                         domains,
                         hasRadar,
                         hasDomains,
                         weakestDomain: sortedDomains[0] || domains[0],
                         weakestAxis: axisEntries[0] || { ...RADAR_AXES[0], avg: 0 },
-                        avgEmpathy
+                        avgSkillScore
                     };
                 };
 
@@ -1151,12 +1366,13 @@
                         lab: entry.lab,
                         passed: entry.passed,
                         radar: fin.radar,
+                        radarScaleMax: fin.scaleMax,
                         domains: fin.domains,
                         hasRadarData: fin.hasRadar,
                         hasDomainData: fin.hasDomains,
                         weakestDomain: fin.weakestDomain,
                         weakestAxis: fin.weakestAxis,
-                        avgEmpathy: fin.avgEmpathy,
+                        avgSkillScore: fin.avgSkillScore,
                         passPct: entry.users > 0 ? Math.round((entry.passed / entry.users) * 100) : 0
                     };
                 });
@@ -1164,6 +1380,7 @@
                 const totalUsers = activeStatsRows.length;
                 const regionalOnly = regionList.filter(r => r.id !== 'BKK');
                 const sortedByUsers = [...regionalOnly].sort((a, b) => b.users - a.users);
+                const decisionTotal = decisions.CONSENT + decisions.THINKING + decisions.DECLINE;
 
                 return {
                     total: { users: totalUsers, learning: totalLearning, lab: totalLab, passed: totalPassed, unmapped: unmappedCount },
@@ -1173,8 +1390,11 @@
                     passRate: totalUsers > 0 ? Math.round((totalPassed / totalUsers) * 100) : 0,
                     avgCsat: csatCount > 0 ? (csatSum / csatCount).toFixed(1) : '0.0',
                     csatCount,
-                    avgSkillScore: skillScoreCount > 0 ? Math.round(skillScoreSum / skillScoreCount) : natFinal.avgEmpathy,
+                    avgSkillScore: skillScoreCount > 0 ? Math.round(skillScoreSum / skillScoreCount) : natFinal.avgSkillScore,
+                    decisions,
+                    decisionTotal,
                     hasNationalRadar: natFinal.hasRadar,
+                    nationalAxisScaleMax: natFinal.scaleMax,
                     hasNationalDomains: natFinal.hasDomains,
                     nationalRadar: natFinal.radar,
                     nationalDomains: natFinal.domains,
@@ -1235,7 +1455,6 @@
                     try { URL.revokeObjectURL(ttsUrlRef.current); } catch (_) {}
                     ttsUrlRef.current = null;
                 }
-                // สั่งตัดเสียงพูดเบราว์เซอร์ทิ้งเสมอ เพื่อไม่ให้มีเสียงหุ่นยนต์แทรกรบกวน
                 if ('speechSynthesis' in window) {
                     try { window.speechSynthesis.cancel(); } catch (_) {}
                 }
@@ -1269,10 +1488,9 @@
                     phase: 'loading',
                     chunkIdx: 1,
                     totalChunks: chunks.length,
-                    note: 'กำลังรอเสียง AI คุณภาพสตูดิโอ (ไม่ใช้เสียงเบราว์เซอร์แทรก)...'
+                    note: 'กำลังเตรียมเสียง AI คุณภาพสตูดิโอ 24kHz...'
                 });
 
-                // Lookahead Prefetching: โหลดช่วงถัดไปล่วงหน้าระหว่างที่ช่วงปัจจุบันกำลังเล่น
                 let currentPromise = fetchStudioExecutiveTtsChunk({ appsScriptUrl, text: chunks[0], signal: ctrl.signal });
                 let playedAny = false;
 
@@ -1283,9 +1501,7 @@
                         phase: 'loading',
                         chunkIdx: i + 1,
                         totalChunks: chunks.length,
-                        note: i === 0
-                            ? `กำลังเตรียมเสียง AI คุณภาพสตูดิโอ (ช่วงที่ 1/${chunks.length})...`
-                            : `กำลังเตรียมเสียง AI ช่วงที่ ${i + 1}/${chunks.length}...`
+                        note: `กำลังเตรียมเสียง AI ช่วงที่ ${i + 1}/${chunks.length}...`
                     });
 
                     const blob = await currentPromise;
@@ -1301,7 +1517,7 @@
                         if (!playedAny) {
                             showToast(
                                 navigator.onLine
-                                    ? 'เซิร์ฟเวอร์เสียง AI กำลังใช้งานหนาแน่น กรุณากดฟังสรุปใหม่อีกครั้งค่ะ (ไม่ใช้เสียงเบราว์เซอร์แทรก)'
+                                    ? 'เซิร์ฟเวอร์เสียง AI กำลังใช้งานหนาแน่น กรุณากดฟังสรุปใหม่อีกครั้งค่ะ'
                                     : 'ขณะนี้ออฟไลน์ ไม่สามารถโหลดเสียง AI คุณภาพสตูดิโอได้ค่ะ',
                                 'error'
                             );
@@ -1315,7 +1531,7 @@
                         chunkIdx: i + 1,
                         totalChunks: chunks.length,
                         note: chunks.length > 1
-                            ? `กำลังบรรยายสรุปผู้บริหารด้วยเสียง AI สตูดิโอ (ช่วงที่ ${i + 1}/${chunks.length}) • โหลดช่วงถัดไปล่วงหน้าแล้ว`
+                            ? `กำลังบรรยายสรุปผู้บริหารด้วยเสียง AI สตูดิโอ (ช่วงที่ ${i + 1}/${chunks.length})`
                             : 'กำลังบรรยายสรุปผู้บริหารด้วยเสียง AI คุณภาพสตูดิโอ'
                     });
 
@@ -1353,20 +1569,22 @@
                 setAiBusy(true);
 
                 const statsPayload = {
+                    platform: 'organ cloud 2.0 (AI Skill Lab v2027.93 - Nicha Case)',
                     totalUsers: analytics.total.users,
                     passedUsers: analytics.total.passed,
                     passRatePercent: analytics.passRate,
                     labUsers: analytics.total.lab,
                     csatAverageOutOf5: analytics.avgCsat,
                     csatRespondents: analytics.csatCount,
-                    avgEmpathyIndex: analytics.avgSkillScore,
+                    avgSkillLabScoreOutOf100: analytics.avgSkillScore,
+                    skillLabDecisions: analytics.decisionTotal > 0 ? analytics.decisions : null,
                     susUsabilityScoreOutOf100: analytics.avgSusNum,
                     susGrade: analytics.susGrade,
                     preToPostSelfEfficacy: analytics.avgPreEff && analytics.avgPostEff
                         ? { pre: analytics.avgPreEff, post: analytics.avgPostEff, gain: analytics.effGain, n: analytics.effPairedCount }
                         : null,
                     quotaMode: isEcoSummaryMode ? 'Eco 1-Read Summary (executive_summary/global)' : 'Deep Telemetry (executive_telemetry)',
-                    nationalFiveAxisRadar: analytics.hasNationalRadar ? analytics.nationalRadar : null,
+                    nationalFiveAxisRadar: analytics.hasNationalRadar ? { scaleMax: analytics.nationalAxisScaleMax, ...analytics.nationalRadar } : null,
                     nationalClinicalDomains: analytics.hasNationalDomains ? analytics.nationalDomains.map(d => ({ name: d.shortName, avg: d.avg })) : null,
                     topRegion: { name: analytics.maxRegion.name, users: analytics.maxRegion.users },
                     lowestRegion: { name: analytics.minRegion.name, users: analytics.minRegion.users }
@@ -1384,13 +1602,14 @@
                             body: JSON.stringify({
                                 action: 'callGemini',
                                 prompt: `คำถามผู้บริหาร: ${q}\nข้อมูลสถิติไม่ระบุตัวตน (Zero-PII):\n${JSON.stringify(statsPayload)}`,
-                                systemInstruction: 'คุณคือ AI ที่ปรึกษาเชิงนโยบายด้านการรับบริจาคและปลูกถ่ายอวัยวะ (Organ Transplantation Center of Rajavithi Hospital) ตอบเป็นภาษาไทยที่กระชับ มีตัวเลขชัดเจน เป็นข้อๆ อ่านง่ายสำหรับผู้บริหารระดับกระทรวง และห้ามระบุชื่อบุคคลใดๆ (PDPA Zero-PII)'
+                                systemInstruction: 'คุณคือ AI ที่ปรึกษาเชิงนโยบายด้านการรับบริจาคและปลูกถ่ายอวัยวะ ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี (organ cloud 2.0) ตอบเป็นภาษาไทยที่กระชับ มีตัวเลขชัดเจน เป็นข้อๆ อ่านง่ายสำหรับผู้บริหารระดับกระทรวง และห้ามระบุชื่อบุคคลใดๆ (PDPA Zero-PII)'
                             }),
                             signal: ctrl.signal
                         });
                         clearTimeout(tm);
                         const res = JSON.parse((await rawRes.text()) || '{}');
-                        if (res?.status === 'success' && res.text) reply = res.text;
+                        const txt = res?.reply || res?.text || res?.response || res?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                        if (txt) reply = txt;
                     } catch (_) {}
                 }
                 if (!reply) reply = generateLocalExecutiveAnswer(q, analytics, activeRegion);
@@ -1402,47 +1621,54 @@
                 'จุดอ่อนและหัวข้อที่ควรจัดอบรมเสริมคืออะไร?',
                 'สรุปผลวิจัย R2R (SUS และความมั่นใจก่อน-หลังฝึก)',
                 'เขตสุขภาพไหนควรเร่งสนับสนุนเชิงรุก?',
-                'สรุปภาพรวมบุคลากรและดัชนี Empathy'
+                'สรุปภาพรวมบุคลากรและผล AI Skill Lab คุณฌิชา'
             ];
 
             const policyBriefText = useMemo(() => {
                 const r2rLine = (analytics.avgSusNum !== null || analytics.effGain !== null)
                     ? `\n• ตัวชี้วัดวิจัย R2R: SUS ${analytics.avgSusNum !== null ? `${analytics.avgSusNum}/100 (${analytics.susGrade})` : 'รอข้อมูล'} | ความมั่นใจก่อน→หลังฝึก ${analytics.avgPreEff && analytics.avgPostEff ? `${analytics.avgPreEff}→${analytics.avgPostEff}/5` : 'รอข้อมูล'}`
                     : '';
-                const gapText = (analytics.hasNationalDomains || analytics.hasNationalRadar)
-                    ? `\n\n[2] จุดอ่อนทางคลินิกและทักษะที่ควรเสริม:\n• หมวดความรู้ที่ควรเร่งเสริม: ${analytics.nationalWeakestDomain.shortName} (${analytics.nationalWeakestDomain.avg}%)\n• แกนสื่อสาร AI Skill Lab ที่ควรเน้น: ${analytics.nationalWeakestAxis.labelTH} (${analytics.nationalWeakestAxis.avg}/100)`
+                const decLine = analytics.decisionTotal > 0
+                    ? `\n• สัดส่วนผลตัดสินใจญาติ (AI Skill Lab): CONSENT ${analytics.decisions.CONSENT} • THINKING ${analytics.decisions.THINKING} • DECLINE ${analytics.decisions.DECLINE}`
                     : '';
-                return `📊 rjcloud.organ 2.0 — Executive Policy Brief (PDPA Zero-PII):\n\n[1] ภาพรวมบุคลากรระดับประเทศ:\n• บุคลากรทั้งหมด ${analytics.total.users.toLocaleString()} ราย | สอบผ่าน Post-test ≥80% แล้ว ${analytics.total.passed.toLocaleString()} ราย (${analytics.passRate}%)\n• ดัชนี Empathy เฉลี่ย (AI Skill Lab): ${analytics.avgSkillScore}/100 | CSAT เฉลี่ย: ${analytics.avgCsat}/5.0${r2rLine}${gapText}\n\n[3] มิติความเหลื่อมล้ำเชิงพื้นที่ (13 เขตสุขภาพ):\n• เขตนำร่องสูงสุด: ${analytics.maxRegion.name} (${analytics.maxRegion.users} ราย)\n• พื้นที่ควรเร่งสนับสนุน: ${analytics.minRegion.name} (${analytics.minRegion.users} ราย)`;
+                const gapParts = [];
+                if (analytics.hasNationalRadar) {
+                    gapParts.push(`• แกนสื่อสาร AI Skill Lab 5 แกนที่ควรเสริม: ${analytics.nationalWeakestAxis.labelTH} (${analytics.nationalWeakestAxis.avg}/${analytics.nationalAxisScaleMax})`);
+                }
+                if (analytics.hasNationalDomains) {
+                    gapParts.push(`• หมวดความรู้คลินิกที่ควรเร่งเสริม: ${analytics.nationalWeakestDomain.shortName} (${analytics.nationalWeakestDomain.avg}%)`);
+                }
+                const gapText = gapParts.length > 0 ? `\n\n[2] จุดอ่อนทางคลินิกและทักษะที่ควรเสริม:\n${gapParts.join('\n')}` : '';
+                return `📊 organ cloud 2.0 — Executive Policy Brief (PDPA Zero-PII):\n\n[1] ภาพรวมบุคลากรระดับประเทศ:\n• บุคลากรทั้งหมด ${analytics.total.users.toLocaleString()} ราย | สอบผ่าน Post-test ≥80% แล้ว ${analytics.total.passed.toLocaleString()} ราย (${analytics.passRate}%)\n• คะแนนเฉลี่ย AI Skill Lab (กรณีศึกษาคุณฌิชา): ${analytics.avgSkillScore}/100 | CSAT เฉลี่ย: ${analytics.avgCsat}/5.0${decLine}${r2rLine}${gapText}\n\n[3] มิติความครอบคลุมเชิงพื้นที่ (13 เขตสุขภาพ):\n• เขตนำร่องสูงสุด: ${analytics.maxRegion.name} (${analytics.maxRegion.users} ราย)\n• พื้นที่ควรเร่งสนับสนุน: ${analytics.minRegion.name} (${analytics.minRegion.users} ราย)`;
             }, [analytics]);
 
             return (
-                <div className="min-h-dvh relative flex flex-col pt-safe pb-safe">
-                    <div className="spatial-aura" /><div className="spatial-grid" />
+                <div className="min-h-dvh relative flex flex-col pt-safe pb-safe bg-[var(--neu-bg)] text-[var(--neu-text)]">
                     {voiceState.phase !== 'idle' && (
                         <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none" aria-hidden="true">
                             <div className="rjc-ambient-bar" />
                         </div>
                     )}
 
-                    {/* Top Header */}
-                    <header className="sticky top-0 z-30 spatial-header">
-                        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <a href="./index.html" aria-label="กลับหน้าหลัก" className="w-9 h-9 rounded-xl spatial-soft text-primary-adaptive flex items-center justify-center shrink-0">
-                                    <Icon name="ArrowLeft" size={18} />
+                    {/* Top Neumorphic Header */}
+                    <header className="sticky top-0 z-30 neu-header">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <a href="./index.html" aria-label="กลับหน้าหลัก" className="neu-btn w-10 h-10 shrink-0" title="กลับหน้าหลัก organ cloud 2.0">
+                                    <Icon name="ArrowLeft" size={17} />
                                 </a>
-                                <div className="min-w-0">
-                                    <span className="font-display font-extrabold text-sm sm:text-base text-primary-adaptive block leading-none truncate">
-                                        rjcloud<span className="text-accent-adaptive">.organ</span> <span className="font-mono text-[10px] text-prism-adaptive">2.0</span>
+                                <div className="min-w-0 leading-tight">
+                                    <span className="font-display font-extrabold text-sm sm:text-base text-[var(--neu-text)] block truncate">
+                                        organ <span className="text-[var(--neu-teal)]">cloud</span> <span className="font-mono text-[10px] text-[var(--neu-rose)]">EXECUTIVE 2.0</span>
                                     </span>
-                                    <span className="text-[10px] font-mono text-muted-adaptive block truncate">
-                                        National 13-Region Executive Dashboard • PDPA Zero-PII
+                                    <span className="text-[10.5px] font-mono text-[var(--neu-text-muted)] block truncate">
+                                        National 13-Region Dashboard • PDPA Zero-PII
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-aurora-500/15 border border-aurora-400/35 text-accent-adaptive font-mono text-[10px] font-bold">
+                            <div className="flex items-center gap-2 shrink-0">
+                                <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-[var(--neu-teal)] font-mono text-[10px] font-bold">
                                     <Icon name="ShieldCheck" size={13} /> ZERO-PII PROTECTED
                                 </span>
                                 <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
@@ -1451,50 +1677,46 @@
                     </header>
 
                     {/* Main Dashboard Content */}
-                    <main className="relative z-10 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-7 space-y-5">
+                    <main className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
                         {isLoadingCloud ? (
-                            <div className="spatial-card rounded-[2rem] p-12 text-center space-y-3">
-                                <div className="w-10 h-10 border-4 border-aurora-400 border-t-transparent rounded-full animate-spin mx-auto" />
-                                <p className="font-display font-bold text-sm text-primary-adaptive">กำลังเชื่อมต่อข้อมูลสถิติ 13 เขตสุขภาพ (PDPA Zero-PII)...</p>
+                            <div className="neu-card p-12 text-center space-y-3">
+                                <div className="w-10 h-10 border-4 border-[var(--neu-teal)] border-t-transparent rounded-full animate-spin mx-auto" />
+                                <p className="font-display font-bold text-sm text-[var(--neu-text)] m-0">กำลังเชื่อมต่อข้อมูลสถิติ 13 เขตสุขภาพ (PDPA Zero-PII)...</p>
                             </div>
                         ) : (
-                            <>
+                            <div className="oc-screen-enter space-y-6">
                                 {/* 1. KPI Summary Strip */}
-                                <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                                    <div className="spatial-card rounded-[1.5rem] p-4 sm:p-5">
-                                        <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">TOTAL LEARNERS</span>
-                                        <p className="font-mono text-2xl sm:text-3xl font-extrabold text-primary-adaptive mt-1">{analytics.total.users.toLocaleString()}</p>
-                                        <p className="text-[11px] text-secondary-adaptive mt-1">กำลังเรียน <b>{analytics.total.learning.toLocaleString()}</b> ราย</p>
+                                <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                                    <div className="neu-card p-4 sm:p-5">
+                                        <span className="font-mono text-[10px] font-bold text-[var(--neu-sky)] uppercase block">TOTAL LEARNERS</span>
+                                        <p className="font-mono text-2xl sm:text-3xl font-extrabold text-[var(--neu-text)] mt-1 mb-0">{analytics.total.users.toLocaleString()}</p>
+                                        <p className="text-[11px] text-[var(--neu-text-sub)] mt-1 mb-0">กำลังเรียน <b>{analytics.total.learning.toLocaleString()}</b> ราย</p>
                                     </div>
-                                    <div className="spatial-card rounded-[1.5rem] p-4 sm:p-5">
-                                        <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block">CERTIFIED (≥80%)</span>
-                                        <p className="font-mono text-2xl sm:text-3xl font-extrabold text-accent-adaptive mt-1">{analytics.total.passed.toLocaleString()}</p>
-                                        <p className="text-[11px] text-secondary-adaptive mt-1">อัตราผ่าน <b>{analytics.passRate}%</b></p>
+                                    <div className="neu-card p-4 sm:p-5">
+                                        <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase block">CERTIFIED (≥80%)</span>
+                                        <p className="font-mono text-2xl sm:text-3xl font-extrabold text-[var(--neu-teal)] mt-1 mb-0">{analytics.total.passed.toLocaleString()}</p>
+                                        <p className="text-[11px] text-[var(--neu-text-sub)] mt-1 mb-0">อัตราผ่าน <b>{analytics.passRate}%</b></p>
                                     </div>
-                                    <div className="spatial-card rounded-[1.5rem] p-4 sm:p-5">
-                                        <span className="font-mono text-[10px] font-bold text-violet-400 uppercase block">AI SKILL LAB EMPATHY</span>
-                                        <p className="font-mono text-2xl sm:text-3xl font-extrabold text-violet-400 mt-1">{analytics.avgSkillScore}<span className="text-sm text-muted-adaptive">/100</span></p>
-                                        <p className="text-[11px] text-secondary-adaptive mt-1">ผ่านฝึก 3 มิติ <b>{analytics.total.lab.toLocaleString()}</b> ราย</p>
+                                    <div className="neu-card p-4 sm:p-5">
+                                        <span className="font-mono text-[10px] font-bold text-[var(--neu-rose)] uppercase block">AI SKILL LAB v2027.93</span>
+                                        <p className="font-mono text-2xl sm:text-3xl font-extrabold text-[var(--neu-rose)] mt-1 mb-0">{analytics.avgSkillScore}<span className="text-sm text-[var(--neu-text-muted)]">/100</span></p>
+                                        <p className="text-[11px] text-[var(--neu-text-sub)] mt-1 mb-0">ผ่านฝึกคุณฌิชา <b>{analytics.total.lab.toLocaleString()}</b> ราย</p>
                                     </div>
-                                    <div className="spatial-card rounded-[1.5rem] p-4 sm:p-5">
-                                        <span className="font-mono text-[10px] font-bold text-amber-400 uppercase block">CNEU CSAT SCORE</span>
-                                        <p className="font-mono text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">{analytics.avgCsat}<span className="text-sm text-muted-adaptive">/5.0</span></p>
-                                        <p className="text-[11px] text-secondary-adaptive mt-1">จากผู้ประเมิน <b>{analytics.csatCount.toLocaleString()}</b> ราย</p>
+                                    <div className="neu-card p-4 sm:p-5">
+                                        <span className="font-mono text-[10px] font-bold text-[var(--neu-amber)] uppercase block">CSAT SATISFACTION</span>
+                                        <p className="font-mono text-2xl sm:text-3xl font-extrabold text-[var(--neu-amber)] mt-1 mb-0">{analytics.avgCsat}<span className="text-sm text-[var(--neu-text-muted)]">/5.0</span></p>
+                                        <p className="text-[11px] text-[var(--neu-text-sub)] mt-1 mb-0">จากผู้ประเมิน <b>{analytics.csatCount.toLocaleString()}</b> ราย</p>
                                     </div>
                                 </section>
 
-                                {/* 2. Zero-Cost Scalability Guard + National R2R Research Metrics (SUS & Self-Efficacy) */}
-                                <section className="spatial-card rounded-[1.75rem] p-4 sm:p-5 border-prism-400/35 space-y-3.5">
-                                    <div className="flex flex-wrap items-center justify-between gap-2.5">
-                                        <span className={`px-3 py-1 rounded-full font-mono text-[10px] font-bold inline-flex items-center gap-1.5 ${
-                                            isEcoSummaryMode
-                                                ? 'bg-aurora-500/20 text-accent-adaptive border border-aurora-400/40'
-                                                : 'bg-prism-500/20 text-prism-adaptive border border-prism-400/40'
-                                        }`}>
+                                {/* 2. Zero-Cost Scalability Guard + R2R Research Metrics + National AI Skill Lab v2027.93 */}
+                                <section className="neu-card p-5 sm:p-6 space-y-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <span className="px-3.5 py-1.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10px] font-bold text-[var(--neu-teal)] inline-flex items-center gap-1.5">
                                             <Icon name={isEcoSummaryMode ? 'Zap' : 'Microscope'} size={13} />
                                             {isEcoSummaryMode
                                                 ? 'ECO 1-READ MODE • ประหยัดโควต้า Firebase ฟรี >99%'
-                                                : (isAdminPreview ? 'PREVIEW MODE • ข้อมูลตัวอย่าง 13 เขต' : 'DEEP TELEMETRY MODE • เรดาร์ 5 แกน & 4 หมวดคลินิก')}
+                                                : (isAdminPreview ? 'PREVIEW MODE • ข้อมูลตัวอย่าง 13 เขต' : 'DEEP TELEMETRY MODE • เจาะลึกรายเขต 5 แกน & 4 หมวดคลินิก')}
                                         </span>
 
                                         <div className="flex items-center gap-2">
@@ -1502,16 +1724,16 @@
                                                 <button
                                                     type="button"
                                                     onClick={() => setDeepTelemetryEnabled(true)}
-                                                    className="rjc2-pill-btn px-4 py-1.5 rounded-full font-display font-extrabold text-xs inline-flex items-center gap-1.5"
+                                                    className="neu-btn-teal px-4 py-2 font-display font-extrabold text-xs"
                                                 >
-                                                    <Icon name="Radar" size={14} /> โหลดเรดาร์ 5 แกน &amp; เจาะลึกรายเขต
+                                                    <Icon name="Radar" size={14} /> โหลดเจาะลึกรายเขต &amp; 4 หมวดคลินิก
                                                 </button>
                                             ) : (
                                                 globalSummaryDoc && (
                                                     <button
                                                         type="button"
                                                         onClick={() => setDeepTelemetryEnabled(false)}
-                                                        className="spatial-soft px-3.5 py-1.5 rounded-full text-xs font-bold text-accent-adaptive inline-flex items-center gap-1.5"
+                                                        className="neu-btn px-4 py-2 text-xs font-bold text-[var(--neu-teal)]"
                                                     >
                                                         <Icon name="Zap" size={14} /> สลับกลับโหมดประหยัด (1 Read)
                                                     </button>
@@ -1520,57 +1742,98 @@
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                                        <div className="spatial-soft rounded-2xl p-3.5 space-y-1">
-                                            <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">SYSTEM USABILITY SCALE (SUS • R2R)</span>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
+                                        <div className="neu-inset p-4 space-y-1">
+                                            <span className="font-mono text-[10px] font-bold text-[var(--neu-sky)] uppercase block">SYSTEM USABILITY SCALE (SUS • R2R)</span>
                                             <div className="flex items-baseline gap-1.5">
-                                                <span className="font-mono text-2xl font-extrabold text-primary-adaptive">
+                                                <span className="font-mono text-2xl font-extrabold text-[var(--neu-text)]">
                                                     {analytics.avgSusNum !== null ? analytics.avgSusNum : '-'}
                                                 </span>
-                                                <span className="font-mono text-xs text-muted-adaptive">/100</span>
+                                                <span className="font-mono text-xs text-[var(--neu-text-muted)]">/100</span>
                                             </div>
-                                            <p className="text-[11px] font-bold text-accent-adaptive">
-                                                {analytics.susCount > 0 ? `${analytics.susGrade} (n=${analytics.susCount})` : 'รอข้อมูลจากแบบประเมินขั้นที่ 5'}
+                                            <p className="text-[11px] font-bold text-[var(--neu-teal)] m-0">
+                                                {analytics.susCount > 0 ? `${analytics.susGrade} (n=${analytics.susCount})` : 'รอข้อมูลจากแบบประเมินความพึงพอใจ'}
                                             </p>
                                         </div>
 
-                                        <div className="spatial-soft rounded-2xl p-3.5 space-y-1">
-                                            <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block">PRE → POST SELF-EFFICACY (AI LAB)</span>
-                                            <p className="font-mono text-2xl font-extrabold text-accent-adaptive">
+                                        <div className="neu-inset p-4 space-y-1">
+                                            <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase block">PRE → POST SELF-EFFICACY (AI LAB)</span>
+                                            <p className="font-mono text-2xl font-extrabold text-[var(--neu-teal)] m-0">
                                                 {analytics.avgPreEff !== null && analytics.avgPostEff !== null
                                                     ? `${analytics.avgPreEff} → ${analytics.avgPostEff}`
                                                     : '-'}
                                             </p>
-                                            <p className="text-[11px] font-bold text-secondary-adaptive">
+                                            <p className="text-[11px] font-bold text-[var(--neu-text-sub)] m-0">
                                                 {analytics.effGain !== null
                                                     ? `ความมั่นใจเพิ่ม ${Number(analytics.effGain) >= 0 ? `+${analytics.effGain}` : analytics.effGain} / 5 (n=${analytics.effPairedCount})`
-                                                    : 'รอข้อมูลจากห้องฝึก AI Skill Lab 3D'}
+                                                    : 'รอข้อมูลจากห้องฝึก AI Skill Lab 3 มิติ'}
                                             </p>
                                         </div>
 
-                                        <div className="spatial-soft rounded-2xl p-3.5 space-y-1">
-                                            <span className="font-mono text-[10px] font-bold text-amber-400 uppercase block">FIREBASE READ EFFICIENCY</span>
-                                            <p className="font-mono text-2xl font-extrabold text-amber-400">
-                                                {isEcoSummaryMode ? '1 Read' : `${activeStatsRows.length} Docs`}
-                                            </p>
-                                            <p className="text-[11px] text-muted-adaptive leading-snug">
-                                                {isEcoSummaryMode
-                                                    ? 'อ่านจาก executive_summary/global ใบเดียว รองรับผู้เรียนหลักหมื่นฟรี'
-                                                    : (isLoadingDeep ? 'กำลังโหลดข้อมูลเจาะลึกรายเขต...' : 'กำลังแสดงผลสถิติเจาะลึกครบ 5 แกน & 4 หมวด')}
-                                            </p>
+                                        <div className="neu-inset p-4 space-y-1">
+                                            <span className="font-mono text-[10px] font-bold text-[var(--neu-rose)] uppercase block">AI LAB DECISION RATIO ({analytics.decisionTotal} ราย)</span>
+                                            {analytics.decisionTotal > 0 ? (
+                                                <div className="space-y-1 pt-0.5 font-mono text-[11px]">
+                                                    <div className="flex justify-between font-bold text-[var(--neu-teal)]">
+                                                        <span>CONSENT (ยินยอม)</span>
+                                                        <span>{analytics.decisions.CONSENT} ({Math.round((analytics.decisions.CONSENT / analytics.decisionTotal) * 100)}%)</span>
+                                                    </div>
+                                                    <div className="flex justify-between font-bold text-[var(--neu-amber)]">
+                                                        <span>THINKING (ปรึกษาญาติ)</span>
+                                                        <span>{analytics.decisions.THINKING} ({Math.round((analytics.decisions.THINKING / analytics.decisionTotal) * 100)}%)</span>
+                                                    </div>
+                                                    <div className="flex justify-between font-bold text-[var(--neu-rose)]">
+                                                        <span>DECLINE (ปฏิเสธ)</span>
+                                                        <span>{analytics.decisions.DECLINE} ({Math.round((analytics.decisions.DECLINE / analytics.decisionTotal) * 100)}%)</span>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <p className="text-[11px] text-[var(--neu-text-muted)] m-0 pt-1">
+                                                    {isEcoSummaryMode
+                                                        ? `อ่านจากสรุป 1-Read (${isLoadingDeep ? 'กำลังโหลด...' : 'รอข้อมูลจากห้องฝึกคุณฌิชา'})`
+                                                        : 'รอข้อมูลผลตัดสินใจจากห้องฝึก AI Skill Lab v2027.93'}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
+
+                                    {analytics.hasNationalRadar && (
+                                        <div className="neu-inset p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center text-xs">
+                                            <div className="md:col-span-5">
+                                                <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase block mb-1">NATIONAL 5-AXIS RUBRIC • กรณีศึกษาคุณฌิชา</span>
+                                                <FiveAxisRadarSVG radarObj={analytics.nationalRadar} scaleMax={analytics.nationalAxisScaleMax} theme={theme} />
+                                            </div>
+                                            <div className="md:col-span-7 space-y-2.5">
+                                                <span className="font-display font-extrabold text-sm text-[var(--neu-text)] block">คะแนนเฉลี่ย 5 แกนสมรรถนะสื่อสารระดับประเทศ</span>
+                                                {RADAR_AXES.map(ax => {
+                                                    const val = Number(analytics.nationalRadar[ax.key] || 0);
+                                                    const pct = Math.min(100, Math.round((val / analytics.nationalAxisScaleMax) * 100));
+                                                    return (
+                                                        <div key={ax.key} className="space-y-1">
+                                                            <div className="flex justify-between gap-2 font-semibold">
+                                                                <span className="text-[var(--neu-text-sub)]">{ax.labelTH}</span>
+                                                                <span className="font-mono font-bold text-[var(--neu-teal)]">{val}/{analytics.nationalAxisScaleMax}</span>
+                                                            </div>
+                                                            <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden p-[1px]">
+                                                                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: 'linear-gradient(90deg, #247870 0%, #5eead4 65%, #fda4af 100%)' }} />
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
                                 </section>
 
                                 {/* 3. 13 Health Regions Interactive Matrix + Selected Region Deep Dive */}
                                 <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                                    <div className="lg:col-span-7 spatial-card rounded-[1.75rem] p-4 sm:p-5 space-y-3.5">
+                                    <div className="lg:col-span-7 neu-card p-5 space-y-4">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <div>
-                                                <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase">THAILAND 13 HEALTH REGIONS COVERAGE</span>
-                                                <h2 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive">สถิติบุคลากรแยกตาม 13 เขตสุขภาพ</h2>
+                                                <span className="font-mono text-[10px] font-bold text-[var(--neu-sky)] uppercase block">THAILAND 13 HEALTH REGIONS COVERAGE</span>
+                                                <h2 className="font-display font-extrabold text-base sm:text-lg text-[var(--neu-text)] m-0">สถิติบุคลากรแยกตาม 13 เขตสุขภาพ</h2>
                                             </div>
-                                            <span className="text-[11px] text-muted-adaptive">แตะเขตสุขภาพเพื่อเจาะลึก</span>
+                                            <span className="text-[11px] text-[var(--neu-text-muted)]">แตะเขตสุขภาพเพื่อเจาะลึก</span>
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1582,22 +1845,18 @@
                                                         key={r.id}
                                                         type="button"
                                                         onClick={() => setSelectedRegionId(r.id)}
-                                                        className={`text-left p-3 rounded-2xl border transition-all space-y-1.5 ${
-                                                            active
-                                                                ? 'bg-aurora-500/20 border-aurora-400 shadow-md'
-                                                                : 'spatial-soft hover:border-prism-400/50'
-                                                        }`}
+                                                        className={`neu-step-pill ${active ? 'is-active' : ''} text-left p-3.5 space-y-1.5`}
                                                     >
                                                         <div className="flex items-center justify-between gap-2">
-                                                            <span className="font-display font-bold text-xs sm:text-sm text-primary-adaptive truncate">{r.name}</span>
-                                                            <span className="font-mono text-xs font-extrabold text-accent-adaptive shrink-0">{r.users} ราย</span>
+                                                            <span className="font-display font-bold text-xs sm:text-sm text-[var(--neu-text)] truncate">{r.name}</span>
+                                                            <span className="font-mono text-xs font-extrabold text-[var(--neu-teal)] shrink-0">{r.users} ราย</span>
                                                         </div>
-                                                        <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                                                            <div className="h-full rounded-full bg-gradient-to-r from-aurora-400 to-prism-400" style={{ width: `${r.users > 0 ? barW : 0}%` }} />
+                                                        <div className="w-full h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden p-[1px]">
+                                                            <div className="h-full rounded-full" style={{ width: `${r.users > 0 ? barW : 0}%`, background: 'linear-gradient(90deg, #247870, #5eead4, #fda4af)' }} />
                                                         </div>
-                                                        <div className="flex items-center justify-between text-[10px] text-muted-adaptive">
+                                                        <div className="flex items-center justify-between text-[10px] text-[var(--neu-text-muted)]">
                                                             <span className="truncate">{r.area}</span>
-                                                            <span className="font-mono font-bold text-prism-adaptive shrink-0">ผ่าน {r.passPct}%</span>
+                                                            <span className="font-mono font-bold text-[var(--neu-sky)] shrink-0">ผ่าน {r.passPct}%</span>
                                                         </div>
                                                     </button>
                                                 );
@@ -1606,43 +1865,43 @@
                                     </div>
 
                                     {/* Selected Region Detail + 5-Axis Radar */}
-                                    <div className="lg:col-span-5 spatial-card rounded-[1.75rem] p-4 sm:p-5 space-y-4">
+                                    <div className="lg:col-span-5 neu-card p-5 space-y-4">
                                         {activeRegion && (
                                             <>
                                                 <div>
-                                                    <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">REGIONAL COMPETENCY RADAR</span>
-                                                    <h3 className="font-display font-extrabold text-lg text-primary-adaptive">{activeRegion.name}</h3>
-                                                    <p className="text-xs text-muted-adaptive mt-0.5">{activeRegion.provinces}</p>
+                                                    <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase block">REGIONAL COMPETENCY RADAR</span>
+                                                    <h3 className="font-display font-extrabold text-lg text-[var(--neu-text)] m-0">{activeRegion.name}</h3>
+                                                    <p className="text-xs text-[var(--neu-text-muted)] mt-0.5 mb-0">{activeRegion.provinces}</p>
                                                 </div>
 
-                                                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                                                    <div className="spatial-soft p-2.5 rounded-xl">
-                                                        <span className="text-[10px] text-muted-adaptive block">ทั้งหมด</span>
-                                                        <span className="font-mono text-base font-extrabold text-primary-adaptive">{activeRegion.users}</span>
+                                                <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+                                                    <div className="neu-inset p-3">
+                                                        <span className="text-[10px] text-[var(--neu-text-muted)] block">ทั้งหมด</span>
+                                                        <span className="font-mono text-base font-extrabold text-[var(--neu-text)]">{activeRegion.users}</span>
                                                     </div>
-                                                    <div className="spatial-soft p-2.5 rounded-xl">
-                                                        <span className="text-[10px] text-muted-adaptive block">สอบผ่าน</span>
-                                                        <span className="font-mono text-base font-extrabold text-accent-adaptive">{activeRegion.passed}</span>
+                                                    <div className="neu-inset p-3">
+                                                        <span className="text-[10px] text-[var(--neu-text-muted)] block">สอบผ่าน</span>
+                                                        <span className="font-mono text-base font-extrabold text-[var(--neu-teal)]">{activeRegion.passed}</span>
                                                     </div>
-                                                    <div className="spatial-soft p-2.5 rounded-xl">
-                                                        <span className="text-[10px] text-muted-adaptive block">Empathy</span>
-                                                        <span className="font-mono text-base font-extrabold text-prism-adaptive">{activeRegion.avgEmpathy || '-'}</span>
+                                                    <div className="neu-inset p-3">
+                                                        <span className="text-[10px] text-[var(--neu-text-muted)] block">AI Lab</span>
+                                                        <span className="font-mono text-base font-extrabold text-[var(--neu-rose)]">{activeRegion.avgSkillScore || '-'}</span>
                                                     </div>
                                                 </div>
 
                                                 {activeRegion.hasRadarData ? (
-                                                    <div className="spatial-soft rounded-2xl p-3">
-                                                        <FiveAxisRadarSVG radarObj={activeRegion.radar} theme={theme} />
+                                                    <div className="neu-inset p-3.5">
+                                                        <FiveAxisRadarSVG radarObj={activeRegion.radar} scaleMax={activeRegion.radarScaleMax} theme={theme} />
                                                     </div>
                                                 ) : (
-                                                    <div className="spatial-soft rounded-2xl p-5 text-center space-y-2 text-xs">
-                                                        <p className="text-secondary-adaptive">
+                                                    <div className="neu-inset p-5 text-center space-y-2.5 text-xs">
+                                                        <p className="text-[var(--neu-text-sub)] m-0">
                                                             {isEcoSummaryMode
                                                                 ? 'ขณะนี้อยู่ในโหมดประหยัด 1 Read เพื่อรักษาโควต้า Firebase ฟรี'
-                                                                : 'ยังไม่มีผลเรดาร์ AI Skill Lab ในเขตสุขภาพนี้'}
+                                                                : 'ยังไม่มีผลเรดาร์ AI Skill Lab 5 แกนในเขตสุขภาพนี้'}
                                                         </p>
                                                         {isEcoSummaryMode && (
-                                                            <button type="button" onClick={() => setDeepTelemetryEnabled(true)} className="rjc2-pill-btn px-4 py-2 rounded-full font-display font-extrabold text-xs">
+                                                            <button type="button" onClick={() => setDeepTelemetryEnabled(true)} className="neu-btn-teal px-4 py-2 font-display font-extrabold text-xs">
                                                                 โหลดเรดาร์ 5 แกนรายเขต →
                                                             </button>
                                                         )}
@@ -1651,14 +1910,14 @@
 
                                                 {activeRegion.hasDomainData && (
                                                     <div className="space-y-2 text-xs">
-                                                        <p className="font-mono text-[10px] font-bold text-prism-adaptive uppercase">คะแนนเฉลี่ย 4 หมวดคลินิกในเขตนี้</p>
+                                                        <p className="font-mono text-[10px] font-bold text-[var(--neu-sky)] uppercase m-0">คะแนนเฉลี่ย 4 หมวดคลินิกในเขตนี้</p>
                                                         {activeRegion.domains.map(d => (
                                                             <div key={d.id} className="space-y-1">
                                                                 <div className="flex justify-between font-bold">
-                                                                    <span className="text-secondary-adaptive">{d.shortName}</span>
+                                                                    <span className="text-[var(--neu-text-sub)]">{d.shortName}</span>
                                                                     <span className="font-mono" style={{ color: d.color }}>{d.avg}%</span>
                                                                 </div>
-                                                                <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                                                <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden">
                                                                     <div className="h-full rounded-full" style={{ width: `${d.avg}%`, backgroundColor: d.color }} />
                                                                 </div>
                                                             </div>
@@ -1666,28 +1925,19 @@
                                                     </div>
                                                 )}
 
-                                                <div className="p-3 rounded-2xl bg-aurora-500/10 border border-aurora-400/30 text-[11px] text-primary-adaptive leading-relaxed">
+                                                <div className="neu-inset p-3.5 text-[11.5px] text-[var(--neu-text)] leading-relaxed">
                                                     {activeRegion.hasDomainData || activeRegion.hasRadarData ? (
                                                         <>
-                                                            <b className="text-accent-adaptive">AI แนะนำสำหรับ {activeRegion.name}:</b>{' '}
-                                                            {activeRegion.hasDomainData && <>เสริมเรื่อง <b>{activeRegion.weakestDomain.shortName}</b> ({activeRegion.weakestDomain.avg}%)</>}
+                                                            <b className="text-[var(--neu-teal)]">AI แนะนำสำหรับ {activeRegion.name}:</b>{' '}
+                                                            {activeRegion.hasRadarData && <>ฝึกเสริมแกน <b>{activeRegion.weakestAxis.labelTH}</b> ({activeRegion.weakestAxis.avg}/{activeRegion.radarScaleMax})</>}
                                                             {activeRegion.hasDomainData && activeRegion.hasRadarData && ' และ'}
-                                                            {activeRegion.hasRadarData && <>ฝึก <b>{activeRegion.weakestAxis.labelTH}</b> ({activeRegion.weakestAxis.avg}/100)</>}
+                                                            {activeRegion.hasDomainData && <>ทบทวนหมวด <b>{activeRegion.weakestDomain.shortName}</b> ({activeRegion.weakestDomain.avg}%)</>}
                                                         </>
                                                     ) : (
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <span className="text-secondary-adaptive">
-                                                                <b className="text-accent-adaptive">สถิติ {activeRegion.name}:</b> บุคลากรทั้งหมด <b className="font-mono">{activeRegion.users}</b> ราย • ผ่านเกณฑ์ <b className="font-mono">{activeRegion.passed}</b> ราย ({activeRegion.passPct}%)
+                                                            <span className="text-[var(--neu-text-sub)]">
+                                                                <b className="text-[var(--neu-teal)]">สถิติ {activeRegion.name}:</b> บุคลากรทั้งหมด <b className="font-mono">{activeRegion.users}</b> ราย • ผ่านเกณฑ์ <b className="font-mono">{activeRegion.passed}</b> ราย ({activeRegion.passPct}%)
                                                             </span>
-                                                            {isEcoSummaryMode && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setDeepTelemetryEnabled(true)}
-                                                                    className="px-2.5 py-1 rounded-lg bg-prism-500/20 text-prism-adaptive font-bold text-[10px] hover:bg-prism-500/30 shrink-0"
-                                                                >
-                                                                    โหลดเรดาร์ 5 แกน →
-                                                                </button>
-                                                            )}
                                                         </div>
                                                     )}
                                                 </div>
@@ -1698,24 +1948,20 @@
 
                                 {/* 4. AI Executive Policy Brief & Interactive Q&A */}
                                 <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                                    <div className={`lg:col-span-5 spatial-card rounded-[1.75rem] overflow-hidden transition-all duration-300 ${voiceState.phase !== 'idle' ? 'rjc-ambient-card-active' : ''}`}>
+                                    <div className="lg:col-span-5 neu-card overflow-hidden">
                                         {voiceState.phase !== 'idle' && <div className="rjc-ambient-bar" />}
-                                        <div className="p-4 sm:p-5 space-y-3">
-                                            <div className="flex items-center justify-between gap-2">
+                                        <div className="p-5 space-y-3.5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div>
-                                                    <span className="font-mono text-[10px] font-bold text-amber-400 uppercase">AUTO POLICY BRIEF • STUDIO AI VOICE</span>
-                                                    <h3 className="font-display font-extrabold text-base text-primary-adaptive">รายงานสรุปผู้บริหารพร้อมส่งต่อ</h3>
+                                                    <span className="font-mono text-[10px] font-bold text-[var(--neu-amber)] uppercase block">AUTO POLICY BRIEF • STUDIO AI VOICE</span>
+                                                    <h3 className="font-display font-extrabold text-base text-[var(--neu-text)] m-0">รายงานสรุปผู้บริหารพร้อมส่งต่อ</h3>
                                                 </div>
-                                                <div className="flex items-center gap-1.5">
+                                                <div className="flex items-center gap-2">
                                                     <button
                                                         type="button"
                                                         onClick={() => handleSpeakExecutiveSummary(aiAnswer || policyBriefText)}
-                                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                                                            voiceState.phase === 'speaking'
-                                                                ? 'bg-rose-500 text-white'
-                                                                : voiceState.phase === 'loading'
-                                                                    ? 'bg-prism-500/25 border border-prism-400/50 text-prism-adaptive animate-pulse'
-                                                                    : 'spatial-soft text-prism-adaptive'
+                                                        className={`neu-btn px-3.5 py-2 text-xs font-display font-bold ${
+                                                            voiceState.phase !== 'idle' ? 'is-pressed text-[var(--neu-rose)]' : 'text-[var(--neu-teal)]'
                                                         }`}
                                                     >
                                                         <Icon name={voiceState.phase !== 'idle' ? 'Square' : 'Volume2'} size={14} />
@@ -1730,7 +1976,7 @@
                                                     <button
                                                         type="button"
                                                         onClick={() => { copyTextSafe(aiAnswer || policyBriefText); showToast('คัดลอกรายงาน Policy Brief เรียบร้อยค่ะ'); }}
-                                                        className="spatial-soft px-3 py-1.5 rounded-xl text-xs font-bold text-accent-adaptive inline-flex items-center gap-1"
+                                                        className="neu-btn px-3.5 py-2 text-xs font-bold text-[var(--neu-sky)]"
                                                     >
                                                         <Icon name="Copy" size={14} /> คัดลอก
                                                     </button>
@@ -1738,57 +1984,57 @@
                                             </div>
 
                                             {voiceState.phase !== 'idle' && (
-                                                <div className="spatial-soft rounded-2xl px-3.5 py-2 border-prism-400/45 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                                    <div className="flex items-center gap-2 text-primary-adaptive font-bold min-w-0">
+                                                <div className="neu-inset px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                    <div className="flex items-center gap-2 text-[var(--neu-text)] font-bold min-w-0">
                                                         <span className="rjc-wave-eq shrink-0"><span /><span /><span /><span /><span /></span>
                                                         <span className="truncate">{voiceState.note}</span>
                                                     </div>
-                                                    <span className="font-mono text-[10px] font-bold text-prism-adaptive shrink-0">24kHz STUDIO PCM • NO BROWSER VOICE</span>
+                                                    <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] shrink-0">24kHz STUDIO PCM</span>
                                                 </div>
                                             )}
 
-                                            <pre className="spatial-soft p-3.5 rounded-2xl text-xs text-secondary-adaptive whitespace-pre-wrap font-sans leading-relaxed">
+                                            <pre className="neu-inset p-4 text-xs text-[var(--neu-text-sub)] whitespace-pre-wrap font-sans leading-relaxed m-0">
                                                 {policyBriefText}
                                             </pre>
                                         </div>
                                     </div>
 
-                                    <div className="lg:col-span-7 spatial-card rounded-[1.75rem] p-4 sm:p-5 space-y-3.5">
+                                    <div className="lg:col-span-7 neu-card p-5 space-y-4">
                                         <div>
-                                            <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">AI EXECUTIVE POLICY ANALYST</span>
-                                            <h3 className="font-display font-extrabold text-base text-primary-adaptive">ถาม AI วิเคราะห์นโยบายและผลวิจัย R2R</h3>
+                                            <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase block">AI EXECUTIVE POLICY ANALYST</span>
+                                            <h3 className="font-display font-extrabold text-base text-[var(--neu-text)] m-0">ถาม AI วิเคราะห์นโยบายและผลวิจัย R2R</h3>
                                         </div>
 
-                                        <div className="flex flex-wrap gap-1.5">
+                                        <div className="flex flex-wrap gap-2">
                                             {quickPrompts.map((qp, i) => (
-                                                <button key={i} type="button" disabled={aiBusy} onClick={() => handleAskExecutiveAi(null, qp)} className="spatial-soft px-3 py-1.5 rounded-full text-xs font-bold text-prism-adaptive hover:border-prism-400">
+                                                <button key={i} type="button" disabled={aiBusy} onClick={() => handleAskExecutiveAi(null, qp)} className="neu-btn px-3.5 py-2 text-xs font-bold text-[var(--neu-teal)]">
                                                     {qp}
                                                 </button>
                                             ))}
                                         </div>
 
                                         {aiAnswer && (
-                                            <div className="p-4 rounded-2xl bg-aurora-500/10 border border-aurora-400/35 text-xs sm:text-sm text-primary-adaptive whitespace-pre-line leading-relaxed">
+                                            <div className="neu-inset p-4 text-xs sm:text-sm text-[var(--neu-text)] whitespace-pre-line leading-relaxed">
                                                 {aiAnswer}
                                             </div>
                                         )}
 
-                                        <form onSubmit={(e) => handleAskExecutiveAi(e)} className="flex items-center gap-2">
+                                        <form onSubmit={(e) => handleAskExecutiveAi(e)} className="flex items-center gap-2.5">
                                             <input
                                                 type="text"
                                                 value={aiQuestion}
                                                 onChange={e => setAiQuestion(e.target.value)}
                                                 disabled={aiBusy}
                                                 placeholder="พิมพ์คำถามเชิงนโยบาย เช่น เขตไหนควรเร่งสนับสนุน หรือสรุปค่า SUS..."
-                                                className="touch-target spatial-input flex-1 px-4 py-2.5 rounded-2xl text-sm"
+                                                className="touch-target neu-input flex-1 px-4 py-2.5 text-sm"
                                             />
-                                            <button type="submit" disabled={!aiQuestion.trim() || aiBusy} className="rjc2-pill-btn touch-target px-5 rounded-2xl font-display font-extrabold text-xs shrink-0 disabled:opacity-40">
-                                                {aiBusy ? 'กำลังวิเคราะห์...' : 'ถาม AI'}
+                                            <button type="submit" disabled={!aiQuestion.trim() || aiBusy} className="neu-btn-teal touch-target px-5 font-display font-extrabold text-xs shrink-0">
+                                                {aiBusy ? 'กำลังวิเคราะห์...' : 'ถาม AI →'}
                                             </button>
                                         </form>
                                     </div>
                                 </section>
-                            </>
+                            </div>
                         )}
                     </main>
 
@@ -1800,7 +2046,11 @@
         const root = createRoot(document.getElementById('executive-root'));
         root.render(<ExecutiveErrorBoundary><ExecutiveApp /></ExecutiveErrorBoundary>);
     </script>
-    <!-- โหลด Babel ท้ายสุดหลังสคริปต์ทั้งหมด เพื่อให้แน่ใจว่าโค้ดครบ 100% ก่อนคอมไพล์ -->
-    <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+    <!-- @babel/standalone พร้อม CDN สำรอง (jsDelivr หลัก + unpkg สำรอง) ป้องกันหน้าจอขาวค้าง -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"
+        onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/@babel/standalone@7.24.7/babel.min.js';s.onload=function(){if(window.Babel&&window.Babel.transformScriptTags)window.Babel.transformScriptTags();};document.body.appendChild(s);})();"
+    ></script>
 </body>
 </html>
