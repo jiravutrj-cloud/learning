@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.89)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.90)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
  *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
@@ -8,7 +8,7 @@
  *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
  *    - Intra-Sentence Emotion Beats Timeline (เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค)
  *    - Balanced Eyelid/Brow Morphs & Shadow-Free Lash/Brow Cards (แก้ขอบตา/ใต้คิ้วดำ)
- *    - Full 10-Finger Precision Alignment (ยกนิ้วก้อยฝั่งขวาของภาพขึ้นเสมอกับนิ้วก้อยอีกข้าง)
+ *    - Ring-Aligned Left Pinky Auto-Fit (จับแนวโค้งนิ้วก้อยฝั่งขวาของภาพขนานนิ้วนาง 3 ข้อใน World Space)
  *    - Camera-Following Head & Eye Contact (±43° ค้างมุมไม่บิดคอ) + Ponytail Physics
  *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
  * 3. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
@@ -1938,6 +1938,111 @@
               }
             });
 
+            // จับแนวกระดูกนิ้วก้อยฝั่งขวาของภาพ (มือซ้ายคุณฌิชา: isRight === false) ทีละข้อใน World Space
+            // ให้โค้งขนานรับกับนิ้วนางข้างเดียวกัน (ring1 -> ring2 -> ring3) ที่โอบหัวเข่าสวยอยู่แล้ว
+            (function alignLeftPinkyToRing() {
+              const pickUniqueSegs = function (kind) {
+                const bySeg = {};
+                tiaRig.fingerChains.forEach(function (f) {
+                  if (!f.isRight && f.fingerKind === kind && !bySeg[f.seg]) bySeg[f.seg] = f;
+                });
+                return [1, 2, 3].map(function (s) { return bySeg[s]; }).filter(Boolean);
+              };
+
+              const leftRings = pickUniqueSegs('ring');
+              const leftPinkies = pickUniqueSegs('pinky');
+              if (leftRings.length < 2 || leftPinkies.length < 2) return;
+
+              const pA = new THREE.Vector3(), pB = new THREE.Vector3();
+              const qW = new THREE.Quaternion(), qInv = new THREE.Quaternion();
+
+              const detectLocalAxis = function (chain) {
+                const b1 = chain[0].bone, b2 = chain[1].bone;
+                b1.getWorldPosition(pA);
+                b2.getWorldPosition(pB);
+                const dirW = pB.clone().sub(pA);
+                if (dirW.lengthSq() < 1e-6) return new THREE.Vector3(0, 1, 0);
+                dirW.normalize();
+                b1.getWorldQuaternion(qW);
+                return dirW.applyQuaternion(qW.invert()).normalize();
+              };
+
+              const ringLocalAxis = detectLocalAxis(leftRings);
+              const pinkyLocalAxis = detectLocalAxis(leftPinkies);
+
+              const getBoneDirW = function (chain, idx, localAxis) {
+                const b = chain[idx].bone;
+                if (idx + 1 < chain.length) {
+                  b.getWorldPosition(pA);
+                  chain[idx + 1].bone.getWorldPosition(pB);
+                  const d = pB.clone().sub(pA);
+                  if (d.lengthSq() > 1e-6) return d.normalize();
+                }
+                const chBone = (b.children || []).find(function (c) { return c && c.isBone; });
+                if (chBone) {
+                  b.getWorldPosition(pA);
+                  chBone.getWorldPosition(pB);
+                  const d = pB.clone().sub(pA);
+                  if (d.lengthSq() > 1e-6) return d.normalize();
+                }
+                b.getWorldQuaternion(qW);
+                return localAxis.clone().applyQuaternion(qW).normalize();
+              };
+
+              const ringDirsW = leftRings.map(function (_, idx) {
+                return getBoneDirW(leftRings, idx, ringLocalAxis);
+              });
+
+              // แกนโค้งงอเข้าหาฝ่ามือจริงของนิ้วนาง (ring1 × ring2)
+              const ringCurlAxisW = new THREE.Vector3().crossVectors(ringDirsW[0], ringDirsW[1]);
+              const hasRingCurlAxis = ringCurlAxisW.lengthSq() > 1e-4;
+              if (hasRingCurlAxis) ringCurlAxisW.normalize();
+
+              const blendList = [0.92, 0.96, 0.96];
+              const qDeltaW = new THREE.Quaternion();
+              const qBlendW = new THREE.Quaternion();
+              const qWorldNew = new THREE.Quaternion();
+              const qExtraW = new THREE.Quaternion();
+
+              for (let idx = 0; idx < leftPinkies.length; idx++) {
+                const pf = leftPinkies[idx];
+                const rDirW = ringDirsW[Math.min(idx, ringDirsW.length - 1)];
+                if (!rDirW) continue;
+
+                root.updateMatrixWorld(true);
+                const pDirW = getBoneDirW(leftPinkies, idx, pinkyLocalAxis);
+                const dotVal = THREE.MathUtils.clamp(pDirW.dot(rDirW), -1, 1);
+
+                if (dotVal < 0.9999 && dotVal > -0.999) {
+                  qDeltaW.setFromUnitVectors(pDirW, rDirW);
+                  qBlendW.identity().slerp(qDeltaW, blendList[Math.min(idx, blendList.length - 1)]);
+                } else {
+                  qBlendW.identity();
+                }
+
+                // โค้งข้อกลางและปลายนิ้วก้อยเข้าหาฝ่ามือเพิ่มเล็กน้อยเพื่อเก็บปลายนิ้วแนบแนวเข่าสนิท
+                if (hasRingCurlAxis && idx >= 1) {
+                  qExtraW.setFromAxisAngle(ringCurlAxisW, idx === 1 ? 0.08 : 0.14);
+                  qBlendW.premultiply(qExtraW);
+                }
+
+                pf.bone.getWorldQuaternion(qW);
+                qWorldNew.copy(qBlendW).multiply(qW);
+                if (pf.bone.parent) {
+                  pf.bone.parent.getWorldQuaternion(qInv).invert();
+                  pf.bone.quaternion.copy(qInv).multiply(qWorldNew);
+                } else {
+                  pf.bone.quaternion.copy(qWorldNew);
+                }
+                pf.bone.updateMatrixWorld(true);
+                pf.restQ.copy(pf.bone.quaternion);
+                if (hasRingCurlAxis && pf.bone.parent) {
+                  pf.bone.parent.getWorldQuaternion(qInv).invert();
+                  pf.curlAxis.copy(ringCurlAxisW).applyQuaternion(qInv).normalize();
+                }
+              }
+            })();
+
             let minSeatY = Infinity, sumX = 0, sumZ = 0, hits = 0;
             root.traverse(function (obj) {
               if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
@@ -2539,11 +2644,12 @@
                   else ang = 0.016 + sim.fingerCur * 0.14 + micro;
                 }
               } else {
-                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): คงนิ้วชี้-กลาง-นางเดิม 100% และยกนิ้วก้อยขึ้นมาเสมอกับนิ้วก้อยอีกข้าง
+                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): คงนิ้วชี้-กลาง-นางเดิม 100%
+                // ส่วนนิ้วก้อยล็อกแนวโค้งขนานกับนิ้วนาง 3 ข้อใน restQ แล้ว จึงขยับแค่ลมหายใจเบาๆ
                 if (f.fingerKind === 'pinky') {
-                  if (f.seg === 1) { ang = -0.095 + micro * 0.3; tuckAng = 0.12; }
-                  else if (f.seg === 2) { ang = -0.035 + micro * 0.3; tuckAng = 0.05; }
-                  else { ang = 0.005 + micro * 0.3; }
+                  if (f.seg === 1) { ang = micro * 0.35; }
+                  else if (f.seg === 2) { ang = sim.fingerCur * 0.12 + micro * 0.45; }
+                  else { ang = sim.fingerCur * 0.14 + micro * 0.45; }
                 } else if (f.fingerKind === 'ring') {
                   if (f.seg === 1) ang = -0.034 + micro * 0.4;
                   else if (f.seg === 2) ang = 0.015 + sim.fingerCur * 0.14 + micro;
@@ -2706,7 +2812,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.89',
+    version: '2027.90',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
