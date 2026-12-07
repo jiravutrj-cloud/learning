@@ -10,6 +10,18 @@
   // ============================================================================
   // 1. CONFIGURATION & BUILT-IN FALLBACK DEFAULTS
   // ============================================================================
+  const STORAGE_KEYS = {
+    STATE: 'rjcloud_organ_state_v2027',
+    SESSION_BACKUP: 'rjcloud_active_session_v2027',
+    USER_V2: 'rjcloud_user_v2',
+    USER_LEGACY: 'rjcloud_user',
+    GAS_URL: 'rjcloud_gas_url',
+    THEME: 'rjcloud_theme_v2',
+    SKILLLAB_HISTORY: 'rjcloud_skilllab_history_v2',
+    SKILLLAB_ACTIVE_LICENSE: 'rjcloud_skilllab_active_license_v2',
+    SKILLLAB_GPU_MODE: 'rjcloud_skilllab_gpu_mode_v2'
+  };
+
   const BUILTIN_CONFIG = {
     appName: 'organ cloud',
     themeName: 'organ cloud 2.0',
@@ -665,20 +677,84 @@
   }
 
   /**
+   * ตรวจสอบว่าผู้เรียนอยู่ในกลุ่มยกเว้นชั่วโมงเรียน VDO (เทียบโอน Onsite) หรือไม่
+   */
+  function isStudyHoursExemptUser(userObj) {
+    const u = userObj || {};
+    return Boolean(
+      u.studyHoursExempt ||
+        u.isExemptHours ||
+        u.userType === 'เทียบโอน' ||
+        u.userType === 'สอบเทียบโอน Onsite' ||
+        u.classificationCode === 'CREDIT_TRANSFER'
+    );
+  }
+
+  /**
    * คำนวณจำนวนชั่วโมงเรียนเป้าหมายของผู้เรียน
-   * กฎเหล็ก: ยกเว้นชั่วโมงเรียน 100% (0 ชม.) เฉพาะกลุ่ม "เทียบโอน" (CREDIT_TRANSFER / studyHoursExempt) เท่านั้น
+   * กฎเหล็ก: ยกเว้นชั่วโมงเรียน VDO 100% (0 ชม.) เฉพาะกลุ่ม "เทียบโอน" (CREDIT_TRANSFER / studyHoursExempt / isExemptHours) เท่านั้น
+   * แต่ทุกกลุ่มยังคงต้องผ่าน AI Skill Lab (v2027.93) ก่อนปลดล็อก Post-test
    */
   function getTargetHoursForUser(userObj, defaultHours) {
     const u = userObj || {};
-    if (
-      Boolean(u.studyHoursExempt) ||
-      u.userType === 'เทียบโอน' ||
-      u.classificationCode === 'CREDIT_TRANSFER'
-    ) {
+    if (isStudyHoursExemptUser(u)) {
       return 0;
     }
     const hrs = Number(defaultHours || u.trainingHours || 8);
     return isNaN(hrs) || hrs <= 0 ? 8 : hrs;
+  }
+
+  /**
+   * ประเมินเงื่อนไขลำดับการเรียนรู้กลางทั้งระบบ organ cloud 2.0 + AI Skill Lab v2027.93
+   * - ผู้เรียนใหม่ / เรียนต่อเนื่อง: ต้องทำ Pre-test ก่อน -> เลือกทำสะสมชั่วโมง VDO หรือ AI Skill Lab ก่อนก็ได้ -> ครบทั้งคู่จึงปลดล็อก Post-test
+   * - เทียบโอน Onsite: ยกเว้นชั่วโมง VDO 100% แต่บังคับผ่าน AI Skill Lab ก่อนปลดล็อก Post-test
+   * - AI Skill Lab: เข้าฝึกซ้ำได้ไม่จำกัด โดยบันทึกผลครั้งล่าสุดไว้เสมอ
+   */
+  function evaluateLearningProgressRules(userObj, opts) {
+    const u = userObj || {};
+    const cfg = getResolvedConfig();
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const minStudyPct = Number(o.minStudyPercent || (cfg.learningRules && cfg.learningRules.minStudyPercent) || 80);
+    const minPostPct = Number(o.minPosttestPercent || (cfg.learningRules && cfg.learningRules.minPosttestPercent) || 80);
+    const trainingHours = Number(o.trainingHours || u.trainingHours || 8);
+    const requiredStudySeconds = Math.max(60, Math.round(trainingHours * 3600 * (minStudyPct / 100)));
+
+    const isExempt = isStudyHoursExemptUser(u);
+    const studySeconds = Math.max(0, Number(o.studySeconds !== undefined ? o.studySeconds : u.studySeconds || 0));
+    const studyProgressPercent = isExempt
+      ? 100
+      : Math.min(100, Math.round((studySeconds / Math.max(1, requiredStudySeconds)) * 100));
+
+    const preDone = Boolean(u.pretest && u.pretest !== '-');
+    const hoursDone = isExempt || studyProgressPercent >= minStudyPct;
+    const labDone = Boolean(u.skillLabPassed);
+    const postPercent =
+      typeof u.posttestPercent === 'number'
+        ? u.posttestPercent
+        : parsePosttestPercent(u.posttest);
+    const postDone = Boolean(u.passed || u.status === 'ผ่าน' || postPercent >= minPostPct);
+    const certDone = Boolean(u.certificateCode && postDone);
+
+    const canAccumulateHours = !isExempt && preDone;
+    const canEnterSkillLab = isExempt || preDone;
+    const canTakePosttest = isExempt ? hoursDone && labDone : preDone && hoursDone && labDone;
+
+    return {
+      isExempt: isExempt,
+      minStudyPercent: minStudyPct,
+      minPosttestPercent: minPostPct,
+      requiredStudySeconds: requiredStudySeconds,
+      studySeconds: studySeconds,
+      studyProgressPercent: studyProgressPercent,
+      preDone: preDone,
+      hoursDone: hoursDone,
+      labDone: labDone,
+      postDone: postDone,
+      certDone: certDone,
+      canAccumulateHours: canAccumulateHours,
+      canEnterSkillLab: canEnterSkillLab,
+      canTakePosttest: canTakePosttest
+    };
   }
 
   /**
@@ -769,16 +845,415 @@
     return 'ANON_' + (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
   }
 
+  // ============================================================================
+  // 5B. UNIFIED LEARNER SESSION SYNC & AI SKILL LAB v2027.93 DATA BRIDGE
+  // ============================================================================
+
   /**
-   * สร้างก้อนข้อมูลสถิติสำหรับ Dashboard ผู้บริหาร 13 เขต (ตัดชื่อ อีเมล เบอร์โทร เลขใบอนุญาตออก 100%)
+   * คำนวณค่าเฉลี่ย Self-Efficacy (รองรับทั้งตัวเลข, อาเรย์ และอ็อบเจกต์คะแนนรายข้อ)
+   */
+  function computeSelfEfficacyAvg(val) {
+    if (typeof val === 'number' && isFinite(val)) return Number(val.toFixed(2));
+    let nums = [];
+    if (Array.isArray(val)) {
+      nums = val.map(Number).filter(function (n) {
+        return isFinite(n);
+      });
+    } else if (val && typeof val === 'object') {
+      nums = Object.keys(val)
+        .map(function (k) {
+          return Number(val[k]);
+        })
+        .filter(function (n) {
+          return isFinite(n);
+        });
+    }
+    if (nums.length === 0) return null;
+    const avg =
+      nums.reduce(function (acc, n) {
+        return acc + n;
+      }, 0) / nums.length;
+    return Number(avg.toFixed(2));
+  }
+
+  /**
+   * โหลดโปรไฟล์ผู้เรียนแบบซิงค์ข้ามหน้า (rjcloud_organ_state_v2027 <-> rjcloud_user_v2 / rjcloud_user)
+   */
+  function loadSyncedLearnerSession() {
+    const pairs = [
+      { store: global.localStorage, key: STORAGE_KEYS.STATE },
+      { store: global.sessionStorage, key: STORAGE_KEYS.SESSION_BACKUP }
+    ];
+    for (let i = 0; i < pairs.length; i++) {
+      try {
+        if (!pairs[i].store) continue;
+        const parsed = JSON.parse(pairs[i].store.getItem(pairs[i].key) || 'null');
+        if (parsed && parsed.user && (parsed.user.id || parsed.user.license)) {
+          const lic = String(parsed.user.license || parsed.user.id).trim().toUpperCase();
+          return Object.assign({}, parsed.user, { id: parsed.user.id || lic, license: lic });
+        }
+      } catch (_) {}
+    }
+    const flatKeys = [STORAGE_KEYS.USER_V2, STORAGE_KEYS.USER_LEGACY];
+    for (let j = 0; j < flatKeys.length; j++) {
+      try {
+        if (!global.localStorage) continue;
+        const parsed = JSON.parse(global.localStorage.getItem(flatKeys[j]) || 'null');
+        const candidate = parsed && parsed.user ? parsed.user : parsed;
+        if (candidate && (candidate.id || candidate.license)) {
+          const lic = String(candidate.license || candidate.id).trim().toUpperCase();
+          return Object.assign({}, candidate, { id: candidate.id || lic, license: lic });
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /**
+   * บันทึกและซิงค์โปรไฟล์ผู้เรียนลงทุกคีย์ของระบบหลักและ AI Skill Lab v2027.93 พร้อมกัน
+   */
+  function saveSyncedLearnerSession(userObj, gasUrl) {
+    if (!userObj || (!userObj.id && !userObj.license)) return null;
+    const lic = String(userObj.license || userObj.id).trim().toUpperCase();
+    const normalized = Object.assign({}, userObj, { id: userObj.id || lic, license: lic });
+    const wrapped = JSON.stringify({ user: normalized, savedAt: Date.now() });
+    const flat = JSON.stringify(normalized);
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(STORAGE_KEYS.STATE, wrapped);
+        global.localStorage.setItem(STORAGE_KEYS.USER_V2, flat);
+        global.localStorage.setItem(STORAGE_KEYS.USER_LEGACY, flat);
+        if (gasUrl) global.localStorage.setItem(STORAGE_KEYS.GAS_URL, String(gasUrl));
+      }
+    } catch (_) {}
+    try {
+      if (global.sessionStorage) {
+        global.sessionStorage.setItem(STORAGE_KEYS.SESSION_BACKUP, wrapped);
+      }
+    } catch (_) {}
+    return normalized;
+  }
+
+  /**
+   * ล้างเซสชันผู้เรียนทุกคีย์อย่างสะอาดเมื่อออกจากระบบ (ป้องกันข้อมูลค้างบน Shared Ward PC)
+   */
+  function clearSyncedLearnerSession() {
+    try {
+      if (global.localStorage) {
+        global.localStorage.removeItem(STORAGE_KEYS.STATE);
+        global.localStorage.removeItem(STORAGE_KEYS.USER_V2);
+        global.localStorage.removeItem(STORAGE_KEYS.USER_LEGACY);
+        global.localStorage.removeItem(STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE);
+      }
+    } catch (_) {}
+    try {
+      if (global.sessionStorage) {
+        global.sessionStorage.removeItem(STORAGE_KEYS.SESSION_BACKUP);
+      }
+    } catch (_) {}
+  }
+
+  /**
+   * ผูกเลขใบอนุญาตผู้เรียนก่อนเปิดเข้าห้องฝึก AI Skill Lab (กันผลสลับคนบนเครื่องส่วนกลาง)
+   */
+  function markSkillLabEntryLicense(license, gasUrl) {
+    const lic = String(license || '').trim().toUpperCase();
+    try {
+      if (global.localStorage) {
+        if (lic) {
+          global.localStorage.setItem(
+            STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE,
+            JSON.stringify({ license: lic, enteredAt: Date.now() })
+          );
+        }
+        if (gasUrl) global.localStorage.setItem(STORAGE_KEYS.GAS_URL, String(gasUrl));
+      }
+    } catch (_) {}
+  }
+
+  /**
+   * ซิงค์เซสชันโหมด Admin Preview ให้เปิดทดสอบ aiskilllab.html (v2027.93) ได้ทันทีโดยไม่ทับเซสชันผู้เรียนจริง
+   */
+  function setAdminPreviewSkillLabSession(adminProfile, gasUrl) {
+    const p = adminProfile && typeof adminProfile === 'object' ? adminProfile : {};
+    const previewUser = {
+      id: String(p.license || p.id || 'ADMIN-PREVIEW-2027').trim().toUpperCase(),
+      license: String(p.license || p.id || 'ADMIN-PREVIEW-2027').trim().toUpperCase(),
+      name: p.name || 'ผู้ดูแลระบบ (Admin Preview)',
+      nameEN: p.nameEN || 'Admin Preview',
+      professionGroup: p.professionGroup || 'พยาบาล',
+      position: p.position || 'ผู้ดูแลระบบ organ cloud 2.0',
+      hospital: p.hospital || 'โรงพยาบาลราชวิถี',
+      department: p.department || 'เขตสุขภาพที่ 13 (กรุงเทพมหานคร)',
+      email: p.email || getResolvedConfig().contactEmail,
+      userType: 'Admin Preview',
+      isAdminPreview: true
+    };
+    const flat = JSON.stringify(previewUser);
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(STORAGE_KEYS.USER_V2, flat);
+        global.localStorage.setItem(STORAGE_KEYS.USER_LEGACY, flat);
+        global.localStorage.setItem(
+          STORAGE_KEYS.GAS_URL,
+          String(gasUrl || getResolvedConfig().appsScriptUrl)
+        );
+        global.localStorage.setItem(
+          STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE,
+          JSON.stringify({ license: previewUser.license, enteredAt: Date.now(), isAdminPreview: true })
+        );
+      }
+    } catch (_) {}
+    return previewUser;
+  }
+
+  /**
+   * แปลงและตรวจความสมบูรณ์ของผลฝึก AI Skill Lab v2027.93 จาก localStorage['rjcloud_skilllab_history_v2'][0]
+   */
+  function normalizeSkillLabHistoryRecord(rec) {
+    if (!rec || typeof rec !== 'object') return null;
+    const rawScore = rec.score;
+    const axisSource =
+      (rawScore && typeof rawScore === 'object' && (rawScore.axes || rawScore.rubric || rawScore)) ||
+      rec.axes ||
+      rec.rubric ||
+      rec;
+
+    const pickNum = function () {
+      for (let i = 0; i < arguments.length; i++) {
+        const v = arguments[i];
+        if (v !== undefined && v !== null && v !== '') {
+          const n = Number(v);
+          if (isFinite(n)) return Math.round(n * 100) / 100;
+        }
+      }
+      return null;
+    };
+
+    const axes = {
+      empathy: pickNum(axisSource && axisSource.empathy, rec.empathy),
+      clarity: pickNum(axisSource && axisSource.clarity, rec.clarity),
+      decoupling: pickNum(axisSource && axisSource.decoupling, rec.decoupling),
+      ethics: pickNum(axisSource && axisSource.ethics, rec.ethics),
+      autonomy: pickNum(axisSource && axisSource.autonomy, rec.autonomy)
+    };
+
+    const validAxes = Object.keys(axes)
+      .map(function (k) {
+        return axes[k];
+      })
+      .filter(function (v) {
+        return typeof v === 'number' && isFinite(v);
+      });
+
+    let totalScore = pickNum(
+      typeof rawScore === 'number' ? rawScore : null,
+      rawScore && rawScore.total,
+      rawScore && rawScore.overall,
+      rawScore && rawScore.score,
+      rawScore && rawScore.totalScore,
+      rec.totalScore,
+      rec.overallScore
+    );
+
+    if (totalScore === null && validAxes.length > 0) {
+      const sum = validAxes.reduce(function (a, b) {
+        return a + b;
+      }, 0);
+      totalScore = validAxes.every(function (v) {
+        return v <= 20;
+      })
+        ? Math.round(sum)
+        : Math.round(sum / validAxes.length);
+    }
+    if (totalScore !== null) {
+      totalScore = Math.max(0, Math.min(100, Math.round(totalScore)));
+    }
+
+    const preSelfEfficacyAvg = computeSelfEfficacyAvg(
+      rec.preSelfEfficacyAvg !== undefined
+        ? rec.preSelfEfficacyAvg
+        : rec.preEff !== undefined
+          ? rec.preEff
+          : rec.preSelfEfficacy
+    );
+    const postSelfEfficacyAvg = computeSelfEfficacyAvg(
+      rec.postSelfEfficacyAvg !== undefined
+        ? rec.postSelfEfficacyAvg
+        : rec.postEff !== undefined
+          ? rec.postEff
+          : rec.postSelfEfficacy
+    );
+
+    const tsRaw =
+      rec.timestamp !== undefined
+        ? rec.timestamp
+        : rec.completedAt !== undefined
+          ? rec.completedAt
+          : rec.savedAt || '';
+    const tsKey = tsRaw ? String(tsRaw) : '';
+    const tsMs = typeof tsRaw === 'number' ? tsRaw : tsRaw ? Date.parse(String(tsRaw)) : NaN;
+    const decisionRaw = String(rec.decisionCode || rec.decision || '')
+      .trim()
+      .toUpperCase();
+    const trajRaw = rec.emotionalTrajectory || rec.emotionTrajectory || rec.emotions || [];
+
+    return {
+      caseId: String(rec.caseId || 'nicha_v2027_93'),
+      difficultyId: String(rec.difficultyId || 'standard'),
+      lang: String(rec.lang || 'th'),
+      score: totalScore,
+      axes: axes,
+      learnerRoleId: String(rec.learnerRoleId || '').trim(),
+      learnerRoleLabel: String(rec.learnerRoleLabel || '').trim(),
+      decisionCode: decisionRaw || 'THINKING',
+      silenceCount: isFinite(Number(rec.silenceCount)) ? Number(rec.silenceCount) : 0,
+      triggerTotal: isFinite(Number(rec.triggerTotal)) ? Number(rec.triggerTotal) : 0,
+      preEff: rec.preEff !== undefined ? rec.preEff : null,
+      postEff: rec.postEff !== undefined ? rec.postEff : null,
+      preSelfEfficacyAvg: preSelfEfficacyAvg,
+      postSelfEfficacyAvg: postSelfEfficacyAvg,
+      emotionalTrajectory: Array.isArray(trajRaw) ? trajRaw.slice(0, 60) : [],
+      license: String(rec.license || rec.userLicense || rec.userId || '')
+        .trim()
+        .toUpperCase(),
+      timestamp: tsKey,
+      timestampMs: isFinite(tsMs) ? tsMs : 0
+    };
+  }
+
+  /**
+   * อ่านผลฝึกล่าสุดจาก localStorage['rjcloud_skilllab_history_v2'][0]
+   */
+  function readLatestSkillLabHistory() {
+    try {
+      if (!global.localStorage) return null;
+      const raw = JSON.parse(global.localStorage.getItem(STORAGE_KEYS.SKILLLAB_HISTORY) || '[]');
+      if (!Array.isArray(raw) || raw.length === 0) return null;
+      return normalizeSkillLabHistoryRecord(raw[0]);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /**
+   * ตรวจสอบว่าผลฝึก AI Skill Lab ล่าสุดเป็นของผู้เรียนที่ล็อกอินอยู่จริงหรือไม่ (ป้องกันสลับคนบน Shared Ward PC)
+   */
+  function isSkillLabRecordForUser(rec, userObj, isReturnFlow) {
+    if (!rec || !userObj) return false;
+    const curLic = String(userObj.license || userObj.id || '')
+      .trim()
+      .toUpperCase();
+    if (!curLic) return false;
+    if (rec.license) return rec.license === curLic;
+    try {
+      if (global.localStorage) {
+        const marker = JSON.parse(
+          global.localStorage.getItem(STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE) || 'null'
+        );
+        if (marker && marker.license) {
+          if (String(marker.license).trim().toUpperCase() !== curLic) return false;
+          if (rec.timestampMs && marker.enteredAt && rec.timestampMs < Number(marker.enteredAt) - 10000) {
+            return false;
+          }
+          return true;
+        }
+      }
+    } catch (_) {}
+    if (isReturnFlow) {
+      if (!rec.timestampMs) return true;
+      return Math.abs(Date.now() - rec.timestampMs) <= 6 * 3600 * 1000;
+    }
+    return false;
+  }
+
+  /**
+   * รวมผลฝึก AI Skill Lab v2027.93 ครั้งล่าสุดเข้ากับข้อมูลผู้เรียน (บันทึกครั้งล่าสุดเสมอ และไม่รีเซ็ต Post-test/ใบประกาศฯ เดิม)
+   */
+  function mergeLatestSkillLabIntoUser(userObj, rawOrNormalizedRec) {
+    const u = userObj && typeof userObj === 'object' ? userObj : {};
+    const rec =
+      rawOrNormalizedRec && rawOrNormalizedRec.axes && rawOrNormalizedRec.timestampMs !== undefined
+        ? rawOrNormalizedRec
+        : normalizeSkillLabHistoryRecord(rawOrNormalizedRec);
+    if (!rec) return u;
+
+    const prevTs = String(u.skillLabLastTimestamp || '');
+    const isNewAttempt = !rec.timestamp || rec.timestamp !== prevTs;
+    const nextAttempts = isNewAttempt
+      ? Number(u.skillLabAttempts || 0) + 1
+      : Math.max(1, Number(u.skillLabAttempts || 1));
+    const scoreNum = rec.score;
+    const nextBest =
+      typeof scoreNum === 'number'
+        ? Math.max(Number(u.skillLabBestScore || 0), scoreNum)
+        : u.skillLabBestScore !== undefined
+          ? u.skillLabBestScore
+          : null;
+
+    const cleanTimestamp = rec.timestamp || new Date().toISOString();
+    return Object.assign({}, u, {
+      skillLabPassed: true,
+      skillLabVersion: 'v2027.93',
+      skillLabAttempts: nextAttempts,
+      skillLabLastTimestamp: cleanTimestamp,
+      skillLabLastScore: scoreNum,
+      skillLabBestScore: nextBest,
+      skillLabCaseId: rec.caseId,
+      skillLabDifficultyId: rec.difficultyId,
+      skillLabLang: rec.lang,
+      skillLabAxes: rec.axes,
+      skillLabLatestRadar: rec.axes,
+      skillLabLearnerRoleId: rec.learnerRoleId,
+      skillLabLearnerRoleLabel: rec.learnerRoleLabel,
+      skillLabDecisionCode: rec.decisionCode,
+      skillLabSilenceCount: rec.silenceCount,
+      skillLabTriggerTotal: rec.triggerTotal,
+      preSelfEfficacyAvg: rec.preSelfEfficacyAvg,
+      postSelfEfficacyAvg: rec.postSelfEfficacyAvg,
+      emotionalTrajectory: rec.emotionalTrajectory,
+      skillLabLatest: {
+        caseId: rec.caseId,
+        difficultyId: rec.difficultyId,
+        lang: rec.lang,
+        score: scoreNum,
+        axes: rec.axes,
+        learnerRoleId: rec.learnerRoleId,
+        learnerRoleLabel: rec.learnerRoleLabel,
+        decisionCode: rec.decisionCode,
+        silenceCount: rec.silenceCount,
+        triggerTotal: rec.triggerTotal,
+        preEff: rec.preEff,
+        postEff: rec.postEff,
+        preSelfEfficacyAvg: rec.preSelfEfficacyAvg,
+        postSelfEfficacyAvg: rec.postSelfEfficacyAvg,
+        emotionalTrajectory: rec.emotionalTrajectory,
+        timestamp: cleanTimestamp
+      },
+      updatedAt: new Date().toISOString()
+    });
+  }
+
+  /**
+   * สร้างก้อนข้อมูลสถิติสำหรับ Dashboard ผู้บริหาร 13 เขต และ Admin 2.0 (Zero-PII ตัดชื่อ อีเมล เบอร์โทร เลขใบอนุญาตออก 100%)
    */
   function buildExecutiveTelemetryPayload(userObj) {
     const u = userObj || {};
     const hist = Array.isArray(u.skillLabHistory) ? u.skillLabHistory : [];
     const latestHist = hist.length > 0 ? hist[hist.length - 1] : null;
+    const latestV2 = u.skillLabLatest && typeof u.skillLabLatest === 'object' ? u.skillLabLatest : null;
+
+    let axes = null;
+    if (u.skillLabAxes && typeof u.skillLabAxes === 'object') {
+      axes = u.skillLabAxes;
+    } else if (latestV2 && latestV2.axes && typeof latestV2.axes === 'object') {
+      axes = latestV2.axes;
+    }
 
     let radar = null;
-    if (u.skillLabLatestRadar && typeof u.skillLabLatestRadar === 'object') {
+    if (axes) {
+      radar = Object.assign({}, axes);
+    } else if (u.skillLabLatestRadar && typeof u.skillLabLatestRadar === 'object') {
       radar = u.skillLabLatestRadar;
     } else if (latestHist && Array.isArray(latestHist.radar) && latestHist.radar.length > 0) {
       radar = {};
@@ -793,40 +1268,101 @@
         })
       : [];
 
+    const lastScore =
+      typeof u.skillLabLastScore === 'number'
+        ? u.skillLabLastScore
+        : latestV2 && typeof latestV2.score === 'number'
+          ? latestV2.score
+          : latestHist && typeof latestHist.score === 'number'
+            ? Number(latestHist.score)
+            : null;
+
     const bestScore =
       typeof u.skillLabBestScore === 'number'
         ? u.skillLabBestScore
-        : hist.length > 0
-          ? Math.max.apply(
-              null,
-              hist.map(function (h) {
-                return Number(h.score || 0);
-              })
-            )
+        : typeof lastScore === 'number'
+          ? lastScore
+          : hist.length > 0
+            ? Math.max.apply(
+                null,
+                hist.map(function (h) {
+                  return Number(h.score || 0);
+                })
+              )
+            : null;
+
+    const evalAvg =
+      typeof u.satisfactionScore === 'number' && u.satisfactionScore > 0
+        ? Number(u.satisfactionScore)
+        : u.evaluation && u.evaluation.ratings
+          ? computeSelfEfficacyAvg(u.evaluation.ratings)
           : null;
 
+    const preEffAvg =
+      typeof u.preSelfEfficacyAvg === 'number' && u.preSelfEfficacyAvg > 0
+        ? Number(u.preSelfEfficacyAvg)
+        : latestV2
+          ? computeSelfEfficacyAvg(latestV2.preSelfEfficacyAvg !== undefined ? latestV2.preSelfEfficacyAvg : latestV2.preEff)
+          : null;
+
+    const postEffAvg =
+      typeof u.postSelfEfficacyAvg === 'number' && u.postSelfEfficacyAvg > 0
+        ? Number(u.postSelfEfficacyAvg)
+        : latestV2
+          ? computeSelfEfficacyAvg(latestV2.postSelfEfficacyAvg !== undefined ? latestV2.postSelfEfficacyAvg : latestV2.postEff)
+          : null;
+
+    const rules = evaluateLearningProgressRules(u);
+    const isPassed = Boolean(u.status === 'ผ่าน' || u.passed || rules.postDone);
+    const progressVal =
+      typeof u.progress === 'number' && u.progress > 0 ? Number(u.progress) : rules.studyProgressPercent;
+    const hasLab = Boolean(u.skillLabPassed || latestV2 || hist.length > 0 || axes || radar);
+
     return {
+      courseId: u.courseId || 'organ_donation_core',
+      userType: u.userType || 'เรียนใหม่',
       regionId: resolveRegionId(u.department || u.region),
       professionGroup: u.professionGroup || 'บุคลากรสหวิชาชีพ',
-      status: u.status === 'ผ่าน' ? 'ผ่าน' : 'กำลังเรียน',
-      progress: Number(u.progress || 0),
-      hasLab: Boolean(u.skillLabPassed || hist.length > 0 || radar),
+      status: isPassed ? 'ผ่าน' : 'กำลังเรียน',
+      passed: isPassed,
+      progress: progressVal,
+      hasLab: hasLab,
+      skillLabPassed: Boolean(u.skillLabPassed || hasLab),
+      skillLabVersion: u.skillLabVersion || (latestV2 || axes ? 'v2027.93' : null),
+      skillLabAttempts: Number(u.skillLabAttempts || (hasLab ? 1 : 0)),
+      skillLabLastScore: lastScore,
       skillLabBestScore: bestScore,
+      skillLabAxes: axes,
       radar: radar,
+      skillLabLearnerRoleId: u.skillLabLearnerRoleId || (latestV2 && latestV2.learnerRoleId) || null,
+      skillLabLearnerRoleLabel: u.skillLabLearnerRoleLabel || (latestV2 && latestV2.learnerRoleLabel) || null,
+      skillLabDecisionCode: u.skillLabDecisionCode || (latestV2 && latestV2.decisionCode) || null,
+      skillLabCaseId: u.skillLabCaseId || (latestV2 && latestV2.caseId) || null,
+      skillLabDifficultyId: u.skillLabDifficultyId || (latestV2 && latestV2.difficultyId) || null,
+      skillLabLang: u.skillLabLang || (latestV2 && latestV2.lang) || null,
+      skillLabSilenceCount:
+        typeof u.skillLabSilenceCount === 'number'
+          ? u.skillLabSilenceCount
+          : latestV2 && typeof latestV2.silenceCount === 'number'
+            ? latestV2.silenceCount
+            : null,
+      skillLabTriggerTotal:
+        typeof u.skillLabTriggerTotal === 'number'
+          ? u.skillLabTriggerTotal
+          : latestV2 && typeof latestV2.triggerTotal === 'number'
+            ? latestV2.triggerTotal
+            : null,
+      emotionalTrajectory: Array.isArray(u.emotionalTrajectory)
+        ? u.emotionalTrajectory.slice(0, 60)
+        : latestV2 && Array.isArray(latestV2.emotionalTrajectory)
+          ? latestV2.emotionalTrajectory.slice(0, 60)
+          : [],
+      skillLabLastTimestamp: u.skillLabLastTimestamp || (latestV2 && latestV2.timestamp) || null,
       domains: domains,
-      satisfactionScore:
-        typeof u.satisfactionScore === 'number' && u.satisfactionScore > 0
-          ? Number(u.satisfactionScore)
-          : null,
+      satisfactionScore: evalAvg,
       susScore: typeof u.susScore === 'number' && u.susScore >= 0 ? Number(u.susScore) : null,
-      preSelfEfficacyAvg:
-        typeof u.preSelfEfficacyAvg === 'number' && u.preSelfEfficacyAvg > 0
-          ? Number(u.preSelfEfficacyAvg)
-          : null,
-      postSelfEfficacyAvg:
-        typeof u.postSelfEfficacyAvg === 'number' && u.postSelfEfficacyAvg > 0
-          ? Number(u.postSelfEfficacyAvg)
-          : null,
+      preSelfEfficacyAvg: preEffAvg,
+      postSelfEfficacyAvg: postEffAvg,
       updatedAt: new Date().toISOString()
     };
   }
@@ -1515,10 +2051,25 @@
     computeDomainDiagnosis: computeDomainDiagnosis,
     parsePosttestPercent: parsePosttestPercent,
 
+    STORAGE_KEYS: STORAGE_KEYS,
+
     resolveRoleProfile: resolveRoleProfile,
+    isStudyHoursExemptUser: isStudyHoursExemptUser,
     getTargetHoursForUser: getTargetHoursForUser,
+    evaluateLearningProgressRules: evaluateLearningProgressRules,
     formatStudyTime: formatStudyTime,
     formatThaiDate: formatThaiDate,
+
+    loadSyncedLearnerSession: loadSyncedLearnerSession,
+    saveSyncedLearnerSession: saveSyncedLearnerSession,
+    clearSyncedLearnerSession: clearSyncedLearnerSession,
+    markSkillLabEntryLicense: markSkillLabEntryLicense,
+    setAdminPreviewSkillLabSession: setAdminPreviewSkillLabSession,
+    computeSelfEfficacyAvg: computeSelfEfficacyAvg,
+    normalizeSkillLabHistoryRecord: normalizeSkillLabHistoryRecord,
+    readLatestSkillLabHistory: readLatestSkillLabHistory,
+    isSkillLabRecordForUser: isSkillLabRecordForUser,
+    mergeLatestSkillLabIntoUser: mergeLatestSkillLabIntoUser,
 
     maskEmail: maskEmail,
     maskPhone: maskPhone,
