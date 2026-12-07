@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.83)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.85)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
  *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
@@ -8,7 +8,7 @@
  *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
  *    - Intra-Sentence Emotion Beats Timeline (เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค)
  *    - Balanced Eyelid/Brow Morphs & Shadow-Free Lash/Brow Cards (แก้ขอบตา/ใต้คิ้วดำ)
- *    - Exact World-Down Finger Curl Axis (นิ้วมือทั้ง 2 ข้างวางแนบเข่าธรรมชาติ ไม่จมไม่กระดก)
+ *    - Full 10-Finger Precision Alignment (แยกซ้าย-ขวาแม่นยำทั้งชื่อและพิกัด X เรียงนิ้วครบไม่จมกางเกง)
  *    - Camera-Following Head & Eye Contact (±43° ค้างมุมไม่บิดคอ)
  *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
  * 3. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
@@ -1888,7 +1888,7 @@
               if (/(spline|pony|bang|strand)/.test(lo) && !/(ctrl|wgt|ik|centerweight)/.test(lo)) {
                 tiaRig.ponyChain.push({ bone: b, restQ: b.quaternion.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(), fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize() });
               } else if (/(thumb|index|middle|ring|pinky)/.test(lo) && !/(base|ctrl|wgt|ik|ref)/.test(lo)) {
-                // คำนวณแกนหมุน "ลงแนวดิ่งจริง" (curlAxis) และ "หุบชิดเข้าหานิ้วนาง" (tuckAxis) รายนิ้ว
+                // คำนวณแกนหมุน "ลงแนวดิ่งจริง" (curlAxis) และ "หุบเรียงชิด" (tuckAxis) รายนิ้ว
                 b.getWorldPosition(fPosA);
                 const childBone = (b.children || []).find(function (ch) { return ch && ch.isBone; });
                 let hasDir = false;
@@ -1901,7 +1901,12 @@
                   b.getWorldQuaternion(fWorldQ);
                   fDirW.set(0, 1, 0).applyQuaternion(fWorldQ).normalize();
                 }
-                const isRight = /(?:[._-]r(?:$|[._-]))|(?:^r[._-])|right/i.test(lo);
+                // Three.js GLTFLoader ตัดจุดออกจากชื่อกระดูก (เช่น "pinky1.r" -> "pinky1r")
+                // จึงเช็กทั้งรูปแบบชื่อที่มีตัวเลขต่อด้วย r/l และพิกัดแกน X จริง (มือขวาอยู่ฝั่ง x < hipPos.x)
+                const matchRightName = /(?:[._-]|\d)r(?:$|[._-])|(?:^r[._-])|right/i.test(lo);
+                const matchLeftName  = /(?:[._-]|\d)l(?:$|[._-])|(?:^l[._-])|left/i.test(lo);
+                const isRight = matchRightName ? true : (matchLeftName ? false : (fPosA.x < hipPos.x));
+
                 const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
                 if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
                 else curlAxisW.normalize();
@@ -1913,14 +1918,20 @@
                 if (tuckAxisW.lengthSq() < 0.01) tuckAxisW.set(0, isRight ? -1 : 1, 0);
                 else tuckAxisW.normalize();
 
+                const fingerKind = lo.includes('thumb') ? 'thumb'
+                  : (lo.includes('index') ? 'index'
+                  : (lo.includes('middle') ? 'middle'
+                  : (lo.includes('ring') ? 'ring' : 'pinky')));
+
                 tiaRig.fingerChains.push({
                   bone: b,
                   restQ: b.quaternion.clone(),
                   curlAxis: curlAxisW.applyQuaternion(invP).normalize(),
                   tuckAxis: tuckAxisW.applyQuaternion(invP).normalize(),
                   seg: lo.includes('3') ? 3 : (lo.includes('2') ? 2 : 1),
-                  isThumb: lo.includes('thumb'),
-                  isPinky: lo.includes('pinky'),
+                  fingerKind: fingerKind,
+                  isThumb: fingerKind === 'thumb',
+                  isPinky: fingerKind === 'pinky',
                   isRight: isRight
                 });
               }
@@ -2486,33 +2497,60 @@
           }
 
           if (tiaRig.fingerChains.length) {
-            const targetFinger = THREE.MathUtils.clamp(blendScalar('fingerTension', 0), 0, 0.12);
+            // จำกัดแรงกำนิ้วตามอารมณ์ไม่ให้ดึงนิ้วลงทะลุผิวกางเกงยีนส์
+            const targetFinger = THREE.MathUtils.clamp(blendScalar('fingerTension', 0), 0, 0.06);
             sim.fingerCur += (targetFinger - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
             for (let i = 0; i < tiaRig.fingerChains.length; i++) {
               const f = tiaRig.fingerChains[i];
-              const micro = Math.sin(t * 1.2 + i * 0.45) * 0.007;
+              const micro = Math.sin(t * 1.2 + i * 0.45) * 0.0055;
               let ang = 0;
               let tuckAng = 0;
-              if (f.isThumb) {
-                ang = sim.fingerCur * 0.14 + micro;
-              } else if (f.isPinky && !f.isRight) {
-                // เก็บนิ้วก้อยมือซ้ายที่ห้อยยื่นพ้นเข่าให้โค้งโอบรับแนวเข่าและหุบชิดนิ้วนางอย่างเป็นธรรมชาติ
-                if (f.seg === 1) { ang = 0.10 + sim.fingerCur * 0.12 + micro * 0.5; tuckAng = 0.16; }
-                else if (f.seg === 2) { ang = 0.25 + sim.fingerCur * 0.18 + micro * 0.5; tuckAng = 0.06; }
-                else { ang = 0.22 + sim.fingerCur * 0.18 + micro * 0.5; tuckAng = 0.02; }
-              } else if (f.isPinky && f.isRight) {
-                // นิ้วก้อยมือขวา: ยกโคนพ้นผิวกางเกงยีนส์ + หุบชิดนิ้วนาง + โค้งปลายรับโค้งเข่าไม่ชี้ห้อย
-                if (f.seg === 1) { ang = -0.042 + micro * 0.4; tuckAng = 0.13; }
-                else if (f.seg === 2) { ang = 0.032 + micro * 0.4; tuckAng = 0.04; }
-                else { ang = 0.058 + micro * 0.4; tuckAng = 0.01; }
-              } else if (f.seg === 1) {
-                // รักษาข้อโคนนิ้วให้อยู่เหนือผิวกางเกงยีนส์พอดี (กันนิ้วจมผ้า)
-                ang = -0.022 + micro * 0.5;
-              } else if (f.seg === 2) {
-                ang = sim.fingerCur * 0.20 + micro;
+
+              if (f.fingerKind === 'thumb') {
+                if (f.seg === 1) ang = -0.024 + micro * 0.4;
+                else ang = sim.fingerCur * 0.12 + micro * 0.4;
+              } else if (f.isRight) {
+                // มือขวาคุณฌิชา (ฝั่งซ้ายของภาพ): ไล่ระดับยกเหนือความโค้งต้นขาให้เห็นครบทั้ง 5 นิ้วและเล็บชัดเจน ไม่จมผ้า
+                if (f.fingerKind === 'pinky') {
+                  if (f.seg === 1) { ang = -0.105 + micro * 0.35; tuckAng = 0.08; }
+                  else if (f.seg === 2) { ang = -0.028 + micro * 0.35; tuckAng = 0.03; }
+                  else { ang = 0.012 + micro * 0.35; tuckAng = 0.01; }
+                } else if (f.fingerKind === 'ring') {
+                  if (f.seg === 1) { ang = -0.062 + micro * 0.4; tuckAng = 0.02; }
+                  else if (f.seg === 2) ang = -0.010 + sim.fingerCur * 0.10 + micro;
+                  else ang = 0.010 + sim.fingerCur * 0.12 + micro;
+                } else if (f.fingerKind === 'middle') {
+                  if (f.seg === 1) ang = -0.044 + micro * 0.4;
+                  else if (f.seg === 2) ang = 0.008 + sim.fingerCur * 0.12 + micro;
+                  else ang = 0.014 + sim.fingerCur * 0.14 + micro;
+                } else {
+                  // index มือขวา
+                  if (f.seg === 1) ang = -0.032 + micro * 0.4;
+                  else if (f.seg === 2) ang = 0.010 + sim.fingerCur * 0.12 + micro;
+                  else ang = 0.016 + sim.fingerCur * 0.14 + micro;
+                }
               } else {
-                ang = 0.008 + sim.fingerCur * 0.24 + micro;
+                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): เรียงนิ้วชิดสวยรับโค้งเข่า และเก็บนิ้วก้อยไม่ให้แยกห่างหรือชี้ห้อย
+                if (f.fingerKind === 'pinky') {
+                  if (f.seg === 1) { ang = 0.055 + sim.fingerCur * 0.08 + micro * 0.4; tuckAng = 0.22; }
+                  else if (f.seg === 2) { ang = 0.175 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.08; }
+                  else { ang = 0.155 + sim.fingerCur * 0.12 + micro * 0.4; tuckAng = 0.04; }
+                } else if (f.fingerKind === 'ring') {
+                  if (f.seg === 1) ang = -0.034 + micro * 0.4;
+                  else if (f.seg === 2) ang = 0.015 + sim.fingerCur * 0.14 + micro;
+                  else ang = 0.022 + sim.fingerCur * 0.16 + micro;
+                } else if (f.fingerKind === 'middle') {
+                  if (f.seg === 1) ang = -0.030 + micro * 0.4;
+                  else if (f.seg === 2) ang = 0.014 + sim.fingerCur * 0.14 + micro;
+                  else ang = 0.020 + sim.fingerCur * 0.16 + micro;
+                } else {
+                  // index มือซ้าย
+                  if (f.seg === 1) ang = -0.026 + micro * 0.4;
+                  else if (f.seg === 2) ang = 0.012 + sim.fingerCur * 0.14 + micro;
+                  else ang = 0.018 + sim.fingerCur * 0.16 + micro;
+                }
               }
+
               f.bone.quaternion.copy(f.restQ);
               if (Math.abs(tuckAng) > 1e-4 && f.tuckAxis) {
                 tmpQ.setFromAxisAngle(f.tuckAxis, tuckAng);
@@ -2660,7 +2698,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.84',
+    version: '2027.85',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
