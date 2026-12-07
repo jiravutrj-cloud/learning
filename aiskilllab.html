@@ -229,6 +229,29 @@
       pointer-events: none;
     }
 
+    /* แอนิเมชันนับถอยหลัง 5.00 วินาทีพร้อมเศษวินาทีก่อนเข้าพบคุณฌิชา */
+    .prep-curtain {
+      background: radial-gradient(circle at 50% 44%, rgba(19, 46, 56, 0.96) 0%, rgba(14, 18, 25, 0.98) 58%, rgba(8, 10, 14, 0.99) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .prep-curtain.is-leaving {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes prepBreathRing {
+      0%, 100% { transform: scale(0.95); opacity: 0.35; }
+      50% { transform: scale(1.08); opacity: 0.72; }
+    }
+    .prep-aura-ring {
+      animation: prepBreathRing 2.5s ease-in-out infinite;
+    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .pt-safe { padding-top: max(10px, env(safe-area-inset-top)); }
@@ -1037,6 +1060,19 @@
           var curtainState = useState(false);
           var showCurtain = curtainState[0], setShowCurtain = curtainState[1];
 
+          /* สถานะแอนิเมชันนับถอยหลัง 5.00 วินาที (แสดงเศษวินาที 60 FPS) ก่อนพบคุณฌิชา */
+          var prepCountingState = useState(false);
+          var isPrepCounting = prepCountingState[0], setIsPrepCounting = prepCountingState[1];
+
+          var prepMsState = useState(5000);
+          var prepCountdownMs = prepMsState[0], setPrepCountdownMs = prepMsState[1];
+
+          var prepLeavingState = useState(false);
+          var prepLeaving = prepLeavingState[0], setPrepLeaving = prepLeavingState[1];
+
+          var prepVoiceReadyState = useState(false);
+          var prepVoiceReady = prepVoiceReadyState[0], setPrepVoiceReady = prepVoiceReadyState[1];
+
           var toastState = useState('');
           var toastMsg = toastState[0], setToastMsg = toastState[1];
 
@@ -1052,6 +1088,10 @@
           var speakSessionRef = useRef(0);
           var pendingPlayRef = useRef(null);
           var pendingRevealRef = useRef(null);
+          var prepRafRef = useRef(0);
+          var prepLeaveTimerRef = useRef(null);
+          var prepSessionRef = useRef(0);
+          var openingPreloadRef = useRef(null);
           var lastSpokenRef = useRef({ text: '', affect: null, beats: null, edgeFile: '' });
 
           var showToast = useCallback(function (msg, ms) {
@@ -1081,9 +1121,30 @@
             }
             return function () {
               speakSessionRef.current += 1;
+              prepSessionRef.current += 1;
+              if (prepRafRef.current) cancelAnimationFrame(prepRafRef.current);
+              if (prepLeaveTimerRef.current) clearTimeout(prepLeaveTimerRef.current);
               if (audioEngineRef.current && audioEngineRef.current.stopActive) audioEngineRef.current.stopActive();
               if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (_) {}
             };
+          }, []);
+
+          /* ยกเลิกแอนิเมชันนับถอยหลัง 5 วินาทีอย่างปลอดภัยเมื่อกดออกหรือเริ่มใหม่ */
+          var cancelPrepCountdown = useCallback(function () {
+            prepSessionRef.current += 1;
+            if (prepRafRef.current) {
+              cancelAnimationFrame(prepRafRef.current);
+              prepRafRef.current = 0;
+            }
+            if (prepLeaveTimerRef.current) {
+              clearTimeout(prepLeaveTimerRef.current);
+              prepLeaveTimerRef.current = null;
+            }
+            openingPreloadRef.current = null;
+            setIsPrepCounting(false);
+            setPrepLeaving(false);
+            setPrepCountdownMs(0);
+            setPrepVoiceReady(false);
           }, []);
 
           var stopSpeech = useCallback(function () {
@@ -1194,28 +1255,30 @@
             if (fxCtrlRef.current) fxCtrlRef.current.setThinking(true);
 
             var gasUrl = getGasUrl();
-            var clip = null;
-            var buf = null;
+            var clip = opts.preloadedClip || null;
+            var buf = opts.preloadedBuf || null;
 
             try {
-              clip = await engine.fetchClip(clean, {
-                lang: useLang,
-                emotion: (affectCfg && affectCfg.emotion) || 'GRIEF',
-                intensity: affectCfg && affectCfg.intensity,
-                vocalDirection: affectCfg && affectCfg.vocalDirection,
-                edgeFile: edgeFile,
-                useStylePrompt: emotionalStyleEnabled,
-                cleanTextOnly: !emotionalStyleEnabled,
-                onStatus: function (stMsg) {
-                  if (speakSessionRef.current === sid && stMsg) {
-                    setAudioStatusMsg(useLang === 'en' ? 'Preparing Nicha’s 24kHz AI voice...' : stMsg);
+              if (!clip && !buf) {
+                clip = await engine.fetchClip(clean, {
+                  lang: useLang,
+                  emotion: (affectCfg && affectCfg.emotion) || 'GRIEF',
+                  intensity: affectCfg && affectCfg.intensity,
+                  vocalDirection: affectCfg && affectCfg.vocalDirection,
+                  edgeFile: edgeFile,
+                  useStylePrompt: emotionalStyleEnabled,
+                  cleanTextOnly: !emotionalStyleEnabled,
+                  onStatus: function (stMsg) {
+                    if (speakSessionRef.current === sid && stMsg) {
+                      setAudioStatusMsg(useLang === 'en' ? 'Preparing Nicha’s 24kHz AI voice...' : stMsg);
+                    }
                   }
-                }
-              }, gasUrl);
+                }, gasUrl);
+              }
 
               if (speakSessionRef.current !== sid) return false;
 
-              if (clip) {
+              if (clip && !buf) {
                 if (typeof engine.getLastModel === 'function') {
                   var mName = engine.getLastModel() || '';
                   var cStat = typeof engine.getLastCacheStatus === 'function' ? engine.getLastCacheStatus() : '';
@@ -1340,6 +1403,7 @@
             var line = SCENARIO.formatNichaLine(useLang === 'en' ? (first.relativeLineEN || first.relativeLineTH) : first.relativeLineTH, defId);
 
             stopSpeech();
+            cancelPrepCountdown();
             setStepIdx(0);
             setTrustScore(42);
             setIdentity(defId);
@@ -1350,7 +1414,6 @@
             setTriggerTotal(0);
             setMatchedStepIds([]);
             setDebrief(null);
-            setNichaCue(first.cueTH || '');
 
             var applyOpeningText = function () {
               setChatHistory([{ role: 'ai', text: line }]);
@@ -1361,6 +1424,7 @@
             if (autoSpeak) {
               setNichaLine('');
               setChatHistory([]);
+              setNichaCue(first.cueTH || '');
               setTimeout(function () {
                 speakNicha(
                   line,
@@ -1369,16 +1433,148 @@
                   useLang,
                   { edgeFile: 'skilllab-step-1', onReady: applyOpeningText }
                 );
-              }, 220);
+              }, 160);
             } else {
               applyOpeningText();
             }
-          }, [lang, stopSpeech, speakNicha]);
+          }, [lang, stopSpeech, cancelPrepCountdown, speakNicha]);
 
+          /* จบการนับถอยหลัง 5.00 วินาที -> เฟดเปิดห้อง 3 มิติและให้คุณฌิชาพูดประโยคเปิดทันที */
+          var finishPrepAndReveal = useCallback(async function (prepSid, openingPayload) {
+            if (prepSessionRef.current !== prepSid) return;
+            if (prepRafRef.current) {
+              cancelAnimationFrame(prepRafRef.current);
+              prepRafRef.current = 0;
+            }
+            setPrepCountdownMs(0);
+            setPrepLeaving(true);
+            setShowCurtain(false);
+
+            if (prepLeaveTimerRef.current) clearTimeout(prepLeaveTimerRef.current);
+            prepLeaveTimerRef.current = setTimeout(function () {
+              if (prepSessionRef.current === prepSid) {
+                setIsPrepCounting(false);
+                setPrepLeaving(false);
+              }
+            }, 440);
+
+            var pre = null;
+            try {
+              if (openingPreloadRef.current) {
+                pre = await openingPreloadRef.current;
+              }
+            } catch (_) {
+              pre = null;
+            }
+            if (prepSessionRef.current !== prepSid) return;
+
+            var first = openingPayload.first;
+            var line = openingPayload.line;
+            var useLang = openingPayload.useLang;
+            var applyOpeningText = function () {
+              setChatHistory([{ role: 'ai', text: line }]);
+              setNichaLine(line);
+              setNichaCue(first.cueTH || '');
+            };
+
+            speakNicha(
+              line,
+              first.defaultAffect || { emotion: first.emotion || 'GRIEF', intensity: 0.92 },
+              first.defaultBeats || [],
+              useLang,
+              {
+                edgeFile: 'skilllab-step-1',
+                preloadedClip: pre ? pre.clip : null,
+                preloadedBuf: pre ? pre.buf : null,
+                onReady: applyOpeningText
+              }
+            );
+          }, [speakNicha]);
+
+          /* เริ่มแอนิเมชันนับถอยหลัง 5.00 วินาที (เศษวินาที 60 FPS) พร้อมพรีโหลดฉาก 3 มิติและเสียง AI 24kHz เบื้องหลัง */
           var handleStartSession = function () {
             if (audioEngineRef.current && audioEngineRef.current.unlock) audioEngineRef.current.unlock();
+            stopSpeech();
+            cancelPrepCountdown();
+
+            var useLang = lang;
+            var first = TEN_STEPS[0];
+            var defId = SCENARIO.createDefaultIdentity();
+            var defMem = SCENARIO.createSessionMemory();
+            var line = SCENARIO.formatNichaLine(useLang === 'en' ? (first.relativeLineEN || first.relativeLineTH) : first.relativeLineTH, defId);
+            var prepSid = ++prepSessionRef.current;
+
+            setStepIdx(0);
+            setTrustScore(42);
+            setIdentity(defId);
+            setSessionMemory(defMem);
+            setCoachNote('');
+            setSilenceCount(0);
+            setRecentSilence(false);
+            setTriggerTotal(0);
+            setMatchedStepIds([]);
+            setDebrief(null);
+            setNichaLine('');
+            setChatHistory([]);
+            setNichaCue(first.cueTH || '');
+            setPrepVoiceReady(false);
+            setPrepLeaving(false);
+            setPrepCountdownMs(5000);
+            setIsPrepCounting(true);
             setPhase('negotiating');
-            initSession(lang, true);
+
+            // พรีโหลดเสียง AI 24kHz ประโยคเปิดของคุณฌิชาไปพร้อมกันระหว่างนับถอยหลัง 5 วินาที
+            var engine = audioEngineRef.current;
+            if (ttsEnabled && engine && typeof engine.fetchClip === 'function') {
+              var affectCfg = first.defaultAffect || { emotion: first.emotion || 'GRIEF', intensity: 0.92 };
+              openingPreloadRef.current = (async function () {
+                try {
+                  var clip = await engine.fetchClip(line, {
+                    lang: useLang,
+                    emotion: affectCfg.emotion || 'GRIEF',
+                    intensity: affectCfg.intensity,
+                    vocalDirection: affectCfg.vocalDirection,
+                    edgeFile: 'skilllab-step-1',
+                    useStylePrompt: emotionalStyleEnabled,
+                    cleanTextOnly: !emotionalStyleEnabled
+                  }, getGasUrl());
+                  if (prepSessionRef.current !== prepSid) return null;
+                  var buf = clip ? await engine.decodeAndTrim(clip) : null;
+                  if (prepSessionRef.current === prepSid && (clip || buf)) {
+                    if (typeof engine.getLastModel === 'function') {
+                      var mName = engine.getLastModel() || '';
+                      var cStat = typeof engine.getLastCacheStatus === 'function' ? engine.getLastCacheStatus() : '';
+                      setActiveVoiceModel(mName ? (mName + (cStat === 'HIT' ? ' • HIT' : '')) : '');
+                    }
+                    setPrepVoiceReady(true);
+                  }
+                  return { clip: clip, buf: buf };
+                } catch (_) {
+                  return null;
+                }
+              })();
+            } else {
+              openingPreloadRef.current = Promise.resolve(null);
+              setPrepVoiceReady(true);
+            }
+
+            var DURATION_MS = 5000;
+            var startTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+            var openingPayload = { first: first, line: line, useLang: useLang };
+
+            var tick = function (now) {
+              if (prepSessionRef.current !== prepSid) return;
+              var curNow = typeof now === 'number' ? now : Date.now();
+              var elapsed = curNow - startTs;
+              var remain = Math.max(0, DURATION_MS - elapsed);
+              setPrepCountdownMs(remain);
+              if (remain <= 0) {
+                finishPrepAndReveal(prepSid, openingPayload);
+              } else {
+                prepRafRef.current = requestAnimationFrame(tick);
+              }
+            };
+            prepRafRef.current = requestAnimationFrame(tick);
           };
 
           var finishAndDebrief = useCallback(function (finalTrust, finalMatched, finalTriggers, finalIdentity, finalMemory) {
@@ -1834,10 +2030,10 @@
           /* ==================== PHASE 2: NEGOTIATING (3D GPU ULTRA STAGE) ==================== */
           if (phase === 'negotiating') {
             var curStepObj = TEN_STEPS[Math.min(stepIdx, TEN_STEPS.length - 1)] || TEN_STEPS[0];
+            var isBusyTurn = Boolean(isThinking || isAudioLoading);
             var gpuBadgeText = gpuMode === 'high'
               ? 'HIGH 60FPS'
               : (gpuProfile && gpuProfile.webgpuSupported ? 'AUTO • WEBGPU ULTRA' : (gpuMode === 'ultra' ? 'GPU ULTRA' : 'AUTO • GPU ULTRA'));
-            var isBusyTurn = isThinking || isAudioLoading;
 
             return h('div', { className: 'fixed inset-0 w-full h-full overflow-hidden stage-bg-fallback select-none' },
               /* Fullscreen 3D Viewport Host */
@@ -1860,13 +2056,89 @@
                 }
               }),
 
-              /* Loading Sync Curtain */
-              showCurtain && h('div', { className: 'fixed inset-0 z-50 bg-[#141210]/92 flex items-center justify-center p-6 text-center' },
+              /* Loading Sync Curtain (ซ่อนอัตโนมัติระหว่างแสดงแอนิเมชันนับถอยหลัง 5.00 วินาที) */
+              (showCurtain && !isPrepCounting && !prepLeaving) && h('div', { className: 'fixed inset-0 z-50 bg-[#141210]/92 flex items-center justify-center p-6 text-center' },
                 h('div', { className: 'space-y-2 max-w-xs' },
                   h('div', { className: 'font-display font-bold text-base text-teal-300' }, isEn ? 'Opening ICU Family Consultation Room...' : 'กำลังเปิดห้องรับรองญาติ ICU...'),
                   h('div', { className: 'text-xs text-slate-300' }, isEn ? 'Preparing 3D stage and syncing Nicha’s 24kHz AI voice' : 'กำลังจัดเตรียมฉาก 3 มิติและซิงก์เสียง AI คุณฌิชา 24kHz')
                 )
               ),
+
+              /* 5.00s Pre-Entry Readiness Countdown Overlay (แสดงเศษวินาที 60 FPS พร้อมพรีโหลด 3D + เสียง 24kHz) */
+              (isPrepCounting || prepLeaving) && (function () {
+                var clampedMs = Math.max(0, Math.min(5000, prepCountdownMs));
+                var formatted = (clampedMs / 1000).toFixed(2);
+                var parts = formatted.split('.');
+                var secInt = parts[0] || '0';
+                var secDec = parts[1] || '00';
+                var radius = 94;
+                var circ = 2 * Math.PI * radius;
+                var dashOffset = circ * (1 - clampedMs / 5000);
+                var breathHint = clampedMs > 2500
+                  ? (isEn ? 'Breathe in slowly... prepare a calm, safe space for Nicha' : 'หายใจเข้าลึกๆ ช้าๆ... เตรียมใจเปิดพื้นที่ปลอดภัยให้คุณฌิชา')
+                  : (isEn ? 'Breathe out gently... ready to listen with empathy' : 'ผ่อนลมหายใจออกเบาๆ... พร้อมรับฟังด้วยความเมตตาและให้เกียรติ');
+
+                return h('div', { className: 'prep-curtain fixed inset-0 z-50 flex items-center justify-center p-6 text-center ' + (prepLeaving ? 'is-leaving' : '') },
+                  h('div', { className: 'max-w-sm w-full flex flex-col items-center gap-5' },
+                    h('div', { className: 'space-y-1' },
+                      h('div', { className: 'font-mono text-[10.5px] font-bold tracking-[0.22em] uppercase text-teal-300/90' }, 'ORGAN CLOUD 2.0 • PRE-ENTRY PREPARATION'),
+                      h('h2', { className: 'font-display font-bold text-lg sm:text-xl text-white m-0' }, isEn ? 'Preparing to Meet Nicha' : 'เตรียมความพร้อมก่อนเข้าพบคุณฌิชา')
+                    ),
+
+                    /* วงแหวนนับถอยหลัง 5.00 วินาทีพร้อมเศษวินาที */
+                    h('div', { className: 'relative w-52 h-52 flex items-center justify-center' },
+                      h('div', { className: 'prep-aura-ring absolute inset-2 rounded-full border border-teal-300/35 bg-teal-400/5 pointer-events-none' }),
+                      h('svg', { viewBox: '0 0 220 220', className: 'w-full h-full -rotate-90 drop-shadow-[0_0_18px_rgba(94,234,212,0.35)]' },
+                        h('defs', null,
+                          h('linearGradient', { id: 'prepRingGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
+                            h('stop', { offset: '0%', stopColor: '#5eead4' }),
+                            h('stop', { offset: '55%', stopColor: '#38bdf8' }),
+                            h('stop', { offset: '100%', stopColor: '#fda4af' })
+                          )
+                        ),
+                        h('circle', { cx: 110, cy: 110, r: radius, fill: 'none', stroke: 'rgba(255,255,255,0.10)', strokeWidth: 7 }),
+                        h('circle', {
+                          cx: 110, cy: 110, r: radius, fill: 'none',
+                          stroke: 'url(#prepRingGrad)', strokeWidth: 7, strokeLinecap: 'round',
+                          strokeDasharray: circ.toFixed(2),
+                          strokeDashoffset: dashOffset.toFixed(2)
+                        })
+                      ),
+                      h('div', { className: 'absolute inset-0 flex flex-col items-center justify-center select-none' },
+                        h('div', { className: 'font-mono font-bold tabular-nums leading-none flex items-baseline justify-center text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]' },
+                          h('span', { className: 'text-6xl tracking-tight' }, secInt),
+                          h('span', { className: 'text-3xl text-teal-300/95' }, '.' + secDec)
+                        ),
+                        h('span', { className: 'font-mono text-[10px] tracking-[0.2em] uppercase text-slate-300/85 mt-1.5' }, isEn ? 'SECONDS' : 'วินาที')
+                      )
+                    ),
+
+                    /* คำแนะนำจังหวะหายใจและสถานะการเตรียมฉาก 3 มิติ + เสียง 24kHz */
+                    h('div', { className: 'space-y-2.5 w-full' },
+                      h('p', { className: 'text-xs sm:text-sm text-teal-100/95 font-medium leading-relaxed m-0 min-h-[2.5rem]' }, breathHint),
+                      h('div', { className: 'flex flex-wrap items-center justify-center gap-2 text-[10.5px] font-mono' },
+                        h('span', { className: 'px-2.5 py-1 rounded-full bg-white/10 ' + (isModelLoaded ? 'text-teal-300' : 'text-slate-300') },
+                          isModelLoaded ? (isEn ? '✓ 3D Room Ready' : '✓ ฉาก 3 มิติพร้อมแล้ว') : (isEn ? '⏳ Loading 3D Room...' : '⏳ กำลังเปิดห้อง 3 มิติ...')
+                        ),
+                        h('span', { className: 'px-2.5 py-1 rounded-full bg-white/10 ' + (prepVoiceReady ? 'text-teal-300' : 'text-amber-200') },
+                          prepVoiceReady ? (isEn ? '✓ 24kHz AI Voice Ready' : '✓ เสียง AI 24kHz พร้อมแล้ว') : (isEn ? '⏳ Syncing 24kHz Voice...' : '⏳ กำลังเตรียมเสียง 24kHz...')
+                        )
+                      )
+                    ),
+
+                    /* ปุ่มข้ามการนับถอยหลังสำหรับผู้เรียนที่พร้อมเข้าห้องทันที */
+                    h('button', {
+                      type: 'button',
+                      onClick: function () {
+                        var first = TEN_STEPS[0];
+                        var line = SCENARIO.formatNichaLine(isEn ? (first.relativeLineEN || first.relativeLineTH) : first.relativeLineTH, SCENARIO.createDefaultIdentity());
+                        finishPrepAndReveal(prepSessionRef.current, { first: first, line: line, useLang: lang });
+                      },
+                      className: 'hud-btn text-xs font-semibold text-slate-300 hover:text-teal-200 px-4 py-1.5 rounded-full border border-white/15'
+                    }, isEn ? 'Skip countdown ❯' : 'พร้อมแล้ว เข้าห้องทันที ❯')
+                  )
+                );
+              })(),
 
               /* Floating Toast */
               toastMsg && h('div', { className: 'fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none max-w-[90vw]' },
@@ -1880,7 +2152,7 @@
                   h('div', { className: 'flex items-center gap-1.5 flex-wrap' },
                     h('button', {
                       type: 'button',
-                      onClick: function () { stopSpeech(); setPhase('briefing'); },
+                      onClick: function () { stopSpeech(); cancelPrepCountdown(); setPhase('briefing'); },
                       className: 'hud-btn text-xs font-semibold'
                     }, isEn ? '← Exit' : '← ออก'),
                     h('button', {
