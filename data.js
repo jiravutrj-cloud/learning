@@ -1,17 +1,18 @@
 // ============================================================================
-// rjcloud.organ 2.0 — Master Static Data & AI Clinical Knowledge Base (Production 2027)
-// ชื่อธีมอย่างเป็นทางการ: rjcloud.organ 2.0 (Atmospheric Horizon + Liquid Glass)
+// organ cloud 2.0 — Master Static Data & AI Clinical Knowledge Base (Production 2027)
+// ชื่อธีมอย่างเป็นทางการ: organ cloud 2.0 (Soft Daylight & Midnight Neumorphic UI)
 // ศูนย์กลางข้อมูล การตั้งค่าธีม และคลังสมรรถนะ AI ผูกบัญชีหลัก: rjcloud.organ@gmail.com
 // ============================================================================
 
 /**
  * 1. การตั้งค่าระบบส่วนกลาง (System Configuration)
- * เชื่อมต่อ Firebase Project (rj-cloud-organ) และ Google Apps Script เต็มรูปแบบ
+ * เชื่อมต่อ Firebase Project (rj-cloud-organ), Cloudflare Workers AI/TTS Edge Gateway
+ * และเก็บลิงก์ Google Apps Script เดิมไว้เป็นระบบสำรองอัตโนมัติ
  */
 window.RJCLOUD_CONFIG = {
-  appName: "rjcloud.organ",
-  themeName: "rjcloud.organ 2.0",
-  edition: "rjcloud.organ 2.0 • Cloud AI (2027)",
+  appName: "organ cloud",
+  themeName: "organ cloud 2.0",
+  edition: "organ cloud 2.0 • Cloud AI (2027)",
   taglineEN: "e-Learning Organ Donation Training",
   contactEmail: "rjcloud.organ@gmail.com",
   appId: "rjcloud-organ-2027",
@@ -26,17 +27,17 @@ window.RJCLOUD_CONFIG = {
 
   // เงื่อนไขเส้นทางการเรียนรู้ 5 ขั้นตอน (อ้างอิงตรงกันทุกไฟล์)
   learningRules: {
-    allowedUserTypes: ["เรียนใหม่", "เรียนต่อเนื่อง"],
-    minStudyPercent: 80,      // ขั้นที่ 2: สะสมชั่วโมงเรียนไม่น้อยกว่า 80% จึงปลดล็อก AI Skill Lab
+    allowedUserTypes: ["เทียบโอน", "เรียนต่อเนื่อง", "เรียนใหม่"],
+    minStudyPercent: 80,      // ขั้นที่ 2: สะสมชั่วโมงเรียนไม่น้อยกว่า 80%
     minPosttestPercent: 80    // ขั้นที่ 4 & 5: ทำ Post-test ไม่น้อยกว่า 80% เพื่อรับประกาศนียบัตร
   },
 
-  // การตั้งค่าธีมมาตรฐานระบบ rjcloud.organ 2.0 (ผู้เรียนสลับ มืด/สว่าง ได้ทุกหน้า)
+  // การตั้งค่าธีมมาตรฐานระบบ organ cloud 2.0 (ผู้เรียนสลับ สว่าง/มืด ได้ทุกหน้า)
   theme: {
-    name: "rjcloud.organ 2.0",
+    name: "organ cloud 2.0",
     subtitle: "Cloud AI",
-    defaultMode: "dark",      // "dark" (Atmospheric Dark) | "light" (Icy Pearl Light)
-    storageKey: "rjcloud_theme"
+    defaultMode: "light",     // "light" (Soft Daylight) | "dark" (Midnight Slate)
+    storageKey: "rjcloud_theme_v2"
   },
 
   // ค่าเชื่อมต่อ Firebase Project: rj-cloud-organ (บัญชี rjcloud.organ@gmail.com)
@@ -50,8 +51,12 @@ window.RJCLOUD_CONFIG = {
     measurementId: "G-X5YLDTC6V4"
   },
 
-  // ลิงก์ Web App URL ของ Google Apps Script (สำหรับส่งอีเมล OTP และเรียก Gemini AI/TTS)
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec"
+  // ลิงก์หลัก Cloudflare Worker Edge Gateway (AI, 24kHz TTS พร้อม Edge Cache 30 วัน และส่งต่อ OTP อัตโนมัติ)
+  gatewayUrl: "https://organ-cloud-api.jiravut-rj.workers.dev",
+  appsScriptUrl: "https://organ-cloud-api.jiravut-rj.workers.dev",
+
+  // ลิงก์ Google Apps Script เดิม (สำรองอัตโนมัติกรณีฉุกเฉิน)
+  legacyAppsScriptUrl: "https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec"
 };
 
 /**
@@ -60,14 +65,14 @@ window.RJCLOUD_CONFIG = {
  */
 window.DEFAULT_CERT_TEMPLATE = {
   certPrefix: "RJC-2027",
-  orgTitleTH: "ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ",
-  orgTitleEN: "rjcloud.organ • Clinical Organ Donation & Transplantation Network",
+  orgTitleTH: "ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี",
+  orgTitleEN: "organ cloud 2.0 • Clinical Organ Donation & Transplantation Network",
   courseTitleTH: "หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ",
   courseTitleEN: "Organ Donation & Transplantation Clinical Coordination Program",
   subtitleTH: "ขอมอบประกาศนียบัตรฉบับนี้เพื่อแสดงว่า",
   completionTextTH: "ได้ผ่านการอบรมและประเมินผลตามเกณฑ์มาตรฐานหลักสูตรประจำปี 2027",
   signerName: "ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์",
-  signerPosition: "ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ",
+  signerPosition: "ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี",
   hoursText: "ระยะเวลาการเรียนรู้ตามเกณฑ์มาตรฐานวิชาชีพ",
   logoUrl: "",
   signatureUrl: ""
@@ -934,9 +939,9 @@ window.BASE_REGIONS = [
 ];
 
 /**
- * 17. ต้นแบบรายงานวิเคราะห์เชิงนโยบายสำหรับผู้บริหาร (rjcloud.organ)
+ * 17. ต้นแบบรายงานวิเคราะห์เชิงนโยบายสำหรับผู้บริหาร (organ cloud 2.0)
  */
-window.AI_INSIGHT_TEXT = `📊 rjcloud.organ — AI Policy Intelligence Report:
+window.AI_INSIGHT_TEXT = `📊 organ cloud 2.0 — AI Policy Intelligence Report:
 
 [1] มิติบุคลากร (Workforce Status):
 • บุคลากรในระบบทั้งหมด {{USERS}} ราย | สอบผ่านรับประกาศฯ แล้ว {{PASSED}} ราย
@@ -950,7 +955,7 @@ window.AI_INSIGHT_TEXT = `📊 rjcloud.organ — AI Policy Intelligence Report:
 • ประเทศไทยมีผู้ป่วยรออวัยวะสะสมกว่า 8,019 ราย
 • ห้องฝึกจำลอง 3 มิติ (AI Skill Lab) และผู้ช่วย AI ช่วยยกระดับทักษะการสื่อสารกับญาติและความแม่นยำทางคลินิกของทีมประสานงานได้ทั่วทั้ง 13 เขตสุขภาพ`;
 
-window.POLICY_SPEECH = `สวัสดีค่ะท่านผู้บริหาร จากการสังเคราะห์ข้อมูลล่าสุดของระบบ อาร์เจคลาวด์ดอทออร์แกน พบว่าขณะนี้มีบุคลากรในระบบทั้งหมด {{USERS}} ท่าน สอบผ่านรับประกาศนียบัตรแล้ว {{PASSED}} ท่าน โดยมีคะแนนความพึงพอใจเฉลี่ยอยู่ที่ {{CSAT}} เต็ม 5 ค่ะ ด้านเชิงพื้นที่พบว่า {{MAX_REG_NAME}} มีความตื่นตัวสูงสุด อย่างไรก็ตาม สถานการณ์ผู้ป่วยรออวัยวะระดับชาติยังมีมากกว่าแปดพันราย จึงขอเสนอให้ขยายผลการฝึกอบรมและห้องจำลองสื่อสารสามมิติให้ครอบคลุมทุกเขตสุขภาพค่ะ`;
+window.POLICY_SPEECH = `สวัสดีค่ะท่านผู้บริหาร จากการสังเคราะห์ข้อมูลล่าสุดของระบบ ออร์แกน คลาวด์ สองจุดศูนย์ พบว่าขณะนี้มีบุคลากรในระบบทั้งหมด {{USERS}} ท่าน สอบผ่านรับประกาศนียบัตรแล้ว {{PASSED}} ท่าน โดยมีคะแนนความพึงพอใจเฉลี่ยอยู่ที่ {{CSAT}} เต็ม 5 ค่ะ ด้านเชิงพื้นที่พบว่า {{MAX_REG_NAME}} มีความตื่นตัวสูงสุด อย่างไรก็ตาม สถานการณ์ผู้ป่วยรออวัยวะระดับชาติยังมีมากกว่าแปดพันราย จึงขอเสนอให้ขยายผลการฝึกอบรมและห้องจำลองสื่อสารสามมิติให้ครอบคลุมทุกเขตสุขภาพค่ะ`;
 
 /**
  * 18. ฐานความรู้วิชาชีพทางการแพทย์ (Clinical Knowledge Base สำหรับ AI Study Companion & AI Skill Lab)
