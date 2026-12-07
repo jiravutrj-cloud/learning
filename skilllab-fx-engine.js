@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.82)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.83)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
  *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
@@ -1748,17 +1748,10 @@
               const low = (obj.name || '').toLowerCase();
               if (low.includes('bootheel') || low.includes('eye-ref') || low.includes('eyeref') || low.includes('weap_') || low.includes('panty_cover')) obj.visible = false;
               obj.castShadow = true; obj.receiveShadow = true; obj.frustumCulled = false;
-              if (obj.morphTargetDictionary && obj.morphTargetInfluences) morphMeshes.push(obj);
-
-              let hasFaceAlphaCard = false;
-              let hasHairAlphaCard = false;
-              const orig = Array.isArray(obj.material) ? obj.material : [obj.material];
-              const next = orig.map(function (m) {
-                if (!m) return m;
-                const ml = (m.name || '').toLowerCase(), all = ml + ' ' + low;
-                if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear') || all.includes('lash') || ml.includes('hed_las') || all.includes('brow') || ml.includes('hed_brw')) {
-                  hasFaceAlphaCard = true;
-                }
+              if (obj.morphTargetDictionary && obj.morphTargetInfluences) {
+                obj.userData.__baseMorphs = Array.from(obj.morphTargetInfluences);
+                morphMeshes.push(obj);
+              }
                 if (all.includes('hair') || all.includes('pony')) {
                   hasHairAlphaCard = true;
                 }
@@ -1907,7 +1900,8 @@
                   curlAxis: curlAxisW.applyQuaternion(invP).normalize(),
                   seg: lo.includes('3') ? 3 : (lo.includes('2') ? 2 : 1),
                   isThumb: lo.includes('thumb'),
-                  isPinky: lo.includes('pinky')
+                  isPinky: lo.includes('pinky'),
+                  isRight: /(?:[._-]r(?:$|[._-]))|(?:^r[._-])|right/i.test(lo)
                 });
               }
             });
@@ -2390,80 +2384,15 @@
           });
           for (let i = 0; i < morphMeshes.length; i++) {
             const mesh = morphMeshes[i], dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences;
-            for (const name in dict) { inf[dict[name]] = sim.weights[name] || 0; }
-          }
-
-          // 3.8 ศีรษะ, ท่าทางพยักหน้า/ส่ายหน้า/เอียงคอ, ผมหางม้า และนิ้วมือ
-          if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
-            let gestPitch = 0, gestYaw = 0, gestRoll = 0;
-            if (sim.gestureType) {
-              const ge = t - sim.gestureStartTs;
-              if (ge >= sim.gestureDur) {
-                sim.gestureType = null;
+            const baseInf = mesh.userData.__baseMorphs;
+            for (const name in dict) {
+              const idx = dict[name];
+              const animVal = sim.weights[name];
+              if (animVal !== undefined) {
+                inf[idx] = animVal;
               } else {
-                const gp = ge / Math.max(0.1, sim.gestureDur);
-                const env = Math.sin(gp * Math.PI);
-                if (sim.gestureType === 'nod' || sim.gestureType === 'nod_slow') {
-                  gestPitch = Math.sin(gp * Math.PI * 2 * (sim.gestureType === 'nod' ? 2.0 : 1.25)) * 0.11 * env;
-                } else if (sim.gestureType === 'shake' || sim.gestureType === 'shake_slow') {
-                  gestYaw = Math.sin(gp * Math.PI * 2 * (sim.gestureType === 'shake' ? 2.2 : 1.35)) * 0.15 * env;
-                } else if (sim.gestureType === 'tilt' || sim.gestureType === 'curious_tilt') {
-                  gestRoll = 0.11 * env; gestPitch = -0.03 * env;
-                } else if (sim.gestureType === 'sigh_drop') {
-                  gestPitch = 0.13 * Math.sin(gp * Math.PI); gestRoll = -0.04 * env;
-                }
-              }
-            }
-
-            const breathRate = blendScalar('breathRate', 1.0);
-            const listenNod = (state.listening && !state.speaking) ? Math.sin(t * 2.1) * 0.022 : 0;
-            const nodP = speakEnergy > 0.06
-              ? Math.sin(t * 4.4) * 0.034 * speakEnergy
-              : Math.sin(t * 1.15 * breathRate) * 0.013 + listenNod;
-            const nodY = speakEnergy > 0.06
-              ? Math.cos(t * 2.4) * 0.028 * speakEnergy
-              : Math.sin(t * 0.52) * 0.014;
-            const emoFade = Math.max(0.0, 1.0 - Math.abs(headGoalYaw) / HEAD_MAX_YAW);
-            const hlr = 1 - Math.exp(-dt * 6.4);
-
-            const baseEmPitch = blendScalar('headPitch', 0);
-            const baseEmYaw = blendScalar('headYaw', 0);
-            const baseEmRoll = blendScalar('headRoll', 0);
-
-            const targetPitch = THREE.MathUtils.clamp(baseEmPitch * (0.45 + 0.55 * emoFade) + headGoalPitch + nodP + gestPitch + griefSobPitch, -0.34, 0.46);
-            const targetYaw = THREE.MathUtils.clamp(baseEmYaw * emoFade + headGoalYaw + nodY * 0.6 + gestYaw, -HEAD_MAX_YAW - 0.06, HEAD_MAX_YAW + 0.06);
-            const targetRoll = THREE.MathUtils.clamp(baseEmRoll + Math.sin(t * 0.44) * 0.018 + gestRoll, -0.18, 0.18);
-
-            sim.headPitch += (targetPitch - sim.headPitch) * hlr;
-            sim.headYaw += (targetYaw - sim.headYaw) * hlr;
-            sim.headRoll += (targetRoll - sim.headRoll) * hlr;
-
-            tiaRig.head.quaternion.copy(tiaRig.headRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.right, sim.headPitch); tiaRig.head.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.up, sim.headYaw); tiaRig.head.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.fwd, sim.headRoll); tiaRig.head.quaternion.premultiply(tmpQ);
-            tiaRig.head.updateMatrixWorld(true);
-
-            if (tiaRig.ponyRoot && tiaRig.ponyRelMat && tiaRig.ponyRoot.parent) {
-              tiaRig.ponyRoot.parent.updateMatrixWorld(true);
-              tmpMat.multiplyMatrices(tiaRig.head.matrixWorld, tiaRig.ponyRelMat);
-              tmpInvP.copy(tiaRig.ponyRoot.parent.matrixWorld).invert();
-              tmpMat.premultiply(tmpInvP).decompose(tmpPos, tmpQ, tmpSc);
-              tiaRig.ponyRoot.position.copy(tmpPos); tiaRig.ponyRoot.quaternion.copy(tmpQ);
-            }
-
-            const yVel = (sim.headYaw - sim.prevYaw) / Math.max(0.005, dt);
-            const pVel = (sim.headPitch - sim.prevPitch) / Math.max(0.005, dt);
-            sim.prevYaw = sim.headYaw; sim.prevPitch = sim.headPitch;
-            if (tiaRig.ponyChain.length) {
-              const pl = 1 - Math.exp(-dt * 4.5);
-              sim.hairVelZ += (THREE.MathUtils.clamp(-yVel * 0.055 + Math.sin(t * 1.1) * 0.02, -0.22, 0.22) - sim.hairVelZ) * pl;
-              sim.hairVelX += (THREE.MathUtils.clamp(-pVel * 0.045 + Math.cos(t * 0.9) * 0.016, -0.18, 0.18) - sim.hairVelX) * pl;
-              for (let i = 0; i < tiaRig.ponyChain.length; i++) {
-                const p = tiaRig.ponyChain[i], w = 0.55 + (i % 6) * 0.14;
-                p.bone.quaternion.copy(p.restQ);
-                tmpQ.setFromAxisAngle(p.fwd, sim.hairVelZ * w); p.bone.quaternion.premultiply(tmpQ);
-                tmpQ.setFromAxisAngle(p.right, sim.hairVelX * w); p.bone.quaternion.premultiply(tmpQ);
+                // คงค่า Shape Key สรีระต้นฉบับจาก Blender (เช่น Smaller.breast) ไว้ 100%
+                inf[idx] = (baseInf && baseInf[idx] !== undefined) ? baseInf[idx] : 0;
               }
             }
           }
@@ -2477,14 +2406,19 @@
               let ang = 0;
               if (f.isThumb) {
                 ang = sim.fingerCur * 0.14 + micro;
+              } else if (f.isPinky && f.isRight) {
+                // ยกนิ้วก้อยมือขวาขึ้นจากผิวกางเกงยีนส์เล็กน้อย (~3.8° ที่โคนนิ้ว) ไม่ให้จมผ้าและคงทรงธรรมชาติ
+                if (f.seg === 1) ang = -0.068 + micro * 0.4;
+                else if (f.seg === 2) ang = -0.030 + micro * 0.4;
+                else ang = -0.008 + micro * 0.4;
               } else if (f.seg === 1) {
                 // รักษาข้อโคนนิ้วให้อยู่เหนือผิวกางเกงยีนส์พอดี (ยกพ้นผิว ~1.2° กันนิ้วจมผ้า)
-                ang = (f.isPinky ? 0.012 : -0.022) + micro * 0.5;
+                ang = (f.isPinky ? 0.008 : -0.022) + micro * 0.5;
               } else if (f.seg === 2) {
-                ang = (f.isPinky ? 0.028 : 0.0) + sim.fingerCur * 0.20 + micro;
+                ang = (f.isPinky ? 0.022 : 0.0) + sim.fingerCur * 0.20 + micro;
               } else {
-                // โค้งลงเบาๆ เฉพาะปลายนิ้ว (และกดปลายนิ้วก้อยลงเล็กน้อยไม่ให้กระดก)
-                ang = (f.isPinky ? 0.036 : 0.008) + sim.fingerCur * 0.24 + micro;
+                // โค้งลงเบาๆ เฉพาะปลายนิ้ว (และกดปลายนิ้วก้อยซ้ายลงเล็กน้อยไม่ให้กระดก)
+                ang = (f.isPinky ? 0.028 : 0.008) + sim.fingerCur * 0.24 + micro;
               }
               f.bone.quaternion.copy(f.restQ);
               if (Math.abs(ang) > 1e-4) { tmpQ.setFromAxisAngle(f.curlAxis, ang); f.bone.quaternion.premultiply(tmpQ); }
@@ -2626,7 +2560,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.82',
+    version: '2027.83',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
