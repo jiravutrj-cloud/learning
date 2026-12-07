@@ -1733,59 +1733,78 @@
         if (disposed || !buf) return;
         loader.parse(buf, '', function (gltf) {
           if (disposed) return;
-          if (activeMixer) { activeMixer.stopAllAction(); activeMixer = null; }
-          if (activeRoot) scene.remove(activeRoot);
-          morphMeshes = []; corneaMats = [];
-          tiaRig.head = null; tiaRig.ponyRoot = null; tiaRig.ponyChain = []; tiaRig.fingerChains = [];
+          try {
+            if (activeMixer) { activeMixer.stopAllAction(); activeMixer = null; }
+            if (activeRoot) scene.remove(activeRoot);
+            morphMeshes = []; corneaMats = [];
+            tiaRig.head = null; tiaRig.ponyRoot = null; tiaRig.ponyChain = []; tiaRig.fingerChains = [];
 
-          const root = gltf.scene;
-          const seenMats = new Map();
-          root.traverse(function (obj) {
-            if (!obj.isMesh) return;
-            const low = (obj.name || '').toLowerCase();
-            if (low.includes('bootheel') || low.includes('eye-ref') || low.includes('eyeref') || low.includes('weap_') || low.includes('panty_cover')) obj.visible = false;
-            obj.castShadow = true; obj.receiveShadow = true; obj.frustumCulled = false;
-            if (obj.morphTargetDictionary && obj.morphTargetInfluences) morphMeshes.push(obj);
+            const root = gltf.scene;
+            const seenMats = new Map();
+            root.traverse(function (obj) {
+              if (!obj.isMesh) return;
+              const low = (obj.name || '').toLowerCase();
+              if (low.includes('bootheel') || low.includes('eye-ref') || low.includes('eyeref') || low.includes('weap_') || low.includes('panty_cover')) obj.visible = false;
+              obj.castShadow = true; obj.receiveShadow = true; obj.frustumCulled = false;
+              if (obj.morphTargetDictionary && obj.morphTargetInfluences) morphMeshes.push(obj);
 
-            let hasFaceAlphaCard = false;
-            let hasHairAlphaCard = false;
-            const orig = Array.isArray(obj.material) ? obj.material : [obj.material];
-            const next = orig.map(function (m) {
-              if (!m) return m;
-              const ml = (m.name || '').toLowerCase(), all = ml + ' ' + low;
-              if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear') || all.includes('lash') || ml.includes('hed_las') || all.includes('brow') || ml.includes('hed_brw')) {
-                hasFaceAlphaCard = true;
+              let hasFaceAlphaCard = false;
+              let hasHairAlphaCard = false;
+              const orig = Array.isArray(obj.material) ? obj.material : [obj.material];
+              const next = orig.map(function (m) {
+                if (!m) return m;
+                const ml = (m.name || '').toLowerCase(), all = ml + ' ' + low;
+                if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear') || all.includes('lash') || ml.includes('hed_las') || all.includes('brow') || ml.includes('hed_brw')) {
+                  hasFaceAlphaCard = true;
+                }
+                if (all.includes('hair') || all.includes('pony')) {
+                  hasHairAlphaCard = true;
+                }
+                if (seenMats.has(m)) return seenMats.get(m);
+                const phys = m.isMeshPhysicalMaterial ? m : new THREE.MeshPhysicalMaterial();
+                if (!m.isMeshPhysicalMaterial) {
+                  phys.name = m.name; phys.color.copy(m.color);
+                  phys.map = m.map; phys.normalMap = m.normalMap;
+                  if (m.normalScale) phys.normalScale.copy(m.normalScale);
+                  phys.roughnessMap = m.roughnessMap; phys.metalnessMap = m.metalnessMap;
+                  phys.aoMap = m.aoMap; phys.aoMapIntensity = m.aoMapIntensity;
+                  phys.emissive.copy(m.emissive); phys.emissiveMap = m.emissiveMap; phys.emissiveIntensity = m.emissiveIntensity;
+                  phys.alphaMap = m.alphaMap; phys.roughness = m.roughness; phys.metalness = m.metalness;
+                  phys.transparent = m.transparent; phys.opacity = m.opacity; phys.alphaTest = m.alphaTest;
+                  phys.side = m.side; phys.depthWrite = m.depthWrite;
+                }
+                if (phys.map) { phys.map.colorSpace = THREE.SRGBColorSpace; phys.map.anisotropy = Math.min(8, maxAniso); }
+                phys.envMapIntensity = 0.78;
+                if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear')) {
+                  phys.transparent = true; phys.opacity = 0.035; phys.alphaTest = 0; phys.depthWrite = false;
+                  phys.roughness = 0.02; phys.metalness = 0; phys.clearcoat = 1; corneaMats.push(phys);
+                } else if (ml.includes('hed_eye') || (ml.includes('eye') && !ml.includes('brow') && !ml.includes('lash'))) {
+                  phys.metalness = 0; phys.roughness = Math.min(0.14, phys.roughness);
+                } else if (all.includes('lash') || ml.includes('hed_las')) {
+                  // ลดความทึบและเงาคล้ำของขนตาบนเล็กน้อย เพื่อไม่ให้ขอบขนตาดูดำทึบเกินไป
+                  phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.55, phys.roughness);
+                  if (phys.aoMap) phys.aoMapIntensity = 0.25;
+                  if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.04; phys.depthWrite = false; }
+                } else if (all.includes('hair') || all.includes('pony') || all.includes('brow') || ml.includes('hed_brw')) {
+                  phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.46, phys.roughness);
+                  if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.02; phys.depthWrite = false; }
+                } else if (/(tshi|shirt|jean|shoe|tenni|sneak|coat|dress|skirt|cloth)/.test(all)) {
+                  phys.side = THREE.DoubleSide; if (!phys.metalnessMap) phys.metalness = 0; phys.roughness = Math.max(0.68, phys.roughness);
+                } else if (!/(teeth|tet|tongue)/.test(all)) {
+                  attachSafeSSS(phys); phys.metalness = 0; phys.roughness = THREE.MathUtils.clamp(phys.roughness, 0.56, 0.78);
+                  if (phys.aoMap) phys.aoMapIntensity = Math.min(phys.aoMapIntensity || 1.0, 0.48);
+                  phys.envMapIntensity = 0.65; phys.specularIntensity = 0.34; phys.sheen = 0.22; phys.sheenRoughness = 0.74; phys.sheenColor = new THREE.Color(0xffd9ce);
+                }
+                phys.needsUpdate = true; seenMats.set(m, phys); return phys;
+              });
+              obj.material = Array.isArray(obj.material) ? next : next[0];
+              // ปิดการทอดเงาของแผ่นขนตา/คิ้ว/กระจกตา/ผมโปร่งใส เพื่อไม่ให้เงาสี่เหลี่ยมดำทับเปลือกตาและใต้คิ้ว
+              if (hasFaceAlphaCard) {
+                obj.castShadow = false;
+                obj.receiveShadow = false;
+              } else if (hasHairAlphaCard) {
+                obj.castShadow = false;
               }
-              if (all.includes('hair') || all.includes('pony')) {
-                hasHairAlphaCard = true;
-                phys.aoMap = m.aoMap;
-                phys.alphaMap = m.alphaMap; phys.roughness = m.roughness; phys.metalness = m.metalness;
-                phys.transparent = m.transparent; phys.opacity = m.opacity; phys.alphaTest = m.alphaTest;
-                phys.side = m.side; phys.depthWrite = m.depthWrite;
-              }
-              if (phys.map) { phys.map.colorSpace = THREE.SRGBColorSpace; phys.map.anisotropy = Math.min(8, maxAniso); }
-              phys.envMapIntensity = 0.78;
-              if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear')) {
-                phys.transparent = true; phys.opacity = 0.035; phys.alphaTest = 0; phys.depthWrite = false;
-                phys.roughness = 0.02; phys.metalness = 0; phys.clearcoat = 1; corneaMats.push(phys);
-              } else if (ml.includes('hed_eye') || (ml.includes('eye') && !ml.includes('brow') && !ml.includes('lash'))) {
-                phys.metalness = 0; phys.roughness = Math.min(0.14, phys.roughness);
-              } else if (all.includes('lash') || ml.includes('hed_las')) {
-                // ลดความทึบและเงาคล้ำของขนตาบนเล็กน้อย เพื่อไม่ให้ขอบขนตาดูดำทึบเกินไป
-                phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.55, phys.roughness);
-                if (phys.aoMap) phys.aoMapIntensity = 0.25;
-                if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.04; phys.depthWrite = false; }
-              } else if (all.includes('hair') || all.includes('pony') || all.includes('brow') || ml.includes('hed_brw')) {
-                phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.46, phys.roughness);
-                if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.02; phys.depthWrite = false; }
-              } else if (/(tshi|shirt|jean|shoe|tenni|sneak|coat|dress|skirt|cloth)/.test(all)) {
-                phys.side = THREE.DoubleSide; if (!phys.metalnessMap) phys.metalness = 0; phys.roughness = Math.max(0.68, phys.roughness);
-              } else if (!/(teeth|tet|tongue)/.test(all)) {
-                attachSafeSSS(phys); phys.metalness = 0; phys.roughness = THREE.MathUtils.clamp(phys.roughness, 0.56, 0.78);
-                if (phys.aoMap) phys.aoMapIntensity = Math.min(phys.aoMapIntensity || 1.0, 0.48);
-                phys.envMapIntensity = 0.65; phys.specularIntensity = 0.34; phys.sheen = 0.22; phys.sheenRoughness = 0.74; phys.sheenColor = new THREE.Color(0xffd9ce);
-              }
-              phys.needsUpdate = true; seenMats.set(m, phys); return phys;
             });
             obj.material = Array.isArray(obj.material) ? next : next[0];
             // ปิดการทอดเงาของแผ่นขนตา/คิ้ว/กระจกตา/ผมโปร่งใส เพื่อไม่ให้เงาสี่เหลี่ยมดำทับเปลือกตาและใต้คิ้ว
@@ -1914,16 +1933,16 @@
             chairRig.group.position.set(seatX, 0, seatZ - 0.02);
             chairRig.seatGroup.position.y = seatY;
             const stemH = Math.max(0.10, seatY - 0.10);
-            chairRig.stemMesh.scale.y = stemH;
-            chairRig.stemMesh.position.y = 0.02 + stemH * 0.5;
-          }
-
-          setCameraPreset(state.camPreset, true);
-          requestAnimationFrame(function () {
+            setCameraPreset(state.camPreset, true);
             requestAnimationFrame(function () {
-              if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(true);
+              requestAnimationFrame(function () {
+                if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(true);
+              });
             });
-          });
+          } catch (setupErr) {
+            console.error('GLB setup error:', setupErr);
+            if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
+          }
         }, function (err) {
           console.warn('GLB parse error:', err);
           if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
