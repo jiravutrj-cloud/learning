@@ -1,21 +1,23 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 24kHz STUDIO AUDIO ENGINE (v2027.96)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 24kHz STUDIO AUDIO ENGINE (v2027.97)
  * ----------------------------------------------------------------------------
  * 1. Strict Studio AI Voice Only (Sulafat 24kHz TH/EN) — ปิดเสียงหุ่นยนต์เบราว์เซอร์ 100%
- * 2. Gemini 3.8 TTS & Dual-Gateway Auto-Failover (ตรงกับ Cloudflare Worker v2027.96):
- *    - รองรับ speechMetadata.style สำหรับสื่ออารมณ์เสียงคุณฌิชาอย่างสมจริง (ลดปัญหาอ่านคำสั่งกำกับ)
- *    - Backup Direct API Key สลับโมเดล 3 ชั้นอัตโนมัติ (gemini-3.8-flash-tts -> 3.8-flash-lite-tts -> 2.5-flash-preview-tts)
- *    - แยกแยะ HTTP 429 แบบรายนาที (RPM -> นับถอยหลัง) vs รายวัน (RPD -> สลับปลายทางทันที)
- * 3. Broadcast Vocal Chain + Air Shelf 9.5kHz + Zero-Hang <audio> WAV Fallback + 60 FPS Lip-Sync
- * 4. Built-in Gateway Diagnostics (testGateway) แสดงชื่อโมเดลจริง (X-Gemini-Model) และสถานะ Edge Cache
+ * 2. Cloudflare Worker First Enforcement:
+ *    - จัดลำดับให้ Cloudflare Worker (organ-cloud-api.jiravut-rj.workers.dev) เป็นอันดับ 1 เสมอ
+ *      แม้เครื่องมือถือจะเคยบันทึก URL เก่า (script.google.com) ค้างไว้ใน localStorage
+ *    - ตรวจจับ HTTP 429 / โควต้าเต็ม แม้ Google Apps Script จะห่อส่งกลับมาในสถานะ HTTP 200
+ *    - แสดงสรุปสาเหตุ Error แยกชัดเจนทั้ง Cloudflare Worker และ Apps Script สำรอง
+ * 3. Gemini 3.8 TTS Schema + 3-Tier Direct Backup Key Failover
+ * 4. Static 24kHz Edge Audio Fallback (./audio/skilllab-step-*.wav, skilllab-prop-*.wav)
+ * 5. Broadcast Vocal Chain + Air Shelf 9.5kHz + Zero-Hang <audio> WAV Fallback + 60 FPS Lip-Sync
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
   var EDGE_AUDIO_BASE = './audio/';
-  var EDGE_AUDIO_VER = '202796';
+  var EDGE_AUDIO_VER = '202797';
   var MIN_AUDIO_BYTES = 4800;
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var LEGACY_GAS_URL =
@@ -52,7 +54,6 @@
     LISTENING: 'Speak in natural English as an attentive, gentle young Thai woman.'
   };
 
-  // สั่งยกเลิกเสียงหุ่นยนต์ของเบราว์เซอร์ทุกครั้ง เพื่อคงคุณภาพเสียงสตูดิโอ 24kHz เท่านั้น
   function cancelBrowserRobotSpeech() {
     try {
       if (global.speechSynthesis && typeof global.speechSynthesis.cancel === 'function') {
@@ -74,6 +75,15 @@
     } catch (_) {
       return false;
     }
+  }
+
+  function isWorkerEndpoint(url) {
+    var s = String(url || '').toLowerCase();
+    return s.indexOf('workers.dev') !== -1 || s.indexOf('api.coerj.com') !== -1;
+  }
+
+  function isAppsScriptEndpoint(url) {
+    return String(url || '').toLowerCase().indexOf('script.google.com') !== -1;
   }
 
   function resolveVocalStyle(opts) {
@@ -248,12 +258,24 @@
     return (h >>> 0).toString(36);
   }
 
+  /**
+   * บังคับลำดับปลายทางให้ Cloudflare Worker ขึ้นเป็นอันดับ 1 เสมอ
+   * แก้ปัญหามือถือ/เครื่องเก่าที่เคยบันทึก script.google.com ค้างไว้ใน localStorage
+   */
   function resolveEndpointChain(gasUrl, defaultGasUrl) {
-    var list = [];
+    var workerList = [];
+    var otherList = [];
+    var gasList = [];
+
     var pushUnique = function (u) {
       var clean = String(u || '').trim();
-      if (clean && /^https?:\/\//i.test(clean) && list.indexOf(clean) === -1) {
-        list.push(clean);
+      if (!clean || !/^https?:\/\//i.test(clean)) return;
+      if (isWorkerEndpoint(clean)) {
+        if (workerList.indexOf(clean) === -1) workerList.push(clean);
+      } else if (isAppsScriptEndpoint(clean)) {
+        if (gasList.indexOf(clean) === -1) gasList.push(clean);
+      } else {
+        if (otherList.indexOf(clean) === -1) otherList.push(clean);
       }
     };
 
@@ -275,13 +297,26 @@
     } catch (_) {}
     pushUnique(DEFAULT_WORKER_URL);
     pushUnique(LEGACY_GAS_URL);
-    return list;
+
+    return workerList.concat(otherList, gasList);
   }
 
   function sleepMs(ms) {
     return new Promise(function (resolve) {
       setTimeout(resolve, ms);
     });
+  }
+
+  // ตรวจจับทั้ง 429 จริง และ 429 ที่ Google Apps Script ห่อกลับมาใน HTTP 200
+  function isRateLimitError(httpStatus, errText) {
+    if (httpStatus === 429) return true;
+    var s = String(errText || '').toLowerCase();
+    return (
+      s.indexOf('429') !== -1 ||
+      s.indexOf('resource_exhausted') !== -1 ||
+      s.indexOf('too many requests') !== -1 ||
+      s.indexOf('quota') !== -1
+    );
   }
 
   function isDailyQuotaError(errText) {
@@ -291,6 +326,8 @@
       s.indexOf('perday') !== -1 ||
       s.indexOf('daily') !== -1 ||
       s.indexOf('limit: 0') !== -1 ||
+      s.indexOf('exceeded your current quota') !== -1 ||
+      s.indexOf('check your plan') !== -1 ||
       s.indexOf('quota exceeded for metric') !== -1
     );
   }
@@ -303,14 +340,13 @@
     var rmsByteBuf = null;
     var activeSrc = null;
 
-    // สำรองเล่นไฟล์ 24kHz WAV ผ่าน <audio> กรณี WebAudio AudioContext ถูกเบราว์เซอร์พักระหว่างรอโหลด AI
     var fallbackAudioEl = null;
     var fallbackObjUrl = null;
     var fallbackActiveBuf = null;
 
     var isPlayingActive = false;
     var isLoadingActive = false;
-    var edgeMissCount = 0;
+    var edgeMissMap = {};
     var lastError = '';
     var lastStatus = '';
     var lastModel = '';
@@ -360,7 +396,6 @@
         pres.frequency.value = 3200;
         pres.Q.value = 1.0;
         pres.gain.value = 2.4;
-        // Air Shelf 9.5kHz เพิ่มความใสเป็นธรรมชาติของปลายเสียง 24kHz
         var air = ctx.createBiquadFilter();
         air.type = 'highshelf';
         air.frequency.value = 9500;
@@ -374,7 +409,6 @@
         var gain = ctx.createGain();
         gain.gain.value = 1.14;
 
-        // Real-Time AnalyserNode ในสายเสียงจริง (60 FPS Lip-Sync)
         analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
         analyser.smoothingTimeConstant = 0.22;
@@ -396,7 +430,6 @@
         } catch (_) {}
       }
 
-      // ปลดล็อก <audio> element ไปพร้อมกันในจังหวะผู้ใช้แตะหน้าจอ (รองรับ Safari / iOS)
       var el = ensureFallbackAudioEl();
       if (el && el.paused && !el.src) {
         try {
@@ -422,7 +455,6 @@
       return ctx;
     }
 
-    // ผูกตัวปลดล็อกเสียงอัตโนมัติตั้งแต่การคลิกหรือแตะหน้าจอครั้งแรก
     function bindAutoGestureUnlock() {
       if (gestureUnlockBound || !global.addEventListener) return;
       gestureUnlockBound = true;
@@ -444,7 +476,6 @@
     }
     bindAutoGestureUnlock();
 
-    // คืนค่าระดับความดังเสียง RMS แบบเรียลไทม์ (0.00 - 1.00) ทั้งโหมด WebAudio และโหมด <audio> WAV Fallback
     function getLiveVoiceLevel() {
       if (!isPlayingActive) return -1;
 
@@ -470,7 +501,6 @@
         } catch (_) {}
       }
 
-      // คำนวณ RMS จาก PCM จริงของ AudioBuffer ตามเวลาปัจจุบันของ <audio> (ลิปซิงค์ตรงจังหวะเสียงพูด 100%)
       if (fallbackAudioEl && fallbackActiveBuf && !fallbackAudioEl.paused) {
         try {
           var ch = fallbackActiveBuf.getChannelData(0);
@@ -589,11 +619,13 @@
     }
 
     async function tryFetchEdge(edgeFile, lang) {
-      if (!edgeFile || !isRealWebHost() || edgeMissCount >= 6) return null;
+      if (!edgeFile || !isRealWebHost()) return null;
       var suffix = lang === 'en' && !/-en$/i.test(edgeFile) ? '-en' : '';
       var candidates = suffix ? [edgeFile + suffix, edgeFile] : [edgeFile];
       for (var i = 0; i < candidates.length; i++) {
-        var url = EDGE_AUDIO_BASE + candidates[i] + '.wav?v=' + EDGE_AUDIO_VER;
+        var name = candidates[i];
+        if (edgeMissMap[name]) continue;
+        var url = EDGE_AUDIO_BASE + name + '.wav?v=' + EDGE_AUDIO_VER;
         var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         var tm = ctrl
           ? setTimeout(function () {
@@ -610,20 +642,18 @@
             if (blob && blob.size >= MIN_AUDIO_BYTES) {
               var head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
               if (detectAudioMime(head)) {
-                edgeMissCount = 0;
                 return blob;
               }
             }
           }
+          edgeMissMap[name] = true;
         } catch (_) {
           if (tm) clearTimeout(tm);
         }
       }
-      edgeMissCount += 1;
       return null;
     }
 
-    // เรียก Gemini TTS โดยตรงแบบ 3-Tier Failover (3.8 -> 3.8-lite -> 2.5) หากผู้ใช้ใส่ Backup API Key ในหน้าตั้งค่า
     async function requestDirectGeminiOnce(apiKey, cleanText, voiceName, style) {
       var lastErr = 'Direct Gemini failed';
       var lastHttp = 0;
@@ -639,7 +669,7 @@
 
         var part = { text: cleanText };
         if (isGemini38 && style) {
-          part.speechMetadata = { style: style };
+          part.speech_metadata = { style: style };
         }
 
         var buildPayload = function (usePart) {
@@ -673,7 +703,6 @@
           });
           if (tm) clearTimeout(tm);
 
-          // หาก Gemini 3.8 ปฏิเสธ speechMetadata (HTTP 400) ให้ลองส่งเฉพาะข้อความล้วนอีกครั้ง
           if (!res.ok && res.status === 400 && isGemini38 && style) {
             res = await fetch(url, {
               method: 'POST',
@@ -707,10 +736,9 @@
 
           var errDetail = ex.err || 'Direct HTTP ' + res.status;
           lastErr = model + ': HTTP ' + res.status + (ex.err ? ' (' + ex.err.slice(0, 80) + ')' : '');
-          if (res.status === 429 && isDailyQuotaError(errDetail)) {
+          if (isRateLimitError(res.status, errDetail) && isDailyQuotaError(errDetail)) {
             dailyFlag = true;
           }
-          // 401/403 เป็นปัญหาสิทธิ์ของคีย์ -> หยุดลองโมเดลอื่นทันที
           if (res.status === 401 || res.status === 403) break;
         } catch (e) {
           if (tm) clearTimeout(tm);
@@ -726,7 +754,6 @@
       };
     }
 
-    // เรียก API สังเคราะห์เสียง 24kHz จาก 1 ปลายทาง พร้อมอ่านชื่อโมเดลจริงและสถานะ Edge Cache
     async function requestGatewayOnce(endpoint, bodyPayload) {
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var tm = ctrl
@@ -767,12 +794,16 @@
           }
         }
         var rawErr = ex.err || (data && data.message) || '';
+        var rateLimited = isRateLimitError(res.status, rawErr);
+        var dailyOut = rateLimited && isDailyQuotaError(rawErr);
+        var effectiveStatus = rateLimited ? 429 : res.status;
         return {
           ok: false,
-          status: res.status,
+          status: effectiveStatus,
           model: resolvedModel,
-          err: 'HTTP ' + res.status + (rawErr ? ' (' + String(rawErr).slice(0, 95) + ')' : ''),
-          dailyExhausted: res.status === 429 && isDailyQuotaError(rawErr)
+          err: 'HTTP ' + effectiveStatus + (rawErr ? ' (' + String(rawErr).slice(0, 95) + ')' : ''),
+          rateLimited: rateLimited,
+          dailyExhausted: dailyOut
         };
       } catch (e) {
         if (tm) clearTimeout(tm);
@@ -780,17 +811,13 @@
           ok: false,
           status: 0,
           model: '',
-          err: e && e.name === 'AbortError' ? 'Timeout (20s)' : 'Network / CORS'
+          err: e && e.name === 'AbortError' ? 'Timeout (20s)' : 'Network / CORS',
+          rateLimited: false,
+          dailyExhausted: false
         };
       }
     }
 
-    /**
-     * ดึงไฟล์เสียง AI 24kHz แบบฉลาดและโปร่งใส (ไม่มีเสียงหุ่นยนต์เบราว์เซอร์)
-     * - ลำดับ: RAM Cache -> Edge ./audio/ -> IndexedDB -> Backup Direct Key (3.8/2.5) -> Cloudflare Worker -> Apps Script สำรอง
-     * - ส่ง style ไปให้ Cloudflare Worker v2027.96 ใส่ใน speechMetadata.style สำหรับ Gemini 3.8 TTS
-     * - หากเจอ HTTP 429 แบบรายวัน (RPD) จะข้ามปลายทางนั้นทันทีโดยไม่เสียเวลารอคิว
-     */
     function fetchClip(text, opts, gasUrl) {
       cancelBrowserRobotSpeech();
       var cleanText = String(text || '').trim();
@@ -801,7 +828,7 @@
       var useStyle = o.useStylePrompt === true && o.cleanTextOnly !== true;
       var style = useStyle ? resolveVocalStyle(o) : '';
       var styleHash = style ? '_' + hashTextKey(style).slice(0, 5) : '';
-      var cacheKey = 'nicha_v7_' + lang + '_' + (o.cacheTag || hashTextKey(cleanText) + styleHash);
+      var cacheKey = 'nicha_v8_' + lang + '_' + (o.cacheTag || hashTextKey(cleanText) + styleHash);
       if (memCache.has(cacheKey)) {
         lastModel = 'RAM Cache (24kHz)';
         lastCacheStatus = 'HIT';
@@ -821,7 +848,9 @@
 
       var job = (async function () {
         isLoadingActive = true;
+        var errNotes = [];
         try {
+          // 1. ลองดึงไฟล์เสียง 24kHz จาก ./audio/ ก่อนเมื่อข้อความตรงเป๊ะ (0.05 วิ ไม่กินโควต้า)
           if (o.edgeFile) {
             notify('กำลังตรวจหาไฟล์เสียงสตูดิโอ...');
             var edge = await tryFetchEdge(o.edgeFile, lang);
@@ -842,7 +871,7 @@
             return cached;
           }
 
-          // 1. ถ้าผู้ใช้ใส่ Backup Gemini API Key ไว้ในเมนูตั้งค่า ให้ลองใช้ก่อน (รองรับ 3.8 -> 3.8-lite -> 2.5)
+          // 2. Backup Direct Key (ถ้าตั้งค่าไว้ใน ⚙️)
           var backupKey = '';
           try {
             backupKey = String(o.directApiKey || (global.localStorage && global.localStorage.getItem('rjcloud_tts_direct_key')) || '').trim();
@@ -857,9 +886,10 @@
               idbPut(cacheKey, directRes.blob);
               return directRes.blob;
             }
-            lastError = directRes.err || 'Direct key failed';
+            errNotes.push('BackupKey: ' + (directRes.err || 'failed'));
           }
 
+          // 3. ลำดับเกตเวย์: Cloudflare Worker อันดับ 1 เสมอ -> Apps Script สำรอง
           var endpoints = resolveEndpointChain(gasUrl, defaultGasUrl);
           if (endpoints.length === 0) {
             lastError = 'ยังไม่ได้ตั้งค่า Gateway URL';
@@ -867,7 +897,7 @@
           }
 
           var deadEndpoints = {};
-          var retryDelays = [0, 8000, 15000];
+          var retryDelays = [0, 7000, 14000];
 
           for (var round = 0; round < retryDelays.length; round++) {
             if (fetchAbortSeq !== mySeq) return null;
@@ -898,9 +928,7 @@
               if (deadEndpoints[ep]) continue;
               activeCount += 1;
 
-              var epLabel = ep.indexOf('workers.dev') !== -1 || ep.indexOf('api.coerj.com') !== -1
-                ? 'Cloudflare Edge 3.8'
-                : 'Apps Script สำรอง';
+              var epLabel = isWorkerEndpoint(ep) ? 'Cloudflare Worker' : 'Apps Script สำรอง';
               notify('กำลังโหลดเสียง 24kHz (' + epLabel + ')...');
 
               var res = await requestGatewayOnce(ep, payload);
@@ -912,13 +940,14 @@
                 return res.blob;
               }
 
-              lastError = epLabel + ': ' + (res.err || 'TTS failed');
+              var note = epLabel + ': ' + (res.err || 'TTS failed');
+              if (errNotes.indexOf(note) === -1) errNotes.push(note);
+
               if (res.dailyExhausted) {
                 deadEndpoints[ep] = true;
-                lastError = 'HTTP 429 — โควต้าเสียงฟรี Gemini ครบรายวัน (RPD) แล้ว';
                 continue;
               }
-              if (res.status === 429) {
+              if (res.rateLimited) {
                 anyRpmLimit = true;
               } else if (res.status === 503 || res.status === 504 || res.status === 0) {
                 anyTransient = true;
@@ -931,6 +960,19 @@
               break;
             }
           }
+
+          // 4. หาก API สร้างสดไม่สำเร็จ (เช่น โควต้าเต็ม) ให้ลองดึงไฟล์เสียง 24kHz สำรองจาก ./audio/ (ไม่ใช้เสียงหุ่นยนต์)
+          if (o.fallbackEdgeFile && o.fallbackEdgeFile !== o.edgeFile) {
+            var fbEdge = await tryFetchEdge(o.fallbackEdgeFile, lang);
+            if (fbEdge) {
+              lastError = '';
+              lastModel = 'Edge Static Fallback (24kHz)';
+              lastCacheStatus = 'LOCAL';
+              return fbEdge;
+            }
+          }
+
+          lastError = errNotes.join(' | ') || 'ไม่สามารถโหลดเสียง AI 24kHz ได้';
           return null;
         } finally {
           isLoadingActive = false;
@@ -942,11 +984,9 @@
       return job;
     }
 
-    // ทดสอบปลายทางเสียงจริง 1 คำสั้นๆ พร้อมรายงานชื่อโมเดล (X-Gemini-Model) และสถานะ Edge Cache
     async function testGateway(gasUrl) {
       var report = [];
 
-      // ตรวจ Backup API Key ก่อน (ถ้ามีการตั้งค่าไว้)
       var backupKey = '';
       try {
         backupKey = String((global.localStorage && global.localStorage.getItem('rjcloud_tts_direct_key')) || '').trim();
@@ -967,9 +1007,7 @@
       var endpoints = resolveEndpointChain(gasUrl, defaultGasUrl);
       for (var i = 0; i < endpoints.length; i++) {
         var ep = endpoints[i];
-        var name = ep.indexOf('workers.dev') !== -1 || ep.indexOf('api.coerj.com') !== -1
-          ? 'Cloudflare Worker'
-          : 'Apps Script';
+        var name = isWorkerEndpoint(ep) ? 'Cloudflare Worker' : 'Apps Script';
         var t0 = Date.now();
         var r = await requestGatewayOnce(ep, {
           action: 'callGeminiTTS',
@@ -1181,7 +1219,6 @@
       var c = ensureGraph();
       if (!buf) return false;
 
-      // พยายามปลุก AudioContext โดยมีตัวกันค้าง 450ms (ป้องกัน iOS/Chrome ค้างตลอดกาล)
       if (c && c.state !== 'running') {
         await new Promise(function (resolve) {
           var done = false;
@@ -1213,7 +1250,6 @@
         });
       }
 
-      // หาก WebAudio ถูกเบราว์เซอร์พักไว้ ให้เล่นไฟล์ 24kHz WAV เดิมผ่าน <audio> แทน (ไม่ใช้เสียงหุ่นยนต์!)
       if (!c || !voiceIn || c.state !== 'running') {
         var fallbackBlob = (bufToBlobMap && bufToBlobMap.get(buf)) || encodeAudioBufferToWavBlob(buf);
         if (fallbackBlob) {
@@ -1253,9 +1289,6 @@
       });
     }
 
-    /**
-     * โหมดมาตรฐานใหม่: รอจน AI โหลดเสียง 24kHz เสร็จสมบูรณ์ก่อนแล้วค่อยเล่น (ห้ามใช้เสียงหุ่นยนต์เบราว์เซอร์)
-     */
     async function speakStrictStudio(text, opts, gasUrl) {
       cancelBrowserRobotSpeech();
       var o = opts || {};
@@ -1302,7 +1335,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_AUDIO = {
-    version: '2027.96',
+    version: '2027.97',
     MIN_AUDIO_BYTES: MIN_AUDIO_BYTES,
     DIRECT_TTS_MODELS: DIRECT_TTS_MODELS,
     EMOTION_VOCAL_STYLES: EMOTION_VOCAL_STYLES,
