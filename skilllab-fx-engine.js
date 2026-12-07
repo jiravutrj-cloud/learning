@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.92)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.93)
  * ----------------------------------------------------------------------------
  * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
  *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
@@ -8,7 +8,7 @@
  *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
  *    - Intra-Sentence Emotion Beats Timeline (เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค)
  *    - Balanced Eyelid/Brow Morphs & Shadow-Free Lash/Brow Cards (แก้ขอบตา/ใต้คิ้วดำ)
- *    - Right Pinky Elevated Lift + Ring-Aligned Left Pinky Auto-Fit (จัดเรียงครบ 10 นิ้วไม่จมผ้า)
+ *    - Ring-Aligned Right & Left Pinky Extension/Splay Auto-Fit (กางนิ้วก้อยขวาออกพ้นกางเกง)
  *    - Camera-Following Head & Eye Contact (±43° ค้างมุมไม่บิดคอ) + Ponytail Physics
  *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
  * 3. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
@@ -2047,6 +2047,134 @@
               }
             })();
 
+            // กางและเหยียดนิ้วก้อยมือขวาคุณฌิชา (isRight === true — จุดที่วงกลมไว้) ทีละข้อใน World Space
+            // อ้างอิงแนวเหยียดตรงของนิ้วนางมือขวา (ring1 -> ring2 -> ring3) พร้อมยกพ้นผิวกางเกงและกางออกด้านข้างอย่างเป็นธรรมชาติ
+            (function alignRightPinkyToRing() {
+              const pickUniqueSegsR = function (kind) {
+                const bySeg = {};
+                tiaRig.fingerChains.forEach(function (f) {
+                  if (f.isRight && f.fingerKind === kind && !bySeg[f.seg]) bySeg[f.seg] = f;
+                });
+                return [1, 2, 3].map(function (s) { return bySeg[s]; }).filter(Boolean);
+              };
+
+              const rightRings = pickUniqueSegsR('ring');
+              const rightPinkies = pickUniqueSegsR('pinky');
+              if (rightRings.length < 2 || rightPinkies.length < 2) return;
+
+              const pA = new THREE.Vector3(), pB = new THREE.Vector3();
+              const qW = new THREE.Quaternion(), qInv = new THREE.Quaternion();
+
+              const detectLocalAxisR = function (chain) {
+                const b1 = chain[0].bone, b2 = chain[1].bone;
+                b1.getWorldPosition(pA);
+                b2.getWorldPosition(pB);
+                const dirW = pB.clone().sub(pA);
+                if (dirW.lengthSq() < 1e-6) return new THREE.Vector3(0, 1, 0);
+                dirW.normalize();
+                b1.getWorldQuaternion(qW);
+                return dirW.applyQuaternion(qW.invert()).normalize();
+              };
+
+              const ringLocalAxis = detectLocalAxisR(rightRings);
+              const pinkyLocalAxis = detectLocalAxisR(rightPinkies);
+
+              const getBoneDirWR = function (chain, idx, localAxis) {
+                const b = chain[idx].bone;
+                if (idx + 1 < chain.length) {
+                  b.getWorldPosition(pA);
+                  chain[idx + 1].bone.getWorldPosition(pB);
+                  const d = pB.clone().sub(pA);
+                  if (d.lengthSq() > 1e-6) return d.normalize();
+                }
+                const chBone = (b.children || []).find(function (c) { return c && c.isBone; });
+                if (chBone) {
+                  b.getWorldPosition(pA);
+                  chBone.getWorldPosition(pB);
+                  const d = pB.clone().sub(pA);
+                  if (d.lengthSq() > 1e-6) return d.normalize();
+                }
+                b.getWorldQuaternion(qW);
+                return localAxis.clone().applyQuaternion(qW).normalize();
+              };
+
+              root.updateMatrixWorld(true);
+              const ringDirsW = rightRings.map(function (_, idx) {
+                return getBoneDirWR(rightRings, idx, ringLocalAxis);
+              });
+
+              // ทิศทางกางนิ้วก้อยออกด้านข้างห่างจากนิ้วนาง (splayDirW)
+              rightRings[0].bone.getWorldPosition(pA);
+              rightPinkies[0].bone.getWorldPosition(pB);
+              const splayDirW = pB.clone().sub(pA);
+              if (splayDirW.lengthSq() > 1e-6) splayDirW.normalize();
+              else splayDirW.set(-1, 0, 0);
+
+              const worldUp = new THREE.Vector3(0, 1, 0);
+              const liftAnglesR = [0.14, 0.09, 0.05];
+              const splayAnglesR = [0.11, 0.04, 0.02];
+              const qLiftW = new THREE.Quaternion();
+              const qSplayW = new THREE.Quaternion();
+              const qDeltaW = new THREE.Quaternion();
+              const qWorldNew = new THREE.Quaternion();
+              const liftAxisW = new THREE.Vector3();
+              const splayAxisW = new THREE.Vector3();
+              const targetDirW = new THREE.Vector3();
+              const newCurlAxisW = new THREE.Vector3();
+
+              for (let idx = 0; idx < rightPinkies.length; idx++) {
+                const pf = rightPinkies[idx];
+                const rDirW = ringDirsW[Math.min(idx, ringDirsW.length - 1)];
+                if (!rDirW) continue;
+
+                targetDirW.copy(rDirW);
+                // 1. ยกแนวเหยียดขึ้นเหนือความโค้งของหัวเข่าไม่ให้จมกางเกงยีนส์
+                liftAxisW.crossVectors(targetDirW, worldUp);
+                if (liftAxisW.lengthSq() > 1e-4) {
+                  liftAxisW.normalize();
+                  qLiftW.setFromAxisAngle(liftAxisW, liftAnglesR[Math.min(idx, liftAnglesR.length - 1)]);
+                  targetDirW.applyQuaternion(qLiftW).normalize();
+                }
+                // 2. กางนิ้วก้อยออกด้านข้างเล็กน้อยให้แยกเรียงสวยจากนิ้วนาง
+                splayAxisW.crossVectors(targetDirW, splayDirW);
+                if (splayAxisW.lengthSq() > 1e-4) {
+                  splayAxisW.normalize();
+                  qSplayW.setFromAxisAngle(splayAxisW, splayAnglesR[Math.min(idx, splayAnglesR.length - 1)]);
+                  targetDirW.applyQuaternion(qSplayW).normalize();
+                }
+
+                root.updateMatrixWorld(true);
+                const pDirW = getBoneDirWR(rightPinkies, idx, pinkyLocalAxis);
+                const dotVal = THREE.MathUtils.clamp(pDirW.dot(targetDirW), -1, 1);
+
+                if (dotVal < 0.9999 && dotVal > -0.999) {
+                  qDeltaW.setFromUnitVectors(pDirW, targetDirW);
+                } else if (dotVal <= -0.999) {
+                  qDeltaW.setFromAxisAngle(worldUp, Math.PI);
+                } else {
+                  qDeltaW.identity();
+                }
+
+                pf.bone.getWorldQuaternion(qW);
+                qWorldNew.copy(qDeltaW).multiply(qW);
+                if (pf.bone.parent) {
+                  pf.bone.parent.getWorldQuaternion(qInv).invert();
+                  pf.bone.quaternion.copy(qInv).multiply(qWorldNew);
+                } else {
+                  pf.bone.quaternion.copy(qWorldNew);
+                }
+                pf.bone.updateMatrixWorld(true);
+                pf.restQ.copy(pf.bone.quaternion);
+
+                newCurlAxisW.crossVectors(targetDirW, worldDown);
+                if (newCurlAxisW.lengthSq() > 1e-4 && pf.bone.parent) {
+                  newCurlAxisW.normalize();
+                  pf.bone.parent.getWorldQuaternion(qInv).invert();
+                  pf.curlAxis.copy(newCurlAxisW).applyQuaternion(qInv).normalize();
+                }
+              }
+            })();
+
             let minSeatY = Infinity, sumX = 0, sumZ = 0, hits = 0;
             root.traverse(function (obj) {
               if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
@@ -2629,11 +2757,9 @@
               if (f.isThumb) {
                 ang = sim.fingerCur * 0.14 + micro * 0.5;
               } else if (f.isRight) {
-                // มือขวาคุณฌิชา: ยกนิ้วก้อยขึ้นอีกตลอดทั้ง 3 ข้อนิ้วให้พ้นผิวกางเกงและเรียงรับกับนิ้วนางอย่างสวยงาม
+                // มือขวาคุณฌิชา: นิ้วก้อยถูกกางเหยียดและยกพ้นกางเกงล็อกใน restQ แล้ว เหลือเฉพาะจังหวะหายใจเบาๆ
                 if (f.fingerKind === 'pinky') {
-                  if (f.seg === 1) { ang = -0.24 + micro * 0.3; tuckAng = 0.08; }
-                  else if (f.seg === 2) { ang = -0.11 + micro * 0.3; tuckAng = 0.03; }
-                  else { ang = -0.04 + micro * 0.3; }
+                  ang = micro * 0.25;
                 } else if (f.fingerKind === 'ring') {
                   if (f.seg === 1) { ang = -0.062 + micro * 0.4; tuckAng = 0.02; }
                   else if (f.seg === 2) ang = -0.010 + sim.fingerCur * 0.10 + micro;
@@ -2814,7 +2940,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.92',
+    version: '2027.93',
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
