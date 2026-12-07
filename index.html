@@ -479,6 +479,11 @@
         const CERT = window.RJCLOUD_CERT || {};
         const STORAGE_KEY = 'rjcloud_organ_state_v2027';
         const SESSION_BACKUP_KEY = 'rjcloud_active_session_v2027';
+        const USER_V2_KEY = 'rjcloud_user_v2';
+        const USER_LEGACY_KEY = 'rjcloud_user';
+        const GAS_URL_KEY = 'rjcloud_gas_url';
+        const SKILLLAB_HISTORY_KEY = 'rjcloud_skilllab_history_v2';
+        const SKILLLAB_ACTIVE_LICENSE_KEY = 'rjcloud_skilllab_active_license_v2';
 
         const BUILTIN_CONFIG = {
             appName: 'organ cloud',
@@ -627,19 +632,168 @@
                     if (parsed?.user?.id && parsed?.user?.license) return parsed.user;
                 } catch (_) {}
             }
+            for (const key of [USER_V2_KEY, USER_LEGACY_KEY]) {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+                    const candidate = parsed?.user ? parsed.user : parsed;
+                    if (candidate && (candidate.id || candidate.license)) {
+                        const lic = String(candidate.license || candidate.id).trim().toUpperCase();
+                        return { ...candidate, id: candidate.id || lic, license: lic };
+                    }
+                } catch (_) {}
+            }
             return null;
         }
 
         function saveSessionTwoLayer(u) {
-            if (!u?.id) return;
-            const payload = JSON.stringify({ user: u, savedAt: Date.now() });
+            if (!u?.id && !u?.license) return;
+            const lic = String(u.license || u.id).trim().toUpperCase();
+            const normalized = { ...u, id: u.id || lic, license: lic };
+            const payload = JSON.stringify({ user: normalized, savedAt: Date.now() });
+            const flatPayload = JSON.stringify(normalized);
             try { localStorage.setItem(STORAGE_KEY, payload); } catch (_) {}
             try { sessionStorage.setItem(SESSION_BACKUP_KEY, payload); } catch (_) {}
+            try { localStorage.setItem(USER_V2_KEY, flatPayload); } catch (_) {}
+            try { localStorage.setItem(USER_LEGACY_KEY, flatPayload); } catch (_) {}
         }
 
         function clearSessionTwoLayer() {
             try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
             try { sessionStorage.removeItem(SESSION_BACKUP_KEY); } catch (_) {}
+            try { localStorage.removeItem(USER_V2_KEY); } catch (_) {}
+            try { localStorage.removeItem(USER_LEGACY_KEY); } catch (_) {}
+            try { localStorage.removeItem(SKILLLAB_ACTIVE_LICENSE_KEY); } catch (_) {}
+        }
+
+        function computeSelfEfficacyAvgSafe(val) {
+            if (typeof val === 'number' && Number.isFinite(val)) return Number(val.toFixed(2));
+            let nums = [];
+            if (Array.isArray(val)) {
+                nums = val.map(Number).filter(n => Number.isFinite(n));
+            } else if (val && typeof val === 'object') {
+                nums = Object.values(val).map(Number).filter(n => Number.isFinite(n));
+            }
+            if (nums.length === 0) return null;
+            const avg = nums.reduce((acc, n) => acc + n, 0) / nums.length;
+            return Number(avg.toFixed(2));
+        }
+
+        function normalizeSkillLabHistoryRecord(rec) {
+            if (!rec || typeof rec !== 'object') return null;
+            const rawScore = rec.score;
+            const axisSource = (rawScore && typeof rawScore === 'object' && (rawScore.axes || rawScore.rubric || rawScore)) || rec.axes || rec.rubric || rec;
+            const pickNum = (...vals) => {
+                for (const v of vals) {
+                    const n = Number(v);
+                    if (v !== undefined && v !== null && v !== '' && Number.isFinite(n)) return Math.round(n * 100) / 100;
+                }
+                return null;
+            };
+            const axes = {
+                empathy: pickNum(axisSource?.empathy, rec.empathy),
+                clarity: pickNum(axisSource?.clarity, rec.clarity),
+                decoupling: pickNum(axisSource?.decoupling, rec.decoupling),
+                ethics: pickNum(axisSource?.ethics, rec.ethics),
+                autonomy: pickNum(axisSource?.autonomy, rec.autonomy)
+            };
+            const validAxes = Object.values(axes).filter(v => typeof v === 'number' && Number.isFinite(v));
+            let totalScore = pickNum(
+                typeof rawScore === 'number' ? rawScore : null,
+                rawScore?.total,
+                rawScore?.overall,
+                rawScore?.score,
+                rawScore?.totalScore,
+                rec.totalScore,
+                rec.overallScore
+            );
+            if (totalScore === null && validAxes.length > 0) {
+                const sum = validAxes.reduce((a, b) => a + b, 0);
+                totalScore = validAxes.every(v => v <= 20) ? Math.round(sum) : Math.round(sum / validAxes.length);
+            }
+            if (totalScore !== null) totalScore = Math.max(0, Math.min(100, Math.round(totalScore)));
+
+            const preSelfEfficacyAvg = computeSelfEfficacyAvgSafe(rec.preSelfEfficacyAvg ?? rec.preEff ?? rec.preSelfEfficacy);
+            const postSelfEfficacyAvg = computeSelfEfficacyAvgSafe(rec.postSelfEfficacyAvg ?? rec.postEff ?? rec.postSelfEfficacy);
+            const tsRaw = rec.timestamp ?? rec.completedAt ?? rec.savedAt ?? '';
+            const tsKey = tsRaw ? String(tsRaw) : '';
+            const tsMs = typeof tsRaw === 'number' ? tsRaw : (tsRaw ? Date.parse(String(tsRaw)) : NaN);
+            const decisionRaw = String(rec.decisionCode || rec.decision || '').trim().toUpperCase();
+            const trajRaw = rec.emotionalTrajectory || rec.emotionTrajectory || rec.emotions || [];
+
+            return {
+                caseId: String(rec.caseId || 'nicha_v2027_93'),
+                difficultyId: String(rec.difficultyId || 'standard'),
+                lang: String(rec.lang || 'th'),
+                score: totalScore,
+                axes,
+                learnerRoleId: String(rec.learnerRoleId || '').trim(),
+                learnerRoleLabel: String(rec.learnerRoleLabel || '').trim(),
+                decisionCode: decisionRaw || 'THINKING',
+                silenceCount: Number.isFinite(Number(rec.silenceCount)) ? Number(rec.silenceCount) : 0,
+                triggerTotal: Number.isFinite(Number(rec.triggerTotal)) ? Number(rec.triggerTotal) : 0,
+                preEff: rec.preEff ?? null,
+                postEff: rec.postEff ?? null,
+                preSelfEfficacyAvg,
+                postSelfEfficacyAvg,
+                emotionalTrajectory: Array.isArray(trajRaw) ? trajRaw.slice(0, 60) : [],
+                license: String(rec.license || rec.userLicense || rec.userId || '').trim().toUpperCase(),
+                timestamp: tsKey,
+                timestampMs: Number.isFinite(tsMs) ? tsMs : 0
+            };
+        }
+
+        function readLatestSkillLabHistory() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(SKILLLAB_HISTORY_KEY) || '[]');
+                if (!Array.isArray(raw) || raw.length === 0) return null;
+                return normalizeSkillLabHistoryRecord(raw[0]);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function isSkillLabRecordForUser(rec, userObj, isReturnFlow) {
+            if (!rec || !userObj) return false;
+            const curLic = String(userObj.license || userObj.id || '').trim().toUpperCase();
+            if (!curLic) return false;
+            if (rec.license) return rec.license === curLic;
+            try {
+                const marker = JSON.parse(localStorage.getItem(SKILLLAB_ACTIVE_LICENSE_KEY) || 'null');
+                if (marker && marker.license) {
+                    if (String(marker.license).trim().toUpperCase() !== curLic) return false;
+                    if (rec.timestampMs && marker.enteredAt && rec.timestampMs < Number(marker.enteredAt) - 10000) return false;
+                    return true;
+                }
+            } catch (_) {}
+            if (isReturnFlow) {
+                if (!rec.timestampMs) return true;
+                return Math.abs(Date.now() - rec.timestampMs) <= 6 * 3600 * 1000;
+            }
+            return false;
+        }
+
+        function buildSkillLabZeroPiiTelemetry(u) {
+            if (!u || !u.skillLabPassed) return {};
+            return {
+                skillLabVersion: u.skillLabVersion || 'v2027.93',
+                skillLabPassed: true,
+                skillLabAttempts: Number(u.skillLabAttempts || 1),
+                skillLabLastScore: u.skillLabLastScore ?? null,
+                skillLabBestScore: u.skillLabBestScore ?? null,
+                skillLabAxes: u.skillLabAxes || null,
+                skillLabLearnerRoleId: u.skillLabLearnerRoleId || null,
+                skillLabLearnerRoleLabel: u.skillLabLearnerRoleLabel || null,
+                skillLabDecisionCode: u.skillLabDecisionCode || null,
+                skillLabCaseId: u.skillLabCaseId || null,
+                skillLabDifficultyId: u.skillLabDifficultyId || null,
+                skillLabLang: u.skillLabLang || null,
+                skillLabSilenceCount: u.skillLabSilenceCount ?? null,
+                skillLabTriggerTotal: u.skillLabTriggerTotal ?? null,
+                preSelfEfficacyAvg: u.preSelfEfficacyAvg ?? null,
+                postSelfEfficacyAvg: u.postSelfEfficacyAvg ?? null,
+                emotionalTrajectory: Array.isArray(u.emotionalTrajectory) ? u.emotionalTrajectory : [],
+                skillLabLastTimestamp: u.skillLabLastTimestamp || null
+            };
         }
 
         function maskEmailSafe(email) {
@@ -2048,8 +2202,7 @@
             const [view, setView] = useState(() => {
                 const u = loadSessionTwoLayer();
                 const ret = new URLSearchParams(window.location.search).get('return');
-                if (u && ret === 'posttest') return 'posttest';
-                if (u && ret === 'dashboard') return 'dashboard';
+                if (u && (ret === 'posttest' || ret === 'dashboard')) return 'dashboard';
                 return 'hero';
             });
 
@@ -2099,6 +2252,21 @@
             const studioAudioRef = useRef(null);
             if (!studioAudioRef.current) studioAudioRef.current = createElearnStudioAudioEngine();
             const audioSessionRef = useRef(0);
+            const studySecondsRef = useRef(studySeconds);
+            useEffect(() => { studySecondsRef.current = studySeconds; }, [studySeconds]);
+            const skillLabReturnHandledRef = useRef(false);
+
+            useEffect(() => {
+                try {
+                    if (appsScriptUrl) localStorage.setItem(GAS_URL_KEY, appsScriptUrl);
+                } catch (_) {}
+            }, [appsScriptUrl]);
+
+            useEffect(() => {
+                if (user?.id || user?.license) {
+                    saveSessionTwoLayer(user);
+                }
+            }, [user]);
 
             const showToast = useCallback((text, type = 'success') => {
                 setToast({ visible: true, text: String(text), type });
@@ -2135,8 +2303,19 @@
                         if (!s.exists()) return;
                         const d = s.data();
                         if (d.appsScriptUrl) setAppsScriptUrl(d.appsScriptUrl);
-                        if (Array.isArray(d.courses) && d.courses.length > 0) setCourseCatalog(d.courses.filter(c => c.active !== false));
-                        if (d.cneu) setCneuConfig(p => ({ ...p, ...d.cneu }));
+                        const catalogList = Array.isArray(d.courseCatalog) && d.courseCatalog.length > 0
+                            ? d.courseCatalog
+                            : (Array.isArray(d.courses) && d.courses.length > 0 ? d.courses : null);
+                        if (catalogList) setCourseCatalog(catalogList.filter(c => c.active !== false));
+                        if (d.cneuConfig || d.cneu) setCneuConfig(p => ({ ...p, ...(d.cneu || {}), ...(d.cneuConfig || {}) }));
+                        if (d.certTemplate && typeof d.certTemplate === 'object') setCertTemplate(p => ({ ...p, ...d.certTemplate }));
+                        if (d.liveConfig && typeof d.liveConfig === 'object') setLiveConfig(p => ({ ...p, ...d.liveConfig }));
+                    }, () => {}));
+                    unsubs.push(onSnapshot(doc(fbDb, ...base, 'content'), (s) => {
+                        if (!s.exists()) return;
+                        const d = s.data();
+                        if (Array.isArray(d.lessons) && d.lessons.length > 0) setLessons(d.lessons);
+                        if (Array.isArray(d.questionSets) && d.questionSets.length > 0) setQuestions(parseQuestionsSafe(d.questionSets));
                     }, () => {}));
                     unsubs.push(onSnapshot(doc(fbDb, ...base, 'lessons'), (s) => {
                         if (s.exists() && Array.isArray(s.data()?.items) && s.data().items.length > 0) setLessons(s.data().items);
@@ -2179,24 +2358,162 @@
             const videoEmbedUrl = useMemo(() => resolveVideoEmbedUrl(curLesson), [curLesson]);
             const docEmbedUrl = useMemo(() => resolveDocEmbedUrl(curLesson), [curLesson]);
 
-            // Persist user updates cleanly to 2-layer storage + Firestore
+            const step1PreDone = Boolean(user?.pretest && user.pretest !== '-');
+            const step2HoursDone = isExempt || computedProgress >= MIN_STUDY_PERCENT;
+            const step3LabDone = Boolean(user?.skillLabPassed);
+            const canEnterSkillLab = isExempt || step1PreDone;
+            const canTakePosttest = isExempt
+                ? (step2HoursDone && step3LabDone)
+                : (step1PreDone && step2HoursDone && step3LabDone);
+            const step4PostDone = Boolean(user?.passed || (user?.posttestPercent >= MIN_POSTTEST_PERCENT));
+            const step5CertDone = Boolean(user?.certificateCode && step4PostDone);
+            const skillLabLatestScore = user?.skillLabLastScore ?? user?.skillLabLatest?.score ?? user?.skillLabBestScore ?? null;
+            const skillLabAttemptsCount = Number(user?.skillLabAttempts || (step3LabDone ? 1 : 0));
+
+            // Persist user updates cleanly to 2-layer storage + rjcloud_user_v2 + Firestore (with Zero-PII Skill Lab telemetry)
             const persistUserState = useCallback(async (nextUser) => {
                 setUser(nextUser);
                 saveSessionTwoLayer(nextUser);
                 if (fbDb && nextUser?.id && !nextUser.isSandboxPreview) {
                     try {
                         await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_users', nextUser.id), nextUser, { merge: true });
-                        if (typeof CORE.buildAnonTelemetryId === 'function' && typeof CORE.buildExecutiveTelemetryPayload === 'function') {
+                        if (typeof CORE.buildAnonTelemetryId === 'function') {
                             const anonId = CORE.buildAnonTelemetryId(nextUser.id);
-                            await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'executive_telemetry', anonId), CORE.buildExecutiveTelemetryPayload(nextUser), { merge: true });
+                            const baseTelemetry = typeof CORE.buildExecutiveTelemetryPayload === 'function'
+                                ? CORE.buildExecutiveTelemetryPayload(nextUser)
+                                : {
+                                    anonId,
+                                    courseId: nextUser.courseId || DEFAULT_COURSES[0].id,
+                                    professionGroup: nextUser.professionGroup || 'บุคลากรสหวิชาชีพ',
+                                    department: nextUser.department || '',
+                                    userType: nextUser.userType || 'เรียนใหม่',
+                                    passed: Boolean(nextUser.passed),
+                                    updatedAt: new Date().toISOString()
+                                };
+                            const mergedTelemetry = {
+                                ...baseTelemetry,
+                                ...buildSkillLabZeroPiiTelemetry(nextUser),
+                                updatedAt: new Date().toISOString()
+                            };
+                            await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'executive_telemetry', anonId), mergedTelemetry, { merge: true });
                         }
                     } catch (_) {}
                 }
             }, []);
 
-            // Active Classroom Study Time Accumulator
+            // Ingest latest AI Skill Lab v2027.93 result from localStorage['rjcloud_skilllab_history_v2'][0] & handle ?return=posttest
             useEffect(() => {
-                if (view !== 'dashboard' || !user?.id || isExempt) return;
+                if (!user?.id || skillLabReturnHandledRef.current) return;
+                const params = new URLSearchParams(window.location.search);
+                const ret = params.get('return');
+                const isReturnFlow = ret === 'posttest' || ret === 'dashboard';
+                const latestRec = readLatestSkillLabHistory();
+                const belongsToUser = latestRec && isSkillLabRecordForUser(latestRec, user, isReturnFlow);
+
+                if (!belongsToUser && ret !== 'posttest') return;
+                skillLabReturnHandledRef.current = true;
+
+                (async () => {
+                    let workingUser = user;
+                    let ingestedScore = workingUser.skillLabLastScore ?? workingUser.skillLabBestScore ?? null;
+
+                    if (belongsToUser) {
+                        const prevTs = String(workingUser.skillLabLastTimestamp || '');
+                        const isNewAttempt = !latestRec.timestamp || latestRec.timestamp !== prevTs;
+                        const nextAttempts = isNewAttempt
+                            ? Number(workingUser.skillLabAttempts || 0) + 1
+                            : Math.max(1, Number(workingUser.skillLabAttempts || 1));
+                        const scoreNum = latestRec.score;
+                        const nextBest = typeof scoreNum === 'number'
+                            ? Math.max(Number(workingUser.skillLabBestScore || 0), scoreNum)
+                            : (workingUser.skillLabBestScore ?? null);
+
+                        ingestedScore = scoreNum;
+                        workingUser = {
+                            ...workingUser,
+                            studySeconds: Math.max(Number(workingUser.studySeconds || 0), Number(studySecondsRef.current || 0)),
+                            skillLabPassed: true,
+                            skillLabVersion: 'v2027.93',
+                            skillLabAttempts: nextAttempts,
+                            skillLabLastTimestamp: latestRec.timestamp || new Date().toISOString(),
+                            skillLabLastScore: scoreNum,
+                            skillLabBestScore: nextBest,
+                            skillLabCaseId: latestRec.caseId,
+                            skillLabDifficultyId: latestRec.difficultyId,
+                            skillLabLang: latestRec.lang,
+                            skillLabAxes: latestRec.axes,
+                            skillLabLearnerRoleId: latestRec.learnerRoleId,
+                            skillLabLearnerRoleLabel: latestRec.learnerRoleLabel,
+                            skillLabDecisionCode: latestRec.decisionCode,
+                            skillLabSilenceCount: latestRec.silenceCount,
+                            skillLabTriggerTotal: latestRec.triggerTotal,
+                            preSelfEfficacyAvg: latestRec.preSelfEfficacyAvg,
+                            postSelfEfficacyAvg: latestRec.postSelfEfficacyAvg,
+                            emotionalTrajectory: latestRec.emotionalTrajectory,
+                            skillLabLatest: {
+                                caseId: latestRec.caseId,
+                                difficultyId: latestRec.difficultyId,
+                                lang: latestRec.lang,
+                                score: scoreNum,
+                                axes: latestRec.axes,
+                                learnerRoleId: latestRec.learnerRoleId,
+                                learnerRoleLabel: latestRec.learnerRoleLabel,
+                                decisionCode: latestRec.decisionCode,
+                                silenceCount: latestRec.silenceCount,
+                                triggerTotal: latestRec.triggerTotal,
+                                preEff: latestRec.preEff,
+                                postEff: latestRec.postEff,
+                                preSelfEfficacyAvg: latestRec.preSelfEfficacyAvg,
+                                postSelfEfficacyAvg: latestRec.postSelfEfficacyAvg,
+                                emotionalTrajectory: latestRec.emotionalTrajectory,
+                                timestamp: latestRec.timestamp || new Date().toISOString()
+                            },
+                            updatedAt: new Date().toISOString()
+                        };
+                        await persistUserState(workingUser);
+                        try { localStorage.removeItem(SKILLLAB_ACTIVE_LICENSE_KEY); } catch (_) {}
+                    }
+
+                    if (isReturnFlow && window.history && typeof window.history.replaceState === 'function') {
+                        try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
+                    }
+
+                    const userIsExempt = Boolean(workingUser.isExemptHours || workingUser.userType === 'สอบเทียบโอน Onsite');
+                    const hasPre = Boolean(workingUser.pretest && workingUser.pretest !== '-');
+                    const latestSec = Math.max(Number(workingUser.studySeconds || 0), Number(studySecondsRef.current || 0));
+                    const hrsPct = userIsExempt ? 100 : Math.min(100, Math.round((latestSec / Math.max(1, requiredStudySeconds)) * 100));
+                    const hasHours = userIsExempt || hrsPct >= MIN_STUDY_PERCENT;
+                    const hasLab = Boolean(workingUser.skillLabPassed);
+                    const alreadyPassedPost = Boolean(workingUser.passed || (Number(workingUser.posttestPercent || 0) >= MIN_POSTTEST_PERCENT));
+                    const scoreLabel = typeof ingestedScore === 'number' ? `คะแนนล่าสุด ${ingestedScore}/100` : 'บันทึกผลครั้งล่าสุดแล้ว';
+
+                    if (ret === 'posttest') {
+                        if (!userIsExempt && !hasPre) {
+                            setView('dashboard');
+                            showToast(`บันทึกผล AI Skill Lab (${scoreLabel}) แล้วค่ะ กรุณาทำ Pre-test และสะสมชั่วโมง VDO ให้ครบก่อนสอบ Post-test นะคะ`, 'info');
+                        } else if (!hasHours) {
+                            setView('dashboard');
+                            showToast(`บันทึกผล AI Skill Lab (${scoreLabel}) เรียบร้อยค่ะ เหลือสะสมชั่วโมง VDO ให้ครบ ${MIN_STUDY_PERCENT}% เพื่อปลดล็อก Post-test นะคะ`, 'info');
+                        } else if (!hasLab) {
+                            setView('dashboard');
+                            showToast('กรุณาฝึก AI Skill Lab ให้จบอย่างน้อย 1 ครั้งก่อนทำ Post-test ค่ะ', 'error');
+                        } else if (alreadyPassedPost) {
+                            setView('dashboard');
+                            showToast(`อัปเดตผลฝึกซ้อม AI Skill Lab (${scoreLabel}) เรียบร้อยค่ะ ผล Post-test และใบประกาศฯ เดิมยังคงอยู่ครบค่ะ`);
+                        } else {
+                            setQuizAnswers({});
+                            setView('posttest');
+                            showToast(`บันทึกผล AI Skill Lab (${scoreLabel}) แล้วค่ะ เงื่อนไขครบทุกข้อ พร้อมทำ Post-test ต่อได้เลยค่ะ`);
+                        }
+                    } else if (belongsToUser) {
+                        showToast(`อัปเดตผลฝึก AI Skill Lab ครั้งล่าสุด (${scoreLabel}) เรียบร้อยแล้วค่ะ`);
+                    }
+                })();
+            }, [user, requiredStudySeconds, persistUserState, showToast]);
+
+            // Active Classroom Study Time Accumulator (Starts after Pre-test for New & Continuing learners)
+            useEffect(() => {
+                if (view !== 'dashboard' || !user?.id || isExempt || !step1PreDone) return;
                 const iv = setInterval(() => {
                     if (document.hidden) return;
                     setStudySeconds(prev => {
@@ -2212,7 +2529,7 @@
                     });
                 }, 1000);
                 return () => clearInterval(iv);
-            }, [view, user, isExempt]);
+            }, [view, user, isExempt, step1PreDone]);
 
             // Stop Lesson AI Audio cleanly
             const stopLessonAudio = useCallback(() => {
@@ -2456,8 +2773,51 @@
             // ================================================================
             // EXAM, CSAT & CERTIFICATE HANDLERS
             // ================================================================
+            const handleEnterSkillLab = useCallback((e) => {
+                if (e && typeof e.preventDefault === 'function') e.preventDefault();
+                if (!user?.id) return;
+                if (!canEnterSkillLab) {
+                    showToast('กรุณาทำแบบทดสอบก่อนเรียน (Pre-test) ให้เสร็จก่อนเข้าห้องฝึก AI Skill Lab ค่ะ', 'error');
+                    return;
+                }
+                stopLessonAudio();
+                const latestSec = Math.max(Number(user.studySeconds || 0), Number(studySecondsRef.current || 0));
+                const syncedUser = { ...user, studySeconds: latestSec, updatedAt: new Date().toISOString() };
+                saveSessionTwoLayer(syncedUser);
+                try {
+                    localStorage.setItem(GAS_URL_KEY, appsScriptUrl || CONFIG.appsScriptUrl);
+                    localStorage.setItem(SKILLLAB_ACTIVE_LICENSE_KEY, JSON.stringify({
+                        license: String(syncedUser.license || syncedUser.id).trim().toUpperCase(),
+                        enteredAt: Date.now()
+                    }));
+                } catch (_) {}
+                window.location.href = './aiskilllab.html';
+            }, [user, canEnterSkillLab, stopLessonAudio, appsScriptUrl, showToast]);
+
+            const handleOpenPosttest = useCallback(() => {
+                if (!canTakePosttest) {
+                    if (!isExempt && !step1PreDone) {
+                        showToast('กรุณาทำแบบทดสอบก่อนเรียน (Pre-test) ให้เสร็จก่อนค่ะ', 'error');
+                    } else if (!step2HoursDone && !step3LabDone) {
+                        showToast(`กรุณาสะสมชั่วโมงเรียน VDO ให้ครบ ${MIN_STUDY_PERCENT}% และผ่านห้องฝึก AI Skill Lab ก่อนทำ Post-test ค่ะ`, 'error');
+                    } else if (!step2HoursDone) {
+                        showToast(`กรุณาสะสมชั่วโมงเรียน VDO ให้ครบ ${MIN_STUDY_PERCENT}% ก่อนทำ Post-test ค่ะ`, 'error');
+                    } else {
+                        showToast('กรุณาเข้าฝึกห้อง AI Skill Lab ให้จบอย่างน้อย 1 ครั้งก่อนทำ Post-test ค่ะ', 'error');
+                    }
+                    return;
+                }
+                setQuizAnswers({});
+                setView('posttest');
+            }, [canTakePosttest, isExempt, step1PreDone, step2HoursDone, step3LabDone, showToast]);
+
             const handleSubmitExam = async (mode) => {
                 if (!user?.id || quizSubmitting) return;
+                if (mode === 'posttest' && !canTakePosttest) {
+                    showToast('เงื่อนไขยังไม่ครบ กรุณาตรวจสอบชั่วโมงเรียน VDO และห้องฝึก AI Skill Lab ก่อนทำ Post-test ค่ะ', 'error');
+                    setView('dashboard');
+                    return;
+                }
                 if (Object.keys(quizAnswers).length < questions.length) {
                     showToast('กรุณาตอบคำถามให้ครบทุกข้อก่อนส่งคำตอบค่ะ', 'error');
                     return;
@@ -2540,11 +2900,15 @@
                 }
             };
 
-            const step1PreDone = Boolean(user?.pretest && user.pretest !== '-');
-            const step2HoursDone = isExempt || computedProgress >= MIN_STUDY_PERCENT;
-            const step3LabDone = Boolean(user?.skillLabPassed);
-            const step4PostDone = Boolean(user?.passed || (user?.posttestPercent >= MIN_POSTTEST_PERCENT));
-            const step5CertDone = Boolean(user?.certificateCode && step4PostDone);
+            const posttestStatusText = user?.posttest && user.posttest !== '-'
+                ? user.posttest
+                : (canTakePosttest
+                    ? `พร้อมสอบ ≥${MIN_POSTTEST_PERCENT}%`
+                    : (!isExempt && !step1PreDone
+                        ? 'รอทำ Pre-test'
+                        : (!step2HoursDone && !step3LabDone
+                            ? 'รอ VDO & AI Lab'
+                            : (!step2HoursDone ? 'รอชั่วโมง VDO ครบ' : 'รอผ่าน AI Skill Lab'))));
 
             return (
                 <div className="min-h-dvh flex flex-col bg-[var(--neu-bg)] text-[var(--neu-text)]">
@@ -2775,7 +3139,11 @@
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
                                             <span className="px-3.5 py-1.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-xs font-bold text-[var(--neu-teal)]">
-                                                {isExempt ? '✓ เทียบโอนชั่วโมง 100%' : `⏱️ ${formatStudyTimeSafe(studySeconds)} (${computedProgress}%)`}
+                                                {isExempt
+                                                    ? '✓ เทียบโอนชั่วโมง VDO 100%'
+                                                    : (!step1PreDone
+                                                        ? '🔒 ทำ Pre-test เพื่อเริ่มนับชั่วโมง'
+                                                        : `⏱️ ${formatStudyTimeSafe(studySeconds)} (${computedProgress}%)`)}
                                             </span>
                                         </div>
                                     </div>
@@ -2784,6 +3152,18 @@
                                         <div className="neu-progress-fill" style={{ width: `${computedProgress}%` }} />
                                     </div>
 
+                                    {!isExempt && !step1PreDone && (
+                                        <div className="neu-inset p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                                            <div className="space-y-0.5">
+                                                <span className="font-display font-extrabold text-[var(--neu-rose)] block">กรุณาทำแบบทดสอบก่อนเรียน (Pre-test) เป็นขั้นตอนแรกค่ะ</span>
+                                                <span className="text-[var(--neu-text-sub)] block">เมื่อทำ Pre-test เสร็จแล้ว สามารถเลือกสะสมชั่วโมงเรียน VDO หรือเข้าห้องฝึก AI Skill Lab ก่อนก็ได้ค่ะ</span>
+                                            </div>
+                                            <button type="button" onClick={() => { setQuizAnswers({}); setView('pretest'); }} className="neu-btn-teal touch-target px-4 py-2 font-display font-bold text-xs shrink-0">
+                                                เริ่มทำ Pre-test →
+                                            </button>
+                                        </div>
+                                    )}
+
                                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
                                         <button type="button" onClick={() => { setQuizAnswers({}); setView('pretest'); }} className={`neu-step-pill ${step1PreDone ? 'is-active' : ''} p-3 text-left space-y-0.5`}>
                                             <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] block">STEP 1 {step1PreDone ? '✓' : ''}</span>
@@ -2791,27 +3171,37 @@
                                             <span className="font-mono text-[10px] text-[var(--neu-text-muted)]">{user.pretest && user.pretest !== '-' ? user.pretest : 'ยังไม่ได้ทำ'}</span>
                                         </button>
 
-                                        <div className={`neu-step-pill ${step2HoursDone ? 'is-active' : ''} p-3 text-left space-y-0.5`}>
+                                        <div className={`neu-step-pill ${step2HoursDone ? 'is-active' : ''} ${!isExempt && !step1PreDone ? 'opacity-60' : ''} p-3 text-left space-y-0.5`}>
                                             <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] block">STEP 2 {step2HoursDone ? '✓' : ''}</span>
-                                            <span className="font-display font-bold text-[var(--neu-text)] block">ชั่วโมงเรียน</span>
-                                            <span className="font-mono text-[10px] text-[var(--neu-text-muted)]">{isExempt ? 'เทียบโอน 100%' : `${computedProgress}% / ${MIN_STUDY_PERCENT}%`}</span>
+                                            <span className="font-display font-bold text-[var(--neu-text)] block">ชั่วโมง VDO</span>
+                                            <span className="font-mono text-[10px] text-[var(--neu-text-muted)]">{isExempt ? 'เทียบโอน 100%' : (!step1PreDone ? 'รอทำ Pre-test' : `${computedProgress}% / ${MIN_STUDY_PERCENT}%`)}</span>
                                         </div>
-
-                                        <a href="./aiskilllab.html" className={`neu-step-pill ${step3LabDone ? 'is-active' : ''} p-3 text-left space-y-0.5 no-underline block`}>
-                                            <span className="font-mono text-[10px] font-bold text-[var(--neu-rose)] block">STEP 3 {step3LabDone ? '✓' : ''}</span>
-                                            <span className="font-display font-bold text-[var(--neu-text)] block">AI Skill Lab</span>
-                                            <span className="font-mono text-[10px] text-[var(--neu-text-muted)]">{user.skillLabBestScore ? `${user.skillLabBestScore}/100` : '10 สเต็ป →'}</span>
-                                        </a>
 
                                         <button
                                             type="button"
-                                            disabled={!step2HoursDone}
-                                            onClick={() => { setQuizAnswers({}); setView('posttest'); }}
+                                            onClick={handleEnterSkillLab}
+                                            className={`neu-step-pill ${step3LabDone ? 'is-active' : ''} ${!canEnterSkillLab ? 'opacity-55' : ''} p-3 text-left space-y-0.5`}
+                                        >
+                                            <span className="font-mono text-[10px] font-bold text-[var(--neu-rose)] block">STEP 3 {step3LabDone ? '✓' : ''}</span>
+                                            <span className="font-display font-bold text-[var(--neu-text)] block">AI Skill Lab</span>
+                                            <span className="font-mono text-[10px] text-[var(--neu-text-muted)]">
+                                                {!canEnterSkillLab
+                                                    ? 'รอทำ Pre-test'
+                                                    : (step3LabDone
+                                                        ? `ล่าสุด ${skillLabLatestScore ?? '-'}/100 (ครั้งที่ ${skillLabAttemptsCount})`
+                                                        : 'กรณีศึกษาคุณฌิชา →')}
+                                            </span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            disabled={!canTakePosttest}
+                                            onClick={handleOpenPosttest}
                                             className={`neu-step-pill ${step4PostDone ? 'is-active' : ''} p-3 text-left space-y-0.5 disabled:opacity-50`}
                                         >
                                             <span className="font-mono text-[10px] font-bold text-[var(--neu-sky)] block">STEP 4 {step4PostDone ? '✓' : ''}</span>
                                             <span className="font-display font-bold text-[var(--neu-text)] block">Post-test</span>
-                                            <span className="font-mono text-[10px] text-[var(--neu-text-muted)]">{user.posttest && user.posttest !== '-' ? user.posttest : (step2HoursDone ? `พร้อมสอบ ≥${MIN_POSTTEST_PERCENT}%` : 'รอชั่วโมงครบ')}</span>
+                                            <span className="font-mono text-[10px] text-[var(--neu-text-muted)]">{posttestStatusText}</span>
                                         </button>
 
                                         <button
@@ -2898,28 +3288,42 @@
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <a href="./aiskilllab.html" className="neu-card p-4 flex items-center justify-between gap-3 no-underline hover:border-[var(--neu-rose-soft)]">
+                                            <button
+                                                type="button"
+                                                onClick={handleEnterSkillLab}
+                                                className={`neu-card p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-[var(--neu-rose-soft)] ${!canEnterSkillLab ? 'opacity-60' : ''}`}
+                                            >
                                                 <div className="flex items-center gap-3">
                                                     <span className="neu-icon-well text-[var(--neu-rose)]"><Icon name="HeartPulse" size={20} /></span>
                                                     <div>
-                                                        <span className="font-display font-extrabold text-sm text-[var(--neu-text)] block">เข้าห้องฝึก AI Skill Lab 10 สเต็ป</span>
-                                                        <span className="text-[11px] text-[var(--neu-text-muted)] block">ฝึกสื่อสารกับครอบครัวบนฉากต้นดอกท้อ</span>
+                                                        <span className="font-display font-extrabold text-sm text-[var(--neu-text)] block">
+                                                            {step3LabDone ? 'ฝึกซ้ำห้อง AI Skill Lab (บันทึกครั้งล่าสุด)' : 'เข้าห้องฝึก AI Skill Lab 10 สเต็ป'}
+                                                        </span>
+                                                        <span className="text-[11px] text-[var(--neu-text-muted)] block">
+                                                            {!canEnterSkillLab
+                                                                ? 'กรุณาทำ Pre-test ก่อนเปิดใช้งานห้องฝึก 3 มิติ'
+                                                                : 'กรณีศึกษาคุณฌิชา • ห้องรับรอง 3 มิติ อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี'}
+                                                        </span>
                                                     </div>
                                                 </div>
                                                 <Icon name="ChevronRight" size={18} className="text-[var(--neu-rose)] shrink-0" />
-                                            </a>
+                                            </button>
 
                                             <button
                                                 type="button"
-                                                disabled={!step2HoursDone}
-                                                onClick={() => { setQuizAnswers({}); setView('posttest'); }}
+                                                disabled={!canTakePosttest}
+                                                onClick={handleOpenPosttest}
                                                 className="neu-card p-4 flex items-center justify-between gap-3 text-left cursor-pointer disabled:opacity-55"
                                             >
                                                 <div className="flex items-center gap-3">
                                                     <span className="neu-icon-well text-[var(--neu-teal)]"><Icon name="Award" size={20} /></span>
                                                     <div>
                                                         <span className="font-display font-extrabold text-sm text-[var(--neu-text)] block">ทำแบบทดสอบหลังเรียน (Post-test)</span>
-                                                        <span className="text-[11px] text-[var(--neu-text-muted)] block">เกณฑ์ผ่าน ≥ {MIN_POSTTEST_PERCENT}% เพื่อรับใบประกาศฯ</span>
+                                                        <span className="text-[11px] text-[var(--neu-text-muted)] block">
+                                                            {canTakePosttest
+                                                                ? `พร้อมสอบแล้ว • เกณฑ์ผ่าน ≥ ${MIN_POSTTEST_PERCENT}% เพื่อรับใบประกาศฯ`
+                                                                : `ปลดล็อกเมื่อครบ VDO ≥ ${MIN_STUDY_PERCENT}% และผ่าน AI Skill Lab`}
+                                                        </span>
                                                     </div>
                                                 </div>
                                                 <Icon name="ChevronRight" size={18} className="text-[var(--neu-teal)] shrink-0" />
