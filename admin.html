@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="th" data-theme="light">
 <head>
@@ -32,7 +31,7 @@
             manifest.href = './manifest.json';
             document.head.appendChild(manifest);
 
-            ['./data.js', './learning-core.js?v=202719', './cert-engine.js'].forEach(function (src) {
+            ['./data.js', './learning-core.js?v=202793', './cert-engine.js'].forEach(function (src) {
               const s = document.createElement('script');
               s.src = src;
               s.async = false;
@@ -685,6 +684,14 @@
             } catch (_) { return false; }
         }
 
+        const SKILLLAB_AXIS_META = [
+            { key: 'empathy', labelTH: 'ความเห็นอกเห็นใจ (Empathy)', shortTH: 'Empathy' },
+            { key: 'clarity', labelTH: 'ความชัดเจนทางคลินิก (Clarity)', shortTH: 'Clarity' },
+            { key: 'decoupling', labelTH: 'การแยกประเด็น (Decoupling)', shortTH: 'Decoupling' },
+            { key: 'ethics', labelTH: 'จริยธรรมวิชาชีพ (Ethics)', shortTH: 'Ethics' },
+            { key: 'autonomy', labelTH: 'เคารพการตัดสินใจญาติ (Autonomy)', shortTH: 'Autonomy' }
+        ];
+
         function getUserLicense(u) { return String(u?.license || u?.id || '-').trim(); }
         function parsePosttestScorePct(posttestStr) {
             const m = String(posttestStr || '').match(/(\d+)\s*\/\s*(\d+)/);
@@ -692,17 +699,109 @@
         }
         function parsePosttestPassed(u) {
             if (!u) return false;
-            return u.status === 'ผ่าน' || parsePosttestScorePct(u.posttest) >= MIN_POSTTEST_PERCENT;
+            return Boolean(
+                u.status === 'ผ่าน' ||
+                u.passed === true ||
+                Number(u.posttestPercent || 0) >= MIN_POSTTEST_PERCENT ||
+                parsePosttestScorePct(u.posttest) >= MIN_POSTTEST_PERCENT
+            );
         }
         function isHoursExemptUser(u) {
-            return Boolean(u && (u.studyHoursExempt || u.userType === 'เทียบโอน' || u.classificationCode === 'CREDIT_TRANSFER'));
+            return Boolean(
+                u && (
+                    u.studyHoursExempt ||
+                    u.isExemptHours ||
+                    u.userType === 'เทียบโอน' ||
+                    u.userType === 'สอบเทียบโอน Onsite' ||
+                    u.classificationCode === 'CREDIT_TRANSFER'
+                )
+            );
+        }
+
+        function resolveUserStudyProgressPct(u) {
+            if (!u) return 0;
+            if (isHoursExemptUser(u)) return 100;
+            if (typeof u.progress === 'number' && u.progress > 0) return Math.min(100, Math.round(u.progress));
+            const sec = Number(u.studySeconds || 0);
+            if (sec > 0) {
+                const req = Math.max(60, Math.round(Number(u.trainingHours || 8) * 3600 * (MIN_STUDY_PERCENT / 100)));
+                return Math.min(100, Math.round((sec / req) * 100));
+            }
+            return 0;
+        }
+
+        function resolveUserSatisfactionAvg(u) {
+            if (!u) return null;
+            if (typeof u.satisfactionScore === 'number' && u.satisfactionScore > 0) return Number(u.satisfactionScore);
+            if (u.evaluation && u.evaluation.ratings && typeof u.evaluation.ratings === 'object') {
+                const vals = Object.values(u.evaluation.ratings).map(Number).filter(n => Number.isFinite(n) && n > 0);
+                if (vals.length > 0) return Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2));
+            }
+            return null;
+        }
+
+        function resolveSkillLabSnapshot(u) {
+            if (!u) return null;
+            const latest = u.skillLabLatest && typeof u.skillLabLatest === 'object' ? u.skillLabLatest : null;
+            const hist = Array.isArray(u.skillLabHistory) ? u.skillLabHistory : [];
+            const lastHist = hist.length > 0 ? hist[hist.length - 1] : null;
+            const rawAxes = u.skillLabAxes || latest?.axes || u.skillLabLatestRadar || null;
+            const axes = {};
+            let hasAnyAxis = false;
+            SKILLLAB_AXIS_META.forEach(ax => {
+                const rawVal = rawAxes ? rawAxes[ax.key] : undefined;
+                const num = Number(rawVal);
+                if (rawVal !== undefined && rawVal !== null && rawVal !== '' && Number.isFinite(num)) {
+                    axes[ax.key] = num;
+                    hasAnyAxis = true;
+                }
+            });
+
+            const lastScoreRaw = u.skillLabLastScore ?? latest?.score ?? (typeof lastHist?.score === 'number' ? lastHist.score : null);
+            const lastScore = lastScoreRaw !== null && lastScoreRaw !== undefined && Number.isFinite(Number(lastScoreRaw)) ? Math.round(Number(lastScoreRaw)) : null;
+            const bestScoreRaw = typeof u.skillLabBestScore === 'number'
+                ? u.skillLabBestScore
+                : (lastScore !== null ? lastScore : (hist.length > 0 ? Math.max(...hist.map(h => Number(h.score || 0))) : null));
+            const bestScore = bestScoreRaw !== null && bestScoreRaw !== undefined && Number.isFinite(Number(bestScoreRaw)) ? Math.round(Number(bestScoreRaw)) : null;
+
+            const preEffRaw = u.preSelfEfficacyAvg ?? latest?.preSelfEfficacyAvg ?? (typeof CORE.computeSelfEfficacyAvg === 'function' ? CORE.computeSelfEfficacyAvg(latest?.preEff) : null);
+            const postEffRaw = u.postSelfEfficacyAvg ?? latest?.postSelfEfficacyAvg ?? (typeof CORE.computeSelfEfficacyAvg === 'function' ? CORE.computeSelfEfficacyAvg(latest?.postEff) : null);
+            const preEff = preEffRaw !== null && preEffRaw !== undefined && Number.isFinite(Number(preEffRaw)) && Number(preEffRaw) > 0 ? Number(preEffRaw) : null;
+            const postEff = postEffRaw !== null && postEffRaw !== undefined && Number.isFinite(Number(postEffRaw)) && Number(postEffRaw) > 0 ? Number(postEffRaw) : null;
+
+            const decisionRaw = String(u.skillLabDecisionCode || latest?.decisionCode || lastHist?.decisionCode || '').trim().toUpperCase();
+            const decisionCode = ['CONSENT', 'THINKING', 'DECLINE'].includes(decisionRaw) ? decisionRaw : '';
+            const roleId = String(u.skillLabLearnerRoleId || latest?.learnerRoleId || '').trim();
+            const roleLabel = String(u.skillLabLearnerRoleLabel || latest?.learnerRoleLabel || '').trim();
+            const attempts = Number(u.skillLabAttempts || (latest ? 1 : hist.length));
+            const passed = Boolean(u.skillLabPassed || latest || hist.length > 0 || lastScore !== null);
+
+            return {
+                passed,
+                attempts,
+                lastScore,
+                bestScore,
+                displayScore: lastScore !== null ? lastScore : bestScore,
+                axes: hasAnyAxis ? axes : null,
+                decisionCode,
+                learnerRoleId: roleId,
+                learnerRoleLabel: roleLabel,
+                caseId: String(u.skillLabCaseId || latest?.caseId || lastHist?.caseId || ''),
+                difficultyId: String(u.skillLabDifficultyId || latest?.difficultyId || lastHist?.difficultyId || ''),
+                lang: String(u.skillLabLang || latest?.lang || 'th'),
+                silenceCount: Number(u.skillLabSilenceCount ?? latest?.silenceCount ?? lastHist?.silenceCount ?? 0),
+                triggerTotal: Number(u.skillLabTriggerTotal ?? latest?.triggerTotal ?? lastHist?.triggerTotal ?? 0),
+                preEff,
+                postEff,
+                timestamp: u.skillLabLastTimestamp || latest?.timestamp || ''
+            };
         }
 
         function resolveClassificationBadge(u) {
             if (isHoursExemptUser(u)) {
                 return { label: 'เทียบโอน', cls: 'bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] border-[var(--neu-teal-soft)] text-accent-adaptive' };
             }
-            if (u?.userType === 'เรียนต่อเนื่อง' || u?.classificationCode === 'CONTINUING') {
+            if (u?.userType === 'เรียนต่อเนื่อง' || u?.userType === 'กลับเข้าเรียนต่อ' || u?.classificationCode === 'CONTINUING') {
                 return { label: 'เรียนต่อเนื่อง', cls: 'bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] border-[var(--neu-border)] text-prism-adaptive' };
             }
             return { label: 'เรียนใหม่', cls: 'bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] border-[var(--neu-rose-soft)] text-rose-adaptive' };
@@ -711,39 +810,51 @@
         function resolveLearnerStatusInfo(u) {
             if (!u) return { statusLabel: 'ลงทะเบียนแล้ว', hoursLabel: 'กำลังสะสมชั่วโมง', activityName: '', isExempt: false };
             const exempt = isHoursExemptUser(u);
-            const studyEnough = exempt || Number(u.progress || 0) >= MIN_STUDY_PERCENT;
-            const labDone = Boolean(u.skillLabPassed || (Array.isArray(u.skillLabHistory) && u.skillLabHistory.length > 0));
-            const bestLab = Number(u.skillLabBestScore || 0);
+            const pct = resolveUserStudyProgressPct(u);
+            const studyEnough = exempt || pct >= MIN_STUDY_PERCENT;
+            const lab = resolveSkillLabSnapshot(u);
+            const labDone = Boolean(lab?.passed);
+            const labScore = Number(lab?.displayScore || 0);
             const passed = parsePosttestPassed(u) || Boolean(u.certificateCode);
             const hasPre = Boolean(u.pretest && u.pretest !== '-');
 
             const activityName = exempt
                 ? (u.hoursActivityName || 'กิจกรรมอบรม Onsite ที่ยืนยันแล้ว')
                 : (studyEnough ? (u.hoursActivityName || DEFAULT_ONLINE_COURSE_NAME) : '');
-            const hoursLabel = exempt ? 'เทียบโอน (ยกเว้นชั่วโมง 100%)' : (studyEnough ? 'ชั่วโมงครบ' : `กำลังสะสมชั่วโมง (${Math.round(Number(u.progress || 0))}%)`);
+            const hoursLabel = exempt ? 'เทียบโอน (ยกเว้นชั่วโมง 100%)' : (studyEnough ? 'ชั่วโมงครบ' : `กำลังสะสมชั่วโมง (${pct}%)`);
 
             let statusLabel = 'ลงทะเบียนแล้ว';
-            if (passed && bestLab >= 85) statusLabel = 'ผู้เชี่ยวชาญคลินิก';
+            if (passed && labScore >= 85) statusLabel = 'ผู้เชี่ยวชาญคลินิก';
             else if (passed) statusLabel = 'สำเร็จหลักสูตร';
-            else if (labDone) statusLabel = 'ผ่าน AI Skill Lab 3D';
-            else if (exempt) statusLabel = 'เทียบโอน (ชั่วโมงครบ)';
-            else if (studyEnough) statusLabel = 'ชั่วโมงครบ';
-            else if (hasPre || Number(u.progress || 0) > 0) statusLabel = 'กำลังสะสมชั่วโมง';
+            else if (labDone && studyEnough) statusLabel = 'พร้อมสอบ Post-test';
+            else if (labDone) statusLabel = 'ผ่าน AI Skill Lab (รอ VDO)';
+            else if (exempt) statusLabel = 'เทียบโอน (รอ AI Skill Lab)';
+            else if (studyEnough) statusLabel = 'ชั่วโมง VDO ครบ (รอ AI Lab)';
+            else if (hasPre || pct > 0) statusLabel = 'กำลังสะสมชั่วโมง';
 
             return { statusLabel, hoursLabel, activityName, isExempt: exempt };
         }
 
         function getUserFiveStepStatus(u) {
+            const pct = resolveUserStudyProgressPct(u);
             const step1Pre = Boolean(u?.pretest && u.pretest !== '-');
-            const step2Hours = isHoursExemptUser(u) || Number(u?.progress || 0) >= MIN_STUDY_PERCENT;
-            const step3Lab = Boolean(u?.skillLabPassed || (Array.isArray(u?.skillLabHistory) && u.skillLabHistory.length > 0));
+            const step2Hours = isHoursExemptUser(u) || pct >= MIN_STUDY_PERCENT;
+            const lab = resolveSkillLabSnapshot(u);
+            const step3Lab = Boolean(lab?.passed);
             const step4Post = parsePosttestPassed(u);
             const step5Cert = Boolean(u?.certificateClaimed || u?.certificateCode);
-            const hist = Array.isArray(u?.skillLabHistory) ? u.skillLabHistory : [];
-            const bestLab = typeof u?.skillLabBestScore === 'number'
-                ? u.skillLabBestScore
-                : (hist.length > 0 ? Math.max(...hist.map(h => h.score || 0)) : null);
-            return { step1Pre, step2Hours, step3Lab, step4Post, step5Cert, bestLab };
+            return {
+                step1Pre,
+                step2Hours,
+                step3Lab,
+                step4Post,
+                step5Cert,
+                progressPct: pct,
+                bestLab: lab?.displayScore ?? null,
+                lastLab: lab?.lastScore ?? null,
+                labAttempts: lab?.attempts ?? 0,
+                labDecision: lab?.decisionCode || ''
+            };
         }
 
         function formatThaiDateTimeFull(isoStr) {
@@ -907,10 +1018,14 @@
         function FiveStepTelemetryPills({ u, onToggleLab }) {
             const st = getUserFiveStepStatus(u);
             const info = resolveLearnerStatusInfo(u);
+            const labTitleParts = ['คลิกเพื่อสลับสถานะการผ่าน AI Skill Lab'];
+            if (st.bestLab !== null) labTitleParts.push(`คะแนนล่าสุด ${st.bestLab}/100`);
+            if (st.labAttempts > 0) labTitleParts.push(`ฝึก ${st.labAttempts} ครั้ง`);
+            if (st.labDecision) labTitleParts.push(`ผล: ${st.labDecision}`);
             const pills = [
                 { key: 'pre', label: 'Pre', done: st.step1Pre, title: `Pre-test: ${u.pretest || '-'}` },
-                { key: 'hr', label: info.isExempt ? 'เทียบโอน' : `${u.progress || 0}%`, done: st.step2Hours, title: info.activityName ? `${info.hoursLabel} — ${info.activityName}` : `เวลาเรียนสะสม (เกณฑ์ ≥${MIN_STUDY_PERCENT}%)` },
-                { key: 'lab', label: st.bestLab ? `Lab ${st.bestLab}` : 'Lab', done: st.step3Lab, clickable: true, title: 'คลิกเพื่อสลับสถานะการผ่าน AI Skill Lab' },
+                { key: 'hr', label: info.isExempt ? 'เทียบโอน' : `${st.progressPct}%`, done: st.step2Hours, title: info.activityName ? `${info.hoursLabel} — ${info.activityName}` : `เวลาเรียนสะสม (เกณฑ์ ≥${MIN_STUDY_PERCENT}%)` },
+                { key: 'lab', label: st.bestLab !== null ? `Lab ${st.bestLab}` : 'Lab', done: st.step3Lab, clickable: true, title: labTitleParts.join(' • ') },
                 { key: 'post', label: 'Post', done: st.step4Post, title: `Post-test: ${u.posttest || '-'}` },
                 { key: 'cert', label: 'Cert', done: st.step5Cert, title: u.certificateCode ? `รหัส: ${u.certificateCode}` : 'ยังไม่ออกใบประกาศฯ' }
             ];
@@ -1519,6 +1634,13 @@
                         totalUsers: usersList.length, passedUsers: 0, labUsers: 0,
                         csatSum: 0, csatCount: 0, skillScoreSum: 0, skillScoreCount: 0,
                         susSum: 0, susCount: 0, preEffSum: 0, preEffCount: 0, postEffSum: 0, postEffCount: 0,
+                        decision_CONSENT: 0, decision_THINKING: 0, decision_DECLINE: 0,
+                        axis_empathy_sum: 0, axis_empathy_count: 0,
+                        axis_clarity_sum: 0, axis_clarity_count: 0,
+                        axis_decoupling_sum: 0, axis_decoupling_count: 0,
+                        axis_ethics_sum: 0, axis_ethics_count: 0,
+                        axis_autonomy_sum: 0, axis_autonomy_count: 0,
+                        skillLabVersion: 'v2027.93',
                         updatedAt: new Date().toISOString()
                     };
                     usersList.forEach(u => {
@@ -1528,13 +1650,29 @@
                             summary.passedUsers += 1;
                             summary[`region_${rId}_passed`] = (summary[`region_${rId}_passed`] || 0) + 1;
                         }
-                        const st = getUserFiveStepStatus(u);
-                        if (st.step3Lab) summary.labUsers += 1;
-                        if (st.bestLab !== null) { summary.skillScoreSum += st.bestLab; summary.skillScoreCount += 1; }
-                        if (typeof u.satisfactionScore === 'number' && u.satisfactionScore > 0) { summary.csatSum += u.satisfactionScore; summary.csatCount += 1; }
+                        const lab = resolveSkillLabSnapshot(u);
+                        if (lab?.passed) summary.labUsers += 1;
+                        if (lab?.displayScore !== null && lab?.displayScore !== undefined) {
+                            summary.skillScoreSum += lab.displayScore;
+                            summary.skillScoreCount += 1;
+                        }
+                        if (lab?.decisionCode && summary[`decision_${lab.decisionCode}`] !== undefined) {
+                            summary[`decision_${lab.decisionCode}`] += 1;
+                        }
+                        if (lab?.axes) {
+                            SKILLLAB_AXIS_META.forEach(ax => {
+                                const val = lab.axes[ax.key];
+                                if (typeof val === 'number' && Number.isFinite(val)) {
+                                    summary[`axis_${ax.key}_sum`] += val;
+                                    summary[`axis_${ax.key}_count`] += 1;
+                                }
+                            });
+                        }
+                        const csatVal = resolveUserSatisfactionAvg(u);
+                        if (csatVal !== null) { summary.csatSum += csatVal; summary.csatCount += 1; }
                         if (typeof u.susScore === 'number' && u.susScore >= 0) { summary.susSum += u.susScore; summary.susCount += 1; }
-                        if (typeof u.preSelfEfficacyAvg === 'number' && u.preSelfEfficacyAvg > 0) { summary.preEffSum += u.preSelfEfficacyAvg; summary.preEffCount += 1; }
-                        if (typeof u.postSelfEfficacyAvg === 'number' && u.postSelfEfficacyAvg > 0) { summary.postEffSum += u.postSelfEfficacyAvg; summary.postEffCount += 1; }
+                        if (lab?.preEff !== null && lab?.preEff !== undefined) { summary.preEffSum += lab.preEff; summary.preEffCount += 1; }
+                        if (lab?.postEff !== null && lab?.postEff !== undefined) { summary.postEffSum += lab.postEff; summary.postEffCount += 1; }
                     });
                     await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'executive_summary', 'global'), summary);
                     showToast('คำนวณและบันทึกเอกสารสรุป 1-Read (executive_summary/global) เรียบร้อยค่ะ');
@@ -1551,21 +1689,27 @@
                     'ตำแหน่ง', 'สังกัด', 'หน่วยงาน/โรงพยาบาล', 'ประเภทผู้เรียน',
                     'สถานะปัจจุบัน', 'สถานะชั่วโมงอบรม', 'กิจกรรมอ้างอิงชั่วโมง',
                     'สถานะสอบ', 'Pretest', 'Posttest', 'ความคืบหน้า (%)',
-                    'AI Skill Lab Score', 'ความมั่นใจก่อนฝึก (1-5)', 'ความมั่นใจหลังฝึก (1-5)',
+                    'AI Skill Lab Score (ล่าสุด)', 'จำนวนครั้งที่ฝึก AI Lab', 'บทบาทวิชาชีพใน AI Lab', 'ผลตัดสินใจ AI Lab',
+                    'Empathy', 'Clarity', 'Decoupling', 'Ethics', 'Autonomy',
+                    'ความมั่นใจก่อนฝึก (1-5)', 'ความมั่นใจหลังฝึก (1-5)',
                     'SUS Score (0-100)', 'CSAT เฉลี่ย', 'รหัสประกาศนียบัตร'
                 ];
                 const rows = usersList.map(u => {
                     const st = getUserFiveStepStatus(u);
+                    const lab = resolveSkillLabSnapshot(u);
                     const info = resolveLearnerStatusInfo(u);
                     const prof = resolveProfessionGroupSafe(u);
                     const cls = resolveClassificationBadge(u);
+                    const csatVal = resolveUserSatisfactionAvg(u);
                     return [
                         u.name, prof, isNurseCneuUser(u) ? 'ใช่ (พยาบาล)' : 'ไม่ใช่', getUserLicense(u), u.email, u.phone,
                         u.position, u.department, u.hospital, cls.label,
                         info.statusLabel, info.hoursLabel, info.activityName || '-',
-                        u.status, u.pretest, u.posttest, isHoursExemptUser(u) ? 100 : (u.progress || 0),
-                        st.bestLab ?? '-', u.preSelfEfficacyAvg ?? '-', u.postSelfEfficacyAvg ?? '-',
-                        u.susScore ?? '-', u.satisfactionScore || '-', u.certificateCode || '-'
+                        parsePosttestPassed(u) ? 'ผ่าน' : (u.status || 'กำลังเรียน'), u.pretest || '-', u.posttest || '-', st.progressPct,
+                        lab?.displayScore ?? '-', lab?.attempts ?? 0, lab?.learnerRoleLabel || lab?.learnerRoleId || '-', lab?.decisionCode || '-',
+                        lab?.axes?.empathy ?? '-', lab?.axes?.clarity ?? '-', lab?.axes?.decoupling ?? '-', lab?.axes?.ethics ?? '-', lab?.axes?.autonomy ?? '-',
+                        lab?.preEff ?? '-', lab?.postEff ?? '-',
+                        u.susScore ?? '-', csatVal ?? '-', u.certificateCode || '-'
                     ].map(escapeCsvCell).join(',');
                 });
                 triggerCsvDownload(`organ_cloud_learners_${new Date().toISOString().split('T')[0]}.csv`, headers, rows);
@@ -1573,39 +1717,93 @@
             };
 
             const handleExportBlindTranscriptCsv = () => {
-                const headers = ['Blind_Case_ID', 'Case_ID', 'Difficulty', 'AI_Supervisor_Score', 'Decision', 'Silence_2_5s_Count', 'Trigger_Words', 'Pre_SelfEfficacy', 'Post_SelfEfficacy', 'Blind_Transcript_ZeroPII'];
+                const headers = [
+                    'Blind_Case_ID', 'Case_ID', 'Difficulty', 'Lang', 'Learner_Role_ID', 'Learner_Role_Label',
+                    'AI_SkillLab_Latest_Score', 'Attempts', 'Decision',
+                    'Axis_Empathy', 'Axis_Clarity', 'Axis_Decoupling', 'Axis_Ethics', 'Axis_Autonomy',
+                    'Silence_Count', 'Trigger_Words', 'Pre_SelfEfficacy', 'Post_SelfEfficacy', 'Delta_SelfEfficacy',
+                    'Blind_Transcript_ZeroPII'
+                ];
                 const rows = [];
                 let caseNo = 0;
                 usersList.forEach(u => {
-                    (Array.isArray(u.skillLabHistory) ? u.skillLabHistory : []).forEach(h => {
+                    const lab = resolveSkillLabSnapshot(u);
+                    const hasV2 = Boolean(u.skillLabLatest || u.skillLabAxes || u.skillLabLastScore !== undefined);
+                    if (hasV2 && lab?.passed) {
                         caseNo += 1;
+                        const delta = (lab.preEff !== null && lab.postEff !== null) ? Number((lab.postEff - lab.preEff).toFixed(2)) : '-';
                         rows.push([
-                            `CASE-${String(caseNo).padStart(3, '0')}`, h.caseId || h.personaId || '-', h.difficultyId || 'normal',
-                            h.score ?? '-', h.decisionCode || '-', h.silenceCount ?? 0, h.triggerTotal ?? 0,
-                            h.preSelfEfficacyAvg ?? u.preSelfEfficacyAvg ?? '-', h.postSelfEfficacyAvg ?? u.postSelfEfficacyAvg ?? '-',
-                            Array.isArray(h.blindTranscript) ? h.blindTranscript.map(t => `[T${t.turn} ${t.role}]: ${t.text}`).join(' | ') : '-'
+                            `CASE-${String(caseNo).padStart(3, '0')}`,
+                            lab.caseId || 'nicha_v2027_93',
+                            lab.difficultyId || 'standard',
+                            lab.lang || 'th',
+                            lab.learnerRoleId || resolveProfessionGroupSafe(u),
+                            lab.learnerRoleLabel || resolveProfessionGroupSafe(u),
+                            lab.displayScore ?? '-',
+                            lab.attempts || 1,
+                            lab.decisionCode || '-',
+                            lab.axes?.empathy ?? '-',
+                            lab.axes?.clarity ?? '-',
+                            lab.axes?.decoupling ?? '-',
+                            lab.axes?.ethics ?? '-',
+                            lab.axes?.autonomy ?? '-',
+                            lab.silenceCount ?? 0,
+                            lab.triggerTotal ?? 0,
+                            lab.preEff ?? '-',
+                            lab.postEff ?? '-',
+                            delta,
+                            Array.isArray(u.emotionalTrajectory) && u.emotionalTrajectory.length > 0
+                                ? `Emotions: ${u.emotionalTrajectory.map(e => (typeof e === 'string' ? e : (e?.emotion || e?.state || ''))).filter(Boolean).join(' -> ')}`
+                                : '-'
                         ].map(escapeCsvCell).join(','));
-                    });
+                    } else if (Array.isArray(u.skillLabHistory) && u.skillLabHistory.length > 0) {
+                        u.skillLabHistory.forEach(h => {
+                            caseNo += 1;
+                            const preE = h.preSelfEfficacyAvg ?? u.preSelfEfficacyAvg ?? null;
+                            const postE = h.postSelfEfficacyAvg ?? u.postSelfEfficacyAvg ?? null;
+                            const delta = (typeof preE === 'number' && typeof postE === 'number') ? Number((postE - preE).toFixed(2)) : '-';
+                            rows.push([
+                                `CASE-${String(caseNo).padStart(3, '0')}`,
+                                h.caseId || h.personaId || '-',
+                                h.difficultyId || 'normal',
+                                h.lang || 'th',
+                                h.learnerRoleId || resolveProfessionGroupSafe(u),
+                                h.learnerRoleLabel || resolveProfessionGroupSafe(u),
+                                h.score ?? '-',
+                                1,
+                                h.decisionCode || '-',
+                                '-', '-', '-', '-', '-',
+                                h.silenceCount ?? 0,
+                                h.triggerTotal ?? 0,
+                                preE ?? '-',
+                                postE ?? '-',
+                                delta,
+                                Array.isArray(h.blindTranscript) ? h.blindTranscript.map(t => `[T${t.turn} ${t.role}]: ${t.text}`).join(' | ') : '-'
+                            ].map(escapeCsvCell).join(','));
+                        });
+                    }
                 });
                 if (rows.length === 0) { showToast('ยังไม่มีประวัติฝึก AI Skill Lab สำหรับส่งออก R2R ค่ะ', 'info'); return; }
                 triggerCsvDownload(`organ_cloud_R2R_SkillLab_${new Date().toISOString().split('T')[0]}.csv`, headers, rows);
-                showToast(`ส่งออกข้อมูลวิจัย R2R (${rows.length} รอบฝึก • Zero-PII) เรียบร้อยแล้วค่ะ`);
+                showToast(`ส่งออกข้อมูลวิจัย R2R (${rows.length} รายการ • Zero-PII) เรียบร้อยแล้วค่ะ`);
             };
 
             // ============================================================================
-            // 6. COMPUTED STATS, ONSITE ARCHIVE & PROFESSION-FILTERED CNEU REPORTS
+            // 6. COMPUTED STATS, AI SKILL LAB v2027.93 ANALYTICS, ONSITE & CNEU REPORTS
             // ============================================================================
             const quickStats = useMemo(() => {
                 let passed = 0, lab = 0, exempt = 0, csatSum = 0, csatN = 0, susSum = 0, susN = 0;
                 let preEffSum = 0, preEffN = 0, postEffSum = 0, postEffN = 0;
                 usersList.forEach(u => {
                     if (parsePosttestPassed(u)) passed += 1;
-                    if (getUserFiveStepStatus(u).step3Lab) lab += 1;
+                    const labSnap = resolveSkillLabSnapshot(u);
+                    if (labSnap?.passed) lab += 1;
                     if (isHoursExemptUser(u)) exempt += 1;
-                    if (typeof u.satisfactionScore === 'number' && u.satisfactionScore > 0) { csatSum += u.satisfactionScore; csatN += 1; }
+                    const csatVal = resolveUserSatisfactionAvg(u);
+                    if (csatVal !== null) { csatSum += csatVal; csatN += 1; }
                     if (typeof u.susScore === 'number' && u.susScore >= 0) { susSum += u.susScore; susN += 1; }
-                    if (typeof u.preSelfEfficacyAvg === 'number' && u.preSelfEfficacyAvg > 0) { preEffSum += u.preSelfEfficacyAvg; preEffN += 1; }
-                    if (typeof u.postSelfEfficacyAvg === 'number' && u.postSelfEfficacyAvg > 0) { postEffSum += u.postSelfEfficacyAvg; postEffN += 1; }
+                    if (labSnap?.preEff !== null && labSnap?.preEff !== undefined) { preEffSum += labSnap.preEff; preEffN += 1; }
+                    if (labSnap?.postEff !== null && labSnap?.postEff !== undefined) { postEffSum += labSnap.postEff; postEffN += 1; }
                 });
                 return {
                     total: usersList.length, passed, lab, exempt,
@@ -1613,6 +1811,87 @@
                     avgSus: susN > 0 ? Math.round(susSum / susN) : '-',
                     preEff: preEffN > 0 ? (preEffSum / preEffN).toFixed(2) : '-',
                     postEff: postEffN > 0 ? (postEffSum / postEffN).toFixed(2) : '-'
+                };
+            }, [usersList]);
+
+            const skillLabAnalytics = useMemo(() => {
+                const axisAgg = {};
+                SKILLLAB_AXIS_META.forEach(ax => { axisAgg[ax.key] = { sum: 0, count: 0, maxVal: 0 }; });
+                const decisions = { CONSENT: 0, THINKING: 0, DECLINE: 0 };
+                const roleMap = {};
+                let totalPracticed = 0, scoreSum = 0, scoreCount = 0;
+
+                usersList.forEach(u => {
+                    const lab = resolveSkillLabSnapshot(u);
+                    if (!lab || !lab.passed) return;
+                    totalPracticed += 1;
+                    if (lab.displayScore !== null) {
+                        scoreSum += lab.displayScore;
+                        scoreCount += 1;
+                    }
+                    if (lab.decisionCode && decisions[lab.decisionCode] !== undefined) {
+                        decisions[lab.decisionCode] += 1;
+                    }
+                    if (lab.axes) {
+                        SKILLLAB_AXIS_META.forEach(ax => {
+                            const v = lab.axes[ax.key];
+                            if (typeof v === 'number' && Number.isFinite(v)) {
+                                axisAgg[ax.key].sum += v;
+                                axisAgg[ax.key].count += 1;
+                                if (v > axisAgg[ax.key].maxVal) axisAgg[ax.key].maxVal = v;
+                            }
+                        });
+                    }
+                    const rKey = lab.learnerRoleId || `prof_${resolveProfessionGroupSafe(u)}`;
+                    const rLabel = lab.learnerRoleLabel || lab.learnerRoleId || resolveProfessionGroupSafe(u);
+                    if (!roleMap[rKey]) {
+                        roleMap[rKey] = {
+                            roleId: rKey,
+                            label: rLabel,
+                            count: 0,
+                            scoreSum: 0,
+                            scoreCount: 0,
+                            preSum: 0,
+                            preCount: 0,
+                            postSum: 0,
+                            postCount: 0
+                        };
+                    }
+                    const bucket = roleMap[rKey];
+                    bucket.count += 1;
+                    if (lab.displayScore !== null) { bucket.scoreSum += lab.displayScore; bucket.scoreCount += 1; }
+                    if (lab.preEff !== null) { bucket.preSum += lab.preEff; bucket.preCount += 1; }
+                    if (lab.postEff !== null) { bucket.postSum += lab.postEff; bucket.postCount += 1; }
+                });
+
+                const decisionTotal = decisions.CONSENT + decisions.THINKING + decisions.DECLINE;
+                const allAxisMax = Math.max(...SKILLLAB_AXIS_META.map(ax => axisAgg[ax.key].maxVal), 0);
+                const axisScaleMax = allAxisMax > 0 && allAxisMax <= 20 ? 20 : 100;
+
+                const axesSummary = SKILLLAB_AXIS_META.map(ax => {
+                    const a = axisAgg[ax.key];
+                    const avg = a.count > 0 ? Number((a.sum / a.count).toFixed(1)) : null;
+                    const barPct = avg !== null ? Math.min(100, Math.round((avg / axisScaleMax) * 100)) : 0;
+                    return { ...ax, avg, count: a.count, scaleMax: axisScaleMax, barPct };
+                });
+
+                const roleRows = Object.values(roleMap)
+                    .map(r => {
+                        const preAvg = r.preCount > 0 ? Number((r.preSum / r.preCount).toFixed(2)) : null;
+                        const postAvg = r.postCount > 0 ? Number((r.postSum / r.postCount).toFixed(2)) : null;
+                        const delta = preAvg !== null && postAvg !== null ? Number((postAvg - preAvg).toFixed(2)) : null;
+                        const avgScore = r.scoreCount > 0 ? Math.round(r.scoreSum / r.scoreCount) : null;
+                        return { ...r, preAvg, postAvg, delta, avgScore };
+                    })
+                    .sort((a, b) => b.count - a.count);
+
+                return {
+                    totalPracticed,
+                    avgScore: scoreCount > 0 ? Math.round(scoreSum / scoreCount) : null,
+                    axesSummary,
+                    decisions,
+                    decisionTotal,
+                    roleRows
                 };
             }, [usersList]);
 
@@ -1740,7 +2019,7 @@
             const inspectorLinks = useMemo(() => ([
                 { id: 'elearn_home', group: 'e-Learning (learn.coerj.com)', title: 'หน้าแรกต้นดอกท้อ (index.html)', desc: 'หน้า Welcome + ฉากต้นดอกท้อ Ultra-Realism + ปุ่มเข้าสู่ระบบ', url: './index.html', icon: 'Home' },
                 { id: 'elearn_dash', group: 'e-Learning (learn.coerj.com)', title: 'ห้องเรียนหลัก (Classroom)', desc: 'ตรวจหน้าบทเรียน, AI สรุป 1 นาที, เอกสารประกอบการเรียน และ 5 ขั้นตอน', url: './index.html?return=dashboard', icon: 'BookOpen', requiresSession: true },
-                { id: 'elearn_lab', group: 'e-Learning (learn.coerj.com)', title: 'ห้องฝึก AI Skill Lab 10 สเต็ป', desc: 'ฉากหน้าผาต้นดอกท้อผลิบานตามแสงปราณ 10 สเต็ป + รายงาน 5 แกน', url: './aiskilllab.html', icon: 'HeartPulse', requiresSession: true },
+                { id: 'elearn_lab', group: 'e-Learning (learn.coerj.com)', title: 'ห้องฝึก AI Skill Lab v2027.93', desc: 'กรณีศึกษาคุณฌิชา • ห้องรับรอง 3 มิติ อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี (8 กลุ่ม 10 สเต็ป + รายงาน 5 แกน)', url: './aiskilllab.html', icon: 'HeartPulse', requiresSession: true },
                 { id: 'elearn_onsite', group: 'e-Learning (learn.coerj.com)', title: 'ศูนย์ลงทะเบียน Onsite', desc: 'ลงทะเบียนรวมศูนย์ + บัตร Digital Onsite Pass + QR เข้าสอบ', url: './onsite.html', icon: 'ClipboardList' },
                 { id: 'elearn_onsite_org', group: 'e-Learning (learn.coerj.com)', title: 'คลังรายชื่อ Onsite & ใบเซ็นชื่อ A4', desc: 'ตรวจรายชื่อย้อนหลังทุกรุ่นและสตูดิโอพิมพ์ใบเซ็นชื่อ PDF', url: './onsite.html?mode=organizer', icon: 'Printer' },
                 { id: 'elearn_verify', group: 'e-Learning (learn.coerj.com)', title: 'ตรวจสอบใบประกาศฯ QR', desc: 'หน้าตรวจสอบความถูกต้องประกาศนียบัตรดิจิทัลสาธารณะ', url: './verify.html', icon: 'QrCode' },
@@ -1757,18 +2036,32 @@
             const handleToggleAdminPreviewSession = () => {
                 const STORAGE_KEY = 'rjcloud_organ_state_v2027';
                 const SESSION_BACKUP_KEY = 'rjcloud_active_session_v2027';
+                const USER_V2_KEY = 'rjcloud_user_v2';
+                const USER_LEGACY_KEY = 'rjcloud_user';
+                const GAS_URL_KEY = 'rjcloud_gas_url';
+                const ACTIVE_LIC_KEY = 'rjcloud_skilllab_active_license_v2';
+
                 if (adminPreviewSessionActive) {
-                    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-                    try { sessionStorage.removeItem(SESSION_BACKUP_KEY); } catch (_) {}
+                    if (typeof CORE.clearSyncedLearnerSession === 'function') {
+                        CORE.clearSyncedLearnerSession();
+                    } else {
+                        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+                        try { sessionStorage.removeItem(SESSION_BACKUP_KEY); } catch (_) {}
+                        try { localStorage.removeItem(USER_V2_KEY); } catch (_) {}
+                        try { localStorage.removeItem(USER_LEGACY_KEY); } catch (_) {}
+                        try { localStorage.removeItem(ACTIVE_LIC_KEY); } catch (_) {}
+                    }
                     setAdminPreviewSessionActive(false);
                     setPreviewReloadKey(k => k + 1);
-                    showToast('ล้าง Session ทดลองของ Admin เรียบร้อยแล้วค่ะ', 'info');
+                    showToast('ล้าง Session ทดลองของ Admin ทุกคีย์เรียบร้อยแล้วค่ะ', 'info');
                     return;
                 }
                 const mockAdminLearner = {
                     id: 'ADMIN-PREVIEW',
                     license: 'ADMIN-PREVIEW',
                     isAdminPreviewSession: true,
+                    isSandboxPreview: true,
+                    courseId: courseCatalog[0]?.id || 'organ_donation_core',
                     activeCourseId: courseCatalog[0]?.id || 'organ_donation_core',
                     name: 'ผู้ดูแลระบบ (Admin Live Preview)',
                     nameEN: 'Admin Inspector, RN',
@@ -1781,23 +2074,44 @@
                     userType: 'เทียบโอน',
                     classificationCode: 'CREDIT_TRANSFER',
                     studyHoursExempt: true,
+                    isExemptHours: true,
                     progress: 100,
                     pretest: '38/40',
                     posttest: '39/40',
+                    posttestPercent: 98,
+                    passed: true,
                     status: 'ผ่าน',
                     skillLabPassed: true,
+                    skillLabLastScore: 94,
                     skillLabBestScore: 94,
+                    skillLabAttempts: 1,
                     skillLabHistory: [],
                     certificateClaimed: true,
                     certificateCode: 'RJC-2027-ADMIN',
                     certificateIssuedAt: new Date().toISOString()
                 };
-                const payload = JSON.stringify({ user: mockAdminLearner, savedAt: Date.now() });
-                try { localStorage.setItem(STORAGE_KEY, payload); } catch (_) {}
-                try { sessionStorage.setItem(SESSION_BACKUP_KEY, payload); } catch (_) {}
+                const gasUrl = systemConfig.appsScriptUrl || CONFIG.appsScriptUrl;
+                if (typeof CORE.saveSyncedLearnerSession === 'function') {
+                    CORE.saveSyncedLearnerSession(mockAdminLearner, gasUrl);
+                } else {
+                    const payload = JSON.stringify({ user: mockAdminLearner, savedAt: Date.now() });
+                    const flatPayload = JSON.stringify(mockAdminLearner);
+                    try { localStorage.setItem(STORAGE_KEY, payload); } catch (_) {}
+                    try { sessionStorage.setItem(SESSION_BACKUP_KEY, payload); } catch (_) {}
+                    try { localStorage.setItem(USER_V2_KEY, flatPayload); } catch (_) {}
+                    try { localStorage.setItem(USER_LEGACY_KEY, flatPayload); } catch (_) {}
+                    try { if (gasUrl) localStorage.setItem(GAS_URL_KEY, gasUrl); } catch (_) {}
+                }
+                try {
+                    localStorage.setItem(ACTIVE_LIC_KEY, JSON.stringify({
+                        license: 'ADMIN-PREVIEW',
+                        enteredAt: Date.now(),
+                        isAdminPreview: true
+                    }));
+                } catch (_) {}
                 setAdminPreviewSessionActive(true);
                 setPreviewReloadKey(k => k + 1);
-                showToast('เปิดสิทธิ์ Admin Preview Session แล้ว — เข้าตรวจห้องเรียนและ AI Skill Lab ได้ทันทีโดยไม่กระทบฐานข้อมูลจริงค่ะ');
+                showToast('เปิดสิทธิ์ Admin Preview Session แล้ว (ซิงค์ rjcloud_user_v2 ครบ) — เข้าตรวจห้องเรียนและ AI Skill Lab v2027.93 ได้ทันทีค่ะ');
             };
 
             const navItems = [
@@ -1924,6 +2238,113 @@
                                     <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">SUS / CSAT</span><span className="font-mono text-lg font-extrabold text-amber-adaptive">{quickStats.avgSus} / {quickStats.avgCsat}</span></div>
                                     <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">ความมั่นใจ Pre→Post</span><span className="font-mono text-lg font-extrabold text-accent-adaptive">{quickStats.preEff}→{quickStats.postEff}</span></div>
                                 </div>
+
+                                {/* AI Skill Lab v2027.93 Analytics & R2R Telemetry Panel */}
+                                <section className="spatial-card rounded-[28px] p-5 space-y-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <span className="font-mono text-[10px] font-bold text-rose-adaptive uppercase block">AI SKILL LAB v2027.93 • กรณีศึกษาคุณฌิชา (R2R &amp; 5-AXIS RUBRIC)</span>
+                                            <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0">สถิติผลฝึก AI Skill Lab (บันทึกครั้งล่าสุดของผู้เรียนทุกคน)</h3>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2 text-xs font-mono">
+                                            <span className="px-3.5 py-1.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-accent-adaptive font-bold">
+                                                ผ่าน AI Lab {skillLabAnalytics.totalPracticed} ราย
+                                            </span>
+                                            <span className="px-3.5 py-1.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-prism-adaptive font-bold">
+                                                คะแนนเฉลี่ย {skillLabAnalytics.avgScore !== null ? `${skillLabAnalytics.avgScore}/100` : '-'}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start text-xs">
+                                        {/* 5-Axis Average Scores */}
+                                        <div className="lg:col-span-5 neu-inset p-4 space-y-2.5">
+                                            <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block">คะแนนเฉลี่ย 5 แกนสมรรถนะสื่อสาร</span>
+                                            {skillLabAnalytics.axesSummary.map(ax => (
+                                                <div key={ax.key} className="space-y-1">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-semibold text-primary-adaptive truncate">{ax.labelTH}</span>
+                                                        <span className="font-mono font-bold text-accent-adaptive shrink-0">
+                                                            {ax.avg !== null ? `${ax.avg}/${ax.scaleMax}` : '-'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden p-[1px]">
+                                                        <div
+                                                            className="h-full rounded-full transition-all duration-500"
+                                                            style={{
+                                                                width: `${ax.barPct}%`,
+                                                                background: 'linear-gradient(90deg, #258077 0%, #5eead4 65%, #fda4af 100%)'
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Decision Ratio: CONSENT / THINKING / DECLINE */}
+                                        <div className="lg:col-span-3 neu-inset p-4 space-y-3">
+                                            <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">สัดส่วนผลตัดสินใจญาติ ({skillLabAnalytics.decisionTotal} ราย)</span>
+                                            {[
+                                                { code: 'CONSENT', label: 'ยินยอมบริจาค (CONSENT)', colorCls: 'text-accent-adaptive', barBg: '#247870' },
+                                                { code: 'THINKING', label: 'ขอปรึกษาครอบครัว (THINKING)', colorCls: 'text-amber-adaptive', barBg: '#b45309' },
+                                                { code: 'DECLINE', label: 'ปฏิเสธอย่างเคารพ (DECLINE)', colorCls: 'text-rose-adaptive', barBg: '#d9486b' }
+                                            ].map(item => {
+                                                const cnt = skillLabAnalytics.decisions[item.code] || 0;
+                                                const pct = skillLabAnalytics.decisionTotal > 0 ? Math.round((cnt / skillLabAnalytics.decisionTotal) * 100) : 0;
+                                                return (
+                                                    <div key={item.code} className="space-y-1">
+                                                        <div className="flex items-center justify-between gap-1.5">
+                                                            <span className={`font-bold ${item.colorCls}`}>{item.label}</span>
+                                                            <span className="font-mono font-bold text-primary-adaptive shrink-0">{cnt} ({pct}%)</span>
+                                                        </div>
+                                                        <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden">
+                                                            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: item.barBg }} />
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+
+                                        {/* Pre vs Post Self-Efficacy by learnerRoleId */}
+                                        <div className="lg:col-span-4 neu-inset p-4 space-y-2.5">
+                                            <span className="font-mono text-[10px] font-bold text-rose-adaptive uppercase block">เทียบความมั่นใจ Pre → Post แยกตามวิชาชีพ (learnerRoleId)</span>
+                                            {skillLabAnalytics.roleRows.length > 0 ? (
+                                                <div className="overflow-x-auto custom-scrollbar">
+                                                    <table className="w-full text-left border-collapse text-[11px]">
+                                                        <thead className="font-mono text-[9.5px] uppercase text-muted-adaptive border-b border-[var(--neu-divider)]">
+                                                            <tr>
+                                                                <th className="py-1.5 pr-2">บทบาทวิชาชีพ</th>
+                                                                <th className="py-1.5 px-1.5 text-center">คน</th>
+                                                                <th className="py-1.5 px-1.5 text-center">Pre→Post</th>
+                                                                <th className="py-1.5 pl-1.5 text-right">Δ</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody className="neu-divide">
+                                                            {skillLabAnalytics.roleRows.map(r => (
+                                                                <tr key={r.roleId}>
+                                                                    <td className="py-1.5 pr-2 font-semibold text-primary-adaptive truncate max-w-[140px]" title={`${r.label} (${r.roleId})`}>
+                                                                        {r.label}
+                                                                    </td>
+                                                                    <td className="py-1.5 px-1.5 text-center font-mono text-secondary-adaptive">{r.count}</td>
+                                                                    <td className="py-1.5 px-1.5 text-center font-mono font-bold text-prism-adaptive">
+                                                                        {r.preAvg ?? '-'}→{r.postAvg ?? '-'}
+                                                                    </td>
+                                                                    <td className={`py-1.5 pl-1.5 text-right font-mono font-extrabold ${r.delta !== null && r.delta >= 0 ? 'text-accent-adaptive' : 'text-rose-adaptive'}`}>
+                                                                        {r.delta !== null ? `${r.delta >= 0 ? '+' : ''}${r.delta.toFixed(2)}` : '-'}
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            ) : (
+                                                <p className="text-[11px] text-muted-adaptive m-0 py-4 text-center">
+                                                    ยังไม่มีข้อมูลผลฝึก AI Skill Lab v2027.93 ในฐานข้อมูลค่ะ
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </section>
 
                                 {showAddUser && (
                                     <form onSubmit={handleAddManualUser} className="spatial-card rounded-[1.75rem] p-5 space-y-3 border-aurora-400/40">
@@ -2581,7 +3002,7 @@
                                                                 <td>{u.hospital || '-'}</td>
                                                                 {cneuIncludeScores && (
                                                                     <td className="text-center font-mono text-[11px]">
-                                                                        {isHoursExemptUser(u) ? 'เทียบโอน' : `${u.progress || 0}%`} • Post {u.posttest || '-'} • Lab {st.bestLab ?? (st.step3Lab ? 'ผ่าน' : '-')}
+                                                                        {isHoursExemptUser(u) ? 'เทียบโอน' : `${st.progressPct}%`} • Post {u.posttest || '-'} • Lab {st.bestLab ?? (st.step3Lab ? 'ผ่าน' : '-')}
                                                                     </td>
                                                                 )}
                                                                 <td className="text-center font-mono font-bold">{u.certificateCode || '-'}</td>
@@ -2905,7 +3326,8 @@
                                                     title={`Admin Live Preview: ${activePreviewPage?.title}`}
                                                     src={activePreviewPage?.url}
                                                     className="w-full h-full border-0 block bg-[var(--neu-bg)]"
-                                                    allow="autoplay; fullscreen; picture-in-picture; microphone"
+                                                    allow="microphone; autoplay; fullscreen; picture-in-picture"
+                                                    allowFullScreen
                                                 />
                                             </div>
                                             <p className="text-[11px] font-mono text-muted-adaptive mt-2.5 text-center m-0">
@@ -2958,7 +3380,7 @@
                                 <label className="neu-inset p-4 flex items-center justify-between gap-3 cursor-pointer">
                                     <div>
                                         <p className="text-sm font-bold text-accent-adaptive">มอบสิทธิ์ “เทียบโอน (ยกเว้นชั่วโมง 100%)”</p>
-                                        <p className="text-xs text-muted-adaptive">ผู้เรียนสามารถทำ Pre-test → AI Skill Lab 3D → Post-test ≥ 80% ได้ทันทีโดยไม่ต้องสะสมเวลาวิดีโอซ้ำ</p>
+                                        <p className="text-xs text-muted-adaptive">ยกเว้นชั่วโมงวิดีโอ 100% โดยบังคับผ่านห้องฝึก AI Skill Lab 3D (กรณีศึกษาคุณฌิชา) ก่อนปลดล็อก Post-test ≥ 80%</p>
                                     </div>
                                     <input type="checkbox" checked={Boolean(transferModal.studyHoursExempt)} onChange={e => setTransferModal(p => ({ ...p, studyHoursExempt: e.target.checked }))} className="w-5 h-5 accent-emerald-600 shrink-0" />
                                 </label>
@@ -2996,4 +3418,3 @@
     ></script>
 </body>
 </html>
-```
