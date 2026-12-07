@@ -31,7 +31,7 @@
             manifest.href = './manifest.json';
             document.head.appendChild(manifest);
 
-            ['./data.js', './learning-core.js?v=202719'].forEach(function (src) {
+            ['./data.js', './learning-core.js?v=202793'].forEach(function (src) {
               const s = document.createElement('script');
               s.src = src;
               s.async = false;
@@ -350,6 +350,8 @@
         // ============================================================================
         const CORE = window.RJCLOUD_CORE || window.RJLearningCore || {};
         const PORTAL_DISPLAY_URL = 'https://learn.coerj.com';
+        // ซ่อนข้อความ CNEU ฝั่งหน้าบ้านชั่วคราว (ไม่กระทบฐานข้อมูล cneuEligible และระบบส่งรายชื่อหลังบ้าน admin.html)
+        const SHOW_PUBLIC_CNEU = false;
 
         const BUILTIN_CONFIG = {
             appName: 'organ cloud',
@@ -586,9 +588,10 @@
             const unlockText = onsiteCfg.forceUnlocked ? 'เปิดให้เข้าสู่ระบบได้ทันที' : formatThaiDateTime(unlockIso);
             const personalQrUrl = buildPersonalPortalUrl(reg.license, reg.targetCourseId || onsiteCfg.targetCourseId || DEFAULT_COURSE_ID);
             const isNurse = reg.professionGroup === 'พยาบาล' || reg.cneuEligible === true;
-            const creditText = isNurse && (cneuCfg.activityCode || cneuCfg.cneuCredits)
+            const allowPublicCneu = Boolean(SHOW_PUBLIC_CNEU || cneuCfg?.showPublicCneu === true);
+            const creditText = allowPublicCneu && isNurse && (cneuCfg.activityCode || cneuCfg.cneuCredits)
                 ? `สิทธิ์ CNEU: ${cneuCfg.activityCode || '-'} (${cneuCfg.cneuCredits || '-'} หน่วยคะแนน)`
-                : `รับรองชั่วโมงอบรมมาตรฐาน ${cneuCfg.trainingHours || 8} ชั่วโมง`;
+                : `รับรองชั่วโมงอบรมมาตรฐานวิชาชีพ ${cneuCfg.trainingHours || 8} ชั่วโมง พร้อมประกาศนียบัตรดิจิทัล QR`;
 
             // 1. พื้นหลังบัตรสีขาวสะอาด
             const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -741,7 +744,7 @@
             ctx.fillStyle = '#475569';
             ctx.font = '600 21px "Sarabun", sans-serif';
             ctx.fillText('ขั้นตอนเข้าใช้งาน:  1) สแกน QR หรือเข้า https://learn.coerj.com   2) กรอกเลขใบอนุญาต & ยืนยัน OTP ทางอีเมล', W / 2, 1442, W - 90);
-            ctx.fillText('3) ระบบปลดล็อกสิทธิ์เทียบโอนชั่วโมง 100% อัตโนมัติ   4) ทำแบบทดสอบ & ดาวน์โหลดใบประกาศนียบัตรทันที', W / 2, 1478, W - 90);
+            ctx.fillText('3) ระบบปลดล็อกเทียบโอนชั่วโมง VDO 100% อัตโนมัติ   4) ผ่าน AI Skill Lab (คุณฌิชา) → Post-test ≥ 80% & รับใบประกาศฯ', W / 2, 1478, W - 90);
 
             ctx.fillStyle = '#94a3b8';
             ctx.font = '600 18px "JetBrains Mono", monospace';
@@ -1252,6 +1255,7 @@
                         const syncedUser = {
                             ...(existingUser || {}),
                             id: cleanLic, license: cleanLic,
+                            courseId: targetCourseId,
                             activeCourseId: targetCourseId,
                             name: regPayload.name,
                             nameEN: regPayload.nameEN || existingUser?.nameEN || '',
@@ -1266,6 +1270,7 @@
                             classificationCode: 'CREDIT_TRANSFER',
                             userType: 'เทียบโอน',
                             studyHoursExempt: true,
+                            isExemptHours: true,
                             progress: 100,
                             hoursStatusLabel: 'เทียบโอน (ยกเว้นชั่วโมง 100%)',
                             hoursActivityName: onsiteConfig.activityTitle,
@@ -1328,6 +1333,22 @@
                         if (!fbDb) return;
                         try {
                             await deleteDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'onsite_registrations', rec.docId));
+                            const cleanLic = String(rec.license || '').trim().toUpperCase();
+                            const hasOtherActiveOnsite = allRegistrations.some(
+                                other => other.docId !== rec.docId &&
+                                    String(other.license || '').trim().toUpperCase() === cleanLic &&
+                                    !other.revoked && !other.cancelled
+                            );
+                            if (cleanLic && !hasOtherActiveOnsite) {
+                                await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_users', cleanLic), {
+                                    studyHoursExempt: false,
+                                    isExemptHours: false,
+                                    userType: 'เรียนใหม่',
+                                    classificationCode: 'NEW_LEARNER',
+                                    hoursStatusLabel: 'กำลังสะสมชั่วโมง',
+                                    updatedAt: new Date().toISOString()
+                                }, { merge: true }).catch(() => {});
+                            }
                             showToast('ยกเลิกการลงทะเบียนของท่านเรียบร้อยแล้วค่ะ');
                         } catch (err) {
                             showToast('ยกเลิกไม่สำเร็จ: ' + err.message, 'error');
@@ -1529,7 +1550,7 @@
                                                     })}
                                                 </div>
 
-                                                {form.professionGroup === 'พยาบาล' && (cneuConfig.activityCode || cneuConfig.cneuCredits) && (
+                                                {(SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true) && form.professionGroup === 'พยาบาล' && (cneuConfig.activityCode || cneuConfig.cneuCredits) && (
                                                     <div className="neu-inset p-3.5 space-y-0.5">
                                                         <p className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase m-0">✓ สิทธิ์รับหน่วยคะแนนการศึกษาต่อเนื่องทางการพยาบาล (CNEU • สภาการพยาบาล)</p>
                                                         <p className="font-display font-extrabold text-sm text-[var(--neu-text)] m-0">
@@ -1537,9 +1558,9 @@
                                                         </p>
                                                     </div>
                                                 )}
-                                                {form.professionGroup && form.professionGroup !== 'พยาบาล' && (
-                                                    <div className="neu-inset p-3.5 text-xs text-[var(--neu-text)] font-semibold">
-                                                        ✓ กลุ่ม <b>{form.professionGroup}</b> จะได้รับหนังสือรับรองและประกาศนียบัตรจำนวน <b className="font-mono text-[var(--neu-teal)]">{cneuConfig.trainingHours || 8}</b> ชั่วโมงการฝึกอบรมมาตรฐานวิชาชีพค่ะ
+                                                {form.professionGroup && !((SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true) && form.professionGroup === 'พยาบาล' && (cneuConfig.activityCode || cneuConfig.cneuCredits)) && (
+                                                    <div className="neu-inset p-3.5 text-xs text-[var(--neu-text)] font-semibold leading-relaxed">
+                                                        ✓ กลุ่ม <b>{form.professionGroup}</b> จะได้รับสิทธิ์เทียบโอนชั่วโมง VDO 100% พร้อมประกาศนียบัตรและหนังสือรับรองจำนวน <b className="font-mono text-[var(--neu-teal)]">{cneuConfig.trainingHours || 8}</b> ชั่วโมงการฝึกอบรมมาตรฐานวิชาชีพ (เข้าฝึก AI Skill Lab กรณีศึกษาคุณฌิชา แล้วทำ Post-test ≥ 80% ค่ะ)
                                                     </div>
                                                 )}
                                             </div>
@@ -1704,7 +1725,7 @@
                                         <div className="flex flex-wrap gap-2 text-xs">
                                             {[
                                                 { id: 'ALL', label: `ทั้งหมด (${selectedEventStats.total})` },
-                                                { id: 'พยาบาล', label: `พยาบาล • CNEU (${selectedEventStats.nurse})` },
+                                                { id: 'พยาบาล', label: (SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true) ? `พยาบาล • CNEU (${selectedEventStats.nurse})` : `พยาบาล (${selectedEventStats.nurse})` },
                                                 { id: 'แพทย์', label: `แพทย์ (${selectedEventStats.doctor})` },
                                                 { id: 'บุคลากรสหวิชาชีพ', label: `สหวิชาชีพ (${selectedEventStats.allied})` }
                                             ].map(f => (
@@ -1734,7 +1755,7 @@
                                         </p>
                                         <p className="text-xs font-bold text-slate-800 m-0">
                                             กลุ่มรายชื่อ: {orgProfFilter === 'ALL' ? 'รวมทุกกลุ่มวิชาชีพ' : `เฉพาะกลุ่ม${orgProfFilter}`} ({selectedEventRoster.length} ราย)
-                                            {orgProfFilter === 'พยาบาล' && cneuConfig.activityCode ? ` • รหัสกิจกรรม CNEU: ${cneuConfig.activityCode} (${cneuConfig.cneuCredits} หน่วยคะแนน)` : ''}
+                                            {(SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true) && orgProfFilter === 'พยาบาล' && cneuConfig.activityCode ? ` • รหัสกิจกรรม CNEU: ${cneuConfig.activityCode} (${cneuConfig.cneuCredits} หน่วยคะแนน)` : ''}
                                         </p>
                                     </div>
 
