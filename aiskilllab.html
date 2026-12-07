@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#e6ebf0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.92 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.93 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202792 -->
+  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202793 -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '202792';
+      window.__RJ_MODULE_VER = '202793';
       var h = window.location.hostname || '';
       var proto = window.location.protocol || '';
       var isSandbox = proto === 'about:' || proto === 'blob:' || proto === 'data:' || proto === 'file:' ||
@@ -294,7 +294,7 @@
 
       async function ensureSkillLabModulesOnRealHost() {
         if (!window.__RJ_IS_REAL_HOST) return;
-        var ver = window.__RJ_MODULE_VER || '202792';
+        var ver = window.__RJ_MODULE_VER || '202793';
         var hostModules = [
           { url: './data.js?v=' + ver, check: function () { return Boolean(window.RJCLOUD_CONFIG); }, timeout: 3500 },
           { url: './learning-core.js?v=202719', check: function () { return Boolean(window.RJCLOUD_CORE); }, timeout: 3500 },
@@ -544,6 +544,7 @@
       /* ฟังก์ชันสร้างภาพการ์ดผลประเมิน PNG (1080x1350) */
       function exportResultCardPng(opts) {
         try {
+          var isEnCard = opts.lang === 'en';
           var c = document.createElement('canvas');
           c.width = 1080; c.height = 1350;
           var ctx = c.getContext('2d');
@@ -556,32 +557,32 @@
           ctx.strokeRect(42, 42, 996, 1266);
 
           ctx.fillStyle = '#5eead4'; ctx.font = 'bold 28px Prompt, sans-serif';
-          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.92)', 74, 108);
+          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.93)', 74, 108);
           ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 42px Prompt, sans-serif';
-          ctx.fillText('ผลการประเมินทักษะสื่อสารคลินิก', 74, 168);
+          ctx.fillText(isEnCard ? 'Clinical Communication Assessment' : 'ผลการประเมินทักษะสื่อสารคลินิก', 74, 168);
           ctx.fillStyle = '#cbd5e1'; ctx.font = '26px Anuphan, sans-serif';
-          ctx.fillText('กรณีศึกษาคุณฌิชา (ภาวะสมองตาย • สหวิชาชีพ)', 74, 214);
+          ctx.fillText(isEnCard ? 'Nicha Case Study (Brain Death • Multidisciplinary)' : 'กรณีศึกษาคุณฌิชา (ภาวะสมองตาย • สหวิชาชีพ)', 74, 214);
 
           ctx.fillStyle = 'rgba(255,255,255,0.06)';
           ctx.fillRect(74, 250, 932, 165);
           ctx.fillStyle = '#94a3b8'; ctx.font = '24px Anuphan, sans-serif';
-          ctx.fillText('ผู้เรียน: ' + (opts.userName || 'บุคลากรสหวิชาชีพ') + '  (' + (opts.roleLabel || 'สหวิชาชีพ') + ')', 104, 304);
-          ctx.fillText('โหมดการฝึก: ' + (opts.difficulty === 'hard' ? 'Hard Mode' : 'Normal Mode') + '  •  วันที่: ' + new Date().toLocaleDateString('th-TH'), 104, 348);
+          ctx.fillText((isEnCard ? 'Learner: ' : 'ผู้เรียน: ') + (opts.userName || (isEnCard ? 'Multidisciplinary Clinician' : 'บุคลากรสหวิชาชีพ')) + '  (' + (opts.roleLabel || (isEnCard ? 'MDT' : 'สหวิชาชีพ')) + ')', 104, 304);
+          ctx.fillText((isEnCard ? 'Mode: ' : 'โหมดการฝึก: ') + (opts.difficulty === 'hard' ? 'Hard Mode' : 'Normal Mode') + (isEnCard ? '  •  Date: ' : '  •  วันที่: ') + new Date().toLocaleDateString(isEnCard ? 'en-US' : 'th-TH'), 104, 348);
           ctx.fillStyle = '#5eead4'; ctx.font = 'bold 24px Anuphan, sans-serif';
-          ctx.fillText(String(opts.decisionBadge || '').slice(0, 56), 104, 392);
+          ctx.fillText(String(opts.decisionBadge || '').slice(0, 58), 104, 392);
 
           ctx.fillStyle = '#5eead4'; ctx.font = 'bold 112px JetBrains Mono, monospace';
           ctx.fillText(String(opts.score || 0) + '/100', 74, 540);
           ctx.fillStyle = '#94a3b8'; ctx.font = '26px Prompt, sans-serif';
-          ctx.fillText('คะแนนสมรรถนะรวม 5 แกน', 74, 586);
+          ctx.fillText(isEnCard ? 'Overall 5-Axis Competency Score' : 'คะแนนสมรรถนะรวม 5 แกน', 74, 586);
 
           var radar = opts.radar || [];
           var axes = opts.axes || [];
           for (var i = 0; i < radar.length; i++) {
             var y = 665 + i * 98;
-            var ax = axes.find(function (a) { return a.key === radar[i].key; }) || { labelTH: radar[i].key };
+            var ax = axes.find(function (a) { return a.key === radar[i].key; }) || { labelTH: radar[i].key, labelEN: radar[i].key };
             ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 26px Anuphan, sans-serif';
-            ctx.fillText(ax.labelTH, 74, y);
+            ctx.fillText(isEnCard ? (ax.labelEN || ax.labelTH) : ax.labelTH, 74, y);
             ctx.fillStyle = '#5eead4'; ctx.font = 'bold 28px JetBrains Mono, monospace';
             ctx.fillText(String(radar[i].value) + '%', 920, y);
             ctx.fillStyle = 'rgba(255,255,255,0.12)';
@@ -591,7 +592,7 @@
           }
 
           ctx.fillStyle = '#94a3b8'; ctx.font = '22px Anuphan, sans-serif';
-          ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ • โรงพยาบาลราชวิถี', 74, 1258);
+          ctx.fillText(isEnCard ? 'Center of Excellence in Organ Transplantation • Rajavithi Hospital' : 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ • โรงพยาบาลราชวิถี', 74, 1258);
 
           var link = document.createElement('a');
           link.download = 'AI-Skill-Lab-Nicha-' + Date.now() + '.png';
@@ -719,6 +720,11 @@
 
           var langState = useState('th');
           var lang = langState[0], setLang = langState[1];
+          var isEn = lang === 'en';
+
+          useEffect(function () {
+            document.documentElement.setAttribute('lang', isEn ? 'en' : 'th');
+          }, [isEn]);
 
           var diffState = useState('normal');
           var difficulty = diffState[0], setDifficulty = diffState[1];
@@ -1164,14 +1170,17 @@
             var propsMap = SCENARIO.PROP_RESPONSES || FALLBACK_SCENARIO.PROP_RESPONSES;
             var cfg = propsMap[propKey] || propsMap.tissue;
             if (!cfg) return;
-            var reply = SCENARIO.formatNichaLine(lang === 'en' ? (cfg.en || cfg.th) : cfg.th, identity);
+            var reply = SCENARIO.formatNichaLine(isEn ? (cfg.en || cfg.th) : cfg.th, identity);
             var nextTrust = Math.min(100, trustScore + (propKey === 'tissue' ? 5 : 4));
             setTrustScore(nextTrust);
             setNichaLine(reply);
-            setNichaCue(cfg.cueTH || '');
-            setCoachNote(propKey === 'tissue' ? '🧻 ยื่นกระดาษทิชชู่ให้คุณฌิชา (+5% Trust)' : '☕ ยื่นกาแฟอุ่นให้คุณฌิชา (+4% Trust)');
+            setNichaCue(isEn ? (cfg.cueEN || (propKey === 'tissue' ? 'Gently wiping her tears with the tissue as her breathing slowly steadies' : 'Holding the warm cup of coffee with both hands and taking a deeper breath')) : (cfg.cueTH || ''));
+            var propToast = propKey === 'tissue'
+              ? (isEn ? '🧻 Offered tissues to Nicha (+5% Trust)' : '🧻 ยื่นกระดาษทิชชู่ให้คุณฌิชา (+5% Trust)')
+              : (isEn ? '☕ Offered warm coffee to Nicha (+4% Trust)' : '☕ ยื่นกาแฟอุ่นให้คุณฌิชา (+4% Trust)');
+            setCoachNote(propToast);
             if (fxCtrlRef.current) fxCtrlRef.current.lookAtProp(propKey);
-            showToast(propKey === 'tissue' ? '🧻 ยื่นทิชชู่ให้คุณฌิชา (+5% Trust)' : '☕ ยื่นกาแฟอุ่นให้คุณฌิชา (+4% Trust)');
+            showToast(propToast);
             speakNicha(reply, cfg.affect || { emotion: 'CALM' }, cfg.emotionBeats || [], lang);
           };
 
@@ -1184,7 +1193,7 @@
             setSilenceCount(function (c) { return c + 1; });
             setTrustScore(function (t) { return Math.min(100, t + 6); });
             if (fxCtrlRef.current) fxCtrlRef.current.setListening(true);
-            showToast('🤫 เว้นความเงียบเยียวยา 2.5 วินาที (+6% Trust)');
+            showToast(isEn ? '🤫 Held 2.5s therapeutic silence (+6% Trust)' : '🤫 เว้นความเงียบเยียวยา 2.5 วินาที (+6% Trust)');
             var remain = 3;
             var iv = setInterval(function () {
               remain -= 1;
@@ -1200,7 +1209,7 @@
           var handleToggleMic = function () {
             var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) {
-              showToast('เบราว์เซอร์นี้ไม่รองรับไมค์แปลงเสียง กรุณาพิมพ์แทนค่ะ');
+              showToast(isEn ? 'Speech recognition is not supported on this browser. Please type instead.' : 'เบราว์เซอร์นี้ไม่รองรับไมค์แปลงเสียง กรุณาพิมพ์แทนค่ะ');
               return;
             }
             if (isMicLive && micRecRef.current) {
@@ -1267,13 +1276,27 @@
             if (window.__RJ_IS_REAL_HOST) {
               window.location.href = './index.html?return=posttest';
             } else {
-              showToast('✅ บันทึกผลฝึกเรียบร้อยแล้วค่ะ (โหมดพรีวิวเดี่ยว)');
+              showToast(isEn ? '✅ Training results saved (Standalone Preview mode)' : '✅ บันทึกผลฝึกเรียบร้อยแล้วค่ะ (โหมดพรีวิวเดี่ยว)');
             }
           };
 
           /* ==================== PHASE 1: BRIEFING ==================== */
           if (phase === 'briefing') {
-            var preLabels = [
+            var caseTitle = isEn
+              ? (OFFICIAL_CASE.titleEN || 'Nicha Case Study: Multidisciplinary Organ Donation Communication in Brain Death')
+              : OFFICIAL_CASE.titleTH;
+            var caseSubtitle = isEn
+              ? (OFFICIAL_CASE.subtitleEN || 'Nicha’s husband (Pat, 32) was struck by a car while crossing the street outside his workplace, sustaining severe head trauma. Physicians have formally confirmed brain death, and the ICU nurse referred the multidisciplinary team to support Nicha in the family lounge.')
+              : OFFICIAL_CASE.subtitleTH;
+            var caseSummary = isEn
+              ? (OFFICIAL_CASE.patientSummaryEN || 'Pat (Male, 32) • Struck by a car outside his office • Severe TBI with intracranial hemorrhage • Brain death formally confirmed twice (≥6 hrs apart) by 3 physicians including Apnea Test • ICU nurse requested multidisciplinary care for Nicha (wife).')
+              : OFFICIAL_CASE.patientSummary;
+
+            var preLabels = isEn ? [
+              '1. Confidence in explaining brain death clearly in plain language',
+              '2. Confidence in supporting grief and using therapeutic silence',
+              '3. Confidence in presenting organ donation respectfully without pressure'
+            ] : [
               '1. ความมั่นใจในการอธิบายภาวะสมองตายด้วยภาษาที่ญาติเข้าใจ',
               '2. ความมั่นใจในการประคองอารมณ์โศกเศร้าและใช้ความเงียบเยียวยา',
               '3. ความมั่นใจในการเปิดทางเลือกการบริจาคอวัยวะอย่างสมเกียรติ'
@@ -1284,21 +1307,26 @@
                 h('div', { className: 'flex items-center justify-between gap-2 flex-wrap' },
                   h('a', {
                     href: window.__RJ_IS_REAL_HOST ? './index.html' : '#',
-                    onClick: function (e) { if (!window.__RJ_IS_REAL_HOST) { e.preventDefault(); showToast('ปุ่มนี้จะพากลับหน้าหลัก index.html บนเว็บจริงค่ะ'); } },
+                    onClick: function (e) {
+                      if (!window.__RJ_IS_REAL_HOST) {
+                        e.preventDefault();
+                        showToast(isEn ? 'This button returns to index.html on the live site.' : 'ปุ่มนี้จะพากลับหน้าหลัก index.html บนเว็บจริงค่ะ');
+                      }
+                    },
                     className: 'neu-btn px-4 py-2 rounded-2xl text-xs font-semibold no-underline inline-flex items-center gap-1.5'
-                  }, '← กลับหน้าหลัก'),
+                  }, isEn ? '← Home' : '← กลับหน้าหลัก'),
                   h('div', { className: 'flex items-center gap-2' },
                     h('button', {
                       type: 'button',
-                      onClick: function () { setLang(lang === 'th' ? 'en' : 'th'); },
+                      onClick: function () { setLang(isEn ? 'th' : 'en'); },
                       className: 'neu-btn px-3 py-2 rounded-xl text-xs font-mono font-bold'
-                    }, lang === 'en' ? '🌐 EN' : '🌐 TH'),
+                    }, isEn ? '🌐 EN' : '🌐 TH'),
                     h('button', {
                       type: 'button',
                       onClick: toggleTheme,
                       className: 'neu-btn px-3 py-2 rounded-xl text-xs font-bold'
-                    }, theme === 'dark' ? '☀️ สว่าง' : '🌙 มืด'),
-                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.92')
+                    }, theme === 'dark' ? (isEn ? '☀️ Light' : '☀️ สว่าง') : (isEn ? '🌙 Dark' : '🌙 มืด')),
+                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.93')
                   )
                 ),
 
@@ -1306,14 +1334,14 @@
                 h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-5' },
                   h('div', { className: 'space-y-1.5' },
                     h('div', { className: 'text-[11px] font-mono font-bold uppercase tracking-wider neu-teal' }, 'ORGAN CLOUD 2.0 • AI SKILL LAB 10 STEPS'),
-                    h('h1', { className: 'font-display text-lg sm:text-2xl font-bold leading-snug m-0' }, OFFICIAL_CASE.titleTH),
-                    h('p', { className: 'text-xs sm:text-sm neu-text-sub leading-relaxed m-0' }, OFFICIAL_CASE.subtitleTH)
+                    h('h1', { className: 'font-display text-lg sm:text-2xl font-bold leading-snug m-0' }, caseTitle),
+                    h('p', { className: 'text-xs sm:text-sm neu-text-sub leading-relaxed m-0' }, caseSubtitle)
                   ),
 
                   /* ICU Handover Summary */
                   h('div', { className: 'neu-inset rounded-2xl p-4 space-y-1.5' },
-                    h('div', { className: 'text-xs font-bold neu-teal' }, '📋 ข้อมูลส่งต่อจากหอผู้ป่วยวิกฤต (ICU Handover)'),
-                    h('div', { className: 'text-xs neu-text-sub leading-relaxed' }, OFFICIAL_CASE.patientSummary)
+                    h('div', { className: 'text-xs font-bold neu-teal' }, isEn ? '📋 ICU Clinical Handover Summary' : '📋 ข้อมูลส่งต่อจากหอผู้ป่วยวิกฤต (ICU Handover)'),
+                    h('div', { className: 'text-xs neu-text-sub leading-relaxed' }, caseSummary)
                   ),
 
                   /* Optional Vimeo Prototype Video */
@@ -1322,7 +1350,9 @@
                       type: 'button',
                       onClick: function () { setShowVideo(!showVideo); },
                       className: 'neu-btn px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2'
-                    }, showVideo ? '▲ ซ่อนวิดีโอต้นแบบการสื่อสาร' : '▶ ดูวิดีโอต้นแบบการสื่อสาร (Vimeo)'),
+                    }, showVideo
+                      ? (isEn ? '▲ Hide Communication Prototype Video' : '▲ ซ่อนวิดีโอต้นแบบการสื่อสาร')
+                      : (isEn ? '▶ Watch Communication Prototype Video (Vimeo)' : '▶ ดูวิดีโอต้นแบบการสื่อสาร (Vimeo)')),
                     showVideo && h('div', { className: 'rounded-2xl overflow-hidden aspect-video bg-black' },
                       h('iframe', {
                         src: 'https://player.vimeo.com/video/' + OFFICIAL_CASE.vimeoPrototypeId + '?badge=0&autopause=0',
@@ -1340,22 +1370,22 @@
                       onClick: function () { setDifficulty('normal'); },
                       className: (difficulty === 'normal' ? 'neu-inset ring-2 ring-teal-500 ' : 'neu-btn ') + 'rounded-2xl p-3.5 text-left space-y-1'
                     },
-                      h('div', { className: 'font-display font-bold text-sm neu-teal' }, '🟢 Normal Mode (ฝึกพร้อมคู่มือ)'),
-                      h('div', { className: 'text-[11.5px] neu-text-sub' }, 'แสดงแนวทางสื่อสาร 10 สเต็ปและเกจความไว้วางใจ (Trust)')
+                      h('div', { className: 'font-display font-bold text-sm neu-teal' }, isEn ? '🟢 Normal Mode (Guided Practice)' : '🟢 Normal Mode (ฝึกพร้อมคู่มือ)'),
+                      h('div', { className: 'text-[11.5px] neu-text-sub' }, isEn ? 'Displays 10-step clinical coaching hints and the live Trust meter' : 'แสดงแนวทางสื่อสาร 10 สเต็ปและเกจความไว้วางใจ (Trust)')
                     ),
                     h('button', {
                       type: 'button',
                       onClick: function () { setDifficulty('hard'); },
                       className: (difficulty === 'hard' ? 'neu-inset ring-2 ring-rose-500 ' : 'neu-btn ') + 'rounded-2xl p-3.5 text-left space-y-1'
                     },
-                      h('div', { className: 'font-display font-bold text-sm neu-rose' }, '🔥 Hard Mode (ทดสอบจริง)'),
-                      h('div', { className: 'text-[11.5px] neu-text-sub' }, 'ซ่อนคำใบ้และเกจ Trust โต้ตอบจริงด้วยหลัก SPIKES + Decoupling')
+                      h('div', { className: 'font-display font-bold text-sm neu-rose' }, isEn ? '🔥 Hard Mode (Real Challenge)' : '🔥 Hard Mode (ทดสอบจริง)'),
+                      h('div', { className: 'text-[11.5px] neu-text-sub' }, isEn ? 'Hides hints and Trust meter for authentic SPIKES + Decoupling practice' : 'ซ่อนคำใบ้และเกจ Trust โต้ตอบจริงด้วยหลัก SPIKES + Decoupling')
                     )
                   ),
 
                   /* Pre Self-Efficacy */
                   h('div', { className: 'neu-inset rounded-2xl p-4 space-y-3' },
-                    h('div', { className: 'text-xs font-bold' }, '📊 ประเมินความมั่นใจก่อนฝึก (Pre Self-Efficacy: 1 = น้อยมาก, 5 = มากที่สุด)'),
+                    h('div', { className: 'text-xs font-bold' }, isEn ? '📊 Pre-Training Self-Efficacy (1 = Very Low, 5 = Very High)' : '📊 ประเมินความมั่นใจก่อนฝึก (Pre Self-Efficacy: 1 = น้อยมาก, 5 = มากที่สุด)'),
                     preLabels.map(function (lbl, idx) {
                       return h('div', { key: 'pre' + idx, className: 'flex flex-col sm:flex-row sm:items-center justify-between gap-2' },
                         h('span', { className: 'text-xs neu-text-sub' }, lbl),
@@ -1381,7 +1411,7 @@
                     type: 'button',
                     onClick: handleStartSession,
                     className: 'neu-cta w-full py-3.5 px-6 rounded-2xl font-display font-bold text-base border-0'
-                  }, '🚪 เริ่มเข้าห้องรับรองญาติ (พบคุณฌิชา)')
+                  }, isEn ? '🚪 Enter Family Lounge (Meet Nicha)' : '🚪 เริ่มเข้าห้องรับรองญาติ (พบคุณฌิชา)')
                 )
               )
             );
@@ -1418,8 +1448,8 @@
               /* Loading Sync Curtain */
               showCurtain && h('div', { className: 'fixed inset-0 z-50 bg-[#141210]/92 flex items-center justify-center p-6 text-center' },
                 h('div', { className: 'space-y-2 max-w-xs' },
-                  h('div', { className: 'font-display font-bold text-base text-teal-300' }, 'กำลังเปิดห้องรับรองญาติ ICU...'),
-                  h('div', { className: 'text-xs text-slate-300' }, 'กำลังจัดเตรียมฉาก 3 มิติและซิงก์เสียงคุณฌิชา')
+                  h('div', { className: 'font-display font-bold text-base text-teal-300' }, isEn ? 'Opening ICU Family Consultation Room...' : 'กำลังเปิดห้องรับรองญาติ ICU...'),
+                  h('div', { className: 'text-xs text-slate-300' }, isEn ? 'Preparing 3D stage and syncing Nicha’s voice' : 'กำลังจัดเตรียมฉาก 3 มิติและซิงก์เสียงคุณฌิชา')
                 )
               ),
 
@@ -1437,16 +1467,16 @@
                       type: 'button',
                       onClick: function () { stopSpeech(); setPhase('briefing'); },
                       className: 'hud-btn text-xs font-semibold'
-                    }, '← ออก'),
+                    }, isEn ? '← Exit' : '← ออก'),
                     h('button', {
                       type: 'button',
                       onClick: function () {
-                        var nextL = lang === 'th' ? 'en' : 'th';
+                        var nextL = isEn ? 'th' : 'en';
                         setLang(nextL);
                         initSession(nextL, true);
                       },
                       className: 'hud-btn is-active text-xs font-mono'
-                    }, lang === 'en' ? '🌐 EN' : '🌐 TH'),
+                    }, isEn ? '🌐 EN' : '🌐 TH'),
                     (!isModelLoaded && (window.RJCLOUD_SKILLLAB_FX || FX_MOD)) && h('button', {
                       type: 'button',
                       onClick: function () { if (glbInputRef.current) glbInputRef.current.click(); },
@@ -1475,13 +1505,13 @@
                     }, 'Hard'),
                     h('button', {
                       type: 'button',
-                      title: 'เริ่มใหม่',
+                      title: isEn ? 'Restart session' : 'เริ่มใหม่',
                       onClick: function () { initSession(lang, true); },
                       className: 'hud-btn text-xs'
                     }, '🔄'),
                     h('button', {
                       type: 'button',
-                      title: 'ตั้งค่า',
+                      title: isEn ? 'Settings' : 'ตั้งค่า',
                       onClick: function () { setShowSettings(true); },
                       className: 'hud-btn text-xs'
                     }, '⚙️')
@@ -1491,25 +1521,25 @@
                       type: 'button',
                       onClick: handleSilence,
                       className: 'hud-btn text-xs font-semibold ' + (silenceLeft > 0 ? 'is-active' : '')
-                    }, silenceLeft > 0 ? ('🤫 ' + silenceLeft + 's') : '🤫 เงียบ'),
+                    }, silenceLeft > 0 ? ('🤫 ' + silenceLeft + 's') : (isEn ? '🤫 Silence' : '🤫 เงียบ')),
                     h('button', {
                       type: 'button',
                       onClick: function () { handleGiveProp('tissue'); },
                       className: 'hud-btn text-xs font-semibold'
-                    }, '🧻 ทิชชู่'),
+                    }, isEn ? '🧻 Tissue' : '🧻 ทิชชู่'),
                     h('button', {
                       type: 'button',
                       onClick: function () { handleGiveProp('coffee'); },
                       className: 'hud-btn text-xs font-semibold'
-                    }, '☕ กาแฟ')
+                    }, isEn ? '☕ Coffee' : '☕ กาแฟ')
                   )
                 )
               ),
 
               /* Notice only when running standalone in Canvas Preview without 3D module */
               !(window.RJCLOUD_SKILLLAB_FX || FX_MOD) && h('div', { className: 'fixed top-24 left-1/2 -translate-x-1/2 z-10 max-w-sm px-4 text-center pointer-events-none' },
-                h('div', { className: 'font-display font-bold text-xs text-[#5eead4] text-halo' }, 'โหมดทดสอบ UI เดี่ยว (Canvas Preview)'),
-                h('div', { className: 'text-[11px] text-[#cbd5e1] leading-relaxed text-halo' }, 'หน้าพรีวิวนี้รันเฉพาะ aiskilllab.html ค่ะ อัปโหลดคู่กับ skilllab-fx-engine.js (v2027.92) บน GitHub เพื่อแสดงฉาก 3 มิติและคุณฌิชาเต็มรูปแบบ')
+                h('div', { className: 'font-display font-bold text-xs text-[#5eead4] text-halo' }, isEn ? 'Standalone UI Preview Mode' : 'โหมดทดสอบ UI เดี่ยว (Canvas Preview)'),
+                h('div', { className: 'text-[11px] text-[#cbd5e1] leading-relaxed text-halo' }, isEn ? 'This preview runs aiskilllab.html standalone. Upload alongside skilllab-fx-engine.js (v2027.93) on GitHub for the full 3D room and Nicha.' : 'หน้าพรีวิวนี้รันเฉพาะ aiskilllab.html ค่ะ อัปโหลดคู่กับ skilllab-fx-engine.js (v2027.93) บน GitHub เพื่อแสดงฉาก 3 มิติและคุณฌิชาเต็มรูปแบบ')
               ),
 
               /* Restore Dock Pull Tab */
@@ -1517,7 +1547,7 @@
                 type: 'button',
                 onClick: function () { setDockCollapsed(false); },
                 className: 'pull-tab fixed right-3 bottom-5 z-30 hud-btn is-active text-xs flex items-center gap-1 ' + (dockCollapsed ? '' : 'is-hidden')
-              }, '❮ 💬 บทสนทนา'),
+              }, isEn ? '❮ 💬 Conversation' : '❮ 💬 บทสนทนา'),
 
               /* Bottom-Right Frameless Clinical Conversation Dock */
               h('aside', {
@@ -1534,7 +1564,7 @@
                       h('span', { className: 'voice-bar' })
                     ),
                     isSpeaking
-                      ? h('button', { type: 'button', onClick: stopSpeech, className: 'hud-btn text-[11px] font-bold text-rose-300' }, '■ หยุดเสียง')
+                      ? h('button', { type: 'button', onClick: stopSpeech, className: 'hud-btn text-[11px] font-bold text-rose-300' }, isEn ? '■ Stop' : '■ หยุดเสียง')
                       : h('button', {
                           type: 'button',
                           onClick: function () {
@@ -1542,26 +1572,28 @@
                             speakNicha(last.text || nichaLine, last.affect, last.beats, lang);
                           },
                           className: 'hud-btn text-[11px] font-semibold text-teal-200'
-                        }, '🔊 ฟังซ้ำ')
+                        }, isEn ? '🔊 Replay' : '🔊 ฟังซ้ำ')
                   ),
                   h('button', {
                     type: 'button',
                     onClick: function () { setDockCollapsed(true); },
                     className: 'hud-btn text-[11.5px] font-bold text-teal-200'
-                  }, 'พับเก็บ ❯')
+                  }, isEn ? 'Hide ❯' : 'พับเก็บ ❯')
                 ),
 
                 /* Row 2: Nicha's Spoken Line & Non-Verbal Cue */
                 h('div', { className: 'overflow-y-auto no-scrollbar max-h-[165px] space-y-1.5' },
                   h('div', { className: 'text-[13px] sm:text-[14px] font-semibold text-white leading-relaxed text-halo' },
-                    isThinking ? 'คุณฌิชากำลังตั้งใจฟังและกลั่นกรองความรู้สึก...' : ('“' + nichaLine + '”')
+                    isThinking
+                      ? (isEn ? 'Nicha is listening closely and processing her emotions...' : 'คุณฌิชากำลังตั้งใจฟังและกลั่นกรองความรู้สึก...')
+                      : ('“' + nichaLine + '”')
                   ),
                   nichaCue && h('div', { className: 'text-[11px] italic text-sky-300/95 leading-snug text-halo' }, '(' + nichaCue + ')')
                 ),
 
                 /* Row 3: Identity Alert or Clinical Coach Note */
                 !identity.introduced
-                  ? h('div', { className: 'text-[11px] font-semibold text-amber-300 text-halo' }, '❓ คุณณิชายังไม่รู้ว่าคุณคือใคร — แนะนำชื่อและอาชีพของคุณก่อนนะคะ')
+                  ? h('div', { className: 'text-[11px] font-semibold text-amber-300 text-halo' }, isEn ? '❓ Nicha doesn’t know who you are yet — please introduce your name and role first' : '❓ คุณณิชายังไม่รู้ว่าคุณคือใคร — แนะนำชื่อและอาชีพของคุณก่อนนะคะ')
                   : (coachNote && difficulty === 'normal' && h('div', { className: 'text-[11px] font-medium text-teal-200 text-halo' }, '💬 ' + coachNote)),
 
                 /* Row 4: Trust Meter & Step Hint (Normal Mode Only) */
@@ -1578,11 +1610,13 @@
                         })
                       ),
                       h('div', { className: 'text-[11px] text-slate-100/95 leading-snug text-halo' },
-                        '💡 ' + (lang === 'en' ? (curStepObj.hintEN || curStepObj.hintTH) : curStepObj.hintTH)
+                        '💡 ' + (isEn ? (curStepObj.hintEN || curStepObj.hintTH) : curStepObj.hintTH)
                       )
                     )
                   : h('div', { className: 'text-[11px] text-rose-200 leading-snug text-halo' },
-                      '🔥 Hard Mode: ซ่อนคำใบ้และเกจ Trust (' + (stepIdx + 1) + '/' + TEN_STEPS.length + ')'
+                      isEn
+                        ? ('🔥 Hard Mode: Hints & Trust meter hidden (' + (stepIdx + 1) + '/' + TEN_STEPS.length + ')')
+                        : ('🔥 Hard Mode: ซ่อนคำใบ้และเกจ Trust (' + (stepIdx + 1) + '/' + TEN_STEPS.length + ')')
                     ),
 
                 /* Row 5: Voice & Text Input Form */
@@ -1593,7 +1627,7 @@
                   h('button', {
                     type: 'button',
                     onClick: handleToggleMic,
-                    title: 'พูดด้วยเสียง',
+                    title: isEn ? 'Voice input' : 'พูดด้วยเสียง',
                     className: 'hud-btn text-base shrink-0 ' + (isMicLive ? 'mic-live' : '')
                   }, '🎙️'),
                   h('input', {
@@ -1602,15 +1636,15 @@
                     disabled: isThinking,
                     onChange: function (e) { setInputText(e.target.value); },
                     placeholder: !identity.introduced
-                      ? 'แนะนำชื่อและอาชีพของคุณให้คุณณิชาทราบ (' + (stepIdx + 1) + '/10)'
-                      : 'พิมพ์หรือกดไมค์คุยกับคุณณิชา (' + (stepIdx + 1) + '/10)',
+                      ? (isEn ? ('Introduce your name and role to Nicha (' + (stepIdx + 1) + '/10)') : ('แนะนำชื่อและอาชีพของคุณให้คุณณิชาทราบ (' + (stepIdx + 1) + '/10)'))
+                      : (isEn ? ('Type or tap mic to speak with Nicha (' + (stepIdx + 1) + '/10)') : ('พิมพ์หรือกดไมค์คุยกับคุณณิชา (' + (stepIdx + 1) + '/10)')),
                     className: 'flex-1 min-w-0 bg-transparent px-1 py-1.5 text-xs text-white placeholder-slate-300/80 text-halo focus:outline-none'
                   }),
                   h('button', {
                     type: 'submit',
                     disabled: isThinking || !inputText.trim(),
                     className: 'hud-btn text-xs font-bold text-sky-300 shrink-0 disabled:opacity-40'
-                  }, isThinking ? '...' : 'ส่ง')
+                  }, isThinking ? '...' : (isEn ? 'Send' : 'ส่ง'))
                 )
               ),
 
@@ -1624,11 +1658,11 @@
                   onClick: function (e) { e.stopPropagation(); }
                 },
                   h('div', { className: 'flex items-center justify-between' },
-                    h('div', { className: 'font-display font-bold text-sm text-teal-300' }, '⚙️ ตั้งค่าห้องฝึก 3 มิติ'),
+                    h('div', { className: 'font-display font-bold text-sm text-teal-300' }, isEn ? '⚙️ 3D Consultation Room Settings' : '⚙️ ตั้งค่าห้องฝึก 3 มิติ'),
                     h('button', { type: 'button', onClick: function () { setShowSettings(false); }, className: 'hud-btn text-xs' }, '✕')
                   ),
                   h('div', { className: 'space-y-1.5' },
-                    h('div', { className: 'font-semibold text-slate-200' }, '⚡ ระดับกราฟิก (Auto WebGPU / GPU Ultra)'),
+                    h('div', { className: 'font-semibold text-slate-200' }, isEn ? '⚡ Graphics Quality (Auto WebGPU / GPU Ultra)' : '⚡ ระดับกราฟิก (Auto WebGPU / GPU Ultra)'),
                     h('div', { className: 'grid grid-cols-3 gap-1.5' },
                       ['auto', 'ultra', 'high'].map(function (m) {
                         var active = gpuMode === m;
@@ -1642,17 +1676,17 @@
                       })
                     ),
                     gpuProfile && h('div', { className: 'text-[10.5px] text-slate-300 leading-snug' },
-                      (gpuProfile.apiLabel || '') + ' • ' + (gpuProfile.reasonTH || '')
+                      (gpuProfile.apiLabel || '') + (isEn ? '' : (' • ' + (gpuProfile.reasonTH || '')))
                     )
                   ),
                   h('div', { className: 'space-y-1.5' },
-                    h('div', { className: 'font-semibold text-slate-200' }, '📷 มุมกล้องห้องรับรอง'),
+                    h('div', { className: 'font-semibold text-slate-200' }, isEn ? '📷 Consultation Room Camera' : '📷 มุมกล้องห้องรับรอง'),
                     h('div', { className: 'grid grid-cols-2 gap-1.5' },
                       [
-                        { id: 'sit', label: '🪑 สนทนา' },
-                        { id: 'face', label: '🔍 ใบหน้า' },
-                        { id: 'tree', label: '🌿 ต้นไม้จริง' },
-                        { id: 'room', label: '🏙️ ห้อง+วิว' }
+                        { id: 'sit', label: isEn ? '🪑 Talk' : '🪑 สนทนา' },
+                        { id: 'face', label: isEn ? '🔍 Face' : '🔍 ใบหน้า' },
+                        { id: 'tree', label: isEn ? '🌿 Plant' : '🌿 ต้นไม้จริง' },
+                        { id: 'room', label: isEn ? '🏙️ Room+View' : '🏙️ ห้อง+วิว' }
                       ].map(function (c) {
                         return h('button', {
                           key: c.id,
@@ -1664,7 +1698,7 @@
                     )
                   ),
                   h('label', { className: 'flex items-center justify-between gap-2 cursor-pointer' },
-                    h('span', null, '🔊 เปิดเสียงพูดคุณฌิชา (TTS + Lip-Sync)'),
+                    h('span', null, isEn ? '🔊 Enable Nicha’s Voice (TTS + Lip-Sync)' : '🔊 เปิดเสียงพูดคุณฌิชา (TTS + Lip-Sync)'),
                     h('input', {
                       type: 'checkbox',
                       checked: ttsEnabled,
@@ -1680,12 +1714,12 @@
                         finishAndDebrief(trustScore, matchedStepIds, triggerTotal, identity, sessionMemory);
                       },
                       className: 'px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-200 font-semibold border-0 cursor-pointer'
-                    }, '📊 จบและดูผลประเมิน'),
+                    }, isEn ? '📊 Finish & Evaluate' : '📊 จบและดูผลประเมิน'),
                     h('button', {
                       type: 'button',
                       onClick: function () { setShowSettings(false); },
                       className: 'px-4 py-1.5 rounded-xl bg-teal-600 text-white font-bold border-0 cursor-pointer'
-                    }, 'เสร็จสิ้น')
+                    }, isEn ? 'Done' : 'เสร็จสิ้น')
                   )
                 )
               )
@@ -1697,8 +1731,22 @@
             matchedStepIds: matchedStepIds, silenceCount: silenceCount, triggerTotal: triggerTotal,
             trustScore: trustScore, identity: identity, memory: sessionMemory
           });
-          var dec = resData.decision || { code: 'THINKING', badgeTH: 'สรุปผลการสนทนา', speechTH: '', cueTH: '' };
-          var postLabels = [
+          var dec = resData.decision || { code: 'THINKING', badgeTH: 'สรุปผลการสนทนา', badgeEN: 'Conversation Summary', speechTH: '', speechEN: '', cueTH: '' };
+          var axisEnMap = {
+            empathy: 'Empathy & Warmth',
+            clarity: 'Clinical Clarity',
+            decoupling: 'Decoupling & Silence',
+            ethics: 'Ethics & Transparency',
+            autonomy: 'Family Autonomy'
+          };
+          var localizedAxes = RADAR_AXES.map(function (ax) {
+            return Object.assign({}, ax, { labelEN: ax.labelEN || axisEnMap[ax.key] || ax.shortTH || ax.key });
+          });
+          var postLabels = isEn ? [
+            '1. Post-training confidence: Explaining brain death clearly',
+            '2. Post-training confidence: Holding space and using silence',
+            '3. Post-training confidence: Offering organ donation respectfully'
+          ] : [
             '1. ความมั่นใจหลังฝึก: การอธิบายภาวะสมองตายอย่างเข้าใจง่าย',
             '2. ความมั่นใจหลังฝึก: การประคองอารมณ์ญาติและความเงียบเยียวยา',
             '3. ความมั่นใจหลังฝึก: การให้ข้อมูลการบริจาคอวัยวะอย่างสมเกียรติ'
@@ -1713,31 +1761,33 @@
                 h('div', { className: 'flex flex-col sm:flex-row sm:items-center justify-between gap-4' },
                   h('div', { className: 'space-y-1' },
                     h('div', { className: 'text-[11px] font-mono font-bold neu-teal uppercase' }, 'CLINICAL DEBRIEFING • 5-AXIS EVALUATION'),
-                    h('h2', { className: 'font-display text-xl font-bold m-0' }, lang === 'en' ? (dec.badgeEN || dec.badgeTH) : dec.badgeTH),
-                    h('div', { className: 'text-xs neu-text-sub' }, 'ผู้เรียน: ' + (user.name || 'บุคลากรสหวิชาชีพ') + ' (' + (identity.roleLabelTH || 'สหวิชาชีพ') + ')')
+                    h('h2', { className: 'font-display text-xl font-bold m-0' }, isEn ? (dec.badgeEN || dec.badgeTH) : dec.badgeTH),
+                    h('div', { className: 'text-xs neu-text-sub' }, isEn
+                      ? ('Learner: ' + (user.name || 'Multidisciplinary Clinician') + ' (' + (identity.addressTermEN || 'MDT') + ')')
+                      : ('ผู้เรียน: ' + (user.name || 'บุคลากรสหวิชาชีพ') + ' (' + (identity.roleLabelTH || 'สหวิชาชีพ') + ')'))
                   ),
                   h('div', { className: 'neu-inset rounded-2xl px-5 py-3 text-center shrink-0' },
                     h('div', { className: 'font-mono font-bold text-3xl neu-teal' }, String(resData.score || 0) + '/100'),
-                    h('div', { className: 'text-[11px] neu-text-muted' }, 'คะแนนสมรรถนะรวม')
+                    h('div', { className: 'text-[11px] neu-text-muted' }, isEn ? 'Overall Score' : 'คะแนนสมรรถนะรวม')
                   )
                 ),
 
                 /* Nicha Closing Statement */
-                dec.speechTH && h('div', { className: 'neu-inset rounded-2xl p-4 space-y-1.5' },
-                  h('div', { className: 'text-xs font-bold neu-teal' }, '💬 คำพูดปิดท้ายของคุณฌิชา'),
-                  h('div', { className: 'text-xs sm:text-sm leading-relaxed' }, '“' + (lang === 'en' ? (dec.speechEN || dec.speechTH) : dec.speechTH) + '”'),
-                  dec.cueTH && h('div', { className: 'text-[11px] italic neu-text-muted' }, '(' + dec.cueTH + ')')
+                (dec.speechTH || dec.speechEN) && h('div', { className: 'neu-inset rounded-2xl p-4 space-y-1.5' },
+                  h('div', { className: 'text-xs font-bold neu-teal' }, isEn ? '💬 Nicha’s Closing Words' : '💬 คำพูดปิดท้ายของคุณฌิชา'),
+                  h('div', { className: 'text-xs sm:text-sm leading-relaxed' }, '“' + (isEn ? (dec.speechEN || dec.speechTH) : dec.speechTH) + '”'),
+                  (!isEn && dec.cueTH) && h('div', { className: 'text-[11px] italic neu-text-muted' }, '(' + dec.cueTH + ')')
                 ),
 
                 /* Radar + 5 Axis Bars */
                 h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-5 items-center' },
-                  renderRadarSvg(h, RADAR_AXES, resData.radar || []),
+                  renderRadarSvg(h, localizedAxes, resData.radar || []),
                   h('div', { className: 'space-y-3' },
-                    RADAR_AXES.map(function (ax) {
+                    localizedAxes.map(function (ax) {
                       var item = (resData.radar || []).find(function (r) { return r.key === ax.key; }) || { value: 70 };
                       return h('div', { key: ax.key, className: 'space-y-1' },
                         h('div', { className: 'flex justify-between text-xs font-semibold' },
-                          h('span', null, ax.labelTH),
+                          h('span', null, isEn ? ax.labelEN : ax.labelTH),
                           h('span', { className: 'font-mono neu-teal' }, item.value + '%')
                         ),
                         h('div', { className: 'h-2 rounded-full neu-inset-sm overflow-hidden' },
@@ -1751,18 +1801,22 @@
                 /* Feedback Cards */
                 h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs' },
                   h('div', { className: 'neu-inset rounded-2xl p-4 space-y-1' },
-                    h('div', { className: 'font-bold neu-teal' }, '✨ จุดเด่นสำคัญ (Golden Moment)'),
-                    h('div', { className: 'neu-text-sub leading-relaxed' }, resData.goldenMoment)
+                    h('div', { className: 'font-bold neu-teal' }, isEn ? '✨ Golden Moment' : '✨ จุดเด่นสำคัญ (Golden Moment)'),
+                    h('div', { className: 'neu-text-sub leading-relaxed' }, isEn
+                      ? (silenceCount > 0 ? 'You held therapeutic silence appropriately, giving Nicha safe emotional space.' : 'You maintained a warm, respectful, and steady dialogue throughout.')
+                      : resData.goldenMoment)
                   ),
                   h('div', { className: 'neu-inset rounded-2xl p-4 space-y-1' },
-                    h('div', { className: 'font-bold neu-rose' }, '🎯 แนวทางพัฒนาต่อ (Turning Point)'),
-                    h('div', { className: 'neu-text-sub leading-relaxed' }, resData.turningPoint)
+                    h('div', { className: 'font-bold neu-rose' }, isEn ? '🎯 Turning Point' : '🎯 แนวทางพัฒนาต่อ (Turning Point)'),
+                    h('div', { className: 'neu-text-sub leading-relaxed' }, isEn
+                      ? (triggerTotal > 0 ? 'Avoid rushing or introducing organ donation before the family accepts brain death (Decoupling).' : 'Try Hard Mode next to challenge yourself without coaching hints or the Trust meter.')
+                      : resData.turningPoint)
                   )
                 ),
 
                 /* Post Self-Efficacy */
                 h('div', { className: 'neu-inset rounded-2xl p-4 space-y-3' },
-                  h('div', { className: 'text-xs font-bold' }, '📈 ประเมินความมั่นใจหลังฝึก (Post Self-Efficacy: 1–5)'),
+                  h('div', { className: 'text-xs font-bold' }, isEn ? '📈 Post-Training Self-Efficacy (1–5)' : '📈 ประเมินความมั่นใจหลังฝึก (Post Self-Efficacy: 1–5)'),
                   postLabels.map(function (lbl, idx) {
                     return h('div', { key: 'post' + idx, className: 'flex flex-col sm:flex-row sm:items-center justify-between gap-2' },
                       h('span', { className: 'text-xs neu-text-sub' }, lbl),
@@ -1789,27 +1843,28 @@
                     type: 'button',
                     onClick: function () {
                       exportResultCardPng({
-                        userName: user.name || 'บุคลากรสหวิชาชีพ',
-                        roleLabel: identity.roleLabelTH || 'สหวิชาชีพ',
+                        lang: lang,
+                        userName: user.name || (isEn ? 'Multidisciplinary Clinician' : 'บุคลากรสหวิชาชีพ'),
+                        roleLabel: isEn ? (identity.addressTermEN || 'MDT') : (identity.roleLabelTH || 'สหวิชาชีพ'),
                         difficulty: difficulty,
                         score: resData.score,
                         radar: resData.radar,
-                        axes: RADAR_AXES,
-                        decisionBadge: dec.badgeTH
+                        axes: localizedAxes,
+                        decisionBadge: isEn ? (dec.badgeEN || dec.badgeTH) : dec.badgeTH
                       });
                     },
                     className: 'neu-btn py-3 px-4 rounded-2xl text-xs font-bold border-0'
-                  }, '🖼️ บันทึกการ์ด (PNG)'),
+                  }, isEn ? '🖼️ Save Card (PNG)' : '🖼️ บันทึกการ์ด (PNG)'),
                   h('button', {
                     type: 'button',
                     onClick: function () { setPhase('briefing'); },
                     className: 'neu-btn py-3 px-4 rounded-2xl text-xs font-bold border-0'
-                  }, '🔄 ฝึกใหม่อีกครั้ง'),
+                  }, isEn ? '🔄 Practice Again' : '🔄 ฝึกใหม่อีกครั้ง'),
                   h('button', {
                     type: 'button',
                     onClick: handleSaveAndReturn,
                     className: 'neu-cta py-3 px-4 rounded-2xl text-xs font-bold border-0'
-                  }, '✅ บันทึกผลฝึกและไปต่อ')
+                  }, isEn ? '✅ Save & Continue' : '✅ บันทึกผลฝึกและไปต่อ')
                 )
               )
             )
