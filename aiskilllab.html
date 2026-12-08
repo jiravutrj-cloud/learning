@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="th" data-theme="light">
 <head>
@@ -7,13 +6,13 @@
   <meta name="theme-color" content="#e6ebf0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.97 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.99 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202797 -->
+  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202799 -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '202797';
+      window.__RJ_MODULE_VER = '202799';
       var h = window.location.hostname || '';
       var proto = window.location.protocol || '';
       var isSandbox = proto === 'about:' || proto === 'blob:' || proto === 'data:' || proto === 'file:' ||
@@ -333,7 +332,7 @@
 
       async function ensureSkillLabModulesOnRealHost() {
         if (!window.__RJ_IS_REAL_HOST) return;
-        var ver = window.__RJ_MODULE_VER || '202797';
+        var ver = window.__RJ_MODULE_VER || '202799';
         var hostModules = [
           { url: './data.js?v=' + ver, check: function () { return Boolean(window.RJCLOUD_CONFIG); }, timeout: 3500 },
           { url: './learning-core.js?v=' + ver, check: function () { return Boolean(window.RJCLOUD_CORE); }, timeout: 3500 },
@@ -760,7 +759,7 @@
           ctx.strokeRect(42, 42, 996, 1266);
 
           ctx.fillStyle = '#5eead4'; ctx.font = 'bold 28px Prompt, sans-serif';
-          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.97)', 74, 108);
+          ctx.fillText('ORGAN CLOUD 2.0 • AI SKILL LAB (v2027.99)', 74, 108);
           ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 42px Prompt, sans-serif';
           ctx.fillText(isEnCard ? 'Clinical Communication Assessment' : 'ผลการประเมินทักษะสื่อสารคลินิก', 74, 168);
           ctx.fillStyle = '#cbd5e1'; ctx.font = '26px Anuphan, sans-serif';
@@ -957,6 +956,11 @@
           var ttsEnabledState = useState(true);
           var ttsEnabled = ttsEnabledState[0], setTtsEnabled = ttsEnabledState[1];
 
+          var staticOnlyState = useState(function () {
+            try { return localStorage.getItem('rjcloud_skilllab_static_only') === 'true'; } catch (_) { return false; }
+          });
+          var staticAudioOnly = staticOnlyState[0], setStaticAudioOnly = staticOnlyState[1];
+
           var emoStyleState = useState(function () {
             try { return localStorage.getItem('rjcloud_tts_emo_style') !== 'false'; } catch (_) { return true; }
           });
@@ -1032,6 +1036,12 @@
 
           var diagReportState = useState([]);
           var diagReport = diagReportState[0], setDiagReport = diagReportState[1];
+
+          var poolBusyState = useState(false);
+          var poolBusy = poolBusyState[0], setPoolBusy = poolBusyState[1];
+
+          var poolReportState = useState(null);
+          var poolReport = poolReportState[0], setPoolReport = poolReportState[1];
 
           var speakingState = useState(false);
           var isSpeaking = speakingState[0], setIsSpeaking = speakingState[1];
@@ -1260,11 +1270,12 @@
                   vocalDirection: affectCfg && affectCfg.vocalDirection,
                   edgeFile: edgeFile,
                   fallbackEdgeFile: fallbackEdgeFile,
+                  staticOnly: staticAudioOnly,
                   useStylePrompt: emotionalStyleEnabled,
                   cleanTextOnly: !emotionalStyleEnabled,
                   onStatus: function (stMsg) {
                     if (speakSessionRef.current === sid && stMsg) {
-                      setAudioStatusMsg(useLang === 'en' ? 'Preparing Nicha’s 24kHz AI voice...' : stMsg);
+                      setAudioStatusMsg(useLang === 'en' ? 'Loading Nicha’s 24kHz audio...' : stMsg);
                     }
                   }
                 }, gasUrl);
@@ -1344,7 +1355,7 @@
             }
 
             return true;
-          }, [lang, ttsEnabled, emotionalStyleEnabled, stopSpeech, showToast]);
+          }, [lang, ttsEnabled, staticAudioOnly, emotionalStyleEnabled, stopSpeech, showToast]);
 
           useEffect(function () {
             if (phase !== 'negotiating') return;
@@ -1525,6 +1536,7 @@
                     vocalDirection: affectCfg.vocalDirection,
                     edgeFile: 'skilllab-step-1',
                     fallbackEdgeFile: 'skilllab-step-1',
+                    staticOnly: staticAudioOnly,
                     useStylePrompt: emotionalStyleEnabled,
                     cleanTextOnly: !emotionalStyleEnabled
                   }, getGasUrl());
@@ -1588,12 +1600,12 @@
             setPhase('result');
             var closeSpeech = lang === 'en' ? (decision.speechEN || decision.speechTH) : decision.speechTH;
             var decFile = decision && decision.code ? ('skilllab-decision-' + String(decision.code).toLowerCase()) : '';
-            var decEdge = (!finalIdentity || !finalIdentity.introduced) ? decFile : '';
+            var decEdge = (staticAudioOnly || !finalIdentity || !finalIdentity.introduced) ? decFile : '';
             speakNicha(closeSpeech, decision.affect || { emotion: 'PEACEFUL' }, decision.emotionBeats || [], lang, {
               edgeFile: decEdge,
               fallbackEdgeFile: decFile
             });
-          }, [difficulty, silenceCount, lang, speakNicha]);
+          }, [difficulty, silenceCount, lang, staticAudioOnly, speakNicha]);
 
           var handleSendTurn = async function (rawMsg) {
             var text = String(rawMsg || '').trim();
@@ -1716,15 +1728,32 @@
             }
 
             var targetStepObj = (gate.shouldAdvance && nextStep) ? nextStep : curStep;
+            var fallbackStepEdge = gate.causedRupture
+              ? 'skilllab-rupture'
+              : (targetStepObj ? ('skilllab-step-' + targetStepObj.step) : 'skilllab-step-1');
             var exactStepEdge = '';
-            var fallbackStepEdge = targetStepObj ? ('skilllab-step-' + targetStepObj.step) : '';
-            if (!aiParsed && gate.shouldAdvance && nextStep && !nextIdentity.introduced) {
+            var spokenReply = finalReply;
+
+            if (staticAudioOnly) {
+              // โหมดใช้ไฟล์เสียงสำเร็จรูปใน ./audio/ เท่านั้น: ล็อกไฟล์เสียงตรง 100% ไม่ยิงสร้างเสียงสด
+              exactStepEdge = fallbackStepEdge;
+              if (gate.causedRupture) {
+                spokenReply = lang === 'en'
+                  ? "Wait... Please don't rush organ donation right now! I haven't even processed what happened to Pat yet..."
+                  : 'เดี๋ยวนะคะ... ทำไมรีบพูดเรื่องบริจาคตอนนี้ล่ะคะ?! ฌิชายังไม่ทันตั้งตัวเลยค่ะ ขอเวลาให้ฌิชาเข้าใจอาการพี่ภัทรก่อนได้ไหมคะ...';
+              } else if (targetStepObj) {
+                spokenReply = SCENARIO.formatNichaLine(
+                  lang === 'en' ? (targetStepObj.relativeLineEN || targetStepObj.relativeLineTH) : targetStepObj.relativeLineTH,
+                  SCENARIO.createDefaultIdentity()
+                );
+              }
+            } else if (!aiParsed && gate.shouldAdvance && nextStep && !nextIdentity.introduced) {
               var plainStd = SCENARIO.formatNichaLine(lang === 'en' ? (nextStep.relativeLineEN || nextStep.relativeLineTH) : nextStep.relativeLineTH, SCENARIO.createDefaultIdentity());
               if (finalReply === plainStd) exactStepEdge = fallbackStepEdge;
             }
 
             await speakNicha(
-              finalReply,
+              spokenReply,
               {
                 emotion: finalEmo,
                 secondaryEmotion: finalSec,
@@ -1737,15 +1766,15 @@
               lang,
               {
                 edgeFile: exactStepEdge,
-                fallbackEdgeFile: (!aiParsed ? fallbackStepEdge : ''),
+                fallbackEdgeFile: (staticAudioOnly || !aiParsed) ? fallbackStepEdge : '',
                 onReady: function () {
                   if (gate.shouldAdvance && stepIdx < TEN_STEPS.length - 1) {
                     setStepIdx(stepIdx + 1);
                   }
-                  setNichaLine(finalReply);
+                  setNichaLine(spokenReply);
                   setNichaCue(finalCue);
                   setCoachNote(finalCoach);
-                  setChatHistory(nextHistory.concat([{ role: 'ai', text: finalReply }]));
+                  setChatHistory(nextHistory.concat([{ role: 'ai', text: spokenReply }]));
                 }
               }
             );
@@ -1757,7 +1786,7 @@
             var propsMap = SCENARIO.PROP_RESPONSES || FALLBACK_SCENARIO.PROP_RESPONSES;
             var cfg = propsMap[propKey] || propsMap.tissue;
             if (!cfg) return;
-            var reply = SCENARIO.formatNichaLine(isEn ? (cfg.en || cfg.th) : cfg.th, identity);
+            var reply = SCENARIO.formatNichaLine(isEn ? (cfg.en || cfg.th) : cfg.th, staticAudioOnly ? SCENARIO.createDefaultIdentity() : identity);
             var nextTrust = Math.min(100, trustScore + (propKey === 'tissue' ? 5 : 4));
             var propCue = isEn ? (cfg.cueEN || (propKey === 'tissue' ? 'Gently wiping her tears with the tissue as her breathing slowly steadies' : 'Holding the warm cup of coffee with both hands and taking a deeper breath')) : (cfg.cueTH || '');
             var propToast = propKey === 'tissue'
@@ -1770,7 +1799,7 @@
             showToast(propToast);
 
             speakNicha(reply, cfg.affect || { emotion: 'CALM' }, cfg.emotionBeats || [], lang, {
-              edgeFile: !identity.introduced ? propEdgeName : '',
+              edgeFile: (staticAudioOnly || !identity.introduced) ? propEdgeName : '',
               fallbackEdgeFile: propEdgeName,
               onReady: function () {
                 setNichaLine(reply);
@@ -1927,7 +1956,7 @@
                       onClick: toggleTheme,
                       className: 'neu-btn px-3 py-2 rounded-xl text-xs font-bold'
                     }, theme === 'dark' ? (isEn ? '☀️ Light' : '☀️ สว่าง') : (isEn ? '🌙 Dark' : '🌙 มืด')),
-                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.97')
+                    h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.99')
                   )
                 ),
 
@@ -2200,7 +2229,7 @@
 
               !(window.RJCLOUD_SKILLLAB_FX || FX_MOD) && h('div', { className: 'fixed top-24 left-1/2 -translate-x-1/2 z-10 max-w-sm px-4 text-center pointer-events-none' },
                 h('div', { className: 'font-display font-bold text-xs text-[#5eead4] text-halo' }, isEn ? 'Standalone UI Preview Mode' : 'โหมดทดสอบ UI เดี่ยว (Canvas Preview)'),
-                h('div', { className: 'text-[11px] text-[#cbd5e1] leading-relaxed text-halo' }, isEn ? 'Upload alongside skilllab-fx-engine.js & skilllab-audio-engine.js (v2027.97) on GitHub for the full 3D room and Nicha.' : 'อัปโหลดคู่กับ skilllab-fx-engine.js และ skilllab-audio-engine.js (v2027.97) บน GitHub เพื่อแสดงฉาก 3 มิติและเสียง 24kHz เต็มรูปแบบค่ะ')
+                h('div', { className: 'text-[11px] text-[#cbd5e1] leading-relaxed text-halo' }, isEn ? 'Upload alongside skilllab-fx-engine.js & skilllab-audio-engine.js (v2027.99) on GitHub for the full 3D room and Nicha.' : 'อัปโหลดคู่กับ skilllab-fx-engine.js และ skilllab-audio-engine.js (v2027.99) บน GitHub เพื่อแสดงฉาก 3 มิติและเสียง 24kHz เต็มรูปแบบค่ะ')
               ),
 
               h('button', {
@@ -2377,13 +2406,22 @@
                     )
                   ),
                   h('label', { className: 'flex items-center justify-between gap-2 cursor-pointer' },
-                    h('span', null, isEn ? '🔊 Enable Nicha’s 24kHz Studio AI Voice' : '🔊 เปิดเสียง AI สตูดิโอ 24kHz คุณฌิชา (ปิดเสียงหุ่นยนต์)'),
+                    h('span', { className: 'text-teal-200 font-semibold' }, isEn ? '📁 Lock Static GitHub Audio Only (0 Live Quota)' : '📁 ล็อกเฉพาะไฟล์เสียง GitHub (./audio/) ประหยัดโควต้า 100%'),
                     h('input', {
                       type: 'checkbox',
-                      checked: ttsEnabled,
-                      onChange: function (e) { setTtsEnabled(e.target.checked); },
+                      checked: staticAudioOnly,
+                      onChange: function (e) {
+                        var v = e.target.checked;
+                        setStaticAudioOnly(v);
+                        try { localStorage.setItem('rjcloud_skilllab_static_only', String(v)); } catch (_) {}
+                      },
                       className: 'w-4 h-4 accent-teal-400'
                     })
+                  ),
+                  h('div', { className: 'text-[10px] text-slate-300/90 leading-snug -mt-2' },
+                    staticAudioOnly
+                      ? (isEn ? 'Static-Only Mode: Plays 32 pre-recorded WAVs from ./audio/ (0 API voice quota).' : 'โหมดไฟล์อัดล้วน: เล่นเฉพาะ 32 ไฟล์ใน ./audio/ (รองรับ 300–500+ คน/วัน ด้วยพูล 6 คีย์ฟรี)')
+                      : (isEn ? 'Smart Hybrid Mode: Uses ./audio/ first, then rotates 6 free keys + 30-day Edge Cache for live replies.' : 'โหมด Smart Hybrid: ใช้ ./audio/ ก่อน ➔ สลับพูลคีย์ฟรี 6 เมล + Edge Cache สำหรับประโยคใหม่สดๆ')
                   ),
                   h('label', { className: 'flex items-center justify-between gap-2 cursor-pointer' },
                     h('span', null, isEn ? '🎭 Gemini 3.8 Emotional Acting (speechMetadata)' : '🎭 สื่ออารมณ์เสียง Gemini 3.8 (speechMetadata)'),
@@ -2399,26 +2437,55 @@
                     })
                   ),
                   h('div', { className: 'space-y-2 pt-2 border-t border-white/10' },
-                    h('div', { className: 'flex items-center justify-between gap-2' },
+                    h('div', { className: 'flex items-center justify-between gap-1.5 flex-wrap' },
                       h('div', { className: 'space-y-0.5' },
-                        h('div', { className: 'font-semibold text-slate-200' }, isEn ? '🔬 24kHz Voice Diagnostics' : '🔬 ตรวจสอบสถานะเกตเวย์เสียง 24kHz'),
+                        h('div', { className: 'font-semibold text-slate-200' }, isEn ? '🔬 24kHz Voice & 6-Key Pool' : '🔬 ตรวจสอบเสียง 24kHz & พูลคีย์ฟรี 6 เมล'),
                         activeVoiceModel && h('div', { className: 'text-[10px] font-mono text-teal-300' }, 'Active: ' + activeVoiceModel)
                       ),
-                      h('button', {
-                        type: 'button',
-                        disabled: diagBusy,
-                        onClick: async function () {
-                          if (!audioEngineRef.current || typeof audioEngineRef.current.testGateway !== 'function') return;
-                          setDiagBusy(true);
-                          setDiagReport([]);
-                          try {
-                            var rep = await audioEngineRef.current.testGateway(getGasUrl());
-                            setDiagReport(rep || []);
-                          } catch (_) {}
-                          setDiagBusy(false);
-                        },
-                        className: 'px-2.5 py-1 rounded-lg bg-sky-600/80 text-white text-[11px] font-bold border-0 cursor-pointer disabled:opacity-50'
-                      }, diagBusy ? '...' : (isEn ? 'Test Now' : 'ทดสอบทันที'))
+                      h('div', { className: 'flex items-center gap-1.5' },
+                        h('button', {
+                          type: 'button',
+                          disabled: poolBusy,
+                          onClick: async function () {
+                            if (!audioEngineRef.current || typeof audioEngineRef.current.testKeyPool !== 'function') return;
+                            setPoolBusy(true);
+                            setPoolReport(null);
+                            try {
+                              var pr = await audioEngineRef.current.testKeyPool(getGasUrl(), false);
+                              setPoolReport(pr);
+                            } catch (_) {}
+                            setPoolBusy(false);
+                          },
+                          className: 'px-2.5 py-1 rounded-lg bg-teal-600/85 text-white text-[10.5px] font-bold border-0 cursor-pointer disabled:opacity-50'
+                        }, poolBusy ? '...' : (isEn ? '🔑 Check Pool' : '🔑 เช็ก 6 คีย์')),
+                        h('button', {
+                          type: 'button',
+                          disabled: diagBusy,
+                          onClick: async function () {
+                            if (!audioEngineRef.current || typeof audioEngineRef.current.testGateway !== 'function') return;
+                            setDiagBusy(true);
+                            setDiagReport([]);
+                            try {
+                              var rep = await audioEngineRef.current.testGateway(getGasUrl());
+                              setDiagReport(rep || []);
+                            } catch (_) {}
+                            setDiagBusy(false);
+                          },
+                          className: 'px-2.5 py-1 rounded-lg bg-sky-600/80 text-white text-[10.5px] font-bold border-0 cursor-pointer disabled:opacity-50'
+                        }, diagBusy ? '...' : (isEn ? 'Test TTS' : 'ทดสอบเสียง'))
+                      )
+                    ),
+                    poolReport && h('div', { className: 'space-y-1 bg-black/40 rounded-xl p-2 font-mono text-[10px] max-h-32 overflow-y-auto' },
+                      h('div', { className: poolReport.ok ? 'text-teal-300 font-bold' : 'text-amber-300 font-bold' },
+                        poolReport.keyPoolSize > 0
+                          ? ('🔑 พบในพูล ' + poolReport.keyPoolSize + ' คีย์ • พร้อมใช้ ' + poolReport.healthyCount + '/' + poolReport.keyPoolSize + ' คีย์')
+                          : ('⚠ ' + (poolReport.error || 'ไม่พบคีย์ใน Worker'))
+                      ),
+                      Array.isArray(poolReport.results) && poolReport.results.map(function (kr) {
+                        return h('div', { key: 'kp' + kr.slot, className: kr.ok ? 'text-emerald-300' : 'text-rose-300' },
+                          (kr.ok ? '✓ ' : '✗ ') + 'Key #' + kr.slot + ' (' + kr.keyMask + '): ' + kr.detail
+                        );
+                      })
                     ),
                     diagReport.length > 0 && h('div', { className: 'space-y-1 bg-black/35 rounded-xl p-2 font-mono text-[10px]' },
                       diagReport.map(function (r, idx) {
@@ -2428,25 +2495,28 @@
                       })
                     ),
                     h('div', { className: 'space-y-1' },
-                      h('div', { className: 'text-[10.5px] text-slate-300' }, isEn ? 'Backup Gemini API Key (Gemini 3.8 / 2.5 TTS auto-failover):' : 'Backup Gemini API Key (รองรับสลับ Gemini 3.8 / 2.5 TTS อัตโนมัติ):'),
-                      h('div', { className: 'flex gap-1.5' },
+                      h('div', { className: 'text-[10.5px] text-slate-300' }, isEn ? 'Backup Gemini API Keys (comma-separated for multi-key):' : 'Backup Gemini API Keys (ใส่หลายคีย์คั่นด้วยลูกน้ำ , ได้):'),
+                      h('div', { className: 'flex items-center gap-1.5' },
                         h('input', {
                           type: 'password',
                           value: backupApiKey,
                           onChange: function (e) { setBackupApiKey(e.target.value); },
-                          placeholder: 'AIzaSy... หรือ AQ....',
-                          className: 'flex-1 min-w-0 bg-black/40 border border-white/15 rounded-lg px-2 py-1 text-[11px] font-mono text-white'
+                          placeholder: 'AQ.Ab8RN6...,AQ.Ab8RN6...',
+                          className: 'flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-[11px] font-mono text-white focus:outline-none focus:border-teal-400'
                         }),
                         h('button', {
                           type: 'button',
                           onClick: function () {
                             try {
-                              if (backupApiKey.trim()) localStorage.setItem('rjcloud_tts_direct_key', backupApiKey.trim());
+                              var cleanK = String(backupApiKey || '').trim();
+                              if (cleanK) localStorage.setItem('rjcloud_tts_direct_key', cleanK);
                               else localStorage.removeItem('rjcloud_tts_direct_key');
-                              showToast(backupApiKey.trim() ? 'บันทึก Backup API Key แล้วค่ะ' : 'ล้าง Backup API Key แล้วค่ะ');
+                              showToast(cleanK
+                                ? (isEn ? 'Saved Backup API Keys' : 'บันทึก Backup API Keys เรียบร้อยค่ะ')
+                                : (isEn ? 'Cleared Backup API Keys' : 'ล้าง Backup API Keys แล้วค่ะ'));
                             } catch (_) {}
                           },
-                          className: 'px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold border-0 cursor-pointer shrink-0'
+                          className: 'px-2.5 py-1.5 rounded-xl bg-teal-600/85 text-white text-[10.5px] font-bold border-0 cursor-pointer shrink-0'
                         }, isEn ? 'Save' : 'บันทึก')
                       )
                     )
@@ -2665,4 +2735,3 @@
   </script>
 </body>
 </html>
-```
