@@ -61,50 +61,15 @@
   };
 
   /**
-   * ตรวจหาหมายเลขบทเรียน 1–20 จากพารามิเตอร์หรือข้อความสรุป (รองรับทั้งไทยและอังกฤษ)
-   * เพื่อดึงไฟล์เสียงสำเร็จรูป ./audio/elearn-lesson-{id}-(th|en).wav ก่อนยิง API
+   * หน้าห้องเรียน e-Learning ใช้เสียงสรุปบทเรียนภาษาไทย 100% (คงสองภาษาเฉพาะห้อง AI Skill Lab)
    */
-  function detectLessonSummaryId(rawText, explicitIdOrOpts) {
-    if (typeof explicitIdOrOpts === 'number' && explicitIdOrOpts >= 1 && explicitIdOrOpts <= 20) {
-      return Math.floor(explicitIdOrOpts);
-    }
-    if (explicitIdOrOpts && typeof explicitIdOrOpts === 'object' && explicitIdOrOpts.lessonId) {
-      const n = Number(explicitIdOrOpts.lessonId);
-      if (n >= 1 && n <= 20) return Math.floor(n);
-    }
-    const text = String(rawText || '');
-    const mNum = text.match(/(?:บทที่|Lesson)\s*(\d{1,2})\b/i);
-    if (mNum) {
-      const n = Number(mNum[1]);
-      if (n >= 1 && n <= 20) return n;
-    }
-    const lessons = Array.isArray(global.INITIAL_LESSONS) ? global.INITIAL_LESSONS : [];
-    for (let i = 0; i < lessons.length; i++) {
-      const title = String((lessons[i] && lessons[i].title) || '').trim();
-      if (title && title.length >= 6 && text.indexOf(title) !== -1) {
-        return Number(lessons[i].id);
-      }
-    }
-    return 0;
-  }
-
-  /**
-   * ตรวจสอบภาษาของเสียงสรุปบทเรียน (th / en) จากตัวเลือกหรือเนื้อหาข้อความ
-   */
-  function detectLessonAudioLang(rawText, explicitIdOrOpts) {
-    if (explicitIdOrOpts && typeof explicitIdOrOpts === 'object' && explicitIdOrOpts.lang) {
-      return String(explicitIdOrOpts.lang).toLowerCase() === 'en' ? 'en' : 'th';
-    }
-    const text = String(rawText || '');
-    const thaiChars = (text.match(/[\u0E00-\u0E7F]/g) || []).length;
-    const latinChars = (text.match(/[A-Za-z]/g) || []).length;
-    if (latinChars >= 24 && thaiChars < 6) return 'en';
+  function detectLessonAudioLang() {
     return 'th';
   }
 
   /**
-   * สร้างหรือดึงไฟล์เสียง AI สตูดิโอ 24kHz เท่านั้น:
-   * 1) เช็กไฟล์สำเร็จรูปใน GitHub (./audio/elearn-lesson-{1..20}-(th|en).wav) ก่อน (0.04 วิ • 0 บาท)
+   * สร้างหรือดึงไฟล์เสียง AI สตูดิโอ 24kHz เท่านั้น (หน้าห้องเรียนใช้ภาษาไทยล้วน):
+   * 1) เช็กไฟล์สำเร็จรูปใน GitHub (./audio/elearn-lesson-{1..20}-th.wav) ก่อน (0.04 วิ • 0 บาท)
    * 2) เช็กแคช IndexedDB ในเครื่อง
    * 3) สลับเรียก Cloudflare Worker Edge Gateway หลัก -> Apps Script สำรอง
    * กฎเหล็ก: ห้ามตกกลับไปใช้ window.speechSynthesis ของเบราว์เซอร์โดยเด็ดขาด
@@ -118,12 +83,11 @@
 
     if (!cleanText) throw new Error('ไม่มีข้อความสำหรับสร้างเสียงสตูดิโอ');
 
-    // ด่านที่ 1: ดึงไฟล์เสียงสรุปบทเรียนสำเร็จรูป 1–20 (ไทย/อังกฤษ) จากโฟลเดอร์ ./audio/ ใน GitHub ก่อน (ฟรี 0 บาท)
+    // ด่านที่ 1: ดึงไฟล์เสียงสรุปบทเรียนภาษาไทยสำเร็จรูป 1–20 จากโฟลเดอร์ ./audio/ ใน GitHub ก่อน (ฟรี 0 บาท)
     const matchedLessonId = detectLessonSummaryId(text, lessonIdOrOpts);
-    const audioLang = detectLessonAudioLang(text, lessonIdOrOpts);
     if (matchedLessonId >= 1 && matchedLessonId <= 20 && global.location && /^https?:$/i.test(global.location.protocol || '')) {
       try {
-        const staticRes = await fetch('./audio/elearn-lesson-' + matchedLessonId + '-' + audioLang + '.wav?v=202799');
+        const staticRes = await fetch('./audio/elearn-lesson-' + matchedLessonId + '-th.wav?v=202799');
         if (staticRes && staticRes.ok) {
           const staticBlob = await staticRes.blob();
           if (staticBlob && staticBlob.size > 4800) {
@@ -242,215 +206,55 @@
   let smoothTransitionsBound = false;
 
   /**
-   * อ่านค่าธีมมาตรฐาน (ค่าเริ่มต้น = ธีมสว่าง 'light' เว้นแต่ผู้ใช้กดสลับเป็น 'dark' เอง)
-   */
-  function resolvePreferredTheme() {
-    try {
-      const saved = global.localStorage && global.localStorage.getItem(UNIFIED_THEME_KEY);
-      return saved === 'dark' ? 'dark' : 'light';
-    } catch (_) {
-      return 'light';
-    }
-  }
-
-  /**
-   * ใช้ธีมสว่าง/มืดทันทีพร้อมซิงค์คีย์กลางทั้งระบบ organ cloud 2.0
-   */
-  function applyPreferredTheme(mode, persist) {
-    const nextMode = mode === 'dark' ? 'dark' : 'light';
-    try {
-      if (global.document && global.document.documentElement) {
-        global.document.documentElement.setAttribute('data-theme', nextMode);
-      }
-      const meta = global.document && global.document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', nextMode === 'dark' ? '#1c222b' : '#e6ebf0');
-      if (persist && global.localStorage) {
-        global.localStorage.setItem(UNIFIED_THEME_KEY, nextMode);
-        global.localStorage.setItem('rjcloud_theme', nextMode);
-      }
-    } catch (_) {}
-    return nextMode;
-  }
-
-  /**
-   * สร้างสไตล์และองค์ประกอบม่านเปลี่ยนหน้าแบบอัลตร้าสมูทกลาง (ใช้ร่วมกันทุกหน้าใน e-Learning)
-   */
-  function ensureSmoothVeilDom() {
-    if (!global.document || !global.document.body) return null;
-
-    if (!global.document.getElementById('organ-cloud-smooth-transition-css')) {
-      const style = global.document.createElement('style');
-      style.id = 'organ-cloud-smooth-transition-css';
-      style.textContent = [
-        '.oc-transition-veil {',
-        '  position: fixed; inset: 0; z-index: 99990;',
-        '  display: flex; flex-direction: column; align-items: center; justify-content: center;',
-        '  gap: 14px; padding: 24px; pointer-events: none; opacity: 0; visibility: hidden;',
-        '  background: radial-gradient(ellipse 72% 58% at 50% 44%, rgba(36, 120, 112, 0.12) 0%, rgba(217, 72, 107, 0.07) 38%, rgba(230, 235, 240, 0.98) 78%), #e6ebf0;',
-        '  backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%);',
-        '  transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.58s ease;',
-        '}',
-        'html[data-theme="dark"] .oc-transition-veil {',
-        '  background: radial-gradient(ellipse 72% 58% at 50% 44%, rgba(94, 234, 212, 0.14) 0%, rgba(253, 164, 175, 0.08) 38%, rgba(28, 34, 43, 0.98) 78%), #1c222b;',
-        '}',
-        '.oc-transition-veil.is-active { opacity: 1; visibility: visible; pointer-events: auto; }',
-        '.oc-transition-core {',
-        '  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;',
-        '  transform: translate3d(0, 10px, 0) scale(0.95); opacity: 0;',
-        '  transition: transform 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0.05s, opacity 0.48s ease 0.05s;',
-        '}',
-        '.oc-transition-veil.is-active .oc-transition-core { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }',
-        '.oc-transition-orb {',
-        '  width: 48px; height: 48px; border-radius: 9999px;',
-        '  border: 2.5px solid rgba(36, 120, 112, 0.20); border-top-color: #247870; border-right-color: #d9486b;',
-        '  box-shadow: 0 0 22px rgba(36, 120, 112, 0.20); animation: ocVeilSpin 0.86s linear infinite;',
-        '}',
-        'html[data-theme="dark"] .oc-transition-orb {',
-        '  border-color: rgba(94, 234, 212, 0.22); border-top-color: #5eead4; border-right-color: #fda4af;',
-        '  box-shadow: 0 0 24px rgba(94, 234, 212, 0.24);',
-        '}',
-        '.oc-transition-brand {',
-        '  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 700;',
-        '  letter-spacing: 0.22em; text-transform: uppercase; color: #247870;',
-        '}',
-        'html[data-theme="dark"] .oc-transition-brand { color: #5eead4; }',
-        '.oc-transition-label {',
-        '  font-family: "Prompt", "Anuphan", -apple-system, sans-serif; font-size: 14px; font-weight: 700;',
-        '  color: #1f2b38; margin: 0;',
-        '}',
-        'html[data-theme="dark"] .oc-transition-label { color: #f4f7fb; }',
-        '@keyframes ocVeilSpin { to { transform: rotate(360deg); } }'
-      ].join('\n');
-      global.document.head.appendChild(style);
-    }
-
-    let veil = global.document.getElementById('organCloudTransitionVeil');
-    if (!veil) {
-      veil = global.document.createElement('div');
-      veil.id = 'organCloudTransitionVeil';
-      veil.className = 'oc-transition-veil';
-      veil.setAttribute('aria-live', 'polite');
-      veil.setAttribute('aria-hidden', 'true');
-      veil.innerHTML =
-        '<div class="oc-transition-core">' +
-        '  <div class="oc-transition-orb" aria-hidden="true"></div>' +
-        '  <span class="oc-transition-brand">ORGAN CLOUD 2.0</span>' +
-        '  <p id="organCloudTransitionLabel" class="oc-transition-label">กำลังเข้าสู่หน้าถัดไปอย่างนุ่มนวล...</p>' +
-        '</div>';
-      global.document.body.appendChild(veil);
-    }
-    return veil;
-  }
-
-  function hideSmoothVeil() {
-    clearTimeout(smoothVeilTimer);
-    smoothIsNavigating = false;
-    const veil = global.document && global.document.getElementById('organCloudTransitionVeil');
-    if (veil) {
-      veil.classList.remove('is-active');
-      veil.setAttribute('aria-hidden', 'true');
-    }
-  }
-
-  /**
-   * เปลี่ยนหน้าแบบอัลตร้าสมูทด้วยม่าน organ cloud 2.0 (ใช้ได้ทั้งลิงก์และปุ่ม React)
-   */
-  function navigateSmooth(targetUrl, statusText, openInNewTab) {
-    if (!targetUrl) return;
-    const reduced =
-      global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const veil = !reduced ? ensureSmoothVeilDom() : null;
-
-    if (!veil || smoothIsNavigating) {
-      if (openInNewTab) global.open(targetUrl, '_blank', 'noopener,noreferrer');
-      else global.location.href = targetUrl;
-      return;
-    }
-
-    smoothIsNavigating = true;
-    const labelEl = global.document.getElementById('organCloudTransitionLabel');
-    if (labelEl) {
-      labelEl.textContent = statusText || 'กำลังเข้าสู่หน้าถัดไปอย่างนุ่มนวล...';
-    }
-    veil.classList.add('is-active');
-    veil.setAttribute('aria-hidden', 'false');
-
-    clearTimeout(smoothVeilTimer);
-    smoothVeilTimer = setTimeout(function () {
-      if (openInNewTab) {
-        global.open(targetUrl, '_blank', 'noopener,noreferrer');
-        setTimeout(hideSmoothVeil, 360);
-      } else {
-        global.location.href = targetUrl;
-      }
-    }, 520);
-  }
-
-  /**
-   * ผูกตัวจับการคลิกลิงก์ข้ามหน้าและคืนสถานะเมื่อกดย้อนกลับ (pageshow) อัตโนมัติ
-   */
-  function initSmoothTransitions() {
-    if (smoothTransitionsBound || !global.document) return;
-    smoothTransitionsBound = true;
-
-    const bindDom = function () {
-      ensureSmoothVeilDom();
-      hideSmoothVeil();
-    };
-    if (global.document.body) bindDom();
-    else global.document.addEventListener('DOMContentLoaded', bindDom, { once: true });
-
-    global.addEventListener('pageshow', hideSmoothVeil);
-    global.document.addEventListener('visibilitychange', function () {
-      if (!global.document.hidden && smoothIsNavigating) {
-        setTimeout(hideSmoothVeil, 220);
-      }
-    });
-
-    global.document.addEventListener('click', function (e) {
-      const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-      if (!link || smoothIsNavigating) return;
-      if (link.hasAttribute('download') || link.hasAttribute('data-no-transition')) return;
-      const href = link.getAttribute('href') || '';
-      if (
-        !href ||
-        href.startsWith('#') ||
-        href.startsWith('javascript:') ||
-        href.startsWith('mailto:') ||
-        href.startsWith('tel:')
-      ) {
-        return;
-      }
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-
-      e.preventDefault();
-      const openBlank = link.getAttribute('target') === '_blank';
-      const txt = (link.textContent || '').replace(/\s+/g, ' ').replace(/[↗→←]/g, '').trim();
-      navigateSmooth(href, txt ? 'กำลังเปิด ' + txt + '...' : 'กำลังเข้าสู่หน้าถัดไปอย่างนุ่มนวล...', openBlank);
-    });
-  }
-
-  /**
-   * ซ่อนข้อความซ้ำ "เอกสารประกอบบทเรียนนี้" ในแถบเดียวกับปุ่ม "เปิดเอกสาร PDF" บนหน้าบทเรียนอัตโนมัติ
-   * และจัดวางปุ่ม "เปิดเอกสาร PDF ↗" ให้ชิดขวาอย่างเรียบร้อย
+   * ซ่อนข้อความซ้ำ "เอกสารประกอบบทเรียนนี้" ในแถบเดียวกับปุ่ม "เปิดเอกสาร PDF" (รองรับกรณีมีไอคอน SVG)
+   * และตัดป้าย "(ไทย / EN)" หรือตัวเลือกภาษา EN ออกจากหน้าห้องเรียนให้เหลือภาษาไทย 100%
    */
   let pdfDupCleanerBound = false;
   function cleanDuplicateLessonPdfLabel() {
     if (!global.document || !global.document.body) return;
+    const path = String((global.location && global.location.pathname) || '').toLowerCase();
+    if (path.indexOf('aiskilllab') !== -1 || path.indexOf('exporter') !== -1) return;
+
     try {
+      // 1) ซ่อนข้อความซ้ำ "เอกสารประกอบบทเรียนนี้" ข้างปุ่ม "เปิดเอกสาร PDF"
       const candidates = global.document.querySelectorAll('div, span, p, label, strong');
       for (let i = 0; i < candidates.length; i++) {
         const el = candidates[i];
-        if (!el || el.children.length > 2) continue;
-        const txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!el || el.dataset.ocCleanedPdf === '1') continue;
+        const txt = String(el.textContent || '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').replace(/\s+/g, ' ').trim();
         if (txt !== 'เอกสารประกอบบทเรียนนี้') continue;
-        const row = el.parentElement;
-        if (!row) continue;
-        const rowText = String(row.textContent || '');
-        if (rowText.indexOf('เปิดเอกสาร PDF') !== -1) {
-          el.style.display = 'none';
-          el.setAttribute('aria-hidden', 'true');
-          row.style.justifyContent = 'flex-end';
+
+        let row = el.parentElement;
+        let targetToHide = el;
+        for (let depth = 0; depth < 3 && row; depth++) {
+          const rowText = String(row.textContent || '');
+          if (rowText.indexOf('เปิดเอกสาร PDF') !== -1) {
+            targetToHide.style.display = 'none';
+            targetToHide.setAttribute('aria-hidden', 'true');
+            targetToHide.dataset.ocCleanedPdf = '1';
+            row.style.justifyContent = 'flex-end';
+            break;
+          }
+          targetToHide = row;
+          row = row.parentElement;
+        }
+      }
+
+      // 2) ลบข้อความ "(ไทย / EN)" ออกจากปุ่มฟังสรุปบทเรียนในหน้าห้องเรียน ให้เป็นภาษาไทยชัดเจน
+      const btns = global.document.querySelectorAll('button, a, span');
+      for (let j = 0; j < btns.length; j++) {
+        const b = btns[j];
+        if (!b || b.children.length > 2) continue;
+        const raw = String(b.textContent || '');
+        if (/\(\s*ไทย\s*\/\s*EN\s*\)/i.test(raw)) {
+          const walker = global.document.createTreeWalker(b, 4);
+          let node = walker.nextNode();
+          while (node) {
+            if (/\(\s*ไทย\s*\/\s*EN\s*\)/i.test(node.nodeValue || '')) {
+              node.nodeValue = String(node.nodeValue).replace(/\s*\(\s*ไทย\s*\/\s*EN\s*\)/gi, '');
+            }
+            node = walker.nextNode();
+          }
         }
       }
     } catch (_) {}
@@ -474,153 +278,127 @@
   initCleanDuplicatePdfLabel();
 
   // ============================================================================
-  // 9. STEP-BY-STEP VOICE MENTOR GUIDE (พี่เลี้ยงนำทาง 10 ขั้นตอน ไทย–อังกฤษ)
+  // 9. STEP-BY-STEP VOICE MENTOR & AI AUTO-NAVIGATOR (พี่เลี้ยง 10 ขั้น + ถาม AI เปลี่ยนหน้าอัตโนมัติ • ภาษาไทยล้วน)
+  //    - หน้าห้องเรียนใช้ภาษาไทย 100% (ตัดเสียงและตัวเลือก EN ออก ยกเว้น AI Skill Lab)
   //    - ตรวจจับสถานะผู้เรียนอัตโนมัติ (ลงทะเบียน -> จบรับประกาศนียบัตร)
-  //    - แสดง "ตอนนี้ต้องทำอะไร" + "เสร็จแล้วไปไหนต่อ" + สถานะ Auto-Resume
-  //    - เล่นเสียงพี่เลี้ยง 24kHz จาก ./audio/mentor-01..10-(th|en).wav ก่อน (0.04 วิ • 0฿)
-  //      และสลับใช้ Cloudflare Worker 24kHz TTS อัตโนมัติหากยังไม่ได้อัปโหลดไฟล์
+  //    - เล่นเสียงพี่เลี้ยง 24kHz จาก ./audio/mentor-01..10-th.wav ก่อน (0.04 วิ • 0฿)
+  //    - เชื่อมต่อถาม AI (Cloudflare Worker Gemini) พร้อมสั่งเปลี่ยนบทเรียน/หน้าเรียนอัตโนมัติ
   // ============================================================================
   const MENTOR_GUIDE_STEPS = [
     {
       step: 1,
       fileBase: 'mentor-01-register',
       shortTH: '1. ลงทะเบียน & OTP',
-      shortEN: '1. Register & OTP',
       titleTH: 'ขั้นที่ 1/10: ลงทะเบียน / เข้าสู่ระบบ & ยืนยัน OTP',
-      titleEN: 'Step 1/10: Registration, Login & OTP Verification',
       nowTH: 'เลือกประเภทผู้เรียน (เรียนใหม่ / เรียนต่อเนื่อง / เทียบโอน Onsite) กรอกชื่อ–นามสกุล เลขใบประกอบวิชาชีพ สังกัด รพ. ยอมรับ PDPA และยืนยันรหัส OTP ทางอีเมล',
-      nowEN: 'Choose your learner type (New / Continuing / Onsite Transfer), enter your name, license number, hospital, accept PDPA, and verify your email OTP.',
       nextTH: 'เมื่อยืนยัน OTP สำเร็จ ระบบจะพาเข้าสู่ห้องเรียนและเปิดระบบจดจำการเรียนต่อเนื่องให้อัตโนมัติ',
-      nextEN: 'Once OTP is verified, you enter the classroom with automatic progress saving enabled.',
-      textTH: 'สวัสดีค่ะ ยินดีต้อนรับสู่ระบบอีเลิร์นนิง ออร์แกน คลาวด์ สองจุดศูนย์ พี่เลี้ยงจะดูแลคุณทีละขั้นตอนตั้งแต่ต้นจนรับใบประกาศนียบัตรเลยนะคะ ขั้นแรกให้เลือกประเภทผู้เรียนของคุณว่าเป็นผู้เรียนใหม่ ผู้เรียนต่อเนื่อง หรือผู้เทียบโอนชั่วโมงอบรมออนไซต์ จากนั้นกรอกชื่อ นามสกุล เลขใบประกอบวิชาชีพ สังกัดโรงพยาบาล กดยอมรับเงื่อนไขพีดีพีเอ และกรอกรหัสโอทีพีที่ส่งไปทางอีเมลเพื่อเข้าสู่ห้องเรียนได้เลยค่ะ',
-      textEN: 'Welcome to organ cloud two point zero! I am your learning mentor and will guide you step by step from registration all the way to your certificate. First, choose your learner type—New Learner, Continuing Learner, or Onsite Credit Transfer—then fill in your full name, professional license number, hospital affiliation, accept the PDPA privacy notice, and verify your email OTP code to enter.'
+      textTH: 'สวัสดีค่ะ ยินดีต้อนรับสู่ระบบอีเลิร์นนิง ออร์แกน คลาวด์ สองจุดศูนย์ พี่เลี้ยงจะดูแลคุณทีละขั้นตอนตั้งแต่ต้นจนรับใบประกาศนียบัตรเลยนะคะ ขั้นแรกให้เลือกประเภทผู้เรียนของคุณว่าเป็นผู้เรียนใหม่ ผู้เรียนต่อเนื่อง หรือผู้เทียบโอนชั่วโมงอบรมออนไซต์ จากนั้นกรอกชื่อ นามสกุล เลขใบประกอบวิชาชีพ สังกัดโรงพยาบาล กดยอมรับเงื่อนไขพีดีพีเอ และกรอกรหัสโอทีพีที่ส่งไปทางอีเมลเพื่อเข้าสู่ห้องเรียนได้เลยค่ะ'
     },
     {
       step: 2,
       fileBase: 'mentor-02-resume',
       shortTH: '2. ระบบจำเรียนต่อเนื่อง',
-      shortEN: '2. Auto-Resume Sync',
       titleTH: 'ขั้นที่ 2/10: ระบบจดจำการเรียนต่อเนื่องอัตโนมัติ (Auto-Resume)',
-      titleEN: 'Step 2/10: Automatic Progress Save & Cross-Device Resume',
       nowTH: 'เรียนสะสมเวลาได้อย่างสบายใจ ระบบบันทึกเวลาเรียน ผลสอบ และผลฝึก AI ลงเครื่องและคลาวด์ทันทีทุกความเคลื่อนไหว',
-      nowEN: 'Learn at your own pace. Study minutes, quiz scores, and AI Skill Lab progress sync automatically to your device and cloud.',
       nextTH: 'หากติดขึ้นเวรสามารถปิดเว็บแล้วกลับมาล็อกอินใหม่ด้วยอีเมล/เลขใบประกอบเดิมเพื่อเรียนต่อจุดเดิมได้ทันที (แม้เปลี่ยนเครื่อง)',
-      nextEN: 'Need to leave for a shift? Sign back in anytime—even on another device—and resume right where you left off.',
-      textTH: 'ไม่ต้องกังวลเรื่องเวลาเลยนะคะ เพราะระบบของเรามีตัวช่วยจดจำการเรียนต่อเนื่องอัตโนมัติทั้งในเครื่องและบนคลาวด์ ทุกนาทีที่คุณดูวิดีโอ ผลสอบก่อนเรียน และประวัติการฝึกเอไอ จะถูกบันทึกไว้ทันที หากติดภารกิจขึ้นเวรหรือต้องปิดหน้าเว็บ เมื่อกลับมาเข้าสู่ระบบใหม่ด้วยอีเมลหรือเลขใบประกอบวิชาชีพเดิม ระบบจะพาคุณมาเรียนต่อจากจุดเดิมได้ทันทีแม้จะเปลี่ยนเครื่องจากมือถือไปคอมพิวเตอร์ค่ะ',
-      textEN: 'Do not worry about finishing everything in one sitting. Our platform automatically saves your study minutes, quiz results, and AI Skill Lab progress both on your device and in the cloud. If you have a clinical shift and need to close the page, simply sign back in later—even on a different device—and you will resume right where you left off.'
+      textTH: 'ไม่ต้องกังวลเรื่องเวลาเลยนะคะ เพราะระบบของเรามีตัวช่วยจดจำการเรียนต่อเนื่องอัตโนมัติทั้งในเครื่องและบนคลาวด์ ทุกนาทีที่คุณดูวิดีโอ ผลสอบก่อนเรียน และประวัติการฝึกเอไอ จะถูกบันทึกไว้ทันที หากติดภารกิจขึ้นเวรหรือต้องปิดหน้าเว็บ เมื่อกลับมาเข้าสู่ระบบใหม่ด้วยอีเมลหรือเลขใบประกอบวิชาชีพเดิม ระบบจะพาคุณมาเรียนต่อจากจุดเดิมได้ทันทีแม้จะเปลี่ยนเครื่องจากมือถือไปคอมพิวเตอร์ค่ะ'
     },
     {
       step: 3,
       fileBase: 'mentor-03-pretest',
       shortTH: '3. ทำ Pre-test',
-      shortEN: '3. Pre-Test',
       titleTH: 'ขั้นที่ 3/10: ทำแบบทดสอบก่อนเรียน (Pre-test)',
-      titleEN: 'Step 3/10: Completing the Pre-Test to Unlock Lessons',
       nowTH: 'ทำแบบทดสอบก่อนเรียนให้ครบทุกข้อเพื่อวัดพื้นฐาน 4 ด้าน (ไม่มีเกณฑ์ตก ไม่กระทบการรับใบประกาศนียบัตร)',
-      nowEN: 'Complete the baseline Pre-Test across 4 clinical domains (no failing grade; does not affect certification).',
       nextTH: 'เมื่อส่งคำตอบ Pre-test แล้ว ระบบจะปลดล็อกบทเรียนทั้ง 20 บทและสร้างแผนทบทวนเฉพาะบุคคลให้ทันที',
-      nextEN: 'Submitting the Pre-Test automatically unlocks all 20 modules and generates your personalized study roadmap.',
-      textTH: 'ขั้นต่อไปคือการทำแบบทดสอบก่อนเรียน หรือพรีเทสต์ค่ะ สบายใจได้เลยนะคะ คะแนนก่อนเรียนไม่มีเกณฑ์ตกและไม่กระทบต่อการรับใบประกาศนียบัตร ระบบใช้เพื่อวัดพื้นฐานความรู้ 4 ด้าน เพื่อให้ผู้ช่วยเอไอช่วยสรุปให้คุณเห็นว่าบทเรียนไหนควรเน้นทบทวนเป็นพิเศษ เมื่อส่งคำตอบครบแล้ว ระบบจะปลดล็อกห้องเรียนทั้ง 20 บทให้คุณโดยอัตโนมัติค่ะ',
-      textEN: 'Your next step is the Pre-Test assessment. Please relax—there is no failing score here and it does not affect your certificate. It simply measures your baseline across four clinical domains so our AI can highlight which lessons will help you most. Once submitted, all twenty learning modules unlock automatically.'
+      textTH: 'ขั้นต่อไปคือการทำแบบทดสอบก่อนเรียน หรือพรีเทสต์ค่ะ สบายใจได้เลยนะคะ คะแนนก่อนเรียนไม่มีเกณฑ์ตกและไม่กระทบต่อการรับใบประกาศนียบัตร ระบบใช้เพื่อวัดพื้นฐานความรู้ 4 ด้าน เพื่อให้ผู้ช่วยเอไอช่วยสรุปให้คุณเห็นว่าบทเรียนไหนควรเน้นทบทวนเป็นพิเศษ เมื่อส่งคำตอบครบแล้ว ระบบจะปลดล็อกห้องเรียนทั้ง 20 บทให้คุณโดยอัตโนมัติค่ะ'
     },
     {
       step: 4,
       fileBase: 'mentor-04-roadmap',
       shortTH: '4. แถบ 5 ขั้น & เทียบโอน',
-      shortEN: '4. 5-Step Bar & Credit',
       titleTH: 'ขั้นที่ 4/10: ดูแถบความคืบหน้า 5 ขั้นตอน & สิทธิ์เทียบโอน Onsite',
-      titleEN: 'Step 4/10: Reading Your 5-Step Progress Bar & Onsite Credit Transfer',
       nowTH: 'ดูแถบสถานะ 5 ขั้นตอนด้านบนเพื่อเช็ก % ความคืบหน้า (ผู้เทียบโอน Onsite ได้รับการยกเว้นเกณฑ์ชั่วโมงเรียนอัตโนมัติ)',
-      nowEN: 'Check the top 5-step progress bar to track unlocks. Onsite Credit Transfer learners have study-hour minimums waived automatically.',
       nextTH: 'เริ่มเข้าสู่บทเรียน 20 บท (หรือสำหรับผู้เทียบโอน สามารถเลือกทบทวนแล้วไปห้อง AI Skill Lab และ Post-test ได้เลย)',
-      nextEN: 'Start the 20 lessons—or for Onsite Credit Transfer, review key topics and head to AI Skill Lab and Post-Test.',
-      textTH: 'เมื่อเข้ามาในหน้าห้องเรียนหลัก ให้สังเกตแถบนำทาง 5 ขั้นตอนด้านบนนะคะ แถบนี้จะบอกชัดเจนตลอดเวลาว่าตอนนี้คุณอยู่ขั้นไหน และเหลืออีกกี่เปอร์เซ็นต์จึงจะปลดล็อกขั้นถัดไป สำหรับท่านที่เคยเข้าอบรมออนไซต์กับทางศูนย์ฯ และเลือกสิทธิ์เทียบโอน ระบบจะยกเว้นเกณฑ์ชั่วโมงเรียนให้อัตโนมัติ สามารถทบทวนเนื้อหาที่สนใจแล้วเข้าฝึกห้องเอไอและทำแบบทดสอบหลังเรียนได้เลยค่ะ',
-      textEN: 'Inside your main classroom, check the five-step progress bar at the top—it always shows where you are and what unlocks next. If you previously attended our onsite workshop and registered under Onsite Credit Transfer, your required study hours are automatically waived so you can review key modules and proceed directly to the AI Skill Lab and Post-Test.'
+      textTH: 'เมื่อเข้ามาในหน้าห้องเรียนหลัก ให้สังเกตแถบนำทาง 5 ขั้นตอนด้านบนนะคะ แถบนี้จะบอกชัดเจนตลอดเวลาว่าตอนนี้คุณอยู่ขั้นไหน และเหลืออีกกี่เปอร์เซ็นต์จึงจะปลดล็อกขั้นถัดไป สำหรับท่านที่เคยเข้าอบรมออนไซต์กับทางศูนย์ฯ และเลือกสิทธิ์เทียบโอน ระบบจะยกเว้นเกณฑ์ชั่วโมงเรียนให้อัตโนมัติ สามารถทบทวนเนื้อหาที่สนใจแล้วเข้าฝึกห้องเอไอและทำแบบทดสอบหลังเรียนได้เลยค่ะ'
     },
     {
       step: 5,
       fileBase: 'mentor-05-lessons',
       shortTH: '5. เรียน 20 บท (≥80%)',
-      shortEN: '5. 20 Lessons (≥80%)',
       titleTH: 'ขั้นที่ 5/10: เรียนวิดีโอ 20 บทเรียน สะสมชั่วโมงครบเกณฑ์ 80%',
-      titleEN: 'Step 5/10: Studying 20 Lessons to Reach the 80% Time Goal',
       nowTH: 'เปิดดูวิดีโอบทเรียน 1–20, เปิดเอกสาร PDF ประกอบ หรือกดฟังเสียงสรุป 1 นาที ระบบนับเวลาเรียนสะสมให้อัตโนมัติ',
-      nowEN: 'Watch videos 1–20, open attached PDFs, or listen to 1-minute summaries while study time tracks automatically.',
       nextTH: 'เมื่อสะสมชั่วโมงเรียนครบ ≥ 80% ให้ไปฝึกห้องสื่อสาร 3 มิติ AI Skill Lab คุณฌิชา เพื่อเตรียมความพร้อมก่อนสอบ',
-      nextEN: 'Once your study time reaches ≥ 80%, enter the 3D AI Skill Lab (Nicha case) before taking the Post-Test.',
-      textTH: 'ในขั้นการเรียนรู้บทเรียน มีทั้งหมด 20 บทเรียนค่ะ คุณสามารถกดเลือกดูทีละบท เปิดเอกสารพีดีเอฟประกอบ หรือกดฟังเสียงสรุปสาระสำคัญ 1 นาทีเพื่อทบทวนแบบเร่งด่วนได้ ระบบจะนับเวลาเรียนสะสมให้คุณอัตโนมัติในขณะที่เปิดเรียน เป้าหมายของขั้นนี้คือสะสมเวลาเรียนให้ครบอย่างน้อย 80 เปอร์เซ็นต์ เพื่อปลดล็อกการสอบหลังเรียนค่ะ',
-      textEN: 'In the Lessons section, you have twenty structured clinical modules. Watch each video, open the attached PDF handout, or listen to the one-minute audio summary for quick review. Your study time is tracked automatically while you learn. Reach at least eighty percent of the required study hours to unlock the Post-Test.'
+      textTH: 'ในขั้นการเรียนรู้บทเรียน มีทั้งหมด 20 บทเรียนค่ะ คุณสามารถกดเลือกดูทีละบท เปิดเอกสารพีดีเอฟประกอบ หรือกดฟังเสียงสรุปสาระสำคัญ 1 นาทีเพื่อทบทวนแบบเร่งด่วนได้ ระบบจะนับเวลาเรียนสะสมให้คุณอัตโนมัติในขณะที่เปิดเรียน เป้าหมายของขั้นนี้คือสะสมเวลาเรียนให้ครบอย่างน้อย 80 เปอร์เซ็นต์ เพื่อปลดล็อกการสอบหลังเรียนค่ะ'
     },
     {
       step: 6,
       fileBase: 'mentor-06-ai-tutor',
       shortTH: '6. AI Tutor & การ์ดทบทวน',
-      shortEN: '6. AI Tutor & Flashcards',
       titleTH: 'ขั้นที่ 6/10: ใช้ผู้ช่วย AI Tutor, การ์ดทบทวน และมินิเคสคลินิก',
-      titleEN: 'Step 6/10: Using AI Tutor, Smart Flashcards & Mini Cases',
-      nowTH: 'สงสัยเกณฑ์สมองตาย, ยา DDAVP หรืออุณหภูมิขนส่งไต 2–4°C พิมพ์ถาม AI Tutor หรือกดเล่น Flashcards & มินิเคสคลินิกได้เลย',
-      nowEN: 'Ask the 24/7 AI Tutor any clinical question, or practice critical numbers with Smart Flashcards and Mini Cases.',
+      nowTH: 'สงสัยเกณฑ์สมองตาย, ยา DDAVP หรืออุณหภูมิขนส่งไต 2–4°C พิมพ์ถาม AI ด้านล่างได้เลย และยังสั่งให้ AI เปิดบทเรียนที่ต้องการให้อัตโนมัติได้ด้วย',
       nextTH: 'เมื่อทบทวนจุดสำคัญแม่นยำแล้ว กดเข้าห้องฝึกจำลอง 3 มิติ AI Skill Lab คุณฌิชา ได้เลย',
-      nextEN: 'Once key concepts feel solid, step into the 3D AI Skill Lab to practice family communication.',
-      textTH: 'ระหว่างเรียนหากมีข้อสงสัยเรื่องเกณฑ์สมองตาย การดูแลผู้บริจาคในไอซียู หรืออุณหภูมิขนส่งอวัยวะ คุณสามารถพิมพ์ถามผู้ช่วยเอไอติวเตอร์ในหน้าบทเรียนได้ตลอด 24 ชั่วโมง นอกจากนี้ยังมีฟีเจอร์การ์ดทบทวนความจำและมินิเคสจำลองคลินิกให้ลองกดฝึกทบทวนตัวเลขสำคัญก่อนสอบจริง ช่วยให้จำแม่นขึ้นและสอบผ่านได้ง่ายขึ้นเยอะเลยค่ะ',
-      textEN: 'Whenever you have a question about brain death criteria, ICU donor management, or cold-chain transport temperatures, ask our 24-hour AI Tutor right inside the lesson. You can also practice with Smart Flashcards and interactive Clinical Mini Cases to lock in critical numbers before taking the Post-Test.'
+      textTH: 'ระหว่างเรียนหากมีข้อสงสัยเรื่องเกณฑ์สมองตาย การดูแลผู้บริจาคในไอซียู หรืออุณหภูมิขนส่งอวัยวะ คุณสามารถพิมพ์ถามผู้ช่วยเอไอติวเตอร์ในหน้าบทเรียนได้ตลอด 24 ชั่วโมง นอกจากนี้ยังมีฟีเจอร์การ์ดทบทวนความจำและมินิเคสจำลองคลินิกให้ลองกดฝึกทบทวนตัวเลขสำคัญก่อนสอบจริง ช่วยให้จำแม่นขึ้นและสอบผ่านได้ง่ายขึ้นเยอะเลยค่ะ'
     },
     {
       step: 7,
       fileBase: 'mentor-07-skilllab',
       shortTH: '7. ฝึก AI Skill Lab 3D',
-      shortEN: '7. 3D AI Skill Lab',
-      titleTH: 'ขั้นที่ 7/10: เข้าฝึกห้องจำลอง 3 มิติ AI Skill Lab คุณฌิชา (10 สเต็ป)',
-      titleEN: 'Step 7/10: Practicing in the 3D AI Skill Lab (Nicha 10-Step Case)',
-      nowTH: 'เลือก Normal Mode แนะนำชื่อและบทบาทก่อนคุย ใช้ปุ่ม 🤫 เงียบ / 🧻 ทิชชู่ / ☕ กาแฟ และยึดหลัก Decoupling ไม่รีบเปิดเรื่องบริจาค',
-      nowEN: 'Start with Normal Mode, introduce your name & role first, use Silence/Tissue/Coffee props, and follow Decoupling.',
+      titleTH: 'ขั้นที่ 7/10: เข้าฝึกห้องจำลอง 3 มิติ AI Skill Lab คุณฌิชา (10 สเต็ป • ไทย/EN)',
+      nowTH: 'เลือก Normal Mode แนะนำชื่อและบทบาทก่อนคุย ใช้ปุ่ม 🤫 เงียบ / 🧻 ทิชชู่ / ☕ กาแฟ (รองรับฝึกคุยทั้งญาติไทยและต่างชาติ EN) และยึดหลัก Decoupling',
       nextTH: 'เมื่อฝึกครบ 10 สเต็ปและกด “✅ บันทึกผลฝึกและไปต่อ” ระบบจะพากลับมาทำแบบทดสอบหลังเรียน (Post-test)',
-      nextEN: 'Finish all 10 steps and click “Save & Continue” to return directly to the Post-Test.',
-      textTH: 'ก่อนเข้าห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชา พี่เลี้ยงแนะนำให้เริ่มต้นที่โหมดนอร์มอลก่อนนะคะ เพราะจะมีคำใบ้และแถบความไว้วางใจช่วยแนะนำครบทั้ง 10 สเต็ป เมื่อเข้าห้องแล้วให้แนะนำชื่อและบทบาทวิชาชีพของคุณก่อน สามารถพิมพ์หรือกดปุ่มไมค์พูดได้ตามธรรมชาติ อย่าลืมใช้ปุ่มความเงียบเยียวยา ปุ่มยื่นทิชชู่ และปุ่มกาแฟ และยึดหลักดีคัปปลิ้งโดยยังไม่รีบพูดเรื่องบริจาคก่อนคุณฌิชาจะเข้าใจภาวะสมองตายนะคะ',
-      textEN: 'Before entering the 3D AI Skill Lab for the Nicha case, start with Normal Mode so you can see helpful coaching hints and the live Trust gauge across all ten steps. Begin by introducing your name and clinical role using text or the microphone. Remember to use Therapeutic Silence, Tissues, and Coffee, and follow Decoupling by never rushing organ donation before Nicha understands brain death.'
+      textTH: 'ก่อนเข้าห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชา พี่เลี้ยงแนะนำให้เริ่มต้นที่โหมดนอร์มอลก่อนนะคะ เพราะจะมีคำใบ้และแถบความไว้วางใจช่วยแนะนำครบทั้ง 10 สเต็ป เมื่อเข้าห้องแล้วให้แนะนำชื่อและบทบาทวิชาชีพของคุณก่อน สามารถพิมพ์หรือกดปุ่มไมค์พูดได้ตามธรรมชาติ อย่าลืมใช้ปุ่มความเงียบเยียวยา ปุ่มยื่นทิชชู่ และปุ่มกาแฟ และยึดหลักดีคัปปลิ้งโดยยังไม่รีบพูดเรื่องบริจาคก่อนคุณฌิชาจะเข้าใจภาวะสมองตายนะคะ'
     },
     {
       step: 8,
       fileBase: 'mentor-08-posttest',
       shortTH: '8. สอบ Post-test (≥80%)',
-      shortEN: '8. Post-Test (≥80%)',
       titleTH: 'ขั้นที่ 8/10: ทำแบบทดสอบหลังเรียน (Post-test เกณฑ์ผ่าน 80%)',
-      titleEN: 'Step 8/10: Taking the Post-Test (80% Passing Score)',
       nowTH: 'กดเข้าสอบ Post-test ทำคะแนนให้ได้อย่างน้อย 80% (หากยังไม่ถึงเกณฑ์สามารถทบทวนจุดที่พลาดแล้วสอบใหม่ได้จนกว่าจะผ่าน)',
-      nowEN: 'Take the Post-Test and score at least 80%. You can review highlighted topics and retake it until you pass.',
       nextTH: 'เมื่อสอบผ่าน ≥ 80% แล้ว ระบบจะปลดล็อกขั้นที่ 9: แบบประเมินความพึงพอใจและยืนยัน CNEU',
-      nextEN: 'Passing with ≥ 80% unlocks Step 9: the brief Course Evaluation and CNEU confirmation.',
-      textTH: 'เมื่อสะสมชั่วโมงเรียนครบ 80 เปอร์เซ็นต์ และฝึกห้องเอไอ สกิล แล็บเรียบร้อยแล้ว ปุ่มทำแบบทดสอบหลังเรียน หรือโพสต์เทสต์จะปลดล็อกให้กดเข้าสอบได้ทันทีค่ะ เกณฑ์ผ่านคือ 80 เปอร์เซ็นต์ขึ้นไป แต่ไม่ต้องเครียดนะคะ หากสอบครั้งแรกคะแนนยังไม่ถึงเกณฑ์ ระบบจะสรุปจุดที่ควรทบทวนให้และคุณสามารถกลับไปทบทวนแล้วกดสอบใหม่ได้จนกว่าจะผ่านค่ะ',
-      textEN: 'Once you reach eighty percent study time and complete the AI Skill Lab, the Post-Test unlocks automatically. You need at least eighty percent to pass. Don’t worry if your first attempt falls short—the system highlights the exact topics to review, and you can retake the exam until you succeed.'
+      textTH: 'เมื่อสะสมชั่วโมงเรียนครบ 80 เปอร์เซ็นต์ และฝึกห้องเอไอ สกิล แล็บเรียบร้อยแล้ว ปุ่มทำแบบทดสอบหลังเรียน หรือโพสต์เทสต์จะปลดล็อกให้กดเข้าสอบได้ทันทีค่ะ เกณฑ์ผ่านคือ 80 เปอร์เซ็นต์ขึ้นไป แต่ไม่ต้องเครียดนะคะ หากสอบครั้งแรกคะแนนยังไม่ถึงเกณฑ์ ระบบจะสรุปจุดที่ควรทบทวนให้และคุณสามารถกลับไปทบทวนแล้วกดสอบใหม่ได้จนกว่าจะผ่านค่ะ'
     },
     {
       step: 9,
       fileBase: 'mentor-09-eval',
       shortTH: '9. ประเมิน & CNEU',
-      shortEN: '9. Survey & CNEU',
       titleTH: 'ขั้นที่ 9/10: ทำแบบประเมินความพึงพอใจ และยืนยันหน่วยคะแนน CNEU',
-      titleEN: 'Step 9/10: Course Evaluation & CNEU Credit Confirmation',
       nowTH: 'ประเมินความพึงพอใจต่อหลักสูตรสั้นๆ (< 1 นาที) และตรวจสอบข้อมูลวิชาชีพสำหรับบันทึกหน่วยคะแนน CNEU',
-      nowEN: 'Submit the quick satisfaction survey (under 1 minute) to finalize your CNEU continuing education credit record.',
       nextTH: 'ส่งแบบประเมินปุ๊บ ปุ่มดาวน์โหลดประกาศนียบัตรดิจิทัลพร้อม QR Code จะเปิดให้ทันที!',
-      nextEN: 'Submitting the survey immediately unlocks your QR-verified digital certificate!',
-      textTH: 'เก่งมากเลยค่ะ คุณสอบผ่านแบบทดสอบหลังเรียนเรียบร้อยแล้ว เหลืออีกเพียงก้าวเดียวก่อนรับใบประกาศนียบัตรนะคะ ขอเชิญทำแบบประเมินความพึงพอใจต่อหลักสูตรสั้นๆ ใช้เวลาไม่ถึง 1 นาที เพื่อช่วยให้ศูนย์ฯ พัฒนาบทเรียนให้ดียิ่งขึ้น และเป็นการยืนยันข้อมูลสำหรับบันทึกหน่วยคะแนนการศึกษาต่อเนื่อง ซีเอ็นอียู ของท่านให้ครบถ้วนค่ะ',
-      textEN: 'Well done—you have passed the Post-Test! Only one quick step remains before receiving your certificate. Please complete the brief course satisfaction survey, which takes less than a minute. Your feedback improves our training and confirms your continuing education CNEU credit record.'
+      textTH: 'เก่งมากเลยค่ะ คุณสอบผ่านแบบทดสอบหลังเรียนเรียบร้อยแล้ว เหลืออีกเพียงก้าวเดียวก่อนรับใบประกาศนียบัตรนะคะ ขอเชิญทำแบบประเมินความพึงพอใจต่อหลักสูตรสั้นๆ ใช้เวลาไม่ถึง 1 นาที เพื่อช่วยให้ศูนย์ฯ พัฒนาบทเรียนให้ดียิ่งขึ้น และเป็นการยืนยันข้อมูลสำหรับบันทึกหน่วยคะแนนการศึกษาต่อเนื่อง ซีเอ็นอียู ของท่านให้ครบถ้วนค่ะ'
     },
     {
       step: 10,
       fileBase: 'mentor-10-cert',
       shortTH: '10. รับใบประกาศฯ QR',
-      shortEN: '10. QR Certificate',
       titleTH: 'ขั้นที่ 10/10: ตรวจสอบและดาวน์โหลดประกาศนียบัตรดิจิทัลพร้อม QR Code',
-      titleEN: 'Step 10/10: Downloading Your QR-Verified Digital Certificate',
       nowTH: 'ตรวจสอบความถูกต้องของชื่อ–นามสกุลและโรงพยาบาลบนใบประกาศนียบัตร แล้วกดดาวน์โหลดเก็บไฟล์ความคมชัดสูง',
-      nowEN: 'Verify your name and hospital spelling on the certificate, then tap Download to save your high-resolution copy.',
       nextTH: 'สำเร็จหลักสูตรครบ 100%! สามารถแชร์หรือสแกน QR Code บนใบประกาศฯ เพื่อตรวจสอบรับรองได้ตลอดเวลาค่ะ',
-      nextEN: '100% Complete! Your certificate’s QR code can be scanned anytime for official verification.',
-      textTH: 'ขอแสดงความยินดีด้วยนะคะ คุณสำเร็จหลักสูตร ออร์แกน คลาวด์ สองจุดศูนย์ ครบทุกขั้นตอนเรียบร้อยแล้วค่ะ กรุณาตรวจสอบการสะกดชื่อ นามสกุล และสังกัดบนใบประกาศนียบัตรให้ถูกต้อง จากนั้นกดปุ่มดาวน์โหลดเพื่อเก็บไฟล์ความคมชัดสูงพร้อมคิวอาร์โค้ดตรวจสอบรับรองได้เลยค่ะ ขอบคุณที่ร่วมเป็นพลังสำคัญในการต่อชีวิตเพื่อนมนุษย์ไปกับศูนย์ความเป็นเลิศทางการแพทย์ โรงพยาบาลราชวิถี นะคะ',
-      textEN: 'Congratulations! You have successfully completed the entire organ cloud two point zero program. Please double-check the spelling of your name and hospital on your digital certificate, then tap Download to save your high-resolution QR-verified copy. Thank you for joining Rajavithi Hospital’s Center of Excellence in giving the gift of new life.'
+      textTH: 'ขอแสดงความยินดีด้วยนะคะ คุณสำเร็จหลักสูตร ออร์แกน คลาวด์ สองจุดศูนย์ ครบทุกขั้นตอนเรียบร้อยแล้วค่ะ กรุณาตรวจสอบการสะกดชื่อ นามสกุล และสังกัดบนใบประกาศนียบัตรให้ถูกต้อง จากนั้นกดปุ่มดาวน์โหลดเพื่อเก็บไฟล์ความคมชัดสูงพร้อมคิวอาร์โค้ดตรวจสอบรับรองได้เลยค่ะ ขอบคุณที่ร่วมเป็นพลังสำคัญในการต่อชีวิตเพื่อนมนุษย์ไปกับศูนย์ความเป็นเลิศทางการแพทย์ โรงพยาบาลราชวิถี นะคะ'
     }
+  ];
+
+  // คลังคำสำคัญสำหรับ AI เปลี่ยนบทเรียน 1–20 และหน้าเรียนให้อัตโนมัติ
+  const LESSON_AUTO_KEYWORDS = [
+    { id: 1, kw: ['service plan', 'ยุทธศาสตร์', 'เป้าหมาย', 'นโยบาย', 'เซอร์วิสแพลน'] },
+    { id: 2, kw: ['ดวงตา', 'กระจกตา', 'eye', 'ศูนย์ดวงตา', '6-8', '6 ถึง 8'] },
+    { id: 3, kw: ['จริยธรรม', 'กฎหมาย', '18 ปี', 'autonomy', 'ความลับ', 'บัตรบริจาค'] },
+    { id: 4, kw: ['ความสำคัญ', '8 ชีวิต', 'บทบาทบุคลากร', '3 ทีม'] },
+    { id: 5, kw: ['จัดสรรอวัยวะ', 'odc', 'สภากาชาด', 'rule of rescue', 'คิวอวัยวะ'] },
+    { id: 6, kw: ['เตรียมผู้ป่วยปลูกถ่ายไต', 'hla', 'crossmatch', 'ฟอกเลือด'] },
+    { id: 7, kw: ['ประชาสัมพันธ์', 'ชีวิตใหม่', 'ส่งเสริม', 'เชิดชูเกียรติ'] },
+    { id: 8, kw: ['กลุ่มงานการพยาบาล', 'สธ', 'กระทรวงสาธารณสุข', 'tc full-time'] },
+    { id: 9, kw: ['คัดกรอง', 'identification', 'potential donor', 'ข้อห้าม', 'hiv', 'อายุ 70'] },
+    { id: 10, kw: ['บรรจุ', 'ขนส่ง', 'packaging', 'cold chain', '2-4', '2 ถึง 4', 'น้ำแข็ง'] },
+    { id: 11, kw: ['family approach', 'สื่อสารกับญาติ', 'decoupling', 'spikes', 'คุยกับญาติ', 'ความเชื่อ'] },
+    { id: 12, kw: ['สมองตาย', 'brain death', 'apnea', 'lazarus', 'gcs', '6 ชั่วโมง', 'แพทย์ 3 ท่าน', 'eeg'] },
+    { id: 13, kw: ['donor management', 'เบาจืด', 'ddavp', 'desmopressin', 'ecmo', 'ดูแลในไอซียู', 'icu'] },
+    { id: 14, kw: ['procurement', 'ผ่าตัดจัดเก็บ', 'หัวใจ 4', 'golden period', 'ตกแต่งร่าง', 'ตกแต่งศพ'] },
+    { id: 15, kw: ['หลังผ่าตัด', 'ภาวะสลัดไต', 'ปัสสาวะออกน้อย', 'แผลผ่าตัด'] },
+    { id: 16, kw: ['ภาพรวมการปลูกถ่ายไต', 'living donor', 'deceased donor'] },
+    { id: 17, kw: ['ยากดภูมิ', 'nsaid', 'สมุนไพร', 'เรื่องยา', 'drug level'] },
+    { id: 18, kw: ['โภชนาการ', 'อาหาร', 'เกรปฟรุต', 'ส้มโอ', 'ของดิบ', 'หมักดอง'] },
+    { id: 19, kw: ['คลินิกปลูกถ่ายไต', 'เข้ารับบริการ', 'ขึ้นทะเบียนรอรับไต'] },
+    { id: 20, kw: ['ระยะต่างๆ', 'วัคซีน', 'เชื้อเป็น', '0 ถึง 3 เดือน', 'ดูแลระยะยาว'] }
   ];
 
   let mentorAudioEl = null;
@@ -628,12 +406,12 @@
   let mentorPlayToken = 0;
   let mentorIsPlaying = false;
   let mentorIsLoading = false;
-  let mentorCurrentLang = 'th';
   let mentorSelectedStep = 1;
   let mentorWidgetBound = false;
+  let mentorAiBusy = false;
 
   /**
-   * ตรวจจับขั้นตอนปัจจุบันของผู้เรียนอัตโนมัติจาก Session ในเครื่อง (Auto-Resume) + หน้าจอปัจจุบัน
+   * ตรวจจับขั้นตอนปัจจุบันของผู้เรียนอัตโนมัติ (ผสาน Session Auto-Resume + หน้าจอ DOM ปัจจุบัน)
    */
   function detectCurrentMentorStep() {
     try {
@@ -651,8 +429,29 @@
         }
       }
 
+      // เช็กสัญญาณจากหน้าจอจริง (เช่น กำลังเปิดหน้าบทเรียน, Pre-test, Post-test, ประเมิน หรือประกาศนียบัตรอยู่หรือไม่)
+      let activeLessonNum = 0;
+      let domViewHint = '';
+      if (global.document && global.document.body) {
+        const bodyTxt = String(global.document.body.innerText || '');
+        const mLesson = bodyTxt.match(/LESSON\s*(\d{1,2})\s*\/\s*20/i);
+        if (mLesson) {
+          activeLessonNum = Number(mLesson[1]) || 0;
+          domViewHint = 'lessons';
+        } else if (bodyTxt.indexOf('แบบทดสอบก่อนเรียน') !== -1 && bodyTxt.indexOf('ส่งคำตอบ') !== -1) {
+          domViewHint = 'pretest';
+        } else if (bodyTxt.indexOf('แบบทดสอบหลังเรียน') !== -1 && bodyTxt.indexOf('ส่งคำตอบ') !== -1) {
+          domViewHint = 'posttest';
+        } else if (bodyTxt.indexOf('แบบประเมินความพึงพอใจ') !== -1 && bodyTxt.indexOf('CNEU') !== -1) {
+          domViewHint = 'eval';
+        } else if (bodyTxt.indexOf('ดาวน์โหลดประกาศนียบัตร') !== -1 || bodyTxt.indexOf('ขอมอบประกาศนียบัตร') !== -1) {
+          domViewHint = 'cert';
+        }
+      }
+
       if (!user || (!user.name && !user.email && !user.license && !user.id)) {
-        return { step: 1, loggedIn: false, userName: '', userType: '', resumeReady: false };
+        const fallbackStep = domViewHint === 'lessons' ? 5 : 1;
+        return { step: fallbackStep, loggedIn: false, userName: '', userType: '', resumeReady: false, activeLessonNum: activeLessonNum };
       }
 
       const userName = String(user.name || user.fullName || '').trim();
@@ -683,7 +482,12 @@
       }
 
       let detectedStep = 5;
-      if (!hasPretest) detectedStep = 3;
+      if (domViewHint === 'pretest') detectedStep = 3;
+      else if (domViewHint === 'posttest') detectedStep = 8;
+      else if (domViewHint === 'eval') detectedStep = 9;
+      else if (domViewHint === 'cert') detectedStep = 10;
+      else if (domViewHint === 'lessons') detectedStep = 5;
+      else if (!hasPretest) detectedStep = 3;
       else if (!studyPassed) detectedStep = calcPct < 10 ? 4 : 5;
       else if (!hasSkillLab && !postPassed) detectedStep = 7;
       else if (!postPassed) detectedStep = 8;
@@ -696,10 +500,11 @@
         userName: userName,
         userType: userType,
         resumeReady: true,
-        studyPercent: Math.round(calcPct)
+        studyPercent: Math.round(calcPct),
+        activeLessonNum: activeLessonNum
       };
     } catch (_) {
-      return { step: 1, loggedIn: false, userName: '', userType: '', resumeReady: false };
+      return { step: 1, loggedIn: false, userName: '', userType: '', resumeReady: false, activeLessonNum: 0 };
     }
   }
 
@@ -725,33 +530,28 @@
   }
 
   /**
-   * เล่นเสียงพี่เลี้ยง 24kHz (ดึง ./audio/mentor-XX-...-(th|en).wav จาก GitHub ก่อน -> สลับ Worker TTS สำรอง)
+   * เล่นเสียงพี่เลี้ยง 24kHz ภาษาไทยล้วน (ดึง ./audio/mentor-01..10-th.wav จาก GitHub ก่อน -> สลับ Worker TTS สำรอง)
    * กฎเหล็ก: ไม่ตกกลับไปใช้เสียงหุ่นยนต์ window.speechSynthesis โดยเด็ดขาด
    */
-  async function playMentorGuideAudio(stepNum, langCode) {
+  async function playMentorGuideAudio(stepNum) {
     const stepObj =
       MENTOR_GUIDE_STEPS.find(function (s) {
         return s.step === Number(stepNum);
       }) || MENTOR_GUIDE_STEPS[0];
-    const useLang = (langCode || mentorCurrentLang) === 'en' ? 'en' : 'th';
     mentorSelectedStep = stepObj.step;
-    mentorCurrentLang = useLang;
 
     stopMentorGuideAudio();
     const myToken = ++mentorPlayToken;
     mentorIsLoading = true;
-    setMentorStatusText(
-      useLang === 'en' ? 'Loading 24kHz Mentor voice...' : 'กำลังเตรียมเสียงพี่เลี้ยง 24kHz...',
-      false
-    );
+    setMentorStatusText('กำลังเตรียมเสียงพี่เลี้ยง 24kHz...', false);
     refreshMentorWidgetUi();
 
     let audioBlob = null;
 
-    // ด่านที่ 1: ดึงไฟล์เสียง 24kHz สำเร็จรูปในโฟลเดอร์ ./audio/ ของ GitHub (0.04 วิ • 0 บาท)
+    // ด่านที่ 1: ดึงไฟล์เสียง 24kHz ภาษาไทยจากโฟลเดอร์ ./audio/ ของ GitHub (0.04 วิ • 0 บาท)
     if (global.location && /^https?:$/i.test(global.location.protocol || '')) {
       try {
-        const staticUrl = './audio/' + stepObj.fileBase + '-' + useLang + '.wav?v=202799';
+        const staticUrl = './audio/' + stepObj.fileBase + '-th.wav?v=202799';
         const res = await fetch(staticUrl);
         if (res && res.ok) {
           const b = await res.blob();
@@ -765,8 +565,7 @@
     // ด่านที่ 2: หากยังไม่ได้อัปไฟล์ลง ./audio/ ให้เรียก fetchStudioGuideBlob (IndexedDB + Cloudflare Worker 24kHz)
     if (!audioBlob && typeof fetchStudioGuideBlob === 'function') {
       try {
-        const script = useLang === 'en' ? stepObj.textEN : stepObj.textTH;
-        audioBlob = await fetchStudioGuideBlob(script, null, 'Sulafat', { lang: useLang });
+        audioBlob = await fetchStudioGuideBlob(stepObj.textTH, null, 'Sulafat');
       } catch (_) {
         audioBlob = null;
       }
@@ -777,9 +576,7 @@
 
     if (!audioBlob || typeof Audio === 'undefined') {
       setMentorStatusText(
-        useLang === 'en'
-          ? 'Audio file ./audio/' + stepObj.fileBase + '-en.wav not found yet (you can read the step guide above).'
-          : 'ยังไม่พบไฟล์เสียง ./audio/' + stepObj.fileBase + '-th.wav (อ่านคู่มือทีละขั้นด้านบนได้เลยค่ะ)',
+        'ยังไม่พบไฟล์เสียง ./audio/' + stepObj.fileBase + '-th.wav (อ่านคู่มือทีละขั้นด้านบนได้เลยค่ะ)',
         true
       );
       refreshMentorWidgetUi();
@@ -794,20 +591,14 @@
       mentorAudioUrl = URL.createObjectURL(audioBlob);
       mentorAudioEl.src = mentorAudioUrl;
       mentorIsPlaying = true;
-      setMentorStatusText(
-        useLang === 'en' ? '🔊 Playing 24kHz Mentor guidance...' : '🔊 พี่เลี้ยงกำลังอธิบายขั้นตอน (24kHz)...',
-        false
-      );
+      setMentorStatusText('🔊 พี่เลี้ยงกำลังอธิบายขั้นตอน (24kHz)...', false);
       refreshMentorWidgetUi();
 
       return await new Promise(function (resolve) {
         mentorAudioEl.onended = function () {
           if (mentorPlayToken === myToken) {
             mentorIsPlaying = false;
-            setMentorStatusText(
-              useLang === 'en' ? 'Finished — tap Next Step anytime.' : 'ฟังจบแล้วค่ะ แตะ “ขั้นถัดไป” เพื่อดูต่อได้เลย',
-              false
-            );
+            setMentorStatusText('ฟังจบแล้วค่ะ แตะ “ขั้นถัดไป” เพื่อดูต่อได้เลย', false);
             refreshMentorWidgetUi();
           }
           resolve(true);
@@ -815,10 +606,7 @@
         mentorAudioEl.onerror = function () {
           if (mentorPlayToken === myToken) {
             mentorIsPlaying = false;
-            setMentorStatusText(
-              useLang === 'en' ? 'Unable to play audio clip.' : 'ไม่สามารถเล่นไฟล์เสียงนี้ได้ชั่วคราวค่ะ',
-              true
-            );
+            setMentorStatusText('ไม่สามารถเล่นไฟล์เสียงนี้ได้ชั่วคราวค่ะ', true);
             refreshMentorWidgetUi();
           }
           resolve(false);
@@ -828,10 +616,7 @@
           p.catch(function () {
             if (mentorPlayToken === myToken) {
               mentorIsPlaying = false;
-              setMentorStatusText(
-                useLang === 'en' ? 'Tap Play again to allow audio playback.' : 'กรุณาแตะปุ่มฟังอีกครั้งเพื่อให้เบราว์เซอร์เล่นเสียงค่ะ',
-                true
-              );
+              setMentorStatusText('กรุณาแตะปุ่มฟังอีกครั้งเพื่อให้เบราว์เซอร์เล่นเสียงค่ะ', true);
               refreshMentorWidgetUi();
             }
             resolve(false);
@@ -843,6 +628,255 @@
       refreshMentorWidgetUi();
       return false;
     }
+  }
+
+  /**
+   * สั่งเปลี่ยนบทเรียน (1–20) หรือเปลี่ยนหน้าเรียนในห้องเรียน e-Learning อัตโนมัติ (DOM Action Bridge)
+   * รองรับ target:
+   * - { type: 'lesson', lessonId: 1..20 }
+   * - { type: 'pdf' }
+   * - { type: 'summary' }
+   * - { type: 'skilllab' }
+   * - { type: 'pretest' | 'lessons' | 'posttest' | 'eval' | 'cert' }
+   */
+  function navigateClassroomTarget(target) {
+    if (!target || !target.type || !global.document) return { ok: false, note: '' };
+
+    // 1. เข้าห้องฝึกจำลอง 3 มิติ AI Skill Lab
+    if (target.type === 'skilllab') {
+      triggerAmbientPulse(7);
+      navigateSmooth('./aiskilllab.html', 'กำลังเปิดห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา...');
+      return { ok: true, note: 'กำลังพาเข้าสู่ห้องฝึก 3 มิติ AI Skill Lab คุณฌิชาค่ะ' };
+    }
+
+    // 2. สลับไปบทเรียนที่ระบุ (1–20) ในสารบัญบทเรียนอัตโนมัติ
+    if (target.type === 'lesson') {
+      const lid = Math.max(1, Math.min(20, Number(target.lessonId) || 1));
+      const padId = lid < 10 ? '0' + lid : String(lid);
+      const lessons = Array.isArray(global.INITIAL_LESSONS) ? global.INITIAL_LESSONS : [];
+      const foundLesson = lessons.find(function (l) { return Number(l.id) === lid; });
+      const titleSnippet = foundLesson && foundLesson.title ? String(foundLesson.title).slice(0, 14) : '';
+
+      // คลิกแท็บบทเรียนก่อนหากไม่ได้อยู่หน้าบทเรียน
+      const clickables = Array.prototype.slice.call(global.document.querySelectorAll('button, [role="button"], a'));
+      let matchedBtn = null;
+
+      for (let i = 0; i < clickables.length; i++) {
+        const el = clickables[i];
+        if (!el || el.closest('#ocMentorDrawer')) continue;
+        const txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!txt) continue;
+        if (titleSnippet && txt.indexOf(titleSnippet) !== -1) {
+          matchedBtn = el;
+          break;
+        }
+        const reNum = new RegExp('^0?' + lid + '\\s+\\S');
+        if (reNum.test(txt) || txt.indexOf('บทที่ ' + lid + ' ') !== -1 || txt.indexOf(padId + ' ') === 0) {
+          matchedBtn = el;
+        }
+      }
+
+      if (matchedBtn) {
+        try {
+          matchedBtn.click();
+          matchedBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch (_) {}
+        updateAmbientStage(5, true);
+        return {
+          ok: true,
+          note: '✅ เปลี่ยนไปบทที่ ' + lid + (foundLesson ? ': ' + foundLesson.title : '') + ' ให้เรียบร้อยแล้วค่ะ'
+        };
+      }
+
+      // ถ้ายังไม่เห็นสารบัญ ให้ลองกดแท็บ "บทเรียน" ก่อนแล้วค่อยคลิกซ้ำ
+      for (let k = 0; k < clickables.length; k++) {
+        const t = String(clickables[k].textContent || '').trim();
+        if (!clickables[k].closest('#ocMentorDrawer') && (t.indexOf('บทเรียน') !== -1 || t.indexOf('เข้าสู่บทเรียน') !== -1)) {
+          try { clickables[k].click(); } catch (_) {}
+          setTimeout(function () { navigateClassroomTarget({ type: 'lesson', lessonId: lid }); }, 320);
+          return { ok: true, note: '⏳ กำลังเปิดหน้าบทเรียนและเลือกบทที่ ' + lid + ' ให้ค่ะ' };
+        }
+      }
+      return { ok: false, note: 'ยังไม่พบสารบัญบทเรียนในหน้านี้ (กรุณาเข้าสู่ระบบหรือทำ Pre-test เพื่อปลดล็อก 20 บทก่อนนะคะ)' };
+    }
+
+    // 3. เปิดเอกสาร PDF บทเรียนปัจจุบัน หรือ กดปุ่มสรุป 1 นาที
+    if (target.type === 'pdf' || target.type === 'summary') {
+      const kw = target.type === 'pdf' ? 'เปิดเอกสาร PDF' : 'สรุป 1 นาที';
+      const els = global.document.querySelectorAll('a, button');
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        if (!el || el.closest('#ocMentorDrawer')) continue;
+        if (String(el.textContent || '').indexOf(kw) !== -1) {
+          try { el.click(); } catch (_) {}
+          triggerAmbientPulse(5);
+          return {
+            ok: true,
+            note: target.type === 'pdf' ? '✅ กำลังเปิดเอกสาร PDF ประกอบบทเรียนนี้ให้ค่ะ' : '✅ เปิดสรุปสาระสำคัญ 1 นาทีให้เรียบร้อยแล้วค่ะ'
+          };
+        }
+      }
+      return { ok: false, note: 'บทเรียนนี้ยังไม่มีปุ่ม "' + kw + '" ให้เปิดในหน้านี้ค่ะ' };
+    }
+
+    // 4. เปลี่ยนไปยังหน้า/ขั้นตอนหลัก (Pre-test / บทเรียน / Post-test / ประเมิน / ใบประกาศฯ)
+    const sectionMap = {
+      pretest: { step: 3, kws: ['Pre-test', 'ก่อนเรียน', 'แบบทดสอบก่อนเรียน'], label: 'หน้าแบบทดสอบก่อนเรียน (Pre-test)' },
+      lessons: { step: 5, kws: ['บทเรียน', 'ห้องเรียน', '20 บท'], label: 'หน้าบทเรียนออนไลน์ 20 บท' },
+      posttest: { step: 8, kws: ['Post-test', 'หลังเรียน', 'แบบทดสอบหลังเรียน'], label: 'หน้าแบบทดสอบหลังเรียน (Post-test)' },
+      eval: { step: 9, kws: ['ประเมิน', 'CNEU', 'ความพึงพอใจ'], label: 'หน้าแบบประเมินความพึงพอใจและ CNEU' },
+      cert: { step: 10, kws: ['ประกาศนียบัตร', 'ใบประกาศ', 'Certificate'], label: 'หน้าประกาศนียบัตรดิจิทัล' }
+    };
+    const spec = sectionMap[target.type];
+    if (spec) {
+      const btns = global.document.querySelectorAll('button, a, [role="tab"]');
+      for (let i = 0; i < btns.length; i++) {
+        const el = btns[i];
+        if (!el || el.closest('#ocMentorDrawer') || el.disabled) continue;
+        const txt = String(el.textContent || '').trim();
+        for (let j = 0; j < spec.kws.length; j++) {
+          if (txt.indexOf(spec.kws[j]) !== -1) {
+            try { el.click(); } catch (_) {}
+            updateAmbientStage(spec.step, true);
+            return { ok: true, note: '✅ พาไปที่ ' + spec.label + ' ให้เรียบร้อยแล้วค่ะ' };
+          }
+        }
+      }
+      return { ok: false, note: 'ปุ่มเข้าสู่ ' + spec.label + ' อาจยังไม่ปลดล็อกหรืออยู่ในหน้าถัดไปค่ะ' };
+    }
+
+    return { ok: false, note: '' };
+  }
+
+  /**
+   * วิเคราะห์คำสั่งเปลี่ยนหน้า/บทเรียนเบื้องต้นในเครื่อง (ทำงานไว 0ms และช่วยเสริม AI)
+   */
+  function detectLocalNavIntent(queryText) {
+    const q = String(queryText || '').trim();
+    const low = q.toLowerCase();
+    const wantsGo = /(ไป|เปิด|เปลี่ยน|พาไป|สลับ|ขอเรียน|ดูบท|เข้าห้อง|ทำข้อสอบ|สอบ)/.test(low);
+
+    // ระบุหมายเลขบทเรียนตรงๆ เช่น "บทที่ 12" หรือ "บท 10"
+    const mNum = q.match(/(?:บทที่|บทเรียนที่|บท|lesson)\s*(\d{1,2})\b/i);
+    if (mNum) {
+      const n = Number(mNum[1]);
+      if (n >= 1 && n <= 20) return { type: 'lesson', lessonId: n };
+    }
+
+    if (/(skill\s*lab|สกิล\s*แล็บ|คุณฌิชา|คุณณิชา|ห้องฝึก\s*3\s*มิติ|ฝึกคุยกับญาติ)/.test(low) && wantsGo) {
+      return { type: 'skilllab' };
+    }
+    if (/(เอกสาร|pdf|สไลด์|ชีท)/.test(low) && wantsGo) {
+      return { type: 'pdf' };
+    }
+    if (/(สรุป\s*1\s*นาที)/.test(low) && wantsGo) {
+      return { type: 'summary' };
+    }
+    if (/(pre-?test|พรีเทสต์|ก่อนเรียน)/.test(low) && wantsGo) {
+      return { type: 'pretest' };
+    }
+    if (/(post-?test|โพสต์เทสต์|หลังเรียน|สอบจบ)/.test(low) && wantsGo) {
+      return { type: 'posttest' };
+    }
+    if (/(ประเมินความพึงพอใจ|แบบประเมิน|cneu)/.test(low) && wantsGo) {
+      return { type: 'eval' };
+    }
+    if (/(ประกาศนียบัตร|ใบประกาศ|certificate)/.test(low) && wantsGo) {
+      return { type: 'cert' };
+    }
+
+    // ค้นหาจากคำสำคัญหัวข้อ 20 บทเรียนเมื่อผู้เรียนสั่งให้เปิด/พาไป
+    if (wantsGo) {
+      for (let i = 0; i < LESSON_AUTO_KEYWORDS.length; i++) {
+        const entry = LESSON_AUTO_KEYWORDS[i];
+        for (let j = 0; j < entry.kw.length; j++) {
+          if (low.indexOf(entry.kw[j]) !== -1) {
+            return { type: 'lesson', lessonId: entry.id };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * ถาม AI วิชาการคลินิกผ่าน Cloudflare Worker พร้อมสั่งเปลี่ยนหน้าเรียน/บทเรียนให้ผู้เรียนอัตโนมัติ
+   */
+  async function askAiAndNavigate(queryText) {
+    const q = String(queryText || '').trim();
+    if (!q) return { ok: false, reply: 'กรุณาพิมพ์คำถามหรือชื่อบทเรียนที่ต้องการได้เลยค่ะ' };
+
+    const cfg = getResolvedConfig();
+    const endpoints = [cfg.gatewayUrl || cfg.appsScriptUrl, cfg.legacyAppsScriptUrl].filter(Boolean);
+    const localIntent = detectLocalNavIntent(q);
+
+    const lessonsCatalog = (Array.isArray(global.INITIAL_LESSONS) ? global.INITIAL_LESSONS : [])
+      .map(function (l) { return l.id + '. ' + l.title; })
+      .join('\n');
+
+    const prompt =
+      'คุณคือผู้ช่วยพี่เลี้ยง AI คลินิกของระบบ organ cloud 2.0 โรงพยาบาลราชวิถี (ตอบเป็นภาษาไทยที่สุภาพ กระชับ ชัดเจน และแม่นยำตามหลักการแพทย์เท่านั้น ห้ามตอบเป็นภาษาอังกฤษ)\n' +
+      'รายชื่อบทเรียนทั้ง 20 บทในห้องเรียน:\n' + lessonsCatalog + '\n\n' +
+      'คำถามหรือคำสั่งของผู้เรียน: "' + q + '"\n\n' +
+      'กติกาการตอบ:\n' +
+      '1. ตอบคำถามให้เข้าใจง่ายใน 2–4 บรรทัด\n' +
+      '2. หากผู้เรียนต้องการเปลี่ยนบทเรียน หรือคำถามเกี่ยวข้องกับบทเรียนใดโดยตรงและควรเปิดบทนั้นให้ หรือต้องการไปหน้าอื่น ให้ใส่แท็กคำสั่งไว้บรรทัดสุดท้ายเพียง 1 แท็กจากรายการนี้:\n' +
+      '   - [[NAV:LESSON:เลขบท 1-20]] (เช่น [[NAV:LESSON:12]])\n' +
+      '   - [[NAV:PDF]] (เปิดเอกสาร PDF บทเรียนนี้)\n' +
+      '   - [[NAV:SUMMARY]] (เปิดสรุป 1 นาที)\n' +
+      '   - [[NAV:SKILLLAB]] (ไปห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา)\n' +
+      '   - [[NAV:PRETEST]] | [[NAV:POSTTEST]] | [[NAV:EVAL]] | [[NAV:CERT]]\n' +
+      '   (ถ้าเป็นคำถามทั่วไปที่ไม่ต้องเปลี่ยนหน้า ไม่ต้องใส่แท็ก [[NAV:...]])';
+
+    let aiReply = '';
+    let aiAction = null;
+
+    for (let i = 0; i < endpoints.length; i++) {
+      try {
+        const res = await fetch(endpoints[i], {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'callGemini', prompt: prompt, temperature: 0.35, maxOutputTokens: 420 })
+        });
+        if (!res.ok) continue;
+        const data = JSON.parse((await res.text()) || '{}');
+        const raw = String(
+          data.reply || data.text ||
+          (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || ''
+        ).trim();
+        if (raw) {
+          const mTag = raw.match(/\[\[NAV:([A-Z]+)(?::(\d{1,2}))?\]\]/i);
+          if (mTag) {
+            const cmd = String(mTag[1] || '').toUpperCase();
+            if (cmd === 'LESSON' && mTag[2]) aiAction = { type: 'lesson', lessonId: Number(mTag[2]) };
+            else if (cmd === 'PDF') aiAction = { type: 'pdf' };
+            else if (cmd === 'SUMMARY') aiAction = { type: 'summary' };
+            else if (cmd === 'SKILLLAB') aiAction = { type: 'skilllab' };
+            else if (cmd === 'PRETEST') aiAction = { type: 'pretest' };
+            else if (cmd === 'POSTTEST') aiAction = { type: 'posttest' };
+            else if (cmd === 'EVAL') aiAction = { type: 'eval' };
+            else if (cmd === 'CERT') aiAction = { type: 'cert' };
+          }
+          aiReply = raw.replace(/\[\[NAV:[^\]]+\]\]/gi, '').trim();
+          break;
+        }
+      } catch (_) {}
+    }
+
+    const chosenAction = aiAction || localIntent;
+    let navResult = { ok: false, note: '' };
+    if (chosenAction) {
+      navResult = navigateClassroomTarget(chosenAction);
+    }
+
+    if (!aiReply) {
+      aiReply = navResult.ok
+        ? 'รับทราบค่ะ พี่เลี้ยงดำเนินการเปิดหน้าที่ต้องการให้เรียบร้อยแล้วนะคะ'
+        : 'ขณะนี้ไม่สามารถติดต่อเซิร์ฟเวอร์ AI ชั่วคราว กรุณาลองใหม่อีกครั้ง หรือระบุชื่อ/หมายเลขบทเรียน 1–20 เพื่อให้ระบบสลับหน้าให้ได้ทันทีค่ะ';
+    }
+
+    return { ok: true, reply: aiReply, action: chosenAction, navNote: navResult.note };
   }
 
   function setMentorStatusText(msg, isWarn) {
@@ -862,74 +896,58 @@
       MENTOR_GUIDE_STEPS.find(function (s) {
         return s.step === mentorSelectedStep;
       }) || MENTOR_GUIDE_STEPS[0];
-    const isEn = mentorCurrentLang === 'en';
 
     const syncBadge = global.document.getElementById('ocMentorSyncBadge');
     if (syncBadge) {
       if (info.loggedIn) {
-        syncBadge.textContent = isEn
-          ? '☁️ Auto-Resume Active • Suggested: Step ' + info.step + '/10'
-          : '☁️ จำการเรียนต่อเนื่องอัตโนมัติ • แนะนำขั้นที่ ' + info.step + '/10';
+        syncBadge.textContent = '☁️ จำการเรียนต่อเนื่องอัตโนมัติ • ขั้นปัจจุบัน ' + info.step + '/10' +
+          (info.activeLessonNum ? ' (บทที่ ' + info.activeLessonNum + '/20)' : '');
       } else {
-        syncBadge.textContent = isEn
-          ? '☁️ Auto-Resume Enabled Upon Login • Step 1/10'
-          : '☁️ ระบบจดจำเรียนต่อเนื่องพร้อมทำงาน • เริ่มที่ขั้น 1/10';
+        syncBadge.textContent = '☁️ ระบบจดจำเรียนต่อเนื่องพร้อมทำงาน • เริ่มที่ขั้น 1/10';
       }
     }
 
     const titleEl = global.document.getElementById('ocMentorStepTitle');
     const nowEl = global.document.getElementById('ocMentorNowText');
     const nextEl = global.document.getElementById('ocMentorNextText');
-    const nowLbl = global.document.getElementById('ocMentorNowLabel');
-    const nextLbl = global.document.getElementById('ocMentorNextLabel');
     const playBtn = global.document.getElementById('ocMentorPlayBtn');
-    const langBtn = global.document.getElementById('ocMentorLangBtn');
     const prevBtn = global.document.getElementById('ocMentorPrevBtn');
     const nextStepBtn = global.document.getElementById('ocMentorNextStepBtn');
-    const fabLbl = global.document.getElementById('ocMentorFabLabel');
 
-    if (titleEl) titleEl.textContent = isEn ? stepObj.titleEN : stepObj.titleTH;
-    if (nowLbl) nowLbl.textContent = isEn ? '✅ What to do now' : '✅ ตอนนี้ต้องทำอะไร';
-    if (nextLbl) nextLbl.textContent = isEn ? '➡️ Where to go next' : '➡️ เสร็จแล้วไปไหนต่อ';
-    if (nowEl) nowEl.textContent = isEn ? stepObj.nowEN : stepObj.nowTH;
-    if (nextEl) nextEl.textContent = isEn ? stepObj.nextEN : stepObj.nextTH;
-    if (langBtn) langBtn.textContent = isEn ? '🌐 EN ➔ ไทย' : '🌐 ไทย ➔ EN';
-    if (fabLbl) fabLbl.textContent = isEn ? 'Mentor Guide' : 'พี่เลี้ยงนำทาง';
+    if (titleEl) titleEl.textContent = stepObj.titleTH;
+    if (nowEl) nowEl.textContent = stepObj.nowTH;
+    if (nextEl) nextEl.textContent = stepObj.nextTH;
 
     if (playBtn) {
       if (mentorIsLoading) {
-        playBtn.textContent = isEn ? '⏳ Loading Voice...' : '⏳ กำลังเตรียมเสียง...';
+        playBtn.textContent = '⏳ กำลังเตรียมเสียง 24kHz...';
         playBtn.disabled = true;
       } else if (mentorIsPlaying) {
-        playBtn.textContent = isEn ? '■ Stop Voice' : '■ หยุดเสียงพี่เลี้ยง';
+        playBtn.textContent = '■ หยุดเสียงพี่เลี้ยง';
         playBtn.disabled = false;
       } else {
-        playBtn.textContent = isEn ? '🔊 Listen to Mentor (24kHz)' : '🔊 ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz)';
+        playBtn.textContent = '🔊 ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz ไทย)';
         playBtn.disabled = false;
       }
     }
 
-    if (prevBtn) {
-      prevBtn.disabled = stepObj.step <= 1;
-      prevBtn.textContent = isEn ? '« Prev' : '« ขั้นก่อนหน้า';
-    }
-    if (nextStepBtn) {
-      nextStepBtn.disabled = stepObj.step >= 10;
-      nextStepBtn.textContent = isEn ? 'Next »' : 'ขั้นถัดไป »';
-    }
+    if (prevBtn) prevBtn.disabled = stepObj.step <= 1;
+    if (nextStepBtn) nextStepBtn.disabled = stepObj.step >= 10;
 
     const pills = global.document.querySelectorAll('[data-oc-mentor-step]');
     for (let i = 0; i < pills.length; i++) {
       const btn = pills[i];
       const st = Number(btn.getAttribute('data-oc-mentor-step'));
       const item = MENTOR_GUIDE_STEPS[st - 1];
-      if (item) btn.textContent = isEn ? item.shortEN : item.shortTH;
+      if (item) btn.textContent = item.shortTH;
       btn.classList.toggle('is-selected', st === mentorSelectedStep);
       btn.classList.toggle('is-current-auto', st === info.step);
     }
+
+    updateAmbientStage(info.step, false);
   }
 
-  function openVoiceMentor(stepNum) {
+  function openVoiceMentor(stepNum, focusAiInput) {
     ensureVoiceMentorDom();
     const info = detectCurrentMentorStep();
     mentorSelectedStep =
@@ -940,6 +958,10 @@
       drawer.setAttribute('aria-hidden', 'false');
     }
     refreshMentorWidgetUi();
+    if (focusAiInput) {
+      const inp = global.document.getElementById('ocMentorAiInput');
+      if (inp) setTimeout(function () { try { inp.focus(); } catch (_) {} }, 180);
+    }
   }
 
   function closeVoiceMentor() {
@@ -963,27 +985,28 @@
         '  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9999px;',
         '  border: 1px solid rgba(255,255,255,0.78); cursor: pointer; font-family: "Prompt","Anuphan",sans-serif;',
         '  font-size: 12.5px; font-weight: 700; color: #ffffff;',
-        '  background: linear-gradient(135deg, #247870 0%, #0369a1 100%);',
-        '  box-shadow: 0 10px 24px rgba(15, 118, 110, 0.34); transition: transform 0.2s ease, filter 0.2s ease;',
+        '  background: linear-gradient(135deg, var(--oc-ambient-a, #247870) 0%, var(--oc-ambient-b, #0369a1) 100%);',
+        '  box-shadow: 0 10px 26px var(--oc-ambient-shadow, rgba(15, 118, 110, 0.34)); transition: transform 0.2s ease, filter 0.2s ease, background 0.8s ease, box-shadow 0.8s ease;',
         '}',
         '.oc-mentor-fab:hover { transform: translateY(-2px); filter: brightness(1.07); }',
         '.oc-mentor-fab:active { transform: scale(0.96); }',
-        '.oc-mentor-dot { width: 8px; height: 8px; border-radius: 999px; background: #5eead4; box-shadow: 0 0 8px #5eead4; }',
+        '.oc-mentor-dot { width: 8px; height: 8px; border-radius: 999px; background: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,0.92); animation: ocDotBreath 3.2s ease-in-out infinite; }',
+        '@keyframes ocDotBreath { 0%,100%{ transform: scale(0.85); opacity: 0.72; } 50%{ transform: scale(1.2); opacity: 1; } }',
         '.oc-mentor-drawer {',
         '  position: fixed; left: 16px; bottom: max(72px, calc(env(safe-area-inset-bottom) + 56px)); z-index: 9450;',
-        '  width: min(92vw, 390px); max-height: 78vh; overflow-y: auto; border-radius: 26px; padding: 18px;',
+        '  width: min(92vw, 405px); max-height: 82vh; overflow-y: auto; border-radius: 26px; padding: 18px;',
         '  background: rgba(236, 240, 244, 0.97); color: #1b2735; border: 1px solid rgba(255,255,255,0.88);',
-        '  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);',
+        '  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24), 0 0 0 1px var(--oc-ambient-ring, rgba(36,120,112,0.16)); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);',
         '  font-family: "Anuphan","Inter",sans-serif; opacity: 0; transform: translateY(14px) scale(0.97); pointer-events: none;',
         '  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22,1,0.36,1);',
         '}',
         'html[data-theme="dark"] .oc-mentor-drawer {',
         '  background: rgba(26, 33, 44, 0.96); color: #f1f5f9; border-color: rgba(255,255,255,0.12);',
-        '  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);',
+        '  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--oc-ambient-ring, rgba(94,234,212,0.2));',
         '}',
         '.oc-mentor-drawer.is-open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }',
         '.oc-mentor-card {',
-        '  border-radius: 16px; padding: 11px 13px; background: rgba(255,255,255,0.72); border: 1px solid rgba(148,163,184,0.22);',
+        '  border-radius: 16px; padding: 11px 13px; background: rgba(255,255,255,0.74); border: 1px solid rgba(148,163,184,0.22);',
         '}',
         'html[data-theme="dark"] .oc-mentor-card { background: rgba(15,23,42,0.55); border-color: rgba(255,255,255,0.08); }',
         '.oc-mentor-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }',
@@ -991,20 +1014,31 @@
         '  border: 1px solid rgba(148,163,184,0.32); background: transparent; color: inherit; border-radius: 999px;',
         '  padding: 4px 9px; font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all 0.16s ease;',
         '}',
-        '.oc-mentor-pill.is-current-auto { border-color: #0f766e; color: #0f766e; }',
+        '.oc-mentor-pill.is-current-auto { border-color: var(--oc-ambient-a, #0f766e); color: var(--oc-ambient-a, #0f766e); box-shadow: 0 0 12px var(--oc-ambient-ring, rgba(36,120,112,0.22)); }',
         'html[data-theme="dark"] .oc-mentor-pill.is-current-auto { border-color: #5eead4; color: #5eead4; }',
-        '.oc-mentor-pill.is-selected { background: #247870; color: #ffffff !important; border-color: #247870; }',
+        '.oc-mentor-pill.is-selected { background: var(--oc-ambient-a, #247870); color: #ffffff !important; border-color: var(--oc-ambient-a, #247870); }',
         '.oc-mentor-btn-main {',
         '  width: 100%; border: none; border-radius: 999px; padding: 10px 14px; font-family: "Prompt",sans-serif;',
         '  font-size: 12.5px; font-weight: 700; color: #ffffff; cursor: pointer;',
-        '  background: linear-gradient(135deg, #247870 0%, #0369a1 100%);',
+        '  background: linear-gradient(135deg, var(--oc-ambient-a, #247870) 0%, var(--oc-ambient-b, #0369a1) 100%);',
         '}',
         '.oc-mentor-btn-main:disabled { opacity: 0.55; cursor: not-allowed; }',
         '.oc-mentor-btn-sm {',
         '  border: 1px solid rgba(148,163,184,0.35); background: transparent; color: inherit;',
         '  border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer;',
         '}',
-        '.oc-mentor-btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }'
+        '.oc-mentor-btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }',
+        '.oc-mentor-ai-input {',
+        '  flex: 1; min-width: 0; border-radius: 999px; border: 1px solid rgba(148,163,184,0.36);',
+        '  padding: 7px 12px; font-size: 12px; background: rgba(255,255,255,0.86); color: #1b2735; outline: none;',
+        '}',
+        'html[data-theme="dark"] .oc-mentor-ai-input { background: rgba(15,23,42,0.76); color: #f8fafc; border-color: rgba(255,255,255,0.16); }',
+        '.oc-mentor-ai-input:focus { border-color: var(--oc-ambient-a, #247870); }',
+        '.oc-mentor-chip {',
+        '  border: 1px solid rgba(36,120,112,0.28); background: rgba(36,120,112,0.08); color: #0f766e;',
+        '  border-radius: 999px; padding: 3px 9px; font-size: 10.5px; font-weight: 600; cursor: pointer;',
+        '}',
+        'html[data-theme="dark"] .oc-mentor-chip { color: #5eead4; background: rgba(94,234,212,0.10); border-color: rgba(94,234,212,0.25); }'
       ].join('\n');
       global.document.head.appendChild(st);
     }
@@ -1014,8 +1048,8 @@
       fab.id = 'ocMentorFab';
       fab.type = 'button';
       fab.className = 'oc-mentor-fab';
-      fab.setAttribute('aria-label', 'เปิดพี่เลี้ยงนำทางการเรียน');
-      fab.innerHTML = '<span class="oc-mentor-dot" aria-hidden="true"></span><span>🧭</span><span id="ocMentorFabLabel">พี่เลี้ยงนำทาง</span>';
+      fab.setAttribute('aria-label', 'เปิดพี่เลี้ยงนำทางการเรียนและถาม AI');
+      fab.innerHTML = '<span class="oc-mentor-dot" aria-hidden="true"></span><span>🧭</span><span id="ocMentorFabLabel">พี่เลี้ยง &amp; ถาม AI</span>';
       fab.addEventListener('click', function () {
         const dr = global.document.getElementById('ocMentorDrawer');
         if (dr && dr.classList.contains('is-open')) closeVoiceMentor();
@@ -1034,24 +1068,35 @@
       }).join('');
 
       drawer.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-        '  <div style="font-family:Prompt,sans-serif;font-weight:800;font-size:14px;">🧭 พี่เลี้ยงนำทางการเรียน (10 ขั้น)</div>' +
-        '  <div style="display:flex;align-items:center;gap:6px;">' +
-        '    <button id="ocMentorLangBtn" type="button" class="oc-mentor-btn-sm">🌐 ไทย ➔ EN</button>' +
-        '    <button id="ocMentorCloseBtn" type="button" class="oc-mentor-btn-sm" aria-label="ปิด">✕</button>' +
-        '  </div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+        '  <div style="font-family:Prompt,sans-serif;font-weight:800;font-size:14px;">🧭 พี่เลี้ยงนำทาง &amp; ถาม AI (ภาษาไทย)</div>' +
+        '  <button id="ocMentorCloseBtn" type="button" class="oc-mentor-btn-sm" aria-label="ปิด">✕</button>' +
         '</div>' +
-        '<div id="ocMentorSyncBadge" style="font-size:11px;font-weight:700;color:#247870;margin-bottom:10px;">☁️ ระบบจดจำเรียนต่อเนื่องอัตโนมัติ</div>' +
-        '<div style="font-family:Prompt,sans-serif;font-weight:700;font-size:13.5px;margin-bottom:8px;" id="ocMentorStepTitle"></div>' +
-        '<div class="oc-mentor-card" style="margin-bottom:8px;">' +
-        '  <div id="ocMentorNowLabel" style="font-size:11px;font-weight:700;color:#247870;margin-bottom:3px;">✅ ตอนนี้ต้องทำอะไร</div>' +
-        '  <div id="ocMentorNowText" style="font-size:12px;line-height:1.55;"></div>' +
-        '</div>' +
+        '<div id="ocMentorSyncBadge" style="font-size:11px;font-weight:700;color:#247870;margin-bottom:9px;">☁️ ระบบจดจำเรียนต่อเนื่องอัตโนมัติ</div>' +
         '<div class="oc-mentor-card" style="margin-bottom:10px;">' +
-        '  <div id="ocMentorNextLabel" style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:3px;">➡️ เสร็จแล้วไปไหนต่อ</div>' +
-        '  <div id="ocMentorNextText" style="font-size:12px;line-height:1.55;"></div>' +
+        '  <div style="font-size:11px;font-weight:800;color:#0369a1;margin-bottom:6px;">✨ ถาม AI หรือสั่งเปลี่ยนบทเรียน/หน้าเรียนอัตโนมัติ</div>' +
+        '  <form id="ocMentorAiForm" style="display:flex;align-items:center;gap:6px;">' +
+        '    <input id="ocMentorAiInput" type="text" class="oc-mentor-ai-input" placeholder="ถามความรู้ หรือพิมพ์ เช่น พาไปบทสมองตาย / เปิด PDF..." />' +
+        '    <button id="ocMentorAiSendBtn" type="submit" class="oc-mentor-btn-sm" style="background:#247870;color:#fff;border-color:#247870;">ส่ง</button>' +
+        '  </form>' +
+        '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">' +
+        '    <button type="button" class="oc-mentor-chip" data-oc-ai-quick="พาไปบทที่ 12 การวินิจฉัยสมองตาย">บท 12 สมองตาย</button>' +
+        '    <button type="button" class="oc-mentor-chip" data-oc-ai-quick="พาไปบทที่ 10 บรรจุขนส่งไต 2-4 องศา">บท 10 บรรจุไต</button>' +
+        '    <button type="button" class="oc-mentor-chip" data-oc-ai-quick="เปิดเอกสาร PDF บทเรียนนี้">เปิด PDF</button>' +
+        '    <button type="button" class="oc-mentor-chip" data-oc-ai-quick="พาไปห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา">เข้า AI Skill Lab</button>' +
+        '  </div>' +
+        '  <div id="ocMentorAiReply" style="display:none;margin-top:8px;font-size:11.5px;line-height:1.55;padding-top:7px;border-top:1px dashed rgba(148,163,184,0.32);"></div>' +
         '</div>' +
-        '<button id="ocMentorPlayBtn" type="button" class="oc-mentor-btn-main">🔊 ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz)</button>' +
+        '<div style="font-family:Prompt,sans-serif;font-weight:700;font-size:13px;margin-bottom:7px;" id="ocMentorStepTitle"></div>' +
+        '<div class="oc-mentor-card" style="margin-bottom:7px;">' +
+        '  <div style="font-size:11px;font-weight:700;color:#247870;margin-bottom:3px;">✅ ตอนนี้ต้องทำอะไร</div>' +
+        '  <div id="ocMentorNowText" style="font-size:11.8px;line-height:1.52;"></div>' +
+        '</div>' +
+        '<div class="oc-mentor-card" style="margin-bottom:9px;">' +
+        '  <div style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:3px;">➡️ เสร็จแล้วไปไหนต่อ</div>' +
+        '  <div id="ocMentorNextText" style="font-size:11.8px;line-height:1.52;"></div>' +
+        '</div>' +
+        '<button id="ocMentorPlayBtn" type="button" class="oc-mentor-btn-main">🔊 ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz ไทย)</button>' +
         '<div id="ocMentorAudioStatus" style="font-size:11px;margin-top:6px;min-height:16px;opacity:0.86;"></div>' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">' +
         '  <button id="ocMentorPrevBtn" type="button" class="oc-mentor-btn-sm">« ขั้นก่อนหน้า</button>' +
@@ -1063,24 +1108,59 @@
       global.document.body.appendChild(drawer);
 
       const closeBtn = global.document.getElementById('ocMentorCloseBtn');
-      const langBtn = global.document.getElementById('ocMentorLangBtn');
       const playBtn = global.document.getElementById('ocMentorPlayBtn');
       const prevBtn = global.document.getElementById('ocMentorPrevBtn');
       const nextBtn = global.document.getElementById('ocMentorNextStepBtn');
       const autoBtn = global.document.getElementById('ocMentorAutoBtn');
+      const aiForm = global.document.getElementById('ocMentorAiForm');
+      const aiInput = global.document.getElementById('ocMentorAiInput');
+      const aiSendBtn = global.document.getElementById('ocMentorAiSendBtn');
+      const aiReplyBox = global.document.getElementById('ocMentorAiReply');
 
-      if (closeBtn) closeBtn.addEventListener('click', closeVoiceMentor);
-      if (langBtn) {
-        langBtn.addEventListener('click', function () {
-          stopMentorGuideAudio();
-          mentorCurrentLang = mentorCurrentLang === 'en' ? 'th' : 'en';
-          refreshMentorWidgetUi();
+      const submitAiPrompt = async function (text) {
+        const clean = String(text || '').trim();
+        if (!clean || mentorAiBusy) return;
+        mentorAiBusy = true;
+        if (aiSendBtn) { aiSendBtn.disabled = true; aiSendBtn.textContent = '...'; }
+        if (aiReplyBox) {
+          aiReplyBox.style.display = 'block';
+          aiReplyBox.innerHTML = '<span style="opacity:0.75;">⏳ พี่เลี้ยง AI กำลังวิเคราะห์คำถามและตรวจสอบหน้าเรียนให้ค่ะ...</span>';
+        }
+        try {
+          const res = await askAiAndNavigate(clean);
+          if (aiReplyBox) {
+            const safeReply = String(res.reply || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+            const safeNote = res.navNote
+              ? '<div style="margin-top:6px;font-weight:700;color:#247870;">' + String(res.navNote).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>'
+              : '';
+            aiReplyBox.innerHTML = safeReply + safeNote;
+          }
+          if (aiInput) aiInput.value = '';
+        } finally {
+          mentorAiBusy = false;
+          if (aiSendBtn) { aiSendBtn.disabled = false; aiSendBtn.textContent = 'ส่ง'; }
+        }
+      };
+
+      if (aiForm) {
+        aiForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          submitAiPrompt(aiInput ? aiInput.value : '');
         });
       }
+
+      const quickChips = drawer.querySelectorAll('[data-oc-ai-quick]');
+      for (let q = 0; q < quickChips.length; q++) {
+        quickChips[q].addEventListener('click', function () {
+          submitAiPrompt(this.getAttribute('data-oc-ai-quick') || '');
+        });
+      }
+
+      if (closeBtn) closeBtn.addEventListener('click', closeVoiceMentor);
       if (playBtn) {
         playBtn.addEventListener('click', function () {
           if (mentorIsPlaying) stopMentorGuideAudio();
-          else playMentorGuideAudio(mentorSelectedStep, mentorCurrentLang);
+          else playMentorGuideAudio(mentorSelectedStep);
         });
       }
       if (prevBtn) {
@@ -1123,8 +1203,167 @@
     }
   }
 
+  // ============================================================================
+  // 10. MINIMAL AMBIENT STAGE LIGHTING ENGINE (แสงแอมเบี้ยนแบบมินิมอลตามขั้นตอนอัตโนมัติ)
+  //     - ปรับโทนแสงนุ่มนวลอัตโนมัติตามขั้นตอนที่ผู้เรียนอยู่ (ขั้น 1–10)
+  //     - รองรับทั้งโหมดสว่าง Soft Daylight และโหมดมืด Midnight Slate
+  //     - เปล่งประกายแสงเบาๆ เมื่อผู้เรียนเปลี่ยนบทเรียนหรือก้าวสู่ขั้นตอนใหม่
+  // ============================================================================
+  const AMBIENT_STAGE_PALETTES = {
+    register: { a: '#0284c7', b: '#14b8a6', glowA: 'rgba(14, 165, 233, 0.14)', glowB: 'rgba(20, 184, 166, 0.11)', ring: 'rgba(14, 165, 233, 0.24)', shadow: 'rgba(14, 165, 233, 0.30)', label: 'ลงทะเบียน & เตรียมพร้อม' },
+    pretest:  { a: '#4f46e5', b: '#0ea5e9', glowA: 'rgba(99, 102, 241, 0.13)', glowB: 'rgba(56, 189, 248, 0.11)', ring: 'rgba(99, 102, 241, 0.24)', shadow: 'rgba(79, 70, 229, 0.30)', label: 'แบบทดสอบก่อนเรียน (Pre-test)' },
+    lessons:  { a: '#0f766e', b: '#0369a1', glowA: 'rgba(20, 184, 166, 0.15)', glowB: 'rgba(14, 165, 233, 0.11)', ring: 'rgba(20, 184, 166, 0.24)', shadow: 'rgba(15, 118, 110, 0.32)', label: 'ห้องเรียนออนไลน์ 20 บท' },
+    skilllab: { a: '#e11d48', b: '#f59e0b', glowA: 'rgba(244, 63, 94, 0.13)',  glowB: 'rgba(251, 146, 60, 0.10)', ring: 'rgba(244, 63, 94, 0.24)',  shadow: 'rgba(225, 29, 72, 0.30)',  label: 'ห้องฝึก 3 มิติ AI Skill Lab' },
+    posttest: { a: '#d97706', b: '#0284c7', glowA: 'rgba(245, 158, 11, 0.14)', glowB: 'rgba(14, 165, 233, 0.10)', ring: 'rgba(245, 158, 11, 0.26)', shadow: 'rgba(217, 119, 6, 0.30)',  label: 'แบบทดสอบหลังเรียน (Post-test)' },
+    eval:     { a: '#7c3aed', b: '#14b8a6', glowA: 'rgba(139, 92, 246, 0.13)', glowB: 'rgba(20, 184, 166, 0.11)', ring: 'rgba(139, 92, 246, 0.24)', shadow: 'rgba(124, 58, 237, 0.30)', label: 'ประเมินความพึงพอใจ & CNEU' },
+    cert:     { a: '#ca8a04', b: '#10b981', glowA: 'rgba(234, 179, 8, 0.16)',  glowB: 'rgba(16, 185, 129, 0.13)', ring: 'rgba(234, 179, 8, 0.28)',  shadow: 'rgba(16, 185, 129, 0.34)', label: 'สำเร็จหลักสูตร • ประกาศนียบัตร' }
+  };
+
+  let ambientInitialized = false;
+  let lastAmbientStageKey = '';
+  let lastAmbientLessonNum = 0;
+  let ambientPulseTimer = null;
+
+  function resolveAmbientKeyByStep(stepNum) {
+    const s = Number(stepNum) || 1;
+    if (s <= 2) return 'register';
+    if (s === 3) return 'pretest';
+    if (s <= 6) return 'lessons';
+    if (s === 7) return 'skilllab';
+    if (s === 8) return 'posttest';
+    if (s === 9) return 'eval';
+    return 'cert';
+  }
+
+  function ensureAmbientDom() {
+    if (!global.document || !global.document.body) return;
+    if (!global.document.getElementById('organ-cloud-ambient-css')) {
+      const style = global.document.createElement('style');
+      style.id = 'organ-cloud-ambient-css';
+      style.textContent = [
+        '.oc-ambient-stage {',
+        '  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;',
+        '  transition: opacity 0.9s ease;',
+        '}',
+        '.oc-ambient-orb {',
+        '  position: absolute; border-radius: 9999px; filter: blur(84px); will-change: transform, opacity;',
+        '  transition: background 1.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.1s ease, transform 1.4s ease;',
+        '}',
+        '.oc-ambient-orb-top {',
+        '  top: -120px; left: 50%; width: min(76vw, 760px); height: 260px;',
+        '  transform: translate3d(-50%, 0, 0);',
+        '  background: radial-gradient(ellipse at center, var(--oc-ambient-glow-a, rgba(20,184,166,0.15)) 0%, transparent 72%);',
+        '  animation: ocAmbientDriftA 11s ease-in-out infinite;',
+        '}',
+        '.oc-ambient-orb-corner {',
+        '  bottom: -140px; right: -110px; width: min(64vw, 560px); height: 320px;',
+        '  background: radial-gradient(ellipse at center, var(--oc-ambient-glow-b, rgba(14,165,233,0.11)) 0%, transparent 72%);',
+        '  animation: ocAmbientDriftB 13s ease-in-out infinite;',
+        '}',
+        '.oc-ambient-rim {',
+        '  position: fixed; top: 0; left: 0; right: 0; height: 2.5px; z-index: 9350; pointer-events: none;',
+        '  background: linear-gradient(90deg, transparent 0%, var(--oc-ambient-a, #0f766e) 35%, var(--oc-ambient-b, #0369a1) 65%, transparent 100%);',
+        '  opacity: 0.42; transition: background 1.2s ease, opacity 0.55s ease;',
+        '}',
+        '.oc-ambient-stage.is-pulsing .oc-ambient-orb-top { opacity: 1; transform: translate3d(-50%, 16px, 0) scale(1.12); }',
+        '.oc-ambient-rim.is-pulsing { opacity: 0.92; height: 3px; }',
+        '@keyframes ocAmbientDriftA {',
+        '  0%, 100% { transform: translate3d(-50%, 0, 0) scale(1); opacity: 0.72; }',
+        '  50% { transform: translate3d(-47%, 14px, 0) scale(1.07); opacity: 0.96; }',
+        '}',
+        '@keyframes ocAmbientDriftB {',
+        '  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.65; }',
+        '  50% { transform: translate3d(-22px, -14px, 0) scale(1.08); opacity: 0.92; }',
+        '}',
+        '@media (prefers-reduced-motion: reduce) {',
+        '  .oc-ambient-orb-top, .oc-ambient-orb-corner { animation: none !important; }',
+        '}'
+      ].join('\n');
+      global.document.head.appendChild(style);
+    }
+
+    if (!global.document.getElementById('ocAmbientStage')) {
+      const stage = global.document.createElement('div');
+      stage.id = 'ocAmbientStage';
+      stage.className = 'oc-ambient-stage';
+      stage.setAttribute('aria-hidden', 'true');
+      stage.innerHTML =
+        '<div class="oc-ambient-orb oc-ambient-orb-top"></div>' +
+        '<div class="oc-ambient-orb oc-ambient-orb-corner"></div>';
+      global.document.body.insertBefore(stage, global.document.body.firstChild);
+    }
+    if (!global.document.getElementById('ocAmbientRim')) {
+      const rim = global.document.createElement('div');
+      rim.id = 'ocAmbientRim';
+      rim.className = 'oc-ambient-rim';
+      rim.setAttribute('aria-hidden', 'true');
+      global.document.body.appendChild(rim);
+    }
+  }
+
+  function triggerAmbientPulse(stepOverride) {
+    if (typeof stepOverride === 'number') {
+      updateAmbientStage(stepOverride, false);
+    }
+    const stage = global.document && global.document.getElementById('ocAmbientStage');
+    const rim = global.document && global.document.getElementById('ocAmbientRim');
+    if (stage) stage.classList.add('is-pulsing');
+    if (rim) rim.classList.add('is-pulsing');
+    clearTimeout(ambientPulseTimer);
+    ambientPulseTimer = setTimeout(function () {
+      if (stage) stage.classList.remove('is-pulsing');
+      if (rim) rim.classList.remove('is-pulsing');
+    }, 1150);
+  }
+
+  function updateAmbientStage(stepNum, forcePulse) {
+    if (!global.document || !global.document.documentElement) return;
+    const key = resolveAmbientKeyByStep(stepNum);
+    const pal = AMBIENT_STAGE_PALETTES[key] || AMBIENT_STAGE_PALETTES.lessons;
+    const rootStyle = global.document.documentElement.style;
+    rootStyle.setProperty('--oc-ambient-a', pal.a);
+    rootStyle.setProperty('--oc-ambient-b', pal.b);
+    rootStyle.setProperty('--oc-ambient-glow-a', pal.glowA);
+    rootStyle.setProperty('--oc-ambient-glow-b', pal.glowB);
+    rootStyle.setProperty('--oc-ambient-ring', pal.ring);
+    rootStyle.setProperty('--oc-ambient-shadow', pal.shadow);
+
+    if (forcePulse || (lastAmbientStageKey && lastAmbientStageKey !== key)) {
+      triggerAmbientPulse();
+    }
+    lastAmbientStageKey = key;
+  }
+
+  function initAmbientStepGlow() {
+    if (ambientInitialized || !global.document) return;
+    ambientInitialized = true;
+    ensureAmbientDom();
+
+    const syncNow = function () {
+      const info = detectCurrentMentorStep();
+      const lessonChanged = Boolean(info.activeLessonNum && info.activeLessonNum !== lastAmbientLessonNum);
+      lastAmbientLessonNum = info.activeLessonNum || lastAmbientLessonNum;
+      updateAmbientStage(info.step, lessonChanged);
+    };
+    syncNow();
+
+    // ตรวจจับการเปลี่ยนขั้นตอนหรือเปลี่ยนบทเรียนแบบมินิมอลอัตโนมัติ
+    let debounceTimer = null;
+    const scheduleSync = function () {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(syncNow, 260);
+    };
+    global.addEventListener('storage', scheduleSync);
+    global.document.addEventListener('click', scheduleSync, { passive: true });
+    if (typeof global.MutationObserver === 'function' && global.document.body) {
+      const obs = new global.MutationObserver(scheduleSync);
+      obs.observe(global.document.body, { childList: true, subtree: true });
+    }
+  }
+
   /**
-   * เปิดใช้งานปุ่มลอย "🧭 พี่เลี้ยงนำทาง" อัตโนมัติบนหน้าห้องเรียนผู้เรียน (ยกเว้นห้อง 3D, หลังบ้าน และหน้า Exporter)
+   * เปิดใช้งานปุ่มลอย "🧭 พี่เลี้ยง & ถาม AI" และแสงแอมเบี้ยนแบบมินิมอลอัตโนมัติบนหน้าห้องเรียนผู้เรียน
+   * (ยกเว้นห้อง 3D AI Skill Lab, หลังบ้าน Admin, Executive และหน้า Exporter)
    */
   function initVoiceMentorWidget() {
     if (mentorWidgetBound || !global.document) return;
@@ -1140,6 +1379,7 @@
     mentorWidgetBound = true;
     const mount = function () {
       ensureVoiceMentorDom();
+      initAmbientStepGlow();
       mentorSelectedStep = detectCurrentMentorStep().step;
       refreshMentorWidgetUi();
     };
@@ -1229,7 +1469,11 @@
     stopMentorGuideAudio: stopMentorGuideAudio,
     openVoiceMentor: openVoiceMentor,
     closeVoiceMentor: closeVoiceMentor,
-    initVoiceMentorWidget: initVoiceMentorWidget
+    initVoiceMentorWidget: initVoiceMentorWidget,
+    askAiAndNavigate: askAiAndNavigate,
+    navigateClassroomTarget: navigateClassroomTarget,
+    updateAmbientStage: updateAmbientStage,
+    triggerAmbientPulse: triggerAmbientPulse
   };
 
   global.RJCLOUD_CORE = api;
