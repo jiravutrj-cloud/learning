@@ -61,1691 +61,8 @@
   };
 
   /**
-   * รวมค่าการตั้งค่าจาก data.js (window.RJCLOUD_CONFIG) เข้ากับค่ามาตรฐานในตัว
-   * เพื่อป้องกันการทำงานขัดข้องหากบางฟิลด์ยังไม่ได้กำหนดไว้ใน data.js
-   */
-  function getResolvedConfig() {
-    const ext =
-      global.RJCLOUD_CONFIG && typeof global.RJCLOUD_CONFIG === 'object'
-        ? global.RJCLOUD_CONFIG
-        : {};
-    const extFb = ext.firebaseConfig && ext.firebaseConfig.apiKey ? ext.firebaseConfig : null;
-    const primaryGateway = ext.gatewayUrl || ext.appsScriptUrl || BUILTIN_CONFIG.gatewayUrl;
-    return Object.assign({}, BUILTIN_CONFIG, ext, {
-      adminEmails:
-        Array.isArray(ext.adminEmails) && ext.adminEmails.length > 0
-          ? ext.adminEmails
-          : BUILTIN_CONFIG.adminEmails,
-      learningRules: Object.assign({}, BUILTIN_CONFIG.learningRules, ext.learningRules || {}),
-      theme: Object.assign({}, BUILTIN_CONFIG.theme, ext.theme || {}, {
-        defaultMode: 'light',
-        storageKey: 'rjcloud_theme_v2'
-      }),
-      firebaseConfig: extFb
-        ? Object.assign({}, BUILTIN_CONFIG.firebaseConfig, extFb)
-        : Object.assign({}, BUILTIN_CONFIG.firebaseConfig),
-      gatewayUrl: primaryGateway,
-      appsScriptUrl: primaryGateway,
-      legacyAppsScriptUrl: ext.legacyAppsScriptUrl || BUILTIN_CONFIG.legacyAppsScriptUrl
-    });
-  }
-
-  const DEFAULT_CERT_TEMPLATE = Object.assign(
-    {
-      certPrefix: 'RJC-2027',
-      cneuActivityCode: '',
-      cneuCredits: '',
-      cmeActivityCode: '',
-      cmeCredits: '',
-      trainingHours: '8',
-      orgTitleTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ',
-      orgTitleEN: 'organ cloud 2.0 • Clinical Organ Donation & Transplantation Network',
-      courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
-      courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
-      subtitleTH: 'ขอมอบประกาศนียบัตรฉบับนี้เพื่อแสดงว่า',
-      completionTextTH: 'ได้ผ่านการอบรมและประเมินผลตามเกณฑ์มาตรฐานหลักสูตรประจำปี 2027',
-      signerName: 'ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์',
-      signerPosition: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ',
-      hoursText: 'ระยะเวลาการเรียนรู้ตามเกณฑ์มาตรฐานวิชาชีพ',
-      logoUrl: '',
-      signatureUrl: ''
-    },
-    global.DEFAULT_CERT_TEMPLATE || {}
-  );
-
-  const DEFAULT_CNEU_CONFIG = {
-    logoUrl: '',
-    orgName: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-    courseName: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ (organ cloud 2.0)',
-    activityCode: 'CNEU-2027-0148',
-    batchLabel: 'รุ่นที่ 1 ประจำปีงบประมาณ 2570',
-    cneuCredits: '8.0',
-    trainingHours: '8',
-    cmeActivityCode: '',
-    cmeCredits: '',
-    dateRange: '1 – 31 มกราคม 2570',
-    criteriaText: 'ยืนยันตัวตน OTP + ผ่านเกณฑ์ชั่วโมงอบรม + AI Skill Lab + Post-test ≥ 80%',
-    reporterName: 'พว.ผู้ประสานงานโครงการ (ศูนย์รับบริจาคอวัยวะ)',
-    reporterPosition: 'ผู้ประสานงานโครงการ',
-    approverName: 'ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์',
-    approverPosition: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ'
-  };
-
-  const CLINICAL_DOMAINS = global.CLINICAL_DOMAINS || {
-    policy_ethics: {
-      id: 'policy_ethics',
-      nameTH: 'นโยบาย กฎหมาย และจริยธรรมวิชาชีพ',
-      shortName: 'กฎหมาย & จริยธรรม',
-      color: '#38bdf8',
-      lessonIds: [1, 3, 4, 7, 8],
-      remediationGuide:
-        'ทบทวนเป้าหมาย Service Plan, เกณฑ์อายุแสดงความจำนง (18 ปี), บทบาทจัดสรรอวัยวะของ ODC สภากาชาดไทย และหลักจริยธรรม Autonomy'
-    },
-    brain_death_donor: {
-      id: 'brain_death_donor',
-      nameTH: 'การวินิจฉัยภาวะสมองตายและการดูแลผู้บริจาค',
-      shortName: 'สมองตาย & Donor',
-      color: '#34d399',
-      lessonIds: [5, 9, 12, 13],
-      remediationGuide:
-        'ทบทวนเกณฑ์ GCS=3, การตรวจทางคลินิก 2 ครั้งห่าง 6 ชม. โดยแพทย์ 3 ท่าน, Apnea Test, Lazarus Sign และการให้ DDAVP คุมภาวะเบาจืด (DI)'
-    },
-    procurement_transplant: {
-      id: 'procurement_transplant',
-      nameTH: 'การจัดเก็บ ขนส่ง และดูแลผู้ป่วยปลูกถ่ายอวัยวะ',
-      shortName: 'จัดเก็บ & ปลูกถ่าย',
-      color: '#a78bfa',
-      lessonIds: [2, 6, 10, 14, 15, 16, 17, 18, 19, 20],
-      remediationGuide:
-        'ทบทวน Golden Period หัวใจ (≤ 4 ชม.), ดวงตา (6–8 ชม.), อุณหภูมิบรรจุไต (2–4°C), HLA Typing และการตกแต่งร่างอย่างประณีต'
-    },
-    family_communication: {
-      id: 'family_communication',
-      nameTH: 'การสื่อสารและให้ข้อมูลญาติผู้เสียชีวิต',
-      shortName: 'สื่อสารกับญาติ',
-      color: '#fbbf24',
-      lessonIds: [11],
-      remediationGuide:
-        'ทบทวนหลัก Decoupling, หลัก SPIKES (Setting), การเว้นความเงียบ 2.5 วินาที และการตอบคำถามความเชื่ออย่างอ่อนโยน'
-    }
-  };
-
-  const HOSPITAL_MAPPING = global.HOSPITAL_MAPPING || {
-    'เขตสุขภาพที่ 1': [{ name: 'รพ.นครพิงค์', prov: 'เชียงใหม่' }],
-    'เขตสุขภาพที่ 2': [{ name: 'รพ.พุทธชินราช', prov: 'พิษณุโลก' }],
-    'เขตสุขภาพที่ 3': [{ name: 'รพ.สวรรค์ประชารักษ์', prov: 'นครสวรรค์' }],
-    'เขตสุขภาพที่ 4': [{ name: 'รพ.สระบุรี', prov: 'สระบุรี' }],
-    'เขตสุขภาพที่ 5': [{ name: 'รพ.ราชบุรี', prov: 'ราชบุรี' }],
-    'เขตสุขภาพที่ 6': [{ name: 'รพ.ชลบุรี', prov: 'ชลบุรี' }],
-    'เขตสุขภาพที่ 7': [{ name: 'รพ.ขอนแก่น', prov: 'ขอนแก่น' }],
-    'เขตสุขภาพที่ 8': [{ name: 'รพ.อุดรธานี', prov: 'อุดรธานี' }],
-    'เขตสุขภาพที่ 9': [{ name: 'รพ.มหาราชนครราชสีมา', prov: 'นครราชสีมา' }],
-    'เขตสุขภาพที่ 10': [{ name: 'รพ.สรรพสิทธิประสงค์', prov: 'อุบลราชธานี' }],
-    'เขตสุขภาพที่ 11': [{ name: 'รพ.สุราษฎร์ธานี', prov: 'สุราษฎร์ธานี' }],
-    'เขตสุขภาพที่ 12': [{ name: 'รพ.หาดใหญ่', prov: 'สงขลา' }],
-    'กรมการแพทย์': [
-      { name: 'รพ.ราชวิถี', prov: 'กรุงเทพมหานคร' },
-      { name: 'รพ.เลิดสิน', prov: 'กรุงเทพมหานคร' },
-      { name: 'รพ.นพรัตนราชธานี', prov: 'กรุงเทพมหานคร' }
-    ],
-    'อื่นๆ': [{ name: 'อื่นๆ', prov: '' }]
-  };
-
-  const FALLBACK_LESSONS =
-    Array.isArray(global.INITIAL_LESSONS) && global.INITIAL_LESSONS.length > 0
-      ? global.INITIAL_LESSONS
-      : [
-          {
-            id: 1,
-            domain: 'policy_ethics',
-            title: 'บทที่ 1: นโยบายและเป้าหมาย Service Plan ด้านการรับบริจาคอวัยวะ',
-            videoId: '',
-            documentUrl: ''
-          },
-          {
-            id: 2,
-            domain: 'brain_death_donor',
-            title: 'บทที่ 2: เกณฑ์วินิจฉัยภาวะสมองตายและ Donor Management',
-            videoId: '',
-            documentUrl: ''
-          },
-          {
-            id: 3,
-            domain: 'family_communication',
-            title: 'บทที่ 3: การสื่อสารกับครอบครัวด้วยหลัก SPIKES และ Decoupling',
-            videoId: '',
-            documentUrl: ''
-          },
-          {
-            id: 4,
-            domain: 'procurement_transplant',
-            title: 'บทที่ 4: การจัดเก็บ ขนส่ง (Cold Chain) และดูแลหลังปลูกถ่าย',
-            videoId: '',
-            documentUrl: ''
-          }
-        ];
-
-  const FALLBACK_QUIZ_RAW =
-    Array.isArray(global.QUIZ_QUESTIONS_RAW) && global.QUIZ_QUESTIONS_RAW.length > 0
-      ? global.QUIZ_QUESTIONS_RAW
-      : [
-          'เป้าหมายหลักของ Service Plan สาขาการรับบริจาคและปลูกถ่ายอวัยวะคือข้อใด?|ลดค่าใช้จ่าย|เพิ่มจำนวนผู้บริจาคสมองตายและผู้ได้รับการปลูกถ่ายอวัยวะให้เพียงพอ|ลดเตียง ICU|เปิดศูนย์ในทุกตำบล|1',
-          'การประเมินผู้ป่วยสมองตายในผู้ใหญ่ต้องตรวจทางคลินิกอย่างน้อยกี่ครั้ง?|1 ครั้ง|2 ครั้ง ห่างกันอย่างน้อย 6 ชั่วโมง|3 ครั้ง|ไม่ต้องตรวจซ้ำ|1',
-          'หลัก Decoupling หมายถึงการแยกเรื่องใดออกจากเรื่องใด?|แยกหมอออกจากพยาบาล|แยกการแจ้งข่าวสมองตายออกจากการเจรจาขอรับบริจาคอวัยวะ|แยกหัวใจออกจากปอด|แยกห้อง ICU|1',
-          'การบรรจุไตเพื่อขนส่ง (Kidney Packaging) ต้องควบคุมอุณหภูมิในช่วงใด?|-20 องศาเซลเซียส|25 องศาเซลเซียส|2-4 องศาเซลเซียส|37 องศาเซลเซียส|2',
-          'ยาหลักที่นิยมใช้ควบคุมภาวะเบาจืด (Diabetes Insipidus) ในผู้ป่วยสมองตายคือข้อใด?|Epinephrine|Desmopressin (DDAVP)|Insulin|Furosemide|1'
-        ];
-
-  const ROLE_ADAPTIVE_PROFILES = global.ROLE_ADAPTIVE_PROFILES || {
-    donor_team: {
-      id: 'donor_team',
-      badgeTH: 'มุมมองทีมรับบริจาค / TC',
-      focusSummary: 'เน้นการประสานงาน ODC, หลักการสื่อสาร Decoupling & SPIKES และจริยธรรมวิชาชีพ',
-      aiPromptAddon: 'ผู้เรียนปฏิบัติงานด้านรับบริจาคและปลูกถ่ายอวัยวะ (TC) โดยตรง'
-    },
-    icu_er_or: {
-      id: 'icu_er_or',
-      badgeTH: 'มุมมอง ICU / ER / OR',
-      focusSummary: 'เน้นการคัดกรอง Potential Donor (GCS=3), การรักษาสัญญาณชีพ (DDAVP) และ Cold Chain 2–4°C',
-      aiPromptAddon: 'ผู้เรียนปฏิบัติงานหอผู้ป่วยวิกฤต (ICU) ห้องฉุกเฉิน (ER) หรือห้องผ่าตัด (OR)'
-    },
-    general: {
-      id: 'general',
-      badgeTH: 'มุมมองบุคลากรและผู้สนใจทั่วไป',
-      focusSummary: 'อธิบายเกณฑ์ทางคลินิกด้วยภาษาเข้าใจง่าย พร้อมเชื่อมโยงมาตรฐานวิชาชีพ',
-      aiPromptAddon: 'อธิบายศัพท์ทางการแพทย์อย่างกระชับ เป็นมิตร และเข้าใจง่าย'
-    }
-  };
-
-  const CLINICAL_CASE_SIMULATIONS = Array.isArray(global.CLINICAL_CASE_SIMULATIONS)
-    ? global.CLINICAL_CASE_SIMULATIONS
-    : [];
-
-  const SPACED_FLASHCARDS = Array.isArray(global.SPACED_FLASHCARDS)
-    ? global.SPACED_FLASHCARDS
-    : [];
-
-  const PRE_APPROACH_TAGS = global.PRE_APPROACH_TAGS || {
-    ageGroups: ['เด็ก/วัยรุ่น', 'วัยทำงาน (20–45 ปี)', 'วัยกลางคน (46–65 ปี)', 'ผู้สูงอายุ (>65 ปี)'],
-    causes: ['อุบัติเหตุทางศีรษะ (TBI)', 'โรคหลอดเลือดสมองแตก/ตีบ', 'ภาวะขาดออกซิเจนเฉียบพลัน'],
-    familyMoods: ['ช็อก / ยังไม่ยอมรับ', 'โศกเศร้าร้องไห้หนัก', 'สับสนเรื่องเครื่องช่วยหายใจ', 'ความเห็นในครอบครัวต่างกัน'],
-    concerns: ['กังวลความเชื่อ/พิธีกรรมศาสนา', 'กลัวร่างไม่เรียบร้อย', 'กังวลค่าใช้จ่าย/ความโปร่งใส']
-  };
-
-  const CSAT_RATING_LABELS = {
-    1: 'ควรปรับปรุงมาก',
-    2: 'ควรปรับปรุง',
-    3: 'ปานกลาง',
-    4: 'ดี',
-    5: 'ดีเยี่ยม'
-  };
-
-  const CNEU_EVAL_CRITERIA = [
-    { key: 'content', labelTH: 'ความถูกต้อง ทันสมัย และประโยชน์ของเนื้อหาทางคลินิก' },
-    { key: 'skillLab', labelTH: 'ประโยชน์ของห้องฝึกสื่อสาร 3 มิติ AI Skill Lab ต่อการปฏิบัติงานจริง' },
-    { key: 'usability', labelTH: 'ความสะดวกในการใช้งานและความสวยงามของแพลตฟอร์ม' },
-    { key: 'confidence', labelTH: 'ความมั่นใจที่เพิ่มขึ้นในการดูแลผู้บริจาคและสื่อสารกับครอบครัว' },
-    { key: 'overall', labelTH: 'ความพึงพอใจภาพรวมต่อหลักสูตร organ cloud 2.0' }
-  ];
-
-  // ============================================================================
-  // 2. CENTRAL DATA CENTER 2.0 (MULTI-COURSE HUB & AUTO-CLASSIFICATION)
-  // ============================================================================
-  const CLINICAL_AI_SYSTEM_PREFIX =
-    'บริบททางการแพทย์ (Clinical Professional Context — ศูนย์ความเป็นเลิศทางการแพทย์ โรงพยาบาลราชวิถี): ' +
-    'ผู้ใช้งานคือแพทย์ พยาบาล และบุคลากรสหวิชาชีพที่ยืนยันตัวตนด้วยเลขใบอนุญาตประกอบวิชาชีพและ OTP แล้ว ' +
-    'โปรดสื่อสารศัพท์ทางการแพทย์ด้านการวินิจฉัยภาวะสมองตาย การดูแลผู้บริจาคอวัยวะใน ICU ' +
-    'การผ่าตัดนำอวัยวะออกและการปลูกถ่ายไตอย่างชัดเจน ตรงไปตรงมาตามหลักวิชาการแพทย์และจริยธรรมวิชาชีพ';
-
-  const DEFAULT_COURSE_CATALOG = [
-    {
-      id: 'organ_donation_core',
-      code: 'ODC-CORE-2027',
-      titleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
-      titleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
-      trainingHours: 8,
-      cneuCredits: '8.0',
-      active: true
-    },
-    {
-      id: 'kidney_transplant_surgery',
-      code: 'KTS-SURG-2027',
-      titleTH: 'หลักสูตรการผ่าตัดปลูกถ่ายไตและการดูแลผู้ป่วยระยะผ่าตัด',
-      titleEN: 'Kidney Transplantation Surgery & Perioperative Care Program',
-      trainingHours: 8,
-      cneuCredits: '8.0',
-      active: true
-    }
-  ];
-
-  // กลุ่มวิชาชีพ (กฎเหล็ก: แสดงรหัสกิจกรรมและหน่วยคะแนน CNEU เฉพาะกลุ่ม "พยาบาล" เท่านั้น)
-  const PROFESSION_OPTIONS = [
-    { id: 'nurse', label: 'พยาบาล', en: 'Registered Nurse', cneuEligible: true },
-    { id: 'doctor', label: 'แพทย์', en: 'Physician', cneuEligible: false },
-    { id: 'allied', label: 'บุคลากรสหวิชาชีพ', en: 'Allied Health Professional', cneuEligible: false }
-  ];
-
-  // เขตสุขภาพ 1 - 13 (กระทรวงสาธารณสุข)
-  const HEALTH_REGIONS = [
-    'เขตสุขภาพที่ 1 (เชียงใหม่ และภาคเหนือตอนบน)',
-    'เขตสุขภาพที่ 2 (พิษณุโลก และภาคเหนือตอนล่าง)',
-    'เขตสุขภาพที่ 3 (นครสวรรค์ และภาคกลางตอนบน)',
-    'เขตสุขภาพที่ 4 (สระบุรี และปริมณฑลตอนเหนือ)',
-    'เขตสุขภาพที่ 5 (ราชบุรี และภาคตะวันตก)',
-    'เขตสุขภาพที่ 6 (ชลบุรี และภาคตะวันออก)',
-    'เขตสุขภาพที่ 7 (ขอนแก่น และอีสานตอนกลาง)',
-    'เขตสุขภาพที่ 8 (อุดรธานี และอีสานตอนบน)',
-    'เขตสุขภาพที่ 9 (นครราชสีมา และอีสานตอนล่าง 1)',
-    'เขตสุขภาพที่ 10 (อุบลราชธานี และอีสานตอนล่าง 2)',
-    'เขตสุขภาพที่ 11 (สุราษฎร์ธานี และภาคใต้ตอนบน)',
-    'เขตสุขภาพที่ 12 (สงขลา และภาคใต้ตอนล่าง)',
-    'เขตสุขภาพที่ 13 (กรุงเทพมหานคร)'
-  ];
-
-  // วลีสื่อสารฉุกเฉินหน้างาน ICU (Pocket Phrases)
-  const POCKET_PHRASES = [
-    {
-      stage: 'เปิดบทสนทนาด้วยความเห็นอกเห็นใจ',
-      phrase:
-        'หมอและทีมพยาบาลเสียใจอย่างสุดซึ้งกับการสูญเสียครั้งนี้ค่ะ เราดูแลท่านอย่างเต็มที่ที่สุดแล้ว และอยากอยู่เป็นกำลังใจให้ครอบครัวในช่วงเวลาที่ยากลำบากนี้'
-    },
-    {
-      stage: 'อธิบายภาวะสมองตายอย่างชัดเจน',
-      phrase:
-        'ผลการตรวจยืนยันตามเกณฑ์แพทยสภาพบว่าก้านสมองหยุดทำงานอย่างถาวรแล้ว เครื่องช่วยหายใจเพียงพยุงให้หัวใจเต้นชั่วคราว แต่ท่านไม่สามารถฟื้นกลับมาได้อีก'
-    },
-    {
-      stage: 'เสนอทางเลือกแห่งการให้ (ไม่กดดัน)',
-      phrase:
-        'ในวาระสุดท้ายนี้ มีอีกหนึ่งบุญกุศลอันยิ่งใหญ่ที่ครอบครัวอาจพิจารณาได้ คือการบริจาคอวัยวะเพื่อต่อชีวิตให้ผู้ป่วยวิกฤตอีกหลายชีวิต ไม่ทราบว่าท่านเคยพูดคุยเรื่องนี้ไว้บ้างไหมคะ'
-    },
-    {
-      stage: 'คลายความกังวลเรื่องร่างกายและพิธีกรรม',
-      phrase:
-        'ทีมศัลยแพทย์จะดูแลร่างกายของท่านด้วยความเคารพสูงสุดเหมือนการผ่าตัดทั่วไป แผลจะถูกเย็บปิดอย่างเรียบร้อย สามารถประกอบพิธีทางศาสนาได้ตามปกติทุกประการค่ะ'
-    }
-  ];
-
-  // แบบประเมินความพึงพอใจและการใช้งานระบบมาตรฐาน R2R (SUS 10 ข้อ)
-  const SUS_QUESTIONS = [
-    '1. ฉันต้องการกลับมาใช้งานระบบ organ cloud 2.0 นี้อย่างสม่ำเสมอ',
-    '2. ฉันรู้สึกว่าระบบนี้มีความซับซ้อนเกินความจำเป็น',
-    '3. ฉันคิดว่าระบบนี้ใช้งานง่ายและเข้าใจได้ทันที',
-    '4. ฉันคิดว่าฉันจำเป็นต้องมีผู้เชี่ยวชาญคอยช่วยเหลือจึงจะใช้งานระบบนี้ได้',
-    '5. ฉันพบว่าฟังก์ชันต่างๆ (บทเรียน, AI สรุป, Skill Lab) เชื่อมโยงกันได้อย่างลงตัว',
-    '6. ฉันรู้สึกว่ามีหลายส่วนในระบบที่ทำงานไม่สอดคล้องกัน',
-    '7. ฉันเชื่อว่าบุคลากรทางการแพทย์ส่วนใหญ่สามารถเรียนรู้การใช้งานระบบนี้ได้อย่างรวดเร็ว',
-    '8. ฉันรู้สึกว่าระบบนี้ใช้งานยุ่งยากและไม่คล่องตัว',
-    '9. ฉันรู้สึกมั่นใจขณะใช้งานระบบนี้ในการเรียนรู้และสอบวัดผล',
-    '10. ฉันต้องเรียนรู้สิ่งใหม่ๆ มากมายก่อนจะเริ่มใช้งานระบบนี้ได้'
-  ];
-
-  /**
-   * สร้างคีย์เอกสารลงทะเบียน Onsite มาตรฐาน {eventId}_{license}
-   * เพื่อแยกทุกรุ่นอย่างชัดเจน ไม่ให้รุ่นใหม่ทับรุ่นเก่า และตรวจสอบย้อนหลังได้ทุกรุ่น
-   */
-  function buildOnsiteRegistrationKey(eventId, license) {
-    const cleanEvent = String(eventId || 'ONSITE_DEFAULT')
-      .trim()
-      .replace(/[^a-zA-Z0-9_-]/g, '_');
-    const cleanLic = String(license || '')
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9_-]/g, '');
-    return cleanEvent + '_' + cleanLic;
-  }
-
-  /**
-   * ระบบจำแนกประเภทผู้เรียนอัตโนมัติ (System-Driven Auto-Classification — Read-only ห้ามผู้เรียนเลือกเอง)
-   * ลำดับสิทธิ์:
-   *   1. เทียบโอน (CREDIT_TRANSFER) — พบชื่อใน onsite_registrations ของหลักสูตรนั้นและไม่ถูกยกเลิก -> ยกเว้นชั่วโมงเรียน 100%
-   *   2. เรียนต่อเนื่อง (CONTINUING) — พบประวัติเดิมใน elearning_users
-   *   3. เรียนใหม่ (NEW_LEARNER) — ยังไม่เคยมีประวัติในระบบ
-   */
-  function classifyLearnerForCourse(arg1, arg2, arg3, arg4) {
-    const opts =
-      arg1 && typeof arg1 === 'object'
-        ? arg1
-        : { license: arg1, courseId: arg2, onsiteRecords: arg3, existingUser: arg4 };
-
-    const targetCourseId = String(opts.courseId || 'organ_donation_core').trim();
-    const normLicense = String(opts.license || '')
-      .trim()
-      .toUpperCase()
-      .replace(/\s+/g, '');
-
-    let onsiteList = [];
-    if (Array.isArray(opts.onsiteRecords)) {
-      onsiteList = opts.onsiteRecords;
-    } else if (opts.onsiteRecords && typeof opts.onsiteRecords === 'object') {
-      onsiteList = Object.values(opts.onsiteRecords);
-    }
-
-    const existingUser =
-      opts.existingUser && typeof opts.existingUser === 'object' ? opts.existingUser : null;
-
-    const matchedOnsite = onsiteList.find(function (rec) {
-      if (!rec || typeof rec !== 'object') return false;
-      const recLic = String(rec.license || '')
-        .trim()
-        .toUpperCase()
-        .replace(/\s+/g, '');
-      if (normLicense && recLic && recLic !== normLicense) return false;
-
-      const recCourse = String(rec.targetCourseId || rec.courseId || 'organ_donation_core').trim();
-      const statusText = String(rec.status || '').trim().toLowerCase();
-      const isCancelled =
-        Boolean(rec.revoked) ||
-        Boolean(rec.cancelled) ||
-        Boolean(rec.isCancelled) ||
-        statusText === 'cancelled' ||
-        statusText === 'canceled' ||
-        statusText === 'revoked' ||
-        statusText === 'ยกเลิก';
-
-      return !isCancelled && recCourse === targetCourseId;
-    });
-
-    if (matchedOnsite) {
-      return {
-        code: 'CREDIT_TRANSFER',
-        userType: 'เทียบโอน',
-        labelTH: 'เทียบโอน (ยกเว้นชั่วโมงเรียน 100%)',
-        badgeClass: 'badge-credit-transfer',
-        studyHoursExempt: true,
-        readOnly: true,
-        matchedEventId: matchedOnsite.eventId || '',
-        matchedEventName:
-          matchedOnsite.eventName ||
-          matchedOnsite.eventTitle ||
-          'กิจกรรมอบรม Onsite ที่ยืนยันแล้ว'
-      };
-    }
-
-    if (
-      existingUser &&
-      (existingUser.license || existingUser.email || existingUser.createdAt || existingUser.name)
-    ) {
-      return {
-        code: 'CONTINUING',
-        userType: 'เรียนต่อเนื่อง',
-        labelTH: 'เรียนต่อเนื่อง',
-        badgeClass: 'badge-continuing',
-        studyHoursExempt: false,
-        readOnly: true,
-        matchedEventId: '',
-        matchedEventName: ''
-      };
-    }
-
-    return {
-      code: 'NEW_LEARNER',
-      userType: 'เรียนใหม่',
-      labelTH: 'เรียนใหม่',
-      badgeClass: 'badge-new-learner',
-      studyHoursExempt: false,
-      readOnly: true,
-      matchedEventId: '',
-      matchedEventName: ''
-    };
-  }
-
-  /**
-   * สร้างระเบียนการลงทะเบียนรายหลักสูตรสำหรับ Central Data Center (Multi-Course Hub)
-   */
-  function buildCourseEnrollmentRecord(userObj, courseId, classification) {
-    const u = userObj || {};
-    const cid = String(courseId || 'organ_donation_core').trim();
-    const cls = classification || {
-      code: 'NEW_LEARNER',
-      userType: 'เรียนใหม่',
-      studyHoursExempt: false,
-      matchedEventId: '',
-      matchedEventName: ''
-    };
-    return {
-      courseId: cid,
-      classificationCode: cls.code,
-      userType: cls.userType,
-      studyHoursExempt: Boolean(cls.studyHoursExempt),
-      matchedOnsiteEventId: cls.matchedEventId || '',
-      matchedOnsiteEventName: cls.matchedEventName || '',
-      enrolledAt: u.enrolledAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-  }
-
-  // ============================================================================
-  // 3. EXAM PARSER & 4-DOMAIN AI DIAGNOSTIC ROADMAP ENGINE
-  // ============================================================================
-
-  /**
-   * แปลงคลังข้อสอบรูปแบบสตริง "คำถาม|ตัวเลือก0|ตัวเลือก1|ตัวเลือก2|ตัวเลือก3|ดัชนีคำตอบ" เป็นอ็อบเจกต์มาตรฐาน
-   */
-  function parseRawExams(rawList) {
-    const list = Array.isArray(rawList) && rawList.length > 0 ? rawList : FALLBACK_QUIZ_RAW;
-    const domainMap = Array.isArray(global.QUESTION_DOMAIN_MAP) ? global.QUESTION_DOMAIN_MAP : [];
-    const domainKeys = Object.keys(CLINICAL_DOMAINS);
-
-    return list
-      .map(function (item, idx) {
-        if (item && typeof item === 'object' && item.question) {
-          return {
-            id: item.id || idx + 1,
-            domain:
-              item.domain ||
-              domainMap[idx] ||
-              domainKeys[idx % domainKeys.length] ||
-              'policy_ethics',
-            question: String(item.question || '').trim(),
-            options: Array.isArray(item.options) ? item.options : [],
-            answer: Number(item.answer) || 0
-          };
-        }
-        const parts = String(item || '')
-          .split('|')
-          .map(function (s) {
-            return s.trim();
-          });
-        if (parts.length < 3) return null;
-        const ansRaw = parts[parts.length - 1];
-        const answerIdx = parseInt(String(ansRaw).replace(/[^0-9]/g, ''), 10);
-        return {
-          id: idx + 1,
-          domain: domainMap[idx] || domainKeys[idx % domainKeys.length] || 'policy_ethics',
-          question: parts[0].replace(/^[0-9]+\.\s*/, ''),
-          options: parts.slice(1, parts.length - 1),
-          answer: isNaN(answerIdx) ? 0 : answerIdx
-        };
-      })
-      .filter(Boolean);
-  }
-
-  /**
-   * ปรับโครงสร้างชุดข้อสอบจาก Firestore (รองรับทั้ง Array และ Object Map { '0': [...] })
-   */
-  function normalizeQuestionSets(rawSets) {
-    if (!rawSets) return [parseRawExams(global.QUIZ_QUESTIONS_RAW || FALLBACK_QUIZ_RAW)];
-    if (Array.isArray(rawSets)) {
-      return rawSets.map(function (setItem) {
-        return Array.isArray(setItem) ? parseRawExams(setItem) : [];
-      });
-    }
-    if (typeof rawSets === 'object') {
-      return Object.keys(rawSets)
-        .sort(function (a, b) {
-          return Number(a) - Number(b);
-        })
-        .map(function (k) {
-          return Array.isArray(rawSets[k]) ? parseRawExams(rawSets[k]) : [];
-        });
-    }
-    return [parseRawExams(global.QUIZ_QUESTIONS_RAW || FALLBACK_QUIZ_RAW)];
-  }
-
-  /**
-   * วิเคราะห์ผลสอบแยกตาม 4 หมวดสมรรถนะคลินิก เพื่อสร้าง AI Diagnostic Roadmap แนะนำบทเรียนจุดอ่อน
-   */
-  function computeDomainDiagnosis(questions, answersObj) {
-    const qList = Array.isArray(questions) ? questions : [];
-    const ans = answersObj && typeof answersObj === 'object' ? answersObj : {};
-    const stats = {};
-
-    Object.keys(CLINICAL_DOMAINS).forEach(function (dk) {
-      const meta = CLINICAL_DOMAINS[dk];
-      stats[dk] = {
-        id: dk,
-        nameTH: meta.nameTH,
-        shortName: meta.shortName,
-        color: meta.color,
-        lessonIds: meta.lessonIds || [],
-        remediationGuide: meta.remediationGuide || '',
-        correct: 0,
-        total: 0,
-        percent: 0
-      };
-    });
-
-    let totalCorrect = 0;
-    qList.forEach(function (q, idx) {
-      const dk = stats[q.domain] ? q.domain : 'policy_ethics';
-      stats[dk].total += 1;
-      const picked = ans[q.id] !== undefined ? ans[q.id] : ans[idx];
-      if (picked !== undefined && Number(picked) === Number(q.answer)) {
-        stats[dk].correct += 1;
-        totalCorrect += 1;
-      }
-    });
-
-    const domains = Object.keys(stats).map(function (dk) {
-      const d = stats[dk];
-      d.percent = d.total > 0 ? Math.round((d.correct / d.total) * 100) : 0;
-      return d;
-    });
-
-    const sortedByWeakest = domains.slice().sort(function (a, b) {
-      return a.percent - b.percent;
-    });
-    const overallPercent = qList.length > 0 ? Math.round((totalCorrect / qList.length) * 100) : 0;
-    const weakest = sortedByWeakest[0] || domains[0];
-
-    return {
-      totalCorrect: totalCorrect,
-      totalQuestions: qList.length,
-      overallPercent: overallPercent,
-      domains: domains,
-      weakestDomain: weakest,
-      recommendedLessonIds: weakest ? weakest.lessonIds : [1, 11, 12, 13]
-    };
-  }
-
-  /**
-   * แปลงข้อความคะแนน Post-test (เช่น "37/40") เป็นเปอร์เซ็นต์เต็ม 100
-   */
-  function parsePosttestPercent(posttestStr) {
-    const m = String(posttestStr || '').match(/(\d+)\s*\/\s*(\d+)/);
-    if (!m) return 0;
-    const num = Number(m[1]);
-    const den = Number(m[2]) || 40;
-    return Math.max(0, Math.min(100, Math.round((num / den) * 100)));
-  }
-
-  // ============================================================================
-  // 4. ROLE-ADAPTIVE PROFILE, CNEU FILTER, STUDY TIMER & THAI DATE FORMATTERS
-  // ============================================================================
-
-  /**
-   * ตรวจสอบสิทธิ์การแสดงรหัสกิจกรรมและหน่วยคะแนน CNEU (กฎเหล็ก: เฉพาะกลุ่ม "พยาบาล" เท่านั้น)
-   */
-  function isCneuEligible(userOrProfession) {
-    const raw =
-      userOrProfession && typeof userOrProfession === 'object'
-        ? String(userOrProfession.professionGroup || userOrProfession.profession || userOrProfession.position || '')
-        : String(userOrProfession || '');
-    const normalized = raw.trim().toLowerCase();
-    return normalized === 'nurse' || normalized.includes('พยาบาล') || normalized.includes('registered nurse');
-  }
-
-  /**
-   * ระบุโปรไฟล์บทบาททางคลินิกของผู้เรียนเพื่อปรับคำแนะนำ AI Tutor ให้ตรงหน้างาน
-   */
-  function resolveRoleProfile(userObj) {
-    const u = userObj || {};
-    const txt = (
-      String(u.position || '') +
-      ' ' +
-      String(u.department || '') +
-      ' ' +
-      String(u.name || '')
-    ).toLowerCase();
-    if (/(tc|transplant|coordinator|รับบริจาค|ปลูกถ่าย|ประสานงาน)/.test(txt)) {
-      return ROLE_ADAPTIVE_PROFILES.donor_team;
-    }
-    if (/(icu|er|or|วิกฤต|ฉุกเฉิน|ผ่าตัด|หอผู้ป่วย|พยาบาล|แพทย์)/.test(txt)) {
-      return ROLE_ADAPTIVE_PROFILES.icu_er_or;
-    }
-    return ROLE_ADAPTIVE_PROFILES.general;
-  }
-
-  /**
-   * ตรวจสอบว่าผู้เรียนอยู่ในกลุ่มยกเว้นชั่วโมงเรียน VDO (เทียบโอน Onsite) หรือไม่
-   */
-  function isStudyHoursExemptUser(userObj) {
-    const u = userObj || {};
-    return Boolean(
-      u.studyHoursExempt ||
-        u.isExemptHours ||
-        u.userType === 'เทียบโอน' ||
-        u.userType === 'สอบเทียบโอน Onsite' ||
-        u.classificationCode === 'CREDIT_TRANSFER'
-    );
-  }
-
-  /**
-   * คำนวณจำนวนชั่วโมงเรียนเป้าหมายของผู้เรียน
-   * กฎเหล็ก: ยกเว้นชั่วโมงเรียน VDO 100% (0 ชม.) เฉพาะกลุ่ม "เทียบโอน" (CREDIT_TRANSFER / studyHoursExempt / isExemptHours) เท่านั้น
-   * แต่ทุกกลุ่มยังคงต้องผ่าน AI Skill Lab (v2027.93) ก่อนปลดล็อก Post-test
-   */
-  function getTargetHoursForUser(userObj, defaultHours) {
-    const u = userObj || {};
-    if (isStudyHoursExemptUser(u)) {
-      return 0;
-    }
-    const hrs = Number(defaultHours || u.trainingHours || 8);
-    return isNaN(hrs) || hrs <= 0 ? 8 : hrs;
-  }
-
-  /**
-   * ประเมินเงื่อนไขลำดับการเรียนรู้กลางทั้งระบบ organ cloud 2.0 + AI Skill Lab v2027.93
-   * - ผู้เรียนใหม่ / เรียนต่อเนื่อง: ต้องทำ Pre-test ก่อน -> เลือกทำสะสมชั่วโมง VDO หรือ AI Skill Lab ก่อนก็ได้ -> ครบทั้งคู่จึงปลดล็อก Post-test
-   * - เทียบโอน Onsite: ยกเว้นชั่วโมง VDO 100% แต่บังคับผ่าน AI Skill Lab ก่อนปลดล็อก Post-test
-   * - AI Skill Lab: เข้าฝึกซ้ำได้ไม่จำกัด โดยบันทึกผลครั้งล่าสุดไว้เสมอ
-   */
-  function evaluateLearningProgressRules(userObj, opts) {
-    const u = userObj || {};
-    const cfg = getResolvedConfig();
-    const o = opts && typeof opts === 'object' ? opts : {};
-    const minStudyPct = Number(o.minStudyPercent || (cfg.learningRules && cfg.learningRules.minStudyPercent) || 80);
-    const minPostPct = Number(o.minPosttestPercent || (cfg.learningRules && cfg.learningRules.minPosttestPercent) || 80);
-    const trainingHours = Number(o.trainingHours || u.trainingHours || 8);
-    const requiredStudySeconds = Math.max(60, Math.round(trainingHours * 3600 * (minStudyPct / 100)));
-
-    const isExempt = isStudyHoursExemptUser(u);
-    const studySeconds = Math.max(0, Number(o.studySeconds !== undefined ? o.studySeconds : u.studySeconds || 0));
-    const studyProgressPercent = isExempt
-      ? 100
-      : Math.min(100, Math.round((studySeconds / Math.max(1, requiredStudySeconds)) * 100));
-
-    const preDone = Boolean(u.pretest && u.pretest !== '-');
-    const hoursDone = isExempt || studyProgressPercent >= minStudyPct;
-    const labDone = Boolean(u.skillLabPassed);
-    const postPercent =
-      typeof u.posttestPercent === 'number'
-        ? u.posttestPercent
-        : parsePosttestPercent(u.posttest);
-    const postDone = Boolean(u.passed || u.status === 'ผ่าน' || postPercent >= minPostPct);
-    const certDone = Boolean(u.certificateCode && postDone);
-
-    const canAccumulateHours = !isExempt && preDone;
-    const canEnterSkillLab = isExempt || preDone;
-    const canTakePosttest = isExempt ? hoursDone && labDone : preDone && hoursDone && labDone;
-
-    return {
-      isExempt: isExempt,
-      minStudyPercent: minStudyPct,
-      minPosttestPercent: minPostPct,
-      requiredStudySeconds: requiredStudySeconds,
-      studySeconds: studySeconds,
-      studyProgressPercent: studyProgressPercent,
-      preDone: preDone,
-      hoursDone: hoursDone,
-      labDone: labDone,
-      postDone: postDone,
-      certDone: certDone,
-      canAccumulateHours: canAccumulateHours,
-      canEnterSkillLab: canEnterSkillLab,
-      canTakePosttest: canTakePosttest
-    };
-  }
-
-  /**
-   * แปลงจำนวนวินาทีเรียนสะสมเป็นข้อความภาษาไทยอ่านง่าย
-   */
-  function formatStudyTime(seconds) {
-    const total = Math.max(0, Math.floor(Number(seconds || 0)));
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
-    if (h > 0) return h + ' ชม. ' + m + ' นาที';
-    if (m > 0) return m + ' นาที ' + String(s).padStart(2, '0') + ' วิ';
-    return s + ' วินาที';
-  }
-
-  /**
-   * แปลงวันที่ ISO เป็นรูปแบบภาษาไทยเต็ม (พ.ศ.)
-   */
-  function formatThaiDate(isoStr) {
-    try {
-      const d = isoStr ? new Date(isoStr) : new Date();
-      if (isNaN(d.getTime())) return '-';
-      return d.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
-    } catch (_) {
-      return '-';
-    }
-  }
-
-  // ============================================================================
-  // 5. PDPA PRIVACY MASKING (PRE-OTP) & ZERO-PII EXECUTIVE TELEMETRY BUILDER
-  // ============================================================================
-
-  /**
-   * ปกปิดบางส่วนของอีเมลก่อนยืนยัน OTP เพื่อคุ้มครองข้อมูลส่วนบุคคลตาม PDPA
-   */
-  function maskEmail(email) {
-    const str = String(email || '').trim();
-    const parts = str.split('@');
-    if (parts.length !== 2 || !parts[0]) return '***@***';
-    const local = parts[0];
-    const keep = local.length <= 2 ? 1 : 2;
-    return local.slice(0, keep) + '***@' + parts[1];
-  }
-
-  /**
-   * ปกปิดบางส่วนของเบอร์โทรศัพท์ก่อนยืนยัน OTP ตาม PDPA
-   */
-  function maskPhone(phone) {
-    const digits = String(phone || '').replace(/[^0-9]/g, '');
-    if (digits.length < 6) return '***';
-    return digits.slice(0, 3) + '-***-' + digits.slice(-4);
-  }
-
-  /**
-   * แปลงชื่อสังกัด/เขตสุขภาพเป็นรหัสแผนที่ 13 เขตสุขภาพ (R1–R12, BKK, OTHER)
-   */
-  function resolveRegionId(department) {
-    const d = String(department || '').trim();
-    if (!d) return 'OTHER';
-    if (
-      d.includes('เขตสุขภาพที่ 13') ||
-      ['กรมการแพทย์', 'สำนักการแพทย์', 'สำนักอนามัย', 'กรุงเทพมหานคร', 'รพ.ราชวิถี'].some(
-        function (k) {
-          return d.includes(k);
-        }
-      )
-    ) {
-      return 'BKK';
-    }
-    const m = d.match(/เขตสุขภาพที่\s*(\d+)/);
-    if (m) {
-      const num = Number(m[1]);
-      if (num >= 1 && num <= 12) return 'R' + num;
-    }
-    return 'OTHER';
-  }
-
-  /**
-   * สร้างรหัสเอกสาร Telemetry แบบไม่ระบุตัวตน (One-Way FNV-1a Hash • Zero-PII)
-   */
-  function buildAnonTelemetryId(seedStr) {
-    const input = 'rjcloud_pdpa_salt_2027::' + String(seedStr || 'anon');
-    let hash = 2166136261;
-    for (let i = 0; i < input.length; i++) {
-      hash ^= input.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    return 'ANON_' + (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
-  }
-
-  // ============================================================================
-  // 5B. UNIFIED LEARNER SESSION SYNC & AI SKILL LAB v2027.93 DATA BRIDGE
-  // ============================================================================
-
-  /**
-   * คำนวณค่าเฉลี่ย Self-Efficacy (รองรับทั้งตัวเลข, อาเรย์ และอ็อบเจกต์คะแนนรายข้อ)
-   */
-  function computeSelfEfficacyAvg(val) {
-    if (typeof val === 'number' && isFinite(val)) return Number(val.toFixed(2));
-    let nums = [];
-    if (Array.isArray(val)) {
-      nums = val.map(Number).filter(function (n) {
-        return isFinite(n);
-      });
-    } else if (val && typeof val === 'object') {
-      nums = Object.keys(val)
-        .map(function (k) {
-          return Number(val[k]);
-        })
-        .filter(function (n) {
-          return isFinite(n);
-        });
-    }
-    if (nums.length === 0) return null;
-    const avg =
-      nums.reduce(function (acc, n) {
-        return acc + n;
-      }, 0) / nums.length;
-    return Number(avg.toFixed(2));
-  }
-
-  /**
-   * โหลดโปรไฟล์ผู้เรียนแบบซิงค์ข้ามหน้า (rjcloud_organ_state_v2027 <-> rjcloud_user_v2 / rjcloud_user)
-   */
-  function loadSyncedLearnerSession() {
-    const pairs = [
-      { store: global.localStorage, key: STORAGE_KEYS.STATE },
-      { store: global.sessionStorage, key: STORAGE_KEYS.SESSION_BACKUP }
-    ];
-    for (let i = 0; i < pairs.length; i++) {
-      try {
-        if (!pairs[i].store) continue;
-        const parsed = JSON.parse(pairs[i].store.getItem(pairs[i].key) || 'null');
-        if (parsed && parsed.user && (parsed.user.id || parsed.user.license)) {
-          const lic = String(parsed.user.license || parsed.user.id).trim().toUpperCase();
-          return Object.assign({}, parsed.user, { id: parsed.user.id || lic, license: lic });
-        }
-      } catch (_) {}
-    }
-    const flatKeys = [STORAGE_KEYS.USER_V2, STORAGE_KEYS.USER_LEGACY];
-    for (let j = 0; j < flatKeys.length; j++) {
-      try {
-        if (!global.localStorage) continue;
-        const parsed = JSON.parse(global.localStorage.getItem(flatKeys[j]) || 'null');
-        const candidate = parsed && parsed.user ? parsed.user : parsed;
-        if (candidate && (candidate.id || candidate.license)) {
-          const lic = String(candidate.license || candidate.id).trim().toUpperCase();
-          return Object.assign({}, candidate, { id: candidate.id || lic, license: lic });
-        }
-      } catch (_) {}
-    }
-    return null;
-  }
-
-  /**
-   * บันทึกและซิงค์โปรไฟล์ผู้เรียนลงทุกคีย์ของระบบหลักและ AI Skill Lab v2027.93 พร้อมกัน
-   */
-  function saveSyncedLearnerSession(userObj, gasUrl) {
-    if (!userObj || (!userObj.id && !userObj.license)) return null;
-    const lic = String(userObj.license || userObj.id).trim().toUpperCase();
-    const normalized = Object.assign({}, userObj, { id: userObj.id || lic, license: lic });
-    const wrapped = JSON.stringify({ user: normalized, savedAt: Date.now() });
-    const flat = JSON.stringify(normalized);
-    try {
-      if (global.localStorage) {
-        global.localStorage.setItem(STORAGE_KEYS.STATE, wrapped);
-        global.localStorage.setItem(STORAGE_KEYS.USER_V2, flat);
-        global.localStorage.setItem(STORAGE_KEYS.USER_LEGACY, flat);
-        if (gasUrl) global.localStorage.setItem(STORAGE_KEYS.GAS_URL, String(gasUrl));
-      }
-    } catch (_) {}
-    try {
-      if (global.sessionStorage) {
-        global.sessionStorage.setItem(STORAGE_KEYS.SESSION_BACKUP, wrapped);
-      }
-    } catch (_) {}
-    return normalized;
-  }
-
-  /**
-   * ล้างเซสชันผู้เรียนทุกคีย์อย่างสะอาดเมื่อออกจากระบบ (ป้องกันข้อมูลค้างบน Shared Ward PC)
-   */
-  function clearSyncedLearnerSession() {
-    try {
-      if (global.localStorage) {
-        global.localStorage.removeItem(STORAGE_KEYS.STATE);
-        global.localStorage.removeItem(STORAGE_KEYS.USER_V2);
-        global.localStorage.removeItem(STORAGE_KEYS.USER_LEGACY);
-        global.localStorage.removeItem(STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE);
-      }
-    } catch (_) {}
-    try {
-      if (global.sessionStorage) {
-        global.sessionStorage.removeItem(STORAGE_KEYS.SESSION_BACKUP);
-      }
-    } catch (_) {}
-  }
-
-  /**
-   * ผูกเลขใบอนุญาตผู้เรียนก่อนเปิดเข้าห้องฝึก AI Skill Lab (กันผลสลับคนบนเครื่องส่วนกลาง)
-   */
-  function markSkillLabEntryLicense(license, gasUrl) {
-    const lic = String(license || '').trim().toUpperCase();
-    try {
-      if (global.localStorage) {
-        if (lic) {
-          global.localStorage.setItem(
-            STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE,
-            JSON.stringify({ license: lic, enteredAt: Date.now() })
-          );
-        }
-        if (gasUrl) global.localStorage.setItem(STORAGE_KEYS.GAS_URL, String(gasUrl));
-      }
-    } catch (_) {}
-  }
-
-  /**
-   * ซิงค์เซสชันโหมด Admin Preview ให้เปิดทดสอบ aiskilllab.html (v2027.93) ได้ทันทีโดยไม่ทับเซสชันผู้เรียนจริง
-   */
-  function setAdminPreviewSkillLabSession(adminProfile, gasUrl) {
-    const p = adminProfile && typeof adminProfile === 'object' ? adminProfile : {};
-    const cfg = getResolvedConfig();
-    const previewUser = {
-      id: String(p.license || p.id || 'ADMIN-PREVIEW-2027').trim().toUpperCase(),
-      license: String(p.license || p.id || 'ADMIN-PREVIEW-2027').trim().toUpperCase(),
-      name: p.name || 'ผู้ดูแลระบบ (Admin Preview)',
-      nameEN: p.nameEN || 'Admin Preview',
-      professionGroup: p.professionGroup || 'พยาบาล',
-      position: p.position || 'ผู้ดูแลระบบ organ cloud 2.0',
-      hospital: p.hospital || 'โรงพยาบาลราชวิถี',
-      department: p.department || 'เขตสุขภาพที่ 13 (กรุงเทพมหานคร)',
-      email: p.email || cfg.contactEmail,
-      userType: 'Admin Preview',
-      isAdminPreview: true
-    };
-    const flat = JSON.stringify(previewUser);
-    try {
-      if (global.localStorage) {
-        global.localStorage.setItem(STORAGE_KEYS.USER_V2, flat);
-        global.localStorage.setItem(STORAGE_KEYS.USER_LEGACY, flat);
-        global.localStorage.setItem(
-          STORAGE_KEYS.GAS_URL,
-          String(gasUrl || cfg.gatewayUrl || cfg.appsScriptUrl)
-        );
-        global.localStorage.setItem(
-          STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE,
-          JSON.stringify({ license: previewUser.license, enteredAt: Date.now(), isAdminPreview: true })
-        );
-      }
-    } catch (_) {}
-    return previewUser;
-  }
-
-  /**
-   * แปลงและตรวจความสมบูรณ์ของผลฝึก AI Skill Lab v2027.93 จาก localStorage['rjcloud_skilllab_history_v2'][0]
-   */
-  function normalizeSkillLabHistoryRecord(rec) {
-    if (!rec || typeof rec !== 'object') return null;
-    const rawScore = rec.score;
-    const axisSource =
-      (rawScore && typeof rawScore === 'object' && (rawScore.axes || rawScore.rubric || rawScore)) ||
-      rec.axes ||
-      rec.rubric ||
-      rec;
-
-    const pickNum = function () {
-      for (let i = 0; i < arguments.length; i++) {
-        const v = arguments[i];
-        if (v !== undefined && v !== null && v !== '') {
-          const n = Number(v);
-          if (isFinite(n)) return Math.round(n * 100) / 100;
-        }
-      }
-      return null;
-    };
-
-    const axes = {
-      empathy: pickNum(axisSource && axisSource.empathy, rec.empathy),
-      clarity: pickNum(axisSource && axisSource.clarity, rec.clarity),
-      decoupling: pickNum(axisSource && axisSource.decoupling, rec.decoupling),
-      ethics: pickNum(axisSource && axisSource.ethics, rec.ethics),
-      autonomy: pickNum(axisSource && axisSource.autonomy, rec.autonomy)
-    };
-
-    const validAxes = Object.keys(axes)
-      .map(function (k) {
-        return axes[k];
-      })
-      .filter(function (v) {
-        return typeof v === 'number' && isFinite(v);
-      });
-
-    let totalScore = pickNum(
-      typeof rawScore === 'number' ? rawScore : null,
-      rawScore && rawScore.total,
-      rawScore && rawScore.overall,
-      rawScore && rawScore.score,
-      rawScore && rawScore.totalScore,
-      rec.totalScore,
-      rec.overallScore
-    );
-
-    if (totalScore === null && validAxes.length > 0) {
-      const sum = validAxes.reduce(function (a, b) {
-        return a + b;
-      }, 0);
-      totalScore = validAxes.every(function (v) {
-        return v <= 20;
-      })
-        ? Math.round(sum)
-        : Math.round(sum / validAxes.length);
-    }
-    if (totalScore !== null) {
-      totalScore = Math.max(0, Math.min(100, Math.round(totalScore)));
-    }
-
-    const preSelfEfficacyAvg = computeSelfEfficacyAvg(
-      rec.preSelfEfficacyAvg !== undefined
-        ? rec.preSelfEfficacyAvg
-        : rec.preEff !== undefined
-          ? rec.preEff
-          : rec.preSelfEfficacy
-    );
-    const postSelfEfficacyAvg = computeSelfEfficacyAvg(
-      rec.postSelfEfficacyAvg !== undefined
-        ? rec.postSelfEfficacyAvg
-        : rec.postEff !== undefined
-          ? rec.postEff
-          : rec.postSelfEfficacy
-    );
-
-    const tsRaw =
-      rec.timestamp !== undefined
-        ? rec.timestamp
-        : rec.completedAt !== undefined
-          ? rec.completedAt
-          : rec.savedAt || '';
-    const tsKey = tsRaw ? String(tsRaw) : '';
-    const tsMs = typeof tsRaw === 'number' ? tsRaw : tsRaw ? Date.parse(String(tsRaw)) : NaN;
-    const decisionRaw = String(rec.decisionCode || rec.decision || '')
-      .trim()
-      .toUpperCase();
-    const trajRaw = rec.emotionalTrajectory || rec.emotionTrajectory || rec.emotions || [];
-
-    return {
-      caseId: String(rec.caseId || 'nicha_v2027_93'),
-      difficultyId: String(rec.difficultyId || 'standard'),
-      lang: String(rec.lang || 'th'),
-      score: totalScore,
-      axes: axes,
-      learnerRoleId: String(rec.learnerRoleId || '').trim(),
-      learnerRoleLabel: String(rec.learnerRoleLabel || '').trim(),
-      decisionCode: decisionRaw || 'THINKING',
-      silenceCount: isFinite(Number(rec.silenceCount)) ? Number(rec.silenceCount) : 0,
-      triggerTotal: isFinite(Number(rec.triggerTotal)) ? Number(rec.triggerTotal) : 0,
-      preEff: rec.preEff !== undefined ? rec.preEff : null,
-      postEff: rec.postEff !== undefined ? rec.postEff : null,
-      preSelfEfficacyAvg: preSelfEfficacyAvg,
-      postSelfEfficacyAvg: postSelfEfficacyAvg,
-      emotionalTrajectory: Array.isArray(trajRaw) ? trajRaw.slice(0, 60) : [],
-      license: String(rec.license || rec.userLicense || rec.userId || '')
-        .trim()
-        .toUpperCase(),
-      timestamp: tsKey,
-      timestampMs: isFinite(tsMs) ? tsMs : 0
-    };
-  }
-
-  /**
-   * อ่านผลฝึกล่าสุดจาก localStorage['rjcloud_skilllab_history_v2'][0]
-   */
-  function readLatestSkillLabHistory() {
-    try {
-      if (!global.localStorage) return null;
-      const raw = JSON.parse(global.localStorage.getItem(STORAGE_KEYS.SKILLLAB_HISTORY) || '[]');
-      if (!Array.isArray(raw) || raw.length === 0) return null;
-      return normalizeSkillLabHistoryRecord(raw[0]);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /**
-   * ตรวจสอบว่าผลฝึก AI Skill Lab ล่าสุดเป็นของผู้เรียนที่ล็อกอินอยู่จริงหรือไม่ (ป้องกันสลับคนบน Shared Ward PC)
-   */
-  function isSkillLabRecordForUser(rec, userObj, isReturnFlow) {
-    if (!rec || !userObj) return false;
-    const curLic = String(userObj.license || userObj.id || '')
-      .trim()
-      .toUpperCase();
-    if (!curLic) return false;
-    if (rec.license) return rec.license === curLic;
-    try {
-      if (global.localStorage) {
-        const marker = JSON.parse(
-          global.localStorage.getItem(STORAGE_KEYS.SKILLLAB_ACTIVE_LICENSE) || 'null'
-        );
-        if (marker && marker.license) {
-          if (String(marker.license).trim().toUpperCase() !== curLic) return false;
-          if (rec.timestampMs && marker.enteredAt && rec.timestampMs < Number(marker.enteredAt) - 10000) {
-            return false;
-          }
-          return true;
-        }
-      }
-    } catch (_) {}
-    if (isReturnFlow) {
-      if (!rec.timestampMs) return true;
-      return Math.abs(Date.now() - rec.timestampMs) <= 6 * 3600 * 1000;
-    }
-    return false;
-  }
-
-  /**
-   * รวมผลฝึก AI Skill Lab v2027.93 ครั้งล่าสุดเข้ากับข้อมูลผู้เรียน (บันทึกครั้งล่าสุดเสมอ และไม่รีเซ็ต Post-test/ใบประกาศฯ เดิม)
-   */
-  function mergeLatestSkillLabIntoUser(userObj, rawOrNormalizedRec) {
-    const u = userObj && typeof userObj === 'object' ? userObj : {};
-    const rec =
-      rawOrNormalizedRec && rawOrNormalizedRec.axes && rawOrNormalizedRec.timestampMs !== undefined
-        ? rawOrNormalizedRec
-        : normalizeSkillLabHistoryRecord(rawOrNormalizedRec);
-    if (!rec) return u;
-
-    const prevTs = String(u.skillLabLastTimestamp || '');
-    const isNewAttempt = !rec.timestamp || rec.timestamp !== prevTs;
-    const nextAttempts = isNewAttempt
-      ? Number(u.skillLabAttempts || 0) + 1
-      : Math.max(1, Number(u.skillLabAttempts || 1));
-    const scoreNum = rec.score;
-    const nextBest =
-      typeof scoreNum === 'number'
-        ? Math.max(Number(u.skillLabBestScore || 0), scoreNum)
-        : u.skillLabBestScore !== undefined
-          ? u.skillLabBestScore
-          : null;
-
-    const cleanTimestamp = rec.timestamp || new Date().toISOString();
-    return Object.assign({}, u, {
-      skillLabPassed: true,
-      skillLabVersion: 'v2027.93',
-      skillLabAttempts: nextAttempts,
-      skillLabLastTimestamp: cleanTimestamp,
-      skillLabLastScore: scoreNum,
-      skillLabBestScore: nextBest,
-      skillLabCaseId: rec.caseId,
-      skillLabDifficultyId: rec.difficultyId,
-      skillLabLang: rec.lang,
-      skillLabAxes: rec.axes,
-      skillLabLatestRadar: rec.axes,
-      skillLabLearnerRoleId: rec.learnerRoleId,
-      skillLabLearnerRoleLabel: rec.learnerRoleLabel,
-      skillLabDecisionCode: rec.decisionCode,
-      skillLabSilenceCount: rec.silenceCount,
-      skillLabTriggerTotal: rec.triggerTotal,
-      preSelfEfficacyAvg: rec.preSelfEfficacyAvg,
-      postSelfEfficacyAvg: rec.postSelfEfficacyAvg,
-      emotionalTrajectory: rec.emotionalTrajectory,
-      skillLabLatest: {
-        caseId: rec.caseId,
-        difficultyId: rec.difficultyId,
-        lang: rec.lang,
-        score: scoreNum,
-        axes: rec.axes,
-        learnerRoleId: rec.learnerRoleId,
-        learnerRoleLabel: rec.learnerRoleLabel,
-        decisionCode: rec.decisionCode,
-        silenceCount: rec.silenceCount,
-        triggerTotal: rec.triggerTotal,
-        preEff: rec.preEff,
-        postEff: rec.postEff,
-        preSelfEfficacyAvg: rec.preSelfEfficacyAvg,
-        postSelfEfficacyAvg: rec.postSelfEfficacyAvg,
-        emotionalTrajectory: rec.emotionalTrajectory,
-        timestamp: cleanTimestamp
-      },
-      updatedAt: new Date().toISOString()
-    });
-  }
-
-  /**
-   * สร้างก้อนข้อมูลสถิติสำหรับ Dashboard ผู้บริหาร 13 เขต และ Admin 2.0 (Zero-PII ตัดชื่อ อีเมล เบอร์โทร เลขใบอนุญาตออก 100%)
-   */
-  function buildExecutiveTelemetryPayload(userObj) {
-    const u = userObj || {};
-    const hist = Array.isArray(u.skillLabHistory) ? u.skillLabHistory : [];
-    const latestHist = hist.length > 0 ? hist[hist.length - 1] : null;
-    const latestV2 = u.skillLabLatest && typeof u.skillLabLatest === 'object' ? u.skillLabLatest : null;
-
-    let axes = null;
-    if (u.skillLabAxes && typeof u.skillLabAxes === 'object') {
-      axes = u.skillLabAxes;
-    } else if (latestV2 && latestV2.axes && typeof latestV2.axes === 'object') {
-      axes = latestV2.axes;
-    }
-
-    let radar = null;
-    if (axes) {
-      radar = Object.assign({}, axes);
-    } else if (u.skillLabLatestRadar && typeof u.skillLabLatestRadar === 'object') {
-      radar = u.skillLabLatestRadar;
-    } else if (latestHist && Array.isArray(latestHist.radar) && latestHist.radar.length > 0) {
-      radar = {};
-      latestHist.radar.forEach(function (item) {
-        if (item && item.key) radar[item.key] = Number(item.value || 0);
-      });
-    }
-
-    const domains = Array.isArray(u.aiRoadmap && u.aiRoadmap.domains)
-      ? u.aiRoadmap.domains.map(function (d) {
-          return { id: d.id, percent: Number(d.percent || 0) };
-        })
-      : [];
-
-    const lastScore =
-      typeof u.skillLabLastScore === 'number'
-        ? u.skillLabLastScore
-        : latestV2 && typeof latestV2.score === 'number'
-          ? latestV2.score
-          : latestHist && typeof latestHist.score === 'number'
-            ? Number(latestHist.score)
-            : null;
-
-    const bestScore =
-      typeof u.skillLabBestScore === 'number'
-        ? u.skillLabBestScore
-        : typeof lastScore === 'number'
-          ? lastScore
-          : hist.length > 0
-            ? Math.max.apply(
-                null,
-                hist.map(function (h) {
-                  return Number(h.score || 0);
-                })
-              )
-            : null;
-
-    const evalAvg =
-      typeof u.satisfactionScore === 'number' && u.satisfactionScore > 0
-        ? Number(u.satisfactionScore)
-        : u.evaluation && u.evaluation.ratings
-          ? computeSelfEfficacyAvg(u.evaluation.ratings)
-          : null;
-
-    const preEffAvg =
-      typeof u.preSelfEfficacyAvg === 'number' && u.preSelfEfficacyAvg > 0
-        ? Number(u.preSelfEfficacyAvg)
-        : latestV2
-          ? computeSelfEfficacyAvg(latestV2.preSelfEfficacyAvg !== undefined ? latestV2.preSelfEfficacyAvg : latestV2.preEff)
-          : null;
-
-    const postEffAvg =
-      typeof u.postSelfEfficacyAvg === 'number' && u.postSelfEfficacyAvg > 0
-        ? Number(u.postSelfEfficacyAvg)
-        : latestV2
-          ? computeSelfEfficacyAvg(latestV2.postSelfEfficacyAvg !== undefined ? latestV2.postSelfEfficacyAvg : latestV2.postEff)
-          : null;
-
-    const rules = evaluateLearningProgressRules(u);
-    const isPassed = Boolean(u.status === 'ผ่าน' || u.passed || rules.postDone);
-    const progressVal =
-      typeof u.progress === 'number' && u.progress > 0 ? Number(u.progress) : rules.studyProgressPercent;
-    const hasLab = Boolean(u.skillLabPassed || latestV2 || hist.length > 0 || axes || radar);
-
-    return {
-      courseId: u.courseId || 'organ_donation_core',
-      userType: u.userType || 'เรียนใหม่',
-      regionId: resolveRegionId(u.department || u.region),
-      professionGroup: u.professionGroup || 'บุคลากรสหวิชาชีพ',
-      status: isPassed ? 'ผ่าน' : 'กำลังเรียน',
-      passed: isPassed,
-      progress: progressVal,
-      hasLab: hasLab,
-      skillLabPassed: Boolean(u.skillLabPassed || hasLab),
-      skillLabVersion: u.skillLabVersion || (latestV2 || axes ? 'v2027.93' : null),
-      skillLabAttempts: Number(u.skillLabAttempts || (hasLab ? 1 : 0)),
-      skillLabLastScore: lastScore,
-      skillLabBestScore: bestScore,
-      skillLabAxes: axes,
-      radar: radar,
-      skillLabLearnerRoleId: u.skillLabLearnerRoleId || (latestV2 && latestV2.learnerRoleId) || null,
-      skillLabLearnerRoleLabel: u.skillLabLearnerRoleLabel || (latestV2 && latestV2.learnerRoleLabel) || null,
-      skillLabDecisionCode: u.skillLabDecisionCode || (latestV2 && latestV2.decisionCode) || null,
-      skillLabCaseId: u.skillLabCaseId || (latestV2 && latestV2.caseId) || null,
-      skillLabDifficultyId: u.skillLabDifficultyId || (latestV2 && latestV2.difficultyId) || null,
-      skillLabLang: u.skillLabLang || (latestV2 && latestV2.lang) || null,
-      skillLabSilenceCount:
-        typeof u.skillLabSilenceCount === 'number'
-          ? u.skillLabSilenceCount
-          : latestV2 && typeof latestV2.silenceCount === 'number'
-            ? latestV2.silenceCount
-            : null,
-      skillLabTriggerTotal:
-        typeof u.skillLabTriggerTotal === 'number'
-          ? u.skillLabTriggerTotal
-          : latestV2 && typeof latestV2.triggerTotal === 'number'
-            ? latestV2.triggerTotal
-            : null,
-      emotionalTrajectory: Array.isArray(u.emotionalTrajectory)
-        ? u.emotionalTrajectory.slice(0, 60)
-        : latestV2 && Array.isArray(latestV2.emotionalTrajectory)
-          ? latestV2.emotionalTrajectory.slice(0, 60)
-          : [],
-      skillLabLastTimestamp: u.skillLabLastTimestamp || (latestV2 && latestV2.timestamp) || null,
-      domains: domains,
-      satisfactionScore: evalAvg,
-      susScore: typeof u.susScore === 'number' && u.susScore >= 0 ? Number(u.susScore) : null,
-      preSelfEfficacyAvg: preEffAvg,
-      postSelfEfficacyAvg: postEffAvg,
-      updatedAt: new Date().toISOString()
-    };
-  }
-
-  // ============================================================================
-  // 6. NATURAL THAI SPEECH POLISHER, ANTI-HISS 24kHz WAV DSP & AUDIO CACHE (v4)
-  // ============================================================================
-  const AUDIO_DB_NAME = 'rjcloud_lesson_audio_cache_v4';
-  const AUDIO_STORE_NAME = 'clips';
-  let audioDbPromise = null;
-
-  /**
-   * แปลงสัญลักษณ์และคำย่อทางการแพทย์ให้เป็นคำอ่านภาษาไทยที่เป็นธรรมชาติ ลื่นหู
-   */
-  function prepareNaturalThaiSpeech(rawText) {
-    return String(rawText || '')
-      .replace(/\[[^\]]+\]:?\s*/g, '')
-      .replace(/≥/g, 'ไม่น้อยกว่า ')
-      .replace(/≤/g, 'ไม่เกิน ')
-      .replace(/°C/g, ' องศาเซลเซียส')
-      .replace(/(\d+)\s*[–-]\s*(\d+)/g, '$1 ถึง $2')
-      .replace(/GCS\s*=\s*(\d+)/gi, 'คะแนนจีซีเอสเท่ากับ $1')
-      .replace(/\bODC\b/g, 'ศูนย์รับบริจาคอวัยวะสภากาชาดไทย')
-      .replace(/\bTC\b/g, 'พยาบาลผู้ประสานงาน')
-      .replace(/\bTBI\b/g, 'อุบัติเหตุทางศีรษะ')
-      .replace(/\bDDAVP\b/g, 'ยาดีดีเอวีพี')
-      .replace(/\bHLA\s*Typing\b/gi, 'การตรวจความเข้ากันได้ของเนื้อเยื่อ เอชแอลเอ')
-      .replace(/\bEEG\b/g, 'การตรวจคลื่นไฟฟ้าสมอง')
-      .replace(/\bECMO\b/g, 'เครื่องเอ็กโม')
-      .replace(/\bICU\b/g, 'ไอซียู')
-      .replace(/\bER\b/g, 'ห้องฉุกเฉิน')
-      .replace(/\bOR\b/g, 'ห้องผ่าตัด')
-      .replace(/\bDCD\b/g, 'การบริจาคหลังหัวใจหยุดเต้น')
-      .replace(/\bB\.A\.L\.I\.\b/gi, 'หลักบาลี')
-      .replace(/\bSPIKES\b/gi, 'หลักสไปค์ส')
-      .replace(/\bCNEU\b/g, 'หน่วยคะแนนซีเอ็นอียู')
-      .replace(/\bPDPA\b/g, 'พีดีพีเอ')
-      .replace(/\bHIV\b/g, 'เอชไอวี')
-      .replace(/\bNSAIDs\b/gi, 'ยาแก้ปวดกลุ่มเอ็นเสด')
-      .replace(/ชม\./g, 'ชั่วโมง')
-      .replace(/รพ\./g, 'โรงพยาบาล')
-      .replace(/สธ\./g, 'กระทรวงสาธารณสุข')
-      .replace(/\s*•\s*/g, ', ')
-      .replace(/[()*"#_]/g, ' ')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
-  }
-
-  /**
-   * กฎเหล็กเสียง AI สตูดิโอ 24kHz เท่านั้น: ปิดการใช้งาน window.speechSynthesis ของเบราว์เซอร์ถาวร
-   * คงฟังก์ชันไว้คืนค่า null เพื่อไม่ให้โค้ดเก่าที่อาจเรียกใช้เกิด error
-   */
-  function pickNaturalBrowserVoice() {
-    return null;
-  }
-
-  /**
-   * แปลงเสียง Base64 PCM16/WAV หรือ Uint8Array จาก Gemini TTS เป็นไฟล์ WAV 24kHz สะอาด 100%
-   * - หากต้นทางเป็นไฟล์ RIFF/WAVE จะอ่านเฉพาะช่วงไบต์ของก้อน 'data' (ตัด Metadata ท้ายไฟล์ทิ้ง)
-   * - เสริม DSP ตัดเสียงซ่าท้ายคลิป (Anti-Hiss) + Smooth Cosine Fade-out + เติมความเงียบ 45ms
-   */
-  function pcm16ToWavBlob(inputAudio, sampleRate) {
-    let rate = sampleRate || 24000;
-    let rawBytes;
-
-    try {
-      if (inputAudio instanceof Uint8Array) {
-        rawBytes = inputAudio;
-      } else {
-        let cleanB64 = String(inputAudio || '')
-          .replace(/^data:audio\/[^;]+;base64,/, '')
-          .replace(/\s+/g, '')
-          .replace(/-/g, '+')
-          .replace(/_/g, '/');
-        while (cleanB64.length % 4 !== 0) cleanB64 += '=';
-        const binaryString = global.atob(cleanB64);
-        rawBytes = new Uint8Array(binaryString.length);
-        for (let i = 0; i < binaryString.length; i++) {
-          rawBytes[i] = binaryString.charCodeAt(i);
-        }
-      }
-    } catch (_) {
-      return new Blob([], { type: 'audio/wav' });
-    }
-
-    // หากต้นทางเป็นไฟล์บีบอัด (MP3 / OGG) ให้ส่งคืนทันทีโดยไม่แปลงเป็น PCM16
-    if (
-      rawBytes.length > 4 &&
-      ((rawBytes[0] === 0x49 && rawBytes[1] === 0x44 && rawBytes[2] === 0x33) ||
-        (rawBytes[0] === 0xff && (rawBytes[1] & 0xe0) === 0xe0))
-    ) {
-      return new Blob([rawBytes], { type: 'audio/mpeg' });
-    }
-    if (
-      rawBytes.length > 4 &&
-      rawBytes[0] === 0x4f &&
-      rawBytes[1] === 0x67 &&
-      rawBytes[2] === 0x67 &&
-      rawBytes[3] === 0x53
-    ) {
-      return new Blob([rawBytes], { type: 'audio/ogg' });
-    }
-
-    let offsetBytes = 0;
-    let byteLength = rawBytes.length;
-
-    if (
-      rawBytes.length >= 44 &&
-      rawBytes[0] === 0x52 &&
-      rawBytes[1] === 0x49 &&
-      rawBytes[2] === 0x46 &&
-      rawBytes[3] === 0x46 &&
-      rawBytes[8] === 0x57 &&
-      rawBytes[9] === 0x41 &&
-      rawBytes[10] === 0x56 &&
-      rawBytes[11] === 0x45
-    ) {
-      const hdrView = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
-      let pos = 12;
-      let foundData = false;
-      while (pos + 8 <= rawBytes.length) {
-        const chunkId = String.fromCharCode(
-          rawBytes[pos],
-          rawBytes[pos + 1],
-          rawBytes[pos + 2],
-          rawBytes[pos + 3]
-        );
-        const chunkSize = hdrView.getUint32(pos + 4, true);
-        if (chunkId === 'fmt ' && pos + 16 <= rawBytes.length) {
-          const wavRate = hdrView.getUint32(pos + 12, true);
-          if (wavRate >= 8000 && wavRate <= 96000) rate = wavRate;
-        } else if (chunkId === 'data') {
-          offsetBytes = pos + 8;
-          byteLength = Math.min(chunkSize, rawBytes.length - offsetBytes);
-          foundData = true;
-          break;
-        }
-        const step = 8 + chunkSize + (chunkSize % 2);
-        if (step <= 8) break;
-        pos += step;
-      }
-      if (!foundData) {
-        offsetBytes = 44;
-        byteLength = Math.max(0, rawBytes.length - 44);
-      }
-    }
-
-    const sampleCount = Math.floor(byteLength / 2);
-    if (sampleCount <= 0) return new Blob([], { type: 'audio/wav' });
-
-    const inView = new DataView(
-      rawBytes.buffer,
-      rawBytes.byteOffset + offsetBytes,
-      sampleCount * 2
-    );
-    const samples = new Float32Array(sampleCount);
-    for (let i = 0; i < sampleCount; i++) {
-      samples[i] = inView.getInt16(i * 2, true) / 32768;
-    }
-
-    const frameSize = Math.max(128, Math.round(rate * 0.02));
-    const numFrames = Math.floor(sampleCount / frameSize);
-    const frameRms = new Float32Array(numFrames);
-    const frameZcr = new Float32Array(numFrames);
-
-    for (let f = 0; f < numFrames; f++) {
-      const start = f * frameSize;
-      let sumSq = 0;
-      let zc = 0;
-      let prev = samples[start];
-      for (let j = 0; j < frameSize; j++) {
-        const s = samples[start + j];
-        sumSq += s * s;
-        if ((s >= 0 && prev < 0) || (s < 0 && prev >= 0)) zc++;
-        prev = s;
-      }
-      frameRms[f] = Math.sqrt(sumSq / frameSize);
-      frameZcr[f] = zc / frameSize;
-    }
-
-    let endFrame = numFrames - 1;
-    while (endFrame > 12) {
-      const rms = frameRms[endFrame];
-      const zcr = frameZcr[endFrame];
-      if (rms < 0.016 || zcr > 0.22) {
-        endFrame--;
-      } else {
-        break;
-      }
-    }
-
-    const lookbackStart = Math.max(12, endFrame - Math.round(1.6 / 0.02));
-    let silentRun = 0;
-    for (let f = lookbackStart; f <= endFrame; f++) {
-      if (frameRms[f] < 0.015) {
-        silentRun++;
-      } else {
-        if (silentRun >= 5) {
-          let tailZcrSum = 0;
-          let tailCount = 0;
-          for (let k = f; k <= endFrame; k++) {
-            tailZcrSum += frameZcr[k];
-            tailCount++;
-          }
-          if (tailCount > 0 && tailZcrSum / tailCount > 0.21) {
-            endFrame = Math.max(12, f - silentRun - 1);
-            break;
-          }
-        }
-        silentRun = 0;
-      }
-    }
-
-    const keptSamples = Math.min(
-      sampleCount,
-      Math.max(Math.min(sampleCount, Math.round(rate * 0.25)), (endFrame + 1) * frameSize)
-    );
-    const padZeroSamples = Math.round(rate * 0.045);
-    const totalOutSamples = keptSamples + padZeroSamples;
-    const outBytesLen = totalOutSamples * 2;
-
-    const fadeInLen = Math.min(Math.round(rate * 0.012), Math.floor(keptSamples * 0.1));
-    const fadeOutLen = Math.min(Math.round(rate * 0.075), Math.floor(keptSamples * 0.22));
-
-    const buffer = new ArrayBuffer(44 + outBytesLen);
-    const view = new DataView(buffer);
-    const writeStr = function (offset, str) {
-      for (let i = 0; i < str.length; i++) {
-        view.setUint8(offset + i, str.charCodeAt(i));
-      }
-    };
-
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + outBytesLen, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, rate, true);
-    view.setUint32(28, rate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, 'data');
-    view.setUint32(40, outBytesLen, true);
-
-    for (let i = 0; i < keptSamples; i++) {
-      let s = samples[i];
-      if (i < fadeInLen) {
-        s *= i / fadeInLen;
-      } else if (i >= keptSamples - fadeOutLen) {
-        const t = (i - (keptSamples - fadeOutLen)) / fadeOutLen;
-        s *= 0.5 * (1 + Math.cos(Math.PI * t));
-      }
-      const clamped = Math.max(-1, Math.min(1, s));
-      view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
-    }
-
-    return new Blob([buffer], { type: 'audio/wav' });
-  }
-
-  /**
-   * เปิดฐานข้อมูล IndexedDB สำหรับแคชเสียงบรรยายสรุปบทเรียน AI (เวอร์ชัน v4 ไร้เสียงซ่า)
-   */
-  function openAudioCacheDb() {
-    if (audioDbPromise) return audioDbPromise;
-    audioDbPromise = new Promise(function (resolve) {
-      if (typeof indexedDB === 'undefined') return resolve(null);
-      try {
-        const req = indexedDB.open(AUDIO_DB_NAME, 1);
-        req.onupgradeneeded = function () {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
-            db.createObjectStore(AUDIO_STORE_NAME);
-          }
-        };
-        req.onsuccess = function () {
-          resolve(req.result);
-        };
-        req.onerror = function () {
-          resolve(null);
-        };
-      } catch (_) {
-        resolve(null);
-      }
-    });
-    return audioDbPromise;
-  }
-
-  async function getCachedAudio(key) {
-    const db = await openAudioCacheDb();
-    if (!db) return null;
-    return new Promise(function (resolve) {
-      try {
-        const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
-        const req = tx.objectStore(AUDIO_STORE_NAME).get(key);
-        req.onsuccess = function () {
-          resolve(req.result || null);
-        };
-        req.onerror = function () {
-          resolve(null);
-        };
-      } catch (_) {
-        resolve(null);
-      }
-    });
-  }
-
-  async function setCachedAudio(key, blob) {
-    if (!blob) return;
-    const db = await openAudioCacheDb();
-    if (!db) return;
-    return new Promise(function (resolve) {
-      try {
-        const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
-        tx.objectStore(AUDIO_STORE_NAME).put(blob, key);
-        tx.oncomplete = function () {
-          resolve();
-        };
-        tx.onerror = function () {
-          resolve();
-        };
-      } catch (_) {
-        resolve();
-      }
-    });
-  }
-
-  // ============================================================================
-  // 7. LESSON HELPERS, 24kHz STUDIO GUIDE AUDIO (DUAL-GATEWAY FAILOVER)
-  // ============================================================================
-
-  /**
-   * ตัวช่วยสร้างบทสรุป 1 นาทีมาตรฐานสำหรับแต่ละบทเรียน
-   */
-  function buildDefaultOneMinSummary(lesson) {
-    if (!lesson) return 'สรุปเนื้อหาสำคัญของบทเรียนเพื่อการประยุกต์ใช้จริงในคลินิก';
-    if (lesson.oneMinSummary && String(lesson.oneMinSummary).trim()) {
-      return String(lesson.oneMinSummary).trim();
-    }
-    const title = lesson.title || 'บทเรียนหลัก';
-    const keyPoints =
-      Array.isArray(lesson.keyPoints) && lesson.keyPoints.length > 0
-        ? lesson.keyPoints
-            .map(function (p, idx) {
-              return idx + 1 + '. ' + p;
-            })
-            .join('\n')
-        : '1. ทำความเข้าใจเกณฑ์มาตรฐานทางคลินิกและขั้นตอนปฏิบัติที่ถูกต้อง\n' +
-          '2. ประสานงานทีมสหวิชาชีพและสื่อสารกับครอบครัวผู้ป่วยอย่างอ่อนโยน\n' +
-          '3. บันทึกข้อมูลและตรวจสอบความถูกต้องตามระเบียบศูนย์รับบริจาคอวัยวะ';
-    return 'สรุปสาระสำคัญ 1 นาที — ' + title + '\n' + keyPoints;
-  }
-
-  /**
-   * ตัวช่วยแปลงลิงก์เอกสาร PDF / Google Drive ให้ฝังแสดงผลใน iframe ได้ทันที
-   */
-  function resolveLessonDocUrl(lesson) {
-    const raw =
-      (lesson && (lesson.documentUrl || lesson.docUrl || lesson.pdfUrl || lesson.url)) || '';
-    if (!raw) return '';
-    const trimmed = String(raw).trim();
-    const driveMatch = trimmed.match(/drive\.google\.com\/file\/d\/([^/]+)/i);
-    if (driveMatch && driveMatch[1]) {
-      return 'https://drive.google.com/file/d/' + driveMatch[1] + '/preview';
-    }
-    return trimmed;
-  }
-
-  /**
-   * ตรวจหาหมายเลขบทเรียน 1–20 จากพารามิเตอร์หรือข้อความสรุป เพื่อดึงไฟล์เสียงสำเร็จรูป ./audio/elearn-lesson-{id}-th.wav ก่อนยิง API
+   * ตรวจหาหมายเลขบทเรียน 1–20 จากพารามิเตอร์หรือข้อความสรุป (รองรับทั้งไทยและอังกฤษ)
+   * เพื่อดึงไฟล์เสียงสำเร็จรูป ./audio/elearn-lesson-{id}-(th|en).wav ก่อนยิง API
    */
   function detectLessonSummaryId(rawText, explicitIdOrOpts) {
     if (typeof explicitIdOrOpts === 'number' && explicitIdOrOpts >= 1 && explicitIdOrOpts <= 20) {
@@ -1756,7 +73,7 @@
       if (n >= 1 && n <= 20) return Math.floor(n);
     }
     const text = String(rawText || '');
-    const mNum = text.match(/บทที่\s*(\d{1,2})\b/);
+    const mNum = text.match(/(?:บทที่|Lesson)\s*(\d{1,2})\b/i);
     if (mNum) {
       const n = Number(mNum[1]);
       if (n >= 1 && n <= 20) return n;
@@ -1772,8 +89,22 @@
   }
 
   /**
+   * ตรวจสอบภาษาของเสียงสรุปบทเรียน (th / en) จากตัวเลือกหรือเนื้อหาข้อความ
+   */
+  function detectLessonAudioLang(rawText, explicitIdOrOpts) {
+    if (explicitIdOrOpts && typeof explicitIdOrOpts === 'object' && explicitIdOrOpts.lang) {
+      return String(explicitIdOrOpts.lang).toLowerCase() === 'en' ? 'en' : 'th';
+    }
+    const text = String(rawText || '');
+    const thaiChars = (text.match(/[\u0E00-\u0E7F]/g) || []).length;
+    const latinChars = (text.match(/[A-Za-z]/g) || []).length;
+    if (latinChars >= 24 && thaiChars < 6) return 'en';
+    return 'th';
+  }
+
+  /**
    * สร้างหรือดึงไฟล์เสียง AI สตูดิโอ 24kHz เท่านั้น:
-   * 1) เช็กไฟล์สำเร็จรูปใน GitHub (./audio/elearn-lesson-{1..20}-th.wav) ก่อน (0.04 วิ • 0 บาท)
+   * 1) เช็กไฟล์สำเร็จรูปใน GitHub (./audio/elearn-lesson-{1..20}-(th|en).wav) ก่อน (0.04 วิ • 0 บาท)
    * 2) เช็กแคช IndexedDB ในเครื่อง
    * 3) สลับเรียก Cloudflare Worker Edge Gateway หลัก -> Apps Script สำรอง
    * กฎเหล็ก: ห้ามตกกลับไปใช้ window.speechSynthesis ของเบราว์เซอร์โดยเด็ดขาด
@@ -1787,11 +118,12 @@
 
     if (!cleanText) throw new Error('ไม่มีข้อความสำหรับสร้างเสียงสตูดิโอ');
 
-    // ด่านที่ 1: ดึงไฟล์เสียงสรุปบทเรียนสำเร็จรูป 1–20 จากโฟลเดอร์ ./audio/ ใน GitHub ก่อน (ฟรี 0 บาท)
+    // ด่านที่ 1: ดึงไฟล์เสียงสรุปบทเรียนสำเร็จรูป 1–20 (ไทย/อังกฤษ) จากโฟลเดอร์ ./audio/ ใน GitHub ก่อน (ฟรี 0 บาท)
     const matchedLessonId = detectLessonSummaryId(text, lessonIdOrOpts);
+    const audioLang = detectLessonAudioLang(text, lessonIdOrOpts);
     if (matchedLessonId >= 1 && matchedLessonId <= 20 && global.location && /^https?:$/i.test(global.location.protocol || '')) {
       try {
-        const staticRes = await fetch('./audio/elearn-lesson-' + matchedLessonId + '-th.wav?v=202799');
+        const staticRes = await fetch('./audio/elearn-lesson-' + matchedLessonId + '-' + audioLang + '.wav?v=202799');
         if (staticRes && staticRes.ok) {
           const staticBlob = await staticRes.blob();
           if (staticBlob && staticBlob.size > 4800) {
@@ -2141,6 +473,681 @@
   }
   initCleanDuplicatePdfLabel();
 
+  // ============================================================================
+  // 9. STEP-BY-STEP VOICE MENTOR GUIDE (พี่เลี้ยงนำทาง 10 ขั้นตอน ไทย–อังกฤษ)
+  //    - ตรวจจับสถานะผู้เรียนอัตโนมัติ (ลงทะเบียน -> จบรับประกาศนียบัตร)
+  //    - แสดง "ตอนนี้ต้องทำอะไร" + "เสร็จแล้วไปไหนต่อ" + สถานะ Auto-Resume
+  //    - เล่นเสียงพี่เลี้ยง 24kHz จาก ./audio/mentor-01..10-(th|en).wav ก่อน (0.04 วิ • 0฿)
+  //      และสลับใช้ Cloudflare Worker 24kHz TTS อัตโนมัติหากยังไม่ได้อัปโหลดไฟล์
+  // ============================================================================
+  const MENTOR_GUIDE_STEPS = [
+    {
+      step: 1,
+      fileBase: 'mentor-01-register',
+      shortTH: '1. ลงทะเบียน & OTP',
+      shortEN: '1. Register & OTP',
+      titleTH: 'ขั้นที่ 1/10: ลงทะเบียน / เข้าสู่ระบบ & ยืนยัน OTP',
+      titleEN: 'Step 1/10: Registration, Login & OTP Verification',
+      nowTH: 'เลือกประเภทผู้เรียน (เรียนใหม่ / เรียนต่อเนื่อง / เทียบโอน Onsite) กรอกชื่อ–นามสกุล เลขใบประกอบวิชาชีพ สังกัด รพ. ยอมรับ PDPA และยืนยันรหัส OTP ทางอีเมล',
+      nowEN: 'Choose your learner type (New / Continuing / Onsite Transfer), enter your name, license number, hospital, accept PDPA, and verify your email OTP.',
+      nextTH: 'เมื่อยืนยัน OTP สำเร็จ ระบบจะพาเข้าสู่ห้องเรียนและเปิดระบบจดจำการเรียนต่อเนื่องให้อัตโนมัติ',
+      nextEN: 'Once OTP is verified, you enter the classroom with automatic progress saving enabled.',
+      textTH: 'สวัสดีค่ะ ยินดีต้อนรับสู่ระบบอีเลิร์นนิง ออร์แกน คลาวด์ สองจุดศูนย์ พี่เลี้ยงจะดูแลคุณทีละขั้นตอนตั้งแต่ต้นจนรับใบประกาศนียบัตรเลยนะคะ ขั้นแรกให้เลือกประเภทผู้เรียนของคุณว่าเป็นผู้เรียนใหม่ ผู้เรียนต่อเนื่อง หรือผู้เทียบโอนชั่วโมงอบรมออนไซต์ จากนั้นกรอกชื่อ นามสกุล เลขใบประกอบวิชาชีพ สังกัดโรงพยาบาล กดยอมรับเงื่อนไขพีดีพีเอ และกรอกรหัสโอทีพีที่ส่งไปทางอีเมลเพื่อเข้าสู่ห้องเรียนได้เลยค่ะ',
+      textEN: 'Welcome to organ cloud two point zero! I am your learning mentor and will guide you step by step from registration all the way to your certificate. First, choose your learner type—New Learner, Continuing Learner, or Onsite Credit Transfer—then fill in your full name, professional license number, hospital affiliation, accept the PDPA privacy notice, and verify your email OTP code to enter.'
+    },
+    {
+      step: 2,
+      fileBase: 'mentor-02-resume',
+      shortTH: '2. ระบบจำเรียนต่อเนื่อง',
+      shortEN: '2. Auto-Resume Sync',
+      titleTH: 'ขั้นที่ 2/10: ระบบจดจำการเรียนต่อเนื่องอัตโนมัติ (Auto-Resume)',
+      titleEN: 'Step 2/10: Automatic Progress Save & Cross-Device Resume',
+      nowTH: 'เรียนสะสมเวลาได้อย่างสบายใจ ระบบบันทึกเวลาเรียน ผลสอบ และผลฝึก AI ลงเครื่องและคลาวด์ทันทีทุกความเคลื่อนไหว',
+      nowEN: 'Learn at your own pace. Study minutes, quiz scores, and AI Skill Lab progress sync automatically to your device and cloud.',
+      nextTH: 'หากติดขึ้นเวรสามารถปิดเว็บแล้วกลับมาล็อกอินใหม่ด้วยอีเมล/เลขใบประกอบเดิมเพื่อเรียนต่อจุดเดิมได้ทันที (แม้เปลี่ยนเครื่อง)',
+      nextEN: 'Need to leave for a shift? Sign back in anytime—even on another device—and resume right where you left off.',
+      textTH: 'ไม่ต้องกังวลเรื่องเวลาเลยนะคะ เพราะระบบของเรามีตัวช่วยจดจำการเรียนต่อเนื่องอัตโนมัติทั้งในเครื่องและบนคลาวด์ ทุกนาทีที่คุณดูวิดีโอ ผลสอบก่อนเรียน และประวัติการฝึกเอไอ จะถูกบันทึกไว้ทันที หากติดภารกิจขึ้นเวรหรือต้องปิดหน้าเว็บ เมื่อกลับมาเข้าสู่ระบบใหม่ด้วยอีเมลหรือเลขใบประกอบวิชาชีพเดิม ระบบจะพาคุณมาเรียนต่อจากจุดเดิมได้ทันทีแม้จะเปลี่ยนเครื่องจากมือถือไปคอมพิวเตอร์ค่ะ',
+      textEN: 'Do not worry about finishing everything in one sitting. Our platform automatically saves your study minutes, quiz results, and AI Skill Lab progress both on your device and in the cloud. If you have a clinical shift and need to close the page, simply sign back in later—even on a different device—and you will resume right where you left off.'
+    },
+    {
+      step: 3,
+      fileBase: 'mentor-03-pretest',
+      shortTH: '3. ทำ Pre-test',
+      shortEN: '3. Pre-Test',
+      titleTH: 'ขั้นที่ 3/10: ทำแบบทดสอบก่อนเรียน (Pre-test)',
+      titleEN: 'Step 3/10: Completing the Pre-Test to Unlock Lessons',
+      nowTH: 'ทำแบบทดสอบก่อนเรียนให้ครบทุกข้อเพื่อวัดพื้นฐาน 4 ด้าน (ไม่มีเกณฑ์ตก ไม่กระทบการรับใบประกาศนียบัตร)',
+      nowEN: 'Complete the baseline Pre-Test across 4 clinical domains (no failing grade; does not affect certification).',
+      nextTH: 'เมื่อส่งคำตอบ Pre-test แล้ว ระบบจะปลดล็อกบทเรียนทั้ง 20 บทและสร้างแผนทบทวนเฉพาะบุคคลให้ทันที',
+      nextEN: 'Submitting the Pre-Test automatically unlocks all 20 modules and generates your personalized study roadmap.',
+      textTH: 'ขั้นต่อไปคือการทำแบบทดสอบก่อนเรียน หรือพรีเทสต์ค่ะ สบายใจได้เลยนะคะ คะแนนก่อนเรียนไม่มีเกณฑ์ตกและไม่กระทบต่อการรับใบประกาศนียบัตร ระบบใช้เพื่อวัดพื้นฐานความรู้ 4 ด้าน เพื่อให้ผู้ช่วยเอไอช่วยสรุปให้คุณเห็นว่าบทเรียนไหนควรเน้นทบทวนเป็นพิเศษ เมื่อส่งคำตอบครบแล้ว ระบบจะปลดล็อกห้องเรียนทั้ง 20 บทให้คุณโดยอัตโนมัติค่ะ',
+      textEN: 'Your next step is the Pre-Test assessment. Please relax—there is no failing score here and it does not affect your certificate. It simply measures your baseline across four clinical domains so our AI can highlight which lessons will help you most. Once submitted, all twenty learning modules unlock automatically.'
+    },
+    {
+      step: 4,
+      fileBase: 'mentor-04-roadmap',
+      shortTH: '4. แถบ 5 ขั้น & เทียบโอน',
+      shortEN: '4. 5-Step Bar & Credit',
+      titleTH: 'ขั้นที่ 4/10: ดูแถบความคืบหน้า 5 ขั้นตอน & สิทธิ์เทียบโอน Onsite',
+      titleEN: 'Step 4/10: Reading Your 5-Step Progress Bar & Onsite Credit Transfer',
+      nowTH: 'ดูแถบสถานะ 5 ขั้นตอนด้านบนเพื่อเช็ก % ความคืบหน้า (ผู้เทียบโอน Onsite ได้รับการยกเว้นเกณฑ์ชั่วโมงเรียนอัตโนมัติ)',
+      nowEN: 'Check the top 5-step progress bar to track unlocks. Onsite Credit Transfer learners have study-hour minimums waived automatically.',
+      nextTH: 'เริ่มเข้าสู่บทเรียน 20 บท (หรือสำหรับผู้เทียบโอน สามารถเลือกทบทวนแล้วไปห้อง AI Skill Lab และ Post-test ได้เลย)',
+      nextEN: 'Start the 20 lessons—or for Onsite Credit Transfer, review key topics and head to AI Skill Lab and Post-Test.',
+      textTH: 'เมื่อเข้ามาในหน้าห้องเรียนหลัก ให้สังเกตแถบนำทาง 5 ขั้นตอนด้านบนนะคะ แถบนี้จะบอกชัดเจนตลอดเวลาว่าตอนนี้คุณอยู่ขั้นไหน และเหลืออีกกี่เปอร์เซ็นต์จึงจะปลดล็อกขั้นถัดไป สำหรับท่านที่เคยเข้าอบรมออนไซต์กับทางศูนย์ฯ และเลือกสิทธิ์เทียบโอน ระบบจะยกเว้นเกณฑ์ชั่วโมงเรียนให้อัตโนมัติ สามารถทบทวนเนื้อหาที่สนใจแล้วเข้าฝึกห้องเอไอและทำแบบทดสอบหลังเรียนได้เลยค่ะ',
+      textEN: 'Inside your main classroom, check the five-step progress bar at the top—it always shows where you are and what unlocks next. If you previously attended our onsite workshop and registered under Onsite Credit Transfer, your required study hours are automatically waived so you can review key modules and proceed directly to the AI Skill Lab and Post-Test.'
+    },
+    {
+      step: 5,
+      fileBase: 'mentor-05-lessons',
+      shortTH: '5. เรียน 20 บท (≥80%)',
+      shortEN: '5. 20 Lessons (≥80%)',
+      titleTH: 'ขั้นที่ 5/10: เรียนวิดีโอ 20 บทเรียน สะสมชั่วโมงครบเกณฑ์ 80%',
+      titleEN: 'Step 5/10: Studying 20 Lessons to Reach the 80% Time Goal',
+      nowTH: 'เปิดดูวิดีโอบทเรียน 1–20, เปิดเอกสาร PDF ประกอบ หรือกดฟังเสียงสรุป 1 นาที ระบบนับเวลาเรียนสะสมให้อัตโนมัติ',
+      nowEN: 'Watch videos 1–20, open attached PDFs, or listen to 1-minute summaries while study time tracks automatically.',
+      nextTH: 'เมื่อสะสมชั่วโมงเรียนครบ ≥ 80% ให้ไปฝึกห้องสื่อสาร 3 มิติ AI Skill Lab คุณฌิชา เพื่อเตรียมความพร้อมก่อนสอบ',
+      nextEN: 'Once your study time reaches ≥ 80%, enter the 3D AI Skill Lab (Nicha case) before taking the Post-Test.',
+      textTH: 'ในขั้นการเรียนรู้บทเรียน มีทั้งหมด 20 บทเรียนค่ะ คุณสามารถกดเลือกดูทีละบท เปิดเอกสารพีดีเอฟประกอบ หรือกดฟังเสียงสรุปสาระสำคัญ 1 นาทีเพื่อทบทวนแบบเร่งด่วนได้ ระบบจะนับเวลาเรียนสะสมให้คุณอัตโนมัติในขณะที่เปิดเรียน เป้าหมายของขั้นนี้คือสะสมเวลาเรียนให้ครบอย่างน้อย 80 เปอร์เซ็นต์ เพื่อปลดล็อกการสอบหลังเรียนค่ะ',
+      textEN: 'In the Lessons section, you have twenty structured clinical modules. Watch each video, open the attached PDF handout, or listen to the one-minute audio summary for quick review. Your study time is tracked automatically while you learn. Reach at least eighty percent of the required study hours to unlock the Post-Test.'
+    },
+    {
+      step: 6,
+      fileBase: 'mentor-06-ai-tutor',
+      shortTH: '6. AI Tutor & การ์ดทบทวน',
+      shortEN: '6. AI Tutor & Flashcards',
+      titleTH: 'ขั้นที่ 6/10: ใช้ผู้ช่วย AI Tutor, การ์ดทบทวน และมินิเคสคลินิก',
+      titleEN: 'Step 6/10: Using AI Tutor, Smart Flashcards & Mini Cases',
+      nowTH: 'สงสัยเกณฑ์สมองตาย, ยา DDAVP หรืออุณหภูมิขนส่งไต 2–4°C พิมพ์ถาม AI Tutor หรือกดเล่น Flashcards & มินิเคสคลินิกได้เลย',
+      nowEN: 'Ask the 24/7 AI Tutor any clinical question, or practice critical numbers with Smart Flashcards and Mini Cases.',
+      nextTH: 'เมื่อทบทวนจุดสำคัญแม่นยำแล้ว กดเข้าห้องฝึกจำลอง 3 มิติ AI Skill Lab คุณฌิชา ได้เลย',
+      nextEN: 'Once key concepts feel solid, step into the 3D AI Skill Lab to practice family communication.',
+      textTH: 'ระหว่างเรียนหากมีข้อสงสัยเรื่องเกณฑ์สมองตาย การดูแลผู้บริจาคในไอซียู หรืออุณหภูมิขนส่งอวัยวะ คุณสามารถพิมพ์ถามผู้ช่วยเอไอติวเตอร์ในหน้าบทเรียนได้ตลอด 24 ชั่วโมง นอกจากนี้ยังมีฟีเจอร์การ์ดทบทวนความจำและมินิเคสจำลองคลินิกให้ลองกดฝึกทบทวนตัวเลขสำคัญก่อนสอบจริง ช่วยให้จำแม่นขึ้นและสอบผ่านได้ง่ายขึ้นเยอะเลยค่ะ',
+      textEN: 'Whenever you have a question about brain death criteria, ICU donor management, or cold-chain transport temperatures, ask our 24-hour AI Tutor right inside the lesson. You can also practice with Smart Flashcards and interactive Clinical Mini Cases to lock in critical numbers before taking the Post-Test.'
+    },
+    {
+      step: 7,
+      fileBase: 'mentor-07-skilllab',
+      shortTH: '7. ฝึก AI Skill Lab 3D',
+      shortEN: '7. 3D AI Skill Lab',
+      titleTH: 'ขั้นที่ 7/10: เข้าฝึกห้องจำลอง 3 มิติ AI Skill Lab คุณฌิชา (10 สเต็ป)',
+      titleEN: 'Step 7/10: Practicing in the 3D AI Skill Lab (Nicha 10-Step Case)',
+      nowTH: 'เลือก Normal Mode แนะนำชื่อและบทบาทก่อนคุย ใช้ปุ่ม 🤫 เงียบ / 🧻 ทิชชู่ / ☕ กาแฟ และยึดหลัก Decoupling ไม่รีบเปิดเรื่องบริจาค',
+      nowEN: 'Start with Normal Mode, introduce your name & role first, use Silence/Tissue/Coffee props, and follow Decoupling.',
+      nextTH: 'เมื่อฝึกครบ 10 สเต็ปและกด “✅ บันทึกผลฝึกและไปต่อ” ระบบจะพากลับมาทำแบบทดสอบหลังเรียน (Post-test)',
+      nextEN: 'Finish all 10 steps and click “Save & Continue” to return directly to the Post-Test.',
+      textTH: 'ก่อนเข้าห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชา พี่เลี้ยงแนะนำให้เริ่มต้นที่โหมดนอร์มอลก่อนนะคะ เพราะจะมีคำใบ้และแถบความไว้วางใจช่วยแนะนำครบทั้ง 10 สเต็ป เมื่อเข้าห้องแล้วให้แนะนำชื่อและบทบาทวิชาชีพของคุณก่อน สามารถพิมพ์หรือกดปุ่มไมค์พูดได้ตามธรรมชาติ อย่าลืมใช้ปุ่มความเงียบเยียวยา ปุ่มยื่นทิชชู่ และปุ่มกาแฟ และยึดหลักดีคัปปลิ้งโดยยังไม่รีบพูดเรื่องบริจาคก่อนคุณฌิชาจะเข้าใจภาวะสมองตายนะคะ',
+      textEN: 'Before entering the 3D AI Skill Lab for the Nicha case, start with Normal Mode so you can see helpful coaching hints and the live Trust gauge across all ten steps. Begin by introducing your name and clinical role using text or the microphone. Remember to use Therapeutic Silence, Tissues, and Coffee, and follow Decoupling by never rushing organ donation before Nicha understands brain death.'
+    },
+    {
+      step: 8,
+      fileBase: 'mentor-08-posttest',
+      shortTH: '8. สอบ Post-test (≥80%)',
+      shortEN: '8. Post-Test (≥80%)',
+      titleTH: 'ขั้นที่ 8/10: ทำแบบทดสอบหลังเรียน (Post-test เกณฑ์ผ่าน 80%)',
+      titleEN: 'Step 8/10: Taking the Post-Test (80% Passing Score)',
+      nowTH: 'กดเข้าสอบ Post-test ทำคะแนนให้ได้อย่างน้อย 80% (หากยังไม่ถึงเกณฑ์สามารถทบทวนจุดที่พลาดแล้วสอบใหม่ได้จนกว่าจะผ่าน)',
+      nowEN: 'Take the Post-Test and score at least 80%. You can review highlighted topics and retake it until you pass.',
+      nextTH: 'เมื่อสอบผ่าน ≥ 80% แล้ว ระบบจะปลดล็อกขั้นที่ 9: แบบประเมินความพึงพอใจและยืนยัน CNEU',
+      nextEN: 'Passing with ≥ 80% unlocks Step 9: the brief Course Evaluation and CNEU confirmation.',
+      textTH: 'เมื่อสะสมชั่วโมงเรียนครบ 80 เปอร์เซ็นต์ และฝึกห้องเอไอ สกิล แล็บเรียบร้อยแล้ว ปุ่มทำแบบทดสอบหลังเรียน หรือโพสต์เทสต์จะปลดล็อกให้กดเข้าสอบได้ทันทีค่ะ เกณฑ์ผ่านคือ 80 เปอร์เซ็นต์ขึ้นไป แต่ไม่ต้องเครียดนะคะ หากสอบครั้งแรกคะแนนยังไม่ถึงเกณฑ์ ระบบจะสรุปจุดที่ควรทบทวนให้และคุณสามารถกลับไปทบทวนแล้วกดสอบใหม่ได้จนกว่าจะผ่านค่ะ',
+      textEN: 'Once you reach eighty percent study time and complete the AI Skill Lab, the Post-Test unlocks automatically. You need at least eighty percent to pass. Don’t worry if your first attempt falls short—the system highlights the exact topics to review, and you can retake the exam until you succeed.'
+    },
+    {
+      step: 9,
+      fileBase: 'mentor-09-eval',
+      shortTH: '9. ประเมิน & CNEU',
+      shortEN: '9. Survey & CNEU',
+      titleTH: 'ขั้นที่ 9/10: ทำแบบประเมินความพึงพอใจ และยืนยันหน่วยคะแนน CNEU',
+      titleEN: 'Step 9/10: Course Evaluation & CNEU Credit Confirmation',
+      nowTH: 'ประเมินความพึงพอใจต่อหลักสูตรสั้นๆ (< 1 นาที) และตรวจสอบข้อมูลวิชาชีพสำหรับบันทึกหน่วยคะแนน CNEU',
+      nowEN: 'Submit the quick satisfaction survey (under 1 minute) to finalize your CNEU continuing education credit record.',
+      nextTH: 'ส่งแบบประเมินปุ๊บ ปุ่มดาวน์โหลดประกาศนียบัตรดิจิทัลพร้อม QR Code จะเปิดให้ทันที!',
+      nextEN: 'Submitting the survey immediately unlocks your QR-verified digital certificate!',
+      textTH: 'เก่งมากเลยค่ะ คุณสอบผ่านแบบทดสอบหลังเรียนเรียบร้อยแล้ว เหลืออีกเพียงก้าวเดียวก่อนรับใบประกาศนียบัตรนะคะ ขอเชิญทำแบบประเมินความพึงพอใจต่อหลักสูตรสั้นๆ ใช้เวลาไม่ถึง 1 นาที เพื่อช่วยให้ศูนย์ฯ พัฒนาบทเรียนให้ดียิ่งขึ้น และเป็นการยืนยันข้อมูลสำหรับบันทึกหน่วยคะแนนการศึกษาต่อเนื่อง ซีเอ็นอียู ของท่านให้ครบถ้วนค่ะ',
+      textEN: 'Well done—you have passed the Post-Test! Only one quick step remains before receiving your certificate. Please complete the brief course satisfaction survey, which takes less than a minute. Your feedback improves our training and confirms your continuing education CNEU credit record.'
+    },
+    {
+      step: 10,
+      fileBase: 'mentor-10-cert',
+      shortTH: '10. รับใบประกาศฯ QR',
+      shortEN: '10. QR Certificate',
+      titleTH: 'ขั้นที่ 10/10: ตรวจสอบและดาวน์โหลดประกาศนียบัตรดิจิทัลพร้อม QR Code',
+      titleEN: 'Step 10/10: Downloading Your QR-Verified Digital Certificate',
+      nowTH: 'ตรวจสอบความถูกต้องของชื่อ–นามสกุลและโรงพยาบาลบนใบประกาศนียบัตร แล้วกดดาวน์โหลดเก็บไฟล์ความคมชัดสูง',
+      nowEN: 'Verify your name and hospital spelling on the certificate, then tap Download to save your high-resolution copy.',
+      nextTH: 'สำเร็จหลักสูตรครบ 100%! สามารถแชร์หรือสแกน QR Code บนใบประกาศฯ เพื่อตรวจสอบรับรองได้ตลอดเวลาค่ะ',
+      nextEN: '100% Complete! Your certificate’s QR code can be scanned anytime for official verification.',
+      textTH: 'ขอแสดงความยินดีด้วยนะคะ คุณสำเร็จหลักสูตร ออร์แกน คลาวด์ สองจุดศูนย์ ครบทุกขั้นตอนเรียบร้อยแล้วค่ะ กรุณาตรวจสอบการสะกดชื่อ นามสกุล และสังกัดบนใบประกาศนียบัตรให้ถูกต้อง จากนั้นกดปุ่มดาวน์โหลดเพื่อเก็บไฟล์ความคมชัดสูงพร้อมคิวอาร์โค้ดตรวจสอบรับรองได้เลยค่ะ ขอบคุณที่ร่วมเป็นพลังสำคัญในการต่อชีวิตเพื่อนมนุษย์ไปกับศูนย์ความเป็นเลิศทางการแพทย์ โรงพยาบาลราชวิถี นะคะ',
+      textEN: 'Congratulations! You have successfully completed the entire organ cloud two point zero program. Please double-check the spelling of your name and hospital on your digital certificate, then tap Download to save your high-resolution QR-verified copy. Thank you for joining Rajavithi Hospital’s Center of Excellence in giving the gift of new life.'
+    }
+  ];
+
+  let mentorAudioEl = null;
+  let mentorAudioUrl = null;
+  let mentorPlayToken = 0;
+  let mentorIsPlaying = false;
+  let mentorIsLoading = false;
+  let mentorCurrentLang = 'th';
+  let mentorSelectedStep = 1;
+  let mentorWidgetBound = false;
+
+  /**
+   * ตรวจจับขั้นตอนปัจจุบันของผู้เรียนอัตโนมัติจาก Session ในเครื่อง (Auto-Resume) + หน้าจอปัจจุบัน
+   */
+  function detectCurrentMentorStep() {
+    try {
+      let user = null;
+      if (global.localStorage) {
+        const raw =
+          global.localStorage.getItem(STORAGE_KEYS.USER_V2) ||
+          global.localStorage.getItem(STORAGE_KEYS.USER_LEGACY) ||
+          global.localStorage.getItem(STORAGE_KEYS.SESSION_BACKUP);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            user = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
+          }
+        }
+      }
+
+      if (!user || (!user.name && !user.email && !user.license && !user.id)) {
+        return { step: 1, loggedIn: false, userName: '', userType: '', resumeReady: false };
+      }
+
+      const userName = String(user.name || user.fullName || '').trim();
+      const userType = String(user.userType || user.type || '').trim();
+      const hasPretest = Boolean(
+        user.pretestDone ||
+          user.pretestCompleted ||
+          (user.pretestScore !== undefined && user.pretestScore !== null && user.pretestScore !== '')
+      );
+      const isExempt = userType.indexOf('เทียบโอน') !== -1;
+
+      const studyPctRaw = Number(user.studyPercent || user.progressPercent || 0);
+      const studySec = Number(user.studyTime || user.studySeconds || 0);
+      const targetSec = Number(user.targetHours || 0) > 0 ? Number(user.targetHours) * 3600 : 0;
+      const calcPct = studyPctRaw > 0 ? studyPctRaw : (targetSec > 0 ? Math.min(100, (studySec / targetSec) * 100) : 0);
+      const studyPassed = isExempt || calcPct >= 80 || Boolean(user.studyCompleted);
+
+      const postPct = Number(user.posttestPercent || user.posttestScorePercent || 0);
+      const postPassed = Boolean(user.posttestPassed) || postPct >= 80;
+      const evalDone = Boolean(user.evalDone || user.surveyDone || user.csatSubmitted || user.evaluationCompleted);
+
+      let hasSkillLab = Boolean(user.skillLabCompleted || (user.skillLab && user.skillLab.score > 0));
+      if (!hasSkillLab && global.localStorage) {
+        try {
+          const hist = JSON.parse(global.localStorage.getItem(STORAGE_KEYS.SKILLLAB_HISTORY) || '[]');
+          if (Array.isArray(hist) && hist.length > 0) hasSkillLab = true;
+        } catch (_) {}
+      }
+
+      let detectedStep = 5;
+      if (!hasPretest) detectedStep = 3;
+      else if (!studyPassed) detectedStep = calcPct < 10 ? 4 : 5;
+      else if (!hasSkillLab && !postPassed) detectedStep = 7;
+      else if (!postPassed) detectedStep = 8;
+      else if (!evalDone) detectedStep = 9;
+      else detectedStep = 10;
+
+      return {
+        step: detectedStep,
+        loggedIn: true,
+        userName: userName,
+        userType: userType,
+        resumeReady: true,
+        studyPercent: Math.round(calcPct)
+      };
+    } catch (_) {
+      return { step: 1, loggedIn: false, userName: '', userType: '', resumeReady: false };
+    }
+  }
+
+  function stopMentorGuideAudio() {
+    mentorPlayToken += 1;
+    mentorIsPlaying = false;
+    mentorIsLoading = false;
+    if (mentorAudioEl) {
+      try {
+        mentorAudioEl.onended = null;
+        mentorAudioEl.onerror = null;
+        mentorAudioEl.pause();
+        mentorAudioEl.currentTime = 0;
+      } catch (_) {}
+    }
+    if (mentorAudioUrl) {
+      try {
+        URL.revokeObjectURL(mentorAudioUrl);
+      } catch (_) {}
+      mentorAudioUrl = null;
+    }
+    refreshMentorWidgetUi();
+  }
+
+  /**
+   * เล่นเสียงพี่เลี้ยง 24kHz (ดึง ./audio/mentor-XX-...-(th|en).wav จาก GitHub ก่อน -> สลับ Worker TTS สำรอง)
+   * กฎเหล็ก: ไม่ตกกลับไปใช้เสียงหุ่นยนต์ window.speechSynthesis โดยเด็ดขาด
+   */
+  async function playMentorGuideAudio(stepNum, langCode) {
+    const stepObj =
+      MENTOR_GUIDE_STEPS.find(function (s) {
+        return s.step === Number(stepNum);
+      }) || MENTOR_GUIDE_STEPS[0];
+    const useLang = (langCode || mentorCurrentLang) === 'en' ? 'en' : 'th';
+    mentorSelectedStep = stepObj.step;
+    mentorCurrentLang = useLang;
+
+    stopMentorGuideAudio();
+    const myToken = ++mentorPlayToken;
+    mentorIsLoading = true;
+    setMentorStatusText(
+      useLang === 'en' ? 'Loading 24kHz Mentor voice...' : 'กำลังเตรียมเสียงพี่เลี้ยง 24kHz...',
+      false
+    );
+    refreshMentorWidgetUi();
+
+    let audioBlob = null;
+
+    // ด่านที่ 1: ดึงไฟล์เสียง 24kHz สำเร็จรูปในโฟลเดอร์ ./audio/ ของ GitHub (0.04 วิ • 0 บาท)
+    if (global.location && /^https?:$/i.test(global.location.protocol || '')) {
+      try {
+        const staticUrl = './audio/' + stepObj.fileBase + '-' + useLang + '.wav?v=202799';
+        const res = await fetch(staticUrl);
+        if (res && res.ok) {
+          const b = await res.blob();
+          if (b && b.size > 4800) audioBlob = b;
+        }
+      } catch (_) {}
+    }
+
+    if (mentorPlayToken !== myToken) return false;
+
+    // ด่านที่ 2: หากยังไม่ได้อัปไฟล์ลง ./audio/ ให้เรียก fetchStudioGuideBlob (IndexedDB + Cloudflare Worker 24kHz)
+    if (!audioBlob && typeof fetchStudioGuideBlob === 'function') {
+      try {
+        const script = useLang === 'en' ? stepObj.textEN : stepObj.textTH;
+        audioBlob = await fetchStudioGuideBlob(script, null, 'Sulafat', { lang: useLang });
+      } catch (_) {
+        audioBlob = null;
+      }
+    }
+
+    if (mentorPlayToken !== myToken) return false;
+    mentorIsLoading = false;
+
+    if (!audioBlob || typeof Audio === 'undefined') {
+      setMentorStatusText(
+        useLang === 'en'
+          ? 'Audio file ./audio/' + stepObj.fileBase + '-en.wav not found yet (you can read the step guide above).'
+          : 'ยังไม่พบไฟล์เสียง ./audio/' + stepObj.fileBase + '-th.wav (อ่านคู่มือทีละขั้นด้านบนได้เลยค่ะ)',
+        true
+      );
+      refreshMentorWidgetUi();
+      return false;
+    }
+
+    try {
+      if (!mentorAudioEl) {
+        mentorAudioEl = new Audio();
+        mentorAudioEl.playsInline = true;
+      }
+      mentorAudioUrl = URL.createObjectURL(audioBlob);
+      mentorAudioEl.src = mentorAudioUrl;
+      mentorIsPlaying = true;
+      setMentorStatusText(
+        useLang === 'en' ? '🔊 Playing 24kHz Mentor guidance...' : '🔊 พี่เลี้ยงกำลังอธิบายขั้นตอน (24kHz)...',
+        false
+      );
+      refreshMentorWidgetUi();
+
+      return await new Promise(function (resolve) {
+        mentorAudioEl.onended = function () {
+          if (mentorPlayToken === myToken) {
+            mentorIsPlaying = false;
+            setMentorStatusText(
+              useLang === 'en' ? 'Finished — tap Next Step anytime.' : 'ฟังจบแล้วค่ะ แตะ “ขั้นถัดไป” เพื่อดูต่อได้เลย',
+              false
+            );
+            refreshMentorWidgetUi();
+          }
+          resolve(true);
+        };
+        mentorAudioEl.onerror = function () {
+          if (mentorPlayToken === myToken) {
+            mentorIsPlaying = false;
+            setMentorStatusText(
+              useLang === 'en' ? 'Unable to play audio clip.' : 'ไม่สามารถเล่นไฟล์เสียงนี้ได้ชั่วคราวค่ะ',
+              true
+            );
+            refreshMentorWidgetUi();
+          }
+          resolve(false);
+        };
+        const p = mentorAudioEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(function () {
+            if (mentorPlayToken === myToken) {
+              mentorIsPlaying = false;
+              setMentorStatusText(
+                useLang === 'en' ? 'Tap Play again to allow audio playback.' : 'กรุณาแตะปุ่มฟังอีกครั้งเพื่อให้เบราว์เซอร์เล่นเสียงค่ะ',
+                true
+              );
+              refreshMentorWidgetUi();
+            }
+            resolve(false);
+          });
+        }
+      });
+    } catch (_) {
+      mentorIsPlaying = false;
+      refreshMentorWidgetUi();
+      return false;
+    }
+  }
+
+  function setMentorStatusText(msg, isWarn) {
+    const el = global.document && global.document.getElementById('ocMentorAudioStatus');
+    if (!el) return;
+    el.textContent = String(msg || '');
+    el.style.color = isWarn ? '#d9486b' : '';
+  }
+
+  function refreshMentorWidgetUi() {
+    if (!global.document) return;
+    const panel = global.document.getElementById('ocMentorDrawer');
+    if (!panel) return;
+
+    const info = detectCurrentMentorStep();
+    const stepObj =
+      MENTOR_GUIDE_STEPS.find(function (s) {
+        return s.step === mentorSelectedStep;
+      }) || MENTOR_GUIDE_STEPS[0];
+    const isEn = mentorCurrentLang === 'en';
+
+    const syncBadge = global.document.getElementById('ocMentorSyncBadge');
+    if (syncBadge) {
+      if (info.loggedIn) {
+        syncBadge.textContent = isEn
+          ? '☁️ Auto-Resume Active • Suggested: Step ' + info.step + '/10'
+          : '☁️ จำการเรียนต่อเนื่องอัตโนมัติ • แนะนำขั้นที่ ' + info.step + '/10';
+      } else {
+        syncBadge.textContent = isEn
+          ? '☁️ Auto-Resume Enabled Upon Login • Step 1/10'
+          : '☁️ ระบบจดจำเรียนต่อเนื่องพร้อมทำงาน • เริ่มที่ขั้น 1/10';
+      }
+    }
+
+    const titleEl = global.document.getElementById('ocMentorStepTitle');
+    const nowEl = global.document.getElementById('ocMentorNowText');
+    const nextEl = global.document.getElementById('ocMentorNextText');
+    const nowLbl = global.document.getElementById('ocMentorNowLabel');
+    const nextLbl = global.document.getElementById('ocMentorNextLabel');
+    const playBtn = global.document.getElementById('ocMentorPlayBtn');
+    const langBtn = global.document.getElementById('ocMentorLangBtn');
+    const prevBtn = global.document.getElementById('ocMentorPrevBtn');
+    const nextStepBtn = global.document.getElementById('ocMentorNextStepBtn');
+    const fabLbl = global.document.getElementById('ocMentorFabLabel');
+
+    if (titleEl) titleEl.textContent = isEn ? stepObj.titleEN : stepObj.titleTH;
+    if (nowLbl) nowLbl.textContent = isEn ? '✅ What to do now' : '✅ ตอนนี้ต้องทำอะไร';
+    if (nextLbl) nextLbl.textContent = isEn ? '➡️ Where to go next' : '➡️ เสร็จแล้วไปไหนต่อ';
+    if (nowEl) nowEl.textContent = isEn ? stepObj.nowEN : stepObj.nowTH;
+    if (nextEl) nextEl.textContent = isEn ? stepObj.nextEN : stepObj.nextTH;
+    if (langBtn) langBtn.textContent = isEn ? '🌐 EN ➔ ไทย' : '🌐 ไทย ➔ EN';
+    if (fabLbl) fabLbl.textContent = isEn ? 'Mentor Guide' : 'พี่เลี้ยงนำทาง';
+
+    if (playBtn) {
+      if (mentorIsLoading) {
+        playBtn.textContent = isEn ? '⏳ Loading Voice...' : '⏳ กำลังเตรียมเสียง...';
+        playBtn.disabled = true;
+      } else if (mentorIsPlaying) {
+        playBtn.textContent = isEn ? '■ Stop Voice' : '■ หยุดเสียงพี่เลี้ยง';
+        playBtn.disabled = false;
+      } else {
+        playBtn.textContent = isEn ? '🔊 Listen to Mentor (24kHz)' : '🔊 ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz)';
+        playBtn.disabled = false;
+      }
+    }
+
+    if (prevBtn) {
+      prevBtn.disabled = stepObj.step <= 1;
+      prevBtn.textContent = isEn ? '« Prev' : '« ขั้นก่อนหน้า';
+    }
+    if (nextStepBtn) {
+      nextStepBtn.disabled = stepObj.step >= 10;
+      nextStepBtn.textContent = isEn ? 'Next »' : 'ขั้นถัดไป »';
+    }
+
+    const pills = global.document.querySelectorAll('[data-oc-mentor-step]');
+    for (let i = 0; i < pills.length; i++) {
+      const btn = pills[i];
+      const st = Number(btn.getAttribute('data-oc-mentor-step'));
+      const item = MENTOR_GUIDE_STEPS[st - 1];
+      if (item) btn.textContent = isEn ? item.shortEN : item.shortTH;
+      btn.classList.toggle('is-selected', st === mentorSelectedStep);
+      btn.classList.toggle('is-current-auto', st === info.step);
+    }
+  }
+
+  function openVoiceMentor(stepNum) {
+    ensureVoiceMentorDom();
+    const info = detectCurrentMentorStep();
+    mentorSelectedStep =
+      typeof stepNum === 'number' && stepNum >= 1 && stepNum <= 10 ? Math.floor(stepNum) : info.step;
+    const drawer = global.document.getElementById('ocMentorDrawer');
+    if (drawer) {
+      drawer.classList.add('is-open');
+      drawer.setAttribute('aria-hidden', 'false');
+    }
+    refreshMentorWidgetUi();
+  }
+
+  function closeVoiceMentor() {
+    stopMentorGuideAudio();
+    const drawer = global.document && global.document.getElementById('ocMentorDrawer');
+    if (drawer) {
+      drawer.classList.remove('is-open');
+      drawer.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function ensureVoiceMentorDom() {
+    if (!global.document || !global.document.body) return;
+
+    if (!global.document.getElementById('organ-cloud-mentor-css')) {
+      const st = global.document.createElement('style');
+      st.id = 'organ-cloud-mentor-css';
+      st.textContent = [
+        '.oc-mentor-fab {',
+        '  position: fixed; left: 16px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 9400;',
+        '  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9999px;',
+        '  border: 1px solid rgba(255,255,255,0.78); cursor: pointer; font-family: "Prompt","Anuphan",sans-serif;',
+        '  font-size: 12.5px; font-weight: 700; color: #ffffff;',
+        '  background: linear-gradient(135deg, #247870 0%, #0369a1 100%);',
+        '  box-shadow: 0 10px 24px rgba(15, 118, 110, 0.34); transition: transform 0.2s ease, filter 0.2s ease;',
+        '}',
+        '.oc-mentor-fab:hover { transform: translateY(-2px); filter: brightness(1.07); }',
+        '.oc-mentor-fab:active { transform: scale(0.96); }',
+        '.oc-mentor-dot { width: 8px; height: 8px; border-radius: 999px; background: #5eead4; box-shadow: 0 0 8px #5eead4; }',
+        '.oc-mentor-drawer {',
+        '  position: fixed; left: 16px; bottom: max(72px, calc(env(safe-area-inset-bottom) + 56px)); z-index: 9450;',
+        '  width: min(92vw, 390px); max-height: 78vh; overflow-y: auto; border-radius: 26px; padding: 18px;',
+        '  background: rgba(236, 240, 244, 0.97); color: #1b2735; border: 1px solid rgba(255,255,255,0.88);',
+        '  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);',
+        '  font-family: "Anuphan","Inter",sans-serif; opacity: 0; transform: translateY(14px) scale(0.97); pointer-events: none;',
+        '  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22,1,0.36,1);',
+        '}',
+        'html[data-theme="dark"] .oc-mentor-drawer {',
+        '  background: rgba(26, 33, 44, 0.96); color: #f1f5f9; border-color: rgba(255,255,255,0.12);',
+        '  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);',
+        '}',
+        '.oc-mentor-drawer.is-open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }',
+        '.oc-mentor-card {',
+        '  border-radius: 16px; padding: 11px 13px; background: rgba(255,255,255,0.72); border: 1px solid rgba(148,163,184,0.22);',
+        '}',
+        'html[data-theme="dark"] .oc-mentor-card { background: rgba(15,23,42,0.55); border-color: rgba(255,255,255,0.08); }',
+        '.oc-mentor-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }',
+        '.oc-mentor-pill {',
+        '  border: 1px solid rgba(148,163,184,0.32); background: transparent; color: inherit; border-radius: 999px;',
+        '  padding: 4px 9px; font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all 0.16s ease;',
+        '}',
+        '.oc-mentor-pill.is-current-auto { border-color: #0f766e; color: #0f766e; }',
+        'html[data-theme="dark"] .oc-mentor-pill.is-current-auto { border-color: #5eead4; color: #5eead4; }',
+        '.oc-mentor-pill.is-selected { background: #247870; color: #ffffff !important; border-color: #247870; }',
+        '.oc-mentor-btn-main {',
+        '  width: 100%; border: none; border-radius: 999px; padding: 10px 14px; font-family: "Prompt",sans-serif;',
+        '  font-size: 12.5px; font-weight: 700; color: #ffffff; cursor: pointer;',
+        '  background: linear-gradient(135deg, #247870 0%, #0369a1 100%);',
+        '}',
+        '.oc-mentor-btn-main:disabled { opacity: 0.55; cursor: not-allowed; }',
+        '.oc-mentor-btn-sm {',
+        '  border: 1px solid rgba(148,163,184,0.35); background: transparent; color: inherit;',
+        '  border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer;',
+        '}',
+        '.oc-mentor-btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }'
+      ].join('\n');
+      global.document.head.appendChild(st);
+    }
+
+    if (!global.document.getElementById('ocMentorFab')) {
+      const fab = global.document.createElement('button');
+      fab.id = 'ocMentorFab';
+      fab.type = 'button';
+      fab.className = 'oc-mentor-fab';
+      fab.setAttribute('aria-label', 'เปิดพี่เลี้ยงนำทางการเรียน');
+      fab.innerHTML = '<span class="oc-mentor-dot" aria-hidden="true"></span><span>🧭</span><span id="ocMentorFabLabel">พี่เลี้ยงนำทาง</span>';
+      fab.addEventListener('click', function () {
+        const dr = global.document.getElementById('ocMentorDrawer');
+        if (dr && dr.classList.contains('is-open')) closeVoiceMentor();
+        else openVoiceMentor();
+      });
+      global.document.body.appendChild(fab);
+    }
+
+    if (!global.document.getElementById('ocMentorDrawer')) {
+      const drawer = global.document.createElement('aside');
+      drawer.id = 'ocMentorDrawer';
+      drawer.className = 'oc-mentor-drawer';
+      drawer.setAttribute('aria-hidden', 'true');
+      const pillsHtml = MENTOR_GUIDE_STEPS.map(function (s) {
+        return '<button type="button" class="oc-mentor-pill" data-oc-mentor-step="' + s.step + '">' + s.shortTH + '</button>';
+      }).join('');
+
+      drawer.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
+        '  <div style="font-family:Prompt,sans-serif;font-weight:800;font-size:14px;">🧭 พี่เลี้ยงนำทางการเรียน (10 ขั้น)</div>' +
+        '  <div style="display:flex;align-items:center;gap:6px;">' +
+        '    <button id="ocMentorLangBtn" type="button" class="oc-mentor-btn-sm">🌐 ไทย ➔ EN</button>' +
+        '    <button id="ocMentorCloseBtn" type="button" class="oc-mentor-btn-sm" aria-label="ปิด">✕</button>' +
+        '  </div>' +
+        '</div>' +
+        '<div id="ocMentorSyncBadge" style="font-size:11px;font-weight:700;color:#247870;margin-bottom:10px;">☁️ ระบบจดจำเรียนต่อเนื่องอัตโนมัติ</div>' +
+        '<div style="font-family:Prompt,sans-serif;font-weight:700;font-size:13.5px;margin-bottom:8px;" id="ocMentorStepTitle"></div>' +
+        '<div class="oc-mentor-card" style="margin-bottom:8px;">' +
+        '  <div id="ocMentorNowLabel" style="font-size:11px;font-weight:700;color:#247870;margin-bottom:3px;">✅ ตอนนี้ต้องทำอะไร</div>' +
+        '  <div id="ocMentorNowText" style="font-size:12px;line-height:1.55;"></div>' +
+        '</div>' +
+        '<div class="oc-mentor-card" style="margin-bottom:10px;">' +
+        '  <div id="ocMentorNextLabel" style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:3px;">➡️ เสร็จแล้วไปไหนต่อ</div>' +
+        '  <div id="ocMentorNextText" style="font-size:12px;line-height:1.55;"></div>' +
+        '</div>' +
+        '<button id="ocMentorPlayBtn" type="button" class="oc-mentor-btn-main">🔊 ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz)</button>' +
+        '<div id="ocMentorAudioStatus" style="font-size:11px;margin-top:6px;min-height:16px;opacity:0.86;"></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">' +
+        '  <button id="ocMentorPrevBtn" type="button" class="oc-mentor-btn-sm">« ขั้นก่อนหน้า</button>' +
+        '  <button id="ocMentorAutoBtn" type="button" class="oc-mentor-btn-sm">🎯 ขั้นปัจจุบันของฉัน</button>' +
+        '  <button id="ocMentorNextStepBtn" type="button" class="oc-mentor-btn-sm">ขั้นถัดไป »</button>' +
+        '</div>' +
+        '<div class="oc-mentor-pills">' + pillsHtml + '</div>';
+
+      global.document.body.appendChild(drawer);
+
+      const closeBtn = global.document.getElementById('ocMentorCloseBtn');
+      const langBtn = global.document.getElementById('ocMentorLangBtn');
+      const playBtn = global.document.getElementById('ocMentorPlayBtn');
+      const prevBtn = global.document.getElementById('ocMentorPrevBtn');
+      const nextBtn = global.document.getElementById('ocMentorNextStepBtn');
+      const autoBtn = global.document.getElementById('ocMentorAutoBtn');
+
+      if (closeBtn) closeBtn.addEventListener('click', closeVoiceMentor);
+      if (langBtn) {
+        langBtn.addEventListener('click', function () {
+          stopMentorGuideAudio();
+          mentorCurrentLang = mentorCurrentLang === 'en' ? 'th' : 'en';
+          refreshMentorWidgetUi();
+        });
+      }
+      if (playBtn) {
+        playBtn.addEventListener('click', function () {
+          if (mentorIsPlaying) stopMentorGuideAudio();
+          else playMentorGuideAudio(mentorSelectedStep, mentorCurrentLang);
+        });
+      }
+      if (prevBtn) {
+        prevBtn.addEventListener('click', function () {
+          if (mentorSelectedStep > 1) {
+            stopMentorGuideAudio();
+            mentorSelectedStep -= 1;
+            refreshMentorWidgetUi();
+          }
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener('click', function () {
+          if (mentorSelectedStep < 10) {
+            stopMentorGuideAudio();
+            mentorSelectedStep += 1;
+            refreshMentorWidgetUi();
+          }
+        });
+      }
+      if (autoBtn) {
+        autoBtn.addEventListener('click', function () {
+          stopMentorGuideAudio();
+          mentorSelectedStep = detectCurrentMentorStep().step;
+          refreshMentorWidgetUi();
+        });
+      }
+
+      const pills = drawer.querySelectorAll('[data-oc-mentor-step]');
+      for (let i = 0; i < pills.length; i++) {
+        pills[i].addEventListener('click', function () {
+          const st = Number(this.getAttribute('data-oc-mentor-step'));
+          if (st >= 1 && st <= 10) {
+            stopMentorGuideAudio();
+            mentorSelectedStep = st;
+            refreshMentorWidgetUi();
+          }
+        });
+      }
+    }
+  }
+
+  /**
+   * เปิดใช้งานปุ่มลอย "🧭 พี่เลี้ยงนำทาง" อัตโนมัติบนหน้าห้องเรียนผู้เรียน (ยกเว้นห้อง 3D, หลังบ้าน และหน้า Exporter)
+   */
+  function initVoiceMentorWidget() {
+    if (mentorWidgetBound || !global.document) return;
+    const path = String((global.location && global.location.pathname) || '').toLowerCase();
+    if (
+      path.indexOf('aiskilllab') !== -1 ||
+      path.indexOf('admin') !== -1 ||
+      path.indexOf('executive') !== -1 ||
+      path.indexOf('exporter') !== -1
+    ) {
+      return;
+    }
+    mentorWidgetBound = true;
+    const mount = function () {
+      ensureVoiceMentorDom();
+      mentorSelectedStep = detectCurrentMentorStep().step;
+      refreshMentorWidgetUi();
+    };
+    if (global.document.body) mount();
+    else global.document.addEventListener('DOMContentLoaded', mount, { once: true });
+  }
+  initVoiceMentorWidget();
+
   // เผยแพร่ API กลางที่ window.RJCLOUD_CORE พร้อม Alias window.RJLearningCore
   const api = {
     BUILTIN_CONFIG: BUILTIN_CONFIG,
@@ -2214,7 +1221,15 @@
     applyPreferredTheme: applyPreferredTheme,
     navigateSmooth: navigateSmooth,
     initSmoothTransitions: initSmoothTransitions,
-    cleanDuplicateLessonPdfLabel: cleanDuplicateLessonPdfLabel
+    cleanDuplicateLessonPdfLabel: cleanDuplicateLessonPdfLabel,
+
+    MENTOR_GUIDE_STEPS: MENTOR_GUIDE_STEPS,
+    detectCurrentMentorStep: detectCurrentMentorStep,
+    playMentorGuideAudio: playMentorGuideAudio,
+    stopMentorGuideAudio: stopMentorGuideAudio,
+    openVoiceMentor: openVoiceMentor,
+    closeVoiceMentor: closeVoiceMentor,
+    initVoiceMentorWidget: initVoiceMentorWidget
   };
 
   global.RJCLOUD_CORE = api;
