@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 24kHz STUDIO AUDIO ENGINE (v2027.97)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 24kHz STUDIO AUDIO ENGINE (v2027.99)
  * ----------------------------------------------------------------------------
  * 1. Strict Studio AI Voice Only (Sulafat 24kHz TH/EN) — ปิดเสียงหุ่นยนต์เบราว์เซอร์ 100%
  * 2. Cloudflare Worker First Enforcement:
@@ -17,7 +17,7 @@
   'use strict';
 
   var EDGE_AUDIO_BASE = './audio/';
-  var EDGE_AUDIO_VER = '202797';
+  var EDGE_AUDIO_VER = '202799';
   var MIN_AUDIO_BYTES = 4800;
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var LEGACY_GAS_URL =
@@ -635,16 +635,11 @@
             }, 3800)
           : null;
         try {
-          var res = await fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'force-cache' });
+          var res = await fetch(url, { signal: ctrl ? ctrl.signal : undefined });
           if (tm) clearTimeout(tm);
           if (res.ok) {
             var blob = await res.blob();
-            if (blob && blob.size >= MIN_AUDIO_BYTES) {
-              var head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
-              if (detectAudioMime(head)) {
-                return blob;
-              }
-            }
+            if (blob && blob.size >= MIN_AUDIO_BYTES) return blob;
           }
           edgeMissMap[name] = true;
         } catch (_) {
@@ -654,10 +649,109 @@
       return null;
     }
 
-    async function requestDirectGeminiOnce(apiKey, cleanText, voiceName, style) {
+    async function decodeAndTrim(blob, cacheKey) {
+      if (cacheKey && bufCache.has(cacheKey)) return bufCache.get(cacheKey);
+      var c = ensureGraph();
+      if (!c || !blob) return null;
+      try {
+        var ab = await blob.arrayBuffer();
+        if (!ab || ab.byteLength < 64) return null;
+        var decoded = null;
+
+        // ถอดรหัส PCM16 WAV โดยตรงก่อน (รองรับ Safari/iOS ได้เสถียรกว่า)
+        try {
+          var v = new DataView(ab);
+          if (ab.byteLength > 44 && v.getUint32(0, false) === 0x52494646 && v.getUint32(8, false) === 0x57415645) {
+            var off = 12, ch = 1, sr = 24000, bps = 16, fmt = 1, dOff = -1, dSz = 0;
+            while (off + 8 <= ab.byteLength) {
+              var cid = v.getUint32(off, false);
+              var csz = v.getUint32(off + 4, true);
+              if (cid === 0x666d7420) {
+                fmt = v.getUint16(off + 8, true);
+                ch = Math.max(1, v.getUint16(off + 10, true));
+                sr = Math.max(8000, v.getUint32(off + 12, true));
+                bps = v.getUint16(off + 22, true);
+              } else if (cid === 0x64617461) {
+                dOff = off + 8;
+                var rem = ab.byteLength - dOff;
+                dSz = csz === 0 || csz === 0xffffffff ? rem : Math.min(csz, rem);
+                break;
+              }
+              off += 8 + csz + (csz % 2);
+            }
+            if (fmt === 1 && bps === 16 && dOff >= 0 && dSz >= 4) {
+              var frames = Math.floor(dSz / (ch * 2));
+              var rawBuf = c.createBuffer(ch, frames, sr);
+              for (var ci = 0; ci < ch; ci++) {
+                var outCh = rawBuf.getChannelData(ci);
+                for (var fi = 0; fi < frames; fi++) {
+                  var smp = v.getInt16(dOff + fi * ch * 2 + ci * 2, true);
+                  outCh[fi] = smp < 0 ? smp / 32768 : smp / 32767;
+                }
+              }
+              decoded = rawBuf;
+            }
+          }
+        } catch (_) {}
+
+        if (!decoded) {
+          decoded = await new Promise(function (resolve) {
+            try {
+              var p = c.decodeAudioData(ab.slice(0), function (d) { resolve(d); }, function () { resolve(null); });
+              if (p && typeof p.then === 'function') p.then(resolve).catch(function () { resolve(null); });
+            } catch (_) {
+              resolve(null);
+            }
+          });
+        }
+        if (!decoded || decoded.duration < 0.1) return null;
+
+        // ตัดช่วงเงียบหัว-ท้ายเบาๆ พร้อม fade-in/out กันเสียงคลิก
+        var srOut = decoded.sampleRate || 24000;
+        var srcData = decoded.getChannelData(0);
+        var st = 0;
+        while (st < srcData.length && Math.abs(srcData[st]) < 0.005) st++;
+        var en = srcData.length - 1;
+        while (en > st && Math.abs(srcData[en]) < 0.005) en--;
+        var safeSt = Math.max(0, st - Math.floor(srOut * 0.025));
+        var safeEn = Math.min(srcData.length - 1, en + Math.floor(srOut * 0.055));
+        var finalBuf = decoded;
+        if (safeEn - safeSt + 1 >= Math.floor(srOut * 0.25)) {
+          var len = safeEn - safeSt + 1;
+          finalBuf = c.createBuffer(1, len, srOut);
+          var dst = finalBuf.getChannelData(0);
+          var fade = Math.min(Math.floor(srOut * 0.012), Math.floor(len * 0.1));
+          for (var i = 0; i < len; i++) {
+            var val = srcData[safeSt + i];
+            if (i < fade) val *= i / fade;
+            else if (i >= len - fade) val *= (len - 1 - i) / fade;
+            dst[i] = val;
+          }
+        }
+
+        if (bufToBlobMap) {
+          try { bufToBlobMap.set(finalBuf, blob); } catch (_) {}
+        }
+        if (cacheKey) bufCache.set(cacheKey, finalBuf);
+        return finalBuf;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function requestDirectGeminiOnce(apiKeyRaw, cleanText, voiceName, style) {
+      var keyList = String(apiKeyRaw || '')
+        .split(/[\s,;]+/)
+        .map(function (k) { return k.trim(); })
+        .filter(function (k) { return k.length >= 16; });
+      if (keyList.length === 0) {
+        return { ok: false, status: 400, err: 'No valid Backup API Key', dailyExhausted: false };
+      }
+
       var lastErr = 'Direct Gemini failed';
       var lastHttp = 0;
       var dailyFlag = false;
+      var startK = keyList.length > 1 ? Math.floor(Math.random() * keyList.length) : 0;
 
       for (var mIdx = 0; mIdx < DIRECT_TTS_MODELS.length; mIdx++) {
         var model = DIRECT_TTS_MODELS[mIdx];
@@ -684,65 +778,71 @@
           };
         };
 
-        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        var tm = ctrl
-          ? setTimeout(function () {
-              try { ctrl.abort(); } catch (_) {}
-            }, 20000)
-          : null;
+        for (var kOff = 0; kOff < keyList.length; kOff++) {
+          var kIdx = (startK + kOff) % keyList.length;
+          var apiKey = keyList[kIdx];
+          var slotTag = keyList.length > 1 ? ('Key ' + (kIdx + 1) + '/' + keyList.length) : 'BackupKey';
 
-        try {
-          var res = await fetch(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey
-            },
-            body: JSON.stringify(buildPayload(part)),
-            signal: ctrl ? ctrl.signal : undefined
-          });
-          if (tm) clearTimeout(tm);
+          var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var tm = ctrl
+            ? setTimeout(function () {
+                try { ctrl.abort(); } catch (_) {}
+              }, 20000)
+            : null;
 
-          if (!res.ok && res.status === 400 && isGemini38 && style) {
-            res = await fetch(url, {
+          try {
+            var res = await fetch(url, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
                 'x-goog-api-key': apiKey
               },
-              body: JSON.stringify(buildPayload({ text: cleanText }))
+              body: JSON.stringify(buildPayload(part)),
+              signal: ctrl ? ctrl.signal : undefined
             });
-          }
+            if (tm) clearTimeout(tm);
 
-          lastHttp = res.status;
-          var txt = await res.text();
-          var data = {};
-          try { data = JSON.parse(txt || '{}'); } catch (_) {}
-          var ex = extractTtsPayload(data);
-
-          if (res.ok && ex.b64) {
-            var blob = pcm16ToBlob(ex.b64, ex.sampleRate);
-            if (blob && blob.size >= MIN_AUDIO_BYTES) {
-              return {
-                ok: true,
-                blob: blob,
-                status: res.status,
-                model: model,
-                cacheStatus: 'DIRECT',
-                source: 'Direct Backup Key'
-              };
+            if (!res.ok && res.status === 400 && isGemini38 && style) {
+              res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': apiKey
+                },
+                body: JSON.stringify(buildPayload({ text: cleanText }))
+              });
             }
-          }
 
-          var errDetail = ex.err || 'Direct HTTP ' + res.status;
-          lastErr = model + ': HTTP ' + res.status + (ex.err ? ' (' + ex.err.slice(0, 80) + ')' : '');
-          if (isRateLimitError(res.status, errDetail) && isDailyQuotaError(errDetail)) {
-            dailyFlag = true;
+            lastHttp = res.status;
+            var txt = await res.text();
+            var data = {};
+            try { data = JSON.parse(txt || '{}'); } catch (_) {}
+            var ex = extractTtsPayload(data);
+
+            if (res.ok && ex.b64) {
+              var blob = pcm16ToBlob(ex.b64, ex.sampleRate);
+              if (blob && blob.size >= MIN_AUDIO_BYTES) {
+                return {
+                  ok: true,
+                  blob: blob,
+                  status: res.status,
+                  model: model + ' • ' + slotTag,
+                  cacheStatus: 'DIRECT',
+                  source: 'Direct Backup Key'
+                };
+              }
+            }
+
+            var errDetail = ex.err || 'Direct HTTP ' + res.status;
+            lastErr = model + ' (' + slotTag + '): HTTP ' + res.status + (ex.err ? ' (' + ex.err.slice(0, 72) + ')' : '');
+            if (isRateLimitError(res.status, errDetail) && isDailyQuotaError(errDetail)) {
+              dailyFlag = true;
+            }
+            if (res.status === 404 || res.status === 400) break;
+          } catch (e) {
+            if (tm) clearTimeout(tm);
+            lastErr = model + ' (' + slotTag + '): ' + (e && e.name === 'AbortError' ? 'Timeout' : 'Network/CORS');
           }
-          if (res.status === 401 || res.status === 403) break;
-        } catch (e) {
-          if (tm) clearTimeout(tm);
-          lastErr = model + ': ' + (e && e.name === 'AbortError' ? 'Timeout' : 'Network/CORS');
         }
       }
 
@@ -774,6 +874,7 @@
         if (tm) clearTimeout(tm);
         var hdrModel = (res.headers && res.headers.get && res.headers.get('X-Gemini-Model')) || '';
         var hdrCache = (res.headers && res.headers.get && res.headers.get('X-Edge-Cache')) || '';
+        var hdrSlot = (res.headers && res.headers.get && res.headers.get('X-Key-Slot')) || '';
         var txt = await res.text();
         var data = {};
         try {
@@ -781,6 +882,7 @@
         } catch (_) {}
         var ex = extractTtsPayload(data);
         var resolvedModel = String(hdrModel || data.model || '').trim();
+        var resolvedSlot = String(hdrSlot || data.keySlot || '').trim();
         if (res.ok && ex.b64) {
           var blob = pcm16ToBlob(ex.b64, ex.sampleRate);
           if (blob && blob.size >= MIN_AUDIO_BYTES) {
@@ -789,6 +891,7 @@
               blob: blob,
               status: res.status,
               model: resolvedModel || '24kHz Studio TTS',
+              keySlot: resolvedSlot,
               cacheStatus: hdrCache || 'MISS'
             };
           }
@@ -801,6 +904,7 @@
           ok: false,
           status: effectiveStatus,
           model: resolvedModel,
+          keySlot: resolvedSlot,
           err: 'HTTP ' + effectiveStatus + (rawErr ? ' (' + String(rawErr).slice(0, 95) + ')' : ''),
           rateLimited: rateLimited,
           dailyExhausted: dailyOut
@@ -811,6 +915,7 @@
           ok: false,
           status: 0,
           model: '',
+          keySlot: '',
           err: e && e.name === 'AbortError' ? 'Timeout (20s)' : 'Network / CORS',
           rateLimited: false,
           dailyExhausted: false
@@ -850,17 +955,39 @@
         isLoadingActive = true;
         var errNotes = [];
         try {
-          // 1. ลองดึงไฟล์เสียง 24kHz จาก ./audio/ ก่อนเมื่อข้อความตรงเป๊ะ (0.05 วิ ไม่กินโควต้า)
-          if (o.edgeFile) {
-            notify('กำลังตรวจหาไฟล์เสียงสตูดิโอ...');
-            var edge = await tryFetchEdge(o.edgeFile, lang);
+          // 1. ดึงไฟล์เสียง 24kHz สำเร็จรูปจากโฟลเดอร์ ./audio/ ใน GitHub ก่อนเสมอ (0.05 วิ • 0 บาท)
+          var primaryEdgeName = o.edgeFile || o.fallbackEdgeFile || '';
+          if (primaryEdgeName) {
+            notify('กำลังเปิดไฟล์เสียงคุณฌิชาจากคลัง ./audio/...');
+            var edge = await tryFetchEdge(primaryEdgeName, lang);
             if (edge) {
               memCache.set(cacheKey, edge);
               lastError = '';
-              lastModel = 'Edge Static WAV';
+              lastModel = 'GitHub Static WAV (./audio/)';
               lastCacheStatus = 'LOCAL';
               return edge;
             }
+          }
+
+          if (o.fallbackEdgeFile && o.fallbackEdgeFile !== primaryEdgeName) {
+            var edgeFb = await tryFetchEdge(o.fallbackEdgeFile, lang);
+            if (edgeFb) {
+              memCache.set(cacheKey, edgeFb);
+              lastError = '';
+              lastModel = 'GitHub Static WAV (./audio/)';
+              lastCacheStatus = 'LOCAL';
+              return edgeFb;
+            }
+          }
+
+          // โหมด Static-Only (ไม่สร้างเสียงสด 100%): หยุดทันที ไม่ยิง API Live TTS
+          if (o.staticOnly === true) {
+            var expectedSuffix = lang === 'en' && primaryEdgeName && !/-en$/i.test(primaryEdgeName) ? '-en' : '';
+            var expectedFile = primaryEdgeName ? (primaryEdgeName + expectedSuffix + '.wav') : 'skilllab-step-1.wav';
+            lastError = isRealWebHost()
+              ? ('ยังไม่พบไฟล์ ./audio/' + expectedFile + ' ใน GitHub (โหมดใช้ไฟล์เสียงสำเร็จรูปเท่านั้น)')
+              : ('โหมดทดสอบ Canvas: อัปโหลดไฟล์ ./audio/' + expectedFile + ' ขึ้น GitHub เพื่อเล่นเสียงทันที');
+            return null;
           }
 
           var cached = await idbGet(cacheKey);
@@ -934,7 +1061,7 @@
               var res = await requestGatewayOnce(ep, payload);
               if (res.ok && res.blob) {
                 lastError = '';
-                lastModel = res.model || epLabel;
+                lastModel = (res.model || epLabel) + (res.keySlot ? ' • ' + res.keySlot : '');
                 lastCacheStatus = res.cacheStatus || 'MISS';
                 idbPut(cacheKey, res.blob);
                 return res.blob;
@@ -1016,12 +1143,17 @@
           voiceName: 'Sulafat'
         });
         var dt = ((Date.now() - t0) / 1000).toFixed(1) + 's';
-        var okDetail = 'ปกติ • ' + (r.model || '24kHz WAV') + (r.cacheStatus === 'HIT' ? ' [Edge HIT]' : '');
+        var okDetail =
+          'ปกติ • ' +
+          (r.model || '24kHz WAV') +
+          (r.keySlot ? ' (' + r.keySlot + ')' : '') +
+          (r.cacheStatus === 'HIT' ? ' [Edge HIT]' : '');
         report.push({
           name: name,
           ok: r.ok,
           status: r.status,
           model: r.model || '',
+          keySlot: r.keySlot || '',
           cacheStatus: r.cacheStatus || '',
           ms: dt,
           detail: r.ok ? okDetail : (r.err || 'ล้มเหลว')
@@ -1031,97 +1163,32 @@
       return report;
     }
 
-    async function decodeAndTrim(blob, cacheKey) {
-      if (cacheKey && bufCache.has(cacheKey)) return bufCache.get(cacheKey);
-      var c = ensureGraph();
-      if (!c || !blob || blob.size < MIN_AUDIO_BYTES) return null;
+    async function testKeyPool(gasUrl, checkTts) {
+      var endpoints = resolveEndpointChain(gasUrl, defaultGasUrl);
+      var workerEp = endpoints.find(isWorkerEndpoint) || DEFAULT_WORKER_URL;
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var tm = ctrl
+        ? setTimeout(function () {
+            try { ctrl.abort(); } catch (_) {}
+          }, 22000)
+        : null;
       try {
-        var ab = await blob.arrayBuffer();
-        var v = new DataView(ab);
-        var buf = null;
-        if (ab.byteLength > 44 && v.getUint32(0, false) === 0x52494646 && v.getUint32(8, false) === 0x57415645) {
-          var off = 12, ch = 1, sr = 24000, bps = 16, fmt = 1, dOff = -1, dSz = 0;
-          while (off + 8 <= ab.byteLength) {
-            var id = v.getUint32(off, false);
-            var sz = v.getUint32(off + 4, true);
-            if (id === 0x666d7420) {
-              fmt = v.getUint16(off + 8, true);
-              ch = Math.max(1, v.getUint16(off + 10, true));
-              sr = Math.max(8000, v.getUint32(off + 12, true));
-              bps = v.getUint16(off + 22, true);
-            } else if (id === 0x64617461) {
-              dOff = off + 8;
-              var rem = ab.byteLength - dOff;
-              dSz = sz === 0 || sz === 0xffffffff ? rem : Math.min(sz, rem);
-              break;
-            }
-            off += 8 + sz + (sz % 2);
-          }
-          if (fmt === 1 && bps === 16 && dOff >= 0 && dSz >= 4) {
-            var frames = Math.floor(dSz / (ch * 2));
-            buf = c.createBuffer(ch, frames, sr);
-            for (var ci = 0; ci < ch; ci++) {
-              var out = buf.getChannelData(ci);
-              for (var i = 0; i < frames; i++) {
-                var s = v.getInt16(dOff + i * ch * 2 + ci * 2, true);
-                out[i] = s < 0 ? s / 32768 : s / 32767;
-              }
-            }
-          }
+        var res = await fetch(workerEp, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'testKeyPool', checkTts: Boolean(checkTts) }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (tm) clearTimeout(tm);
+        var data = JSON.parse((await res.text()) || '{}');
+        if (data && Array.isArray(data.results)) {
+          return data;
         }
-        if (!buf) {
-          buf = await new Promise(function (resolve) {
-            try {
-              var p = c.decodeAudioData(
-                ab.slice(0),
-                function (d) {
-                  resolve(d);
-                },
-                function () {
-                  resolve(null);
-                }
-              );
-              if (p && typeof p.then === 'function') {
-                p.then(resolve).catch(function () {
-                  resolve(null);
-                });
-              }
-            } catch (_) {
-              resolve(null);
-            }
-          });
-        }
-        if (!buf || buf.duration < 0.2) return null;
-
-        var ch0 = buf.getChannelData(0);
-        var bufSr = buf.sampleRate;
-        var st = 0;
-        var en = ch0.length - 1;
-        while (st < ch0.length && Math.abs(ch0[st]) < 0.0055) st++;
-        while (en > st && Math.abs(ch0[en]) < 0.0055) en--;
-        var safeSt = Math.max(0, st - Math.floor(bufSr * 0.025));
-        var safeEn = Math.min(ch0.length - 1, en + Math.floor(bufSr * 0.05));
-        var nLen = safeEn - safeSt + 1;
-        if (nLen > Math.floor(bufSr * 0.25) && nLen < ch0.length - Math.floor(bufSr * 0.08)) {
-          var tr = c.createBuffer(buf.numberOfChannels, nLen, bufSr);
-          var fLen = Math.min(Math.floor(bufSr * 0.01), Math.floor(nLen * 0.15));
-          for (var cIdx = 0; cIdx < buf.numberOfChannels; cIdx++) {
-            var srcArr = buf.getChannelData(cIdx);
-            var dstArr = tr.getChannelData(cIdx);
-            for (var k = 0; k < nLen; k++) {
-              var val = srcArr[safeSt + k];
-              if (k < fLen) val *= k / fLen;
-              else if (k >= nLen - fLen) val *= (nLen - 1 - k) / fLen;
-              dstArr[k] = val;
-            }
-          }
-          buf = tr;
-        }
-        if (bufToBlobMap) bufToBlobMap.set(buf, blob);
-        if (cacheKey) bufCache.set(cacheKey, buf);
-        return buf;
-      } catch (_) {
-        return null;
+        return { ok: false, keyPoolSize: 0, healthyCount: 0, results: [], error: data.error || 'Worker เวอร์ชันเดิมยังไม่รองรับ testKeyPool (กรุณา Deploy v2027.99)' };
+      } catch (e) {
+        if (tm) clearTimeout(tm);
+        return { ok: false, keyPoolSize: 0, healthyCount: 0, results: [], error: (e && e.message) || 'เชื่อมต่อ Worker ไม่สำเร็จ' };
       }
     }
 
@@ -1311,6 +1378,7 @@
       playBlobFallback: playViaHtmlAudioFallback,
       speakStrictStudio: speakStrictStudio,
       testGateway: testGateway,
+      testKeyPool: testKeyPool,
       stopActive: stopActive,
       getLiveVoiceLevel: getLiveVoiceLevel,
       isPlaying: function () {
@@ -1335,7 +1403,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_AUDIO = {
-    version: '2027.97',
+    version: '2027.99',
     MIN_AUDIO_BYTES: MIN_AUDIO_BYTES,
     DIRECT_TTS_MODELS: DIRECT_TTS_MODELS,
     EMOTION_VOCAL_STYLES: EMOTION_VOCAL_STYLES,
