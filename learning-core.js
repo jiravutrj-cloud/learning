@@ -1745,10 +1745,40 @@
   }
 
   /**
-   * สร้างไฟล์เสียง AI สตูดิโอ 24kHz เท่านั้น (Cloudflare Worker Edge Gateway หลัก -> สลับ Apps Script สำรองอัตโนมัติ)
+   * ตรวจหาหมายเลขบทเรียน 1–20 จากพารามิเตอร์หรือข้อความสรุป เพื่อดึงไฟล์เสียงสำเร็จรูป ./audio/elearn-lesson-{id}-th.wav ก่อนยิง API
+   */
+  function detectLessonSummaryId(rawText, explicitIdOrOpts) {
+    if (typeof explicitIdOrOpts === 'number' && explicitIdOrOpts >= 1 && explicitIdOrOpts <= 20) {
+      return Math.floor(explicitIdOrOpts);
+    }
+    if (explicitIdOrOpts && typeof explicitIdOrOpts === 'object' && explicitIdOrOpts.lessonId) {
+      const n = Number(explicitIdOrOpts.lessonId);
+      if (n >= 1 && n <= 20) return Math.floor(n);
+    }
+    const text = String(rawText || '');
+    const mNum = text.match(/บทที่\s*(\d{1,2})\b/);
+    if (mNum) {
+      const n = Number(mNum[1]);
+      if (n >= 1 && n <= 20) return n;
+    }
+    const lessons = Array.isArray(global.INITIAL_LESSONS) ? global.INITIAL_LESSONS : [];
+    for (let i = 0; i < lessons.length; i++) {
+      const title = String((lessons[i] && lessons[i].title) || '').trim();
+      if (title && title.length >= 6 && text.indexOf(title) !== -1) {
+        return Number(lessons[i].id);
+      }
+    }
+    return 0;
+  }
+
+  /**
+   * สร้างหรือดึงไฟล์เสียง AI สตูดิโอ 24kHz เท่านั้น:
+   * 1) เช็กไฟล์สำเร็จรูปใน GitHub (./audio/elearn-lesson-{1..20}-th.wav) ก่อน (0.04 วิ • 0 บาท)
+   * 2) เช็กแคช IndexedDB ในเครื่อง
+   * 3) สลับเรียก Cloudflare Worker Edge Gateway หลัก -> Apps Script สำรอง
    * กฎเหล็ก: ห้ามตกกลับไปใช้ window.speechSynthesis ของเบราว์เซอร์โดยเด็ดขาด
    */
-  async function fetchStudioGuideBlob(text, gasUrl, voiceName) {
+  async function fetchStudioGuideBlob(text, gasUrl, voiceName, lessonIdOrOpts) {
     const cleanText = prepareNaturalThaiSpeech(text);
     const chosenVoice = voiceName || 'Sulafat';
     const cfg = getResolvedConfig();
@@ -1756,6 +1786,21 @@
     const fallbackEndpoint = cfg.legacyAppsScriptUrl;
 
     if (!cleanText) throw new Error('ไม่มีข้อความสำหรับสร้างเสียงสตูดิโอ');
+
+    // ด่านที่ 1: ดึงไฟล์เสียงสรุปบทเรียนสำเร็จรูป 1–20 จากโฟลเดอร์ ./audio/ ใน GitHub ก่อน (ฟรี 0 บาท)
+    const matchedLessonId = detectLessonSummaryId(text, lessonIdOrOpts);
+    if (matchedLessonId >= 1 && matchedLessonId <= 20 && global.location && /^https?:$/i.test(global.location.protocol || '')) {
+      try {
+        const staticRes = await fetch('./audio/elearn-lesson-' + matchedLessonId + '-th.wav?v=202799');
+        if (staticRes && staticRes.ok) {
+          const staticBlob = await staticRes.blob();
+          if (staticBlob && staticBlob.size > 4800) {
+            return staticBlob;
+          }
+        }
+      } catch (_) {}
+    }
+
     if (!primaryEndpoint && !fallbackEndpoint) {
       throw new Error('ไม่พบปลายทางเซิร์ฟเวอร์เสียงสตูดิโอ (Gateway URL)');
     }
@@ -2053,6 +2098,49 @@
     });
   }
 
+  /**
+   * ซ่อนข้อความซ้ำ "เอกสารประกอบบทเรียนนี้" ในแถบเดียวกับปุ่ม "เปิดเอกสาร PDF" บนหน้าบทเรียนอัตโนมัติ
+   * และจัดวางปุ่ม "เปิดเอกสาร PDF ↗" ให้ชิดขวาอย่างเรียบร้อย
+   */
+  let pdfDupCleanerBound = false;
+  function cleanDuplicateLessonPdfLabel() {
+    if (!global.document || !global.document.body) return;
+    try {
+      const candidates = global.document.querySelectorAll('div, span, p, label, strong');
+      for (let i = 0; i < candidates.length; i++) {
+        const el = candidates[i];
+        if (!el || el.children.length > 2) continue;
+        const txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (txt !== 'เอกสารประกอบบทเรียนนี้') continue;
+        const row = el.parentElement;
+        if (!row) continue;
+        const rowText = String(row.textContent || '');
+        if (rowText.indexOf('เปิดเอกสาร PDF') !== -1) {
+          el.style.display = 'none';
+          el.setAttribute('aria-hidden', 'true');
+          row.style.justifyContent = 'flex-end';
+        }
+      }
+    } catch (_) {}
+  }
+
+  function initCleanDuplicatePdfLabel() {
+    if (pdfDupCleanerBound || !global.document) return;
+    pdfDupCleanerBound = true;
+    const run = function () {
+      cleanDuplicateLessonPdfLabel();
+      if (typeof global.MutationObserver === 'function' && global.document.body) {
+        const obs = new global.MutationObserver(function () {
+          cleanDuplicateLessonPdfLabel();
+        });
+        obs.observe(global.document.body, { childList: true, subtree: true });
+      }
+    };
+    if (global.document.body) run();
+    else global.document.addEventListener('DOMContentLoaded', run, { once: true });
+  }
+  initCleanDuplicatePdfLabel();
+
   // เผยแพร่ API กลางที่ window.RJCLOUD_CORE พร้อม Alias window.RJLearningCore
   const api = {
     BUILTIN_CONFIG: BUILTIN_CONFIG,
@@ -2125,7 +2213,8 @@
     resolvePreferredTheme: resolvePreferredTheme,
     applyPreferredTheme: applyPreferredTheme,
     navigateSmooth: navigateSmooth,
-    initSmoothTransitions: initSmoothTransitions
+    initSmoothTransitions: initSmoothTransitions,
+    cleanDuplicateLessonPdfLabel: cleanDuplicateLessonPdfLabel
   };
 
   global.RJCLOUD_CORE = api;
