@@ -1,1848 +1,584 @@
 <!DOCTYPE html>
 <html lang="th" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#e6ebf0">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>ศูนย์ลงทะเบียนอบรม Onsite &amp; บัตรเข้าสอบดิจิทัล — organ cloud 2.0</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#e6ebf0" />
+  <meta name="description" content="ลงทะเบียนอบรม Onsite & MDT Conference 2027 พร้อมสิทธิ์เทียบโอนชั่วโมงอัตโนมัติในระบบ e-Learning organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <title>Onsite &amp; MDT 2027 Registration — organ cloud 2.0 | Rajavithi Hospital</title>
 
-    <!-- ซิงค์ธีมสว่างมาตรฐาน/มืดทันที + โหลดโมดูลกลางเฉพาะบนโดเมนจริง (Zero-Build GitHub Pages) -->
-    <script>
-      (function () {
-        try {
-          const saved = localStorage.getItem('rjcloud_theme_v2');
-          const mode = saved === 'dark' ? 'dark' : 'light';
-          document.documentElement.setAttribute('data-theme', mode);
-          const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', mode === 'dark' ? '#1c222b' : '#e6ebf0');
-        } catch (_) {}
+  <!-- 1. Instant Theme & Language Sync -->
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var savedTheme = params.get('theme') || localStorage.getItem('rjcloud_theme_v2') || localStorage.getItem('rjcloud_theme_v3');
+        var mode = savedTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', mode);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', mode === 'dark' ? '#141a24' : '#e6ebf0');
 
-        try {
-          const loc = window.location;
-          const isRealHost =
-            (loc.protocol === 'https:' || loc.protocol === 'http:') &&
-            loc.origin !== 'null' &&
-            !/(googleusercontent|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
-          if (isRealHost) {
-            const manifest = document.createElement('link');
-            manifest.rel = 'manifest';
-            manifest.href = './manifest.json';
-            document.head.appendChild(manifest);
+        var pLang = String(params.get('lang') || '').toLowerCase();
+        var lang = (pLang === 'en' || pLang === 'th') ? pLang : (localStorage.getItem('rjcloud_lang_v2') || 'th');
+        document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'th');
+        window.__ONSITE_INIT_LANG = lang === 'en' ? 'en' : 'th';
+      } catch (_) {
+        window.__ONSITE_INIT_LANG = 'th';
+      }
+    })();
+  </script>
 
-            ['./data.js', './learning-core.js?v=202793'].forEach(function (src) {
-              const s = document.createElement('script');
-              s.src = src;
-              s.async = false;
-              s.onerror = function () {};
-              document.head.appendChild(s);
-            });
-          }
-        } catch (_) {}
-      })();
-    </script>
-
-    <!-- Tailwind CSS, QR Generator & ฟอนต์ภาษาไทยสไตล์ Apple -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" onerror="console.warn('QR CDN unavailable')"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <script>
-      if (window.tailwind) {
-        tailwind.config = {
-          theme: {
-            extend: {
-              fontFamily: {
-                display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Prompt', 'Anuphan', 'Inter', 'sans-serif'],
-                sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', 'sans-serif'],
-                mono: ['JetBrains Mono', 'SF Mono', 'ui-monospace', 'monospace']
-              },
-              colors: {
-                void: { 950: '#141920', 900: '#1c222b', 800: '#262f3d', 700: '#323d4f' },
-                aurora: { 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669' },
-                prism: { 200: '#bae6fd', 300: '#7dd3fc', 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7' }
-              }
+  <!-- 2. Tailwind CSS, QR Generator & Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" onerror="console.warn('QR CDN unavailable')"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Prompt', 'Anuphan', 'Inter', 'sans-serif'],
+              sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Anuphan', 'Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
             }
           }
-        };
-      }
-    </script>
+        }
+      };
+    }
+  </script>
 
-    <style>
-      /* ============================================================================
-       * 1. NEUMORPHIC SOFT UI SYSTEM TOKENS — organ cloud 2.0 (LIGHT & DARK)
-       *    High-Contrast Dark Mode Typography (WCAG AA/AAA Verified)
-       * ============================================================================ */
-      :root, html[data-theme="light"] {
-        --neu-bg: #e6ebf0;
-        --neu-header-bg: rgba(230, 235, 240, 0.92);
-        --neu-light: #ffffff;
-        --neu-dark: #c5ced9;
-        --neu-border: rgba(255, 255, 255, 0.74);
-        --neu-border-soft: rgba(255, 255, 255, 0.50);
-        --neu-text: #1f2b38;
-        --neu-text-sub: #47586b;
-        --neu-text-muted: #64768a;
-        --neu-teal: #247870;
-        --neu-teal-soft: rgba(36, 120, 112, 0.22);
-        --neu-rose: #d9486b;
-        --neu-rose-soft: rgba(217, 72, 107, 0.20);
-        --neu-amber: #b45309;
-        --neu-sky: #0369a1;
-        --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -12px -12px 26px var(--neu-light);
-        --shadow-raised: 7px 7px 15px var(--neu-dark), -7px -7px 15px var(--neu-light);
-        --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
-        --shadow-pressed: inset 6px 6px 12px var(--neu-dark), inset -6px -6px 12px var(--neu-light);
-        --shadow-pressed-deep: inset 8px 8px 15px #b7c2ce, inset -7px -7px 14px #ffffff;
-        --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -4px -4px 8px var(--neu-light);
-      }
+  <style>
+    :root, html[data-theme="light"] {
+      --bg: #e6ebf0;
+      --card: rgba(255, 255, 255, 0.86);
+      --card-end: rgba(232, 238, 244, 0.94);
+      --border: rgba(255, 255, 255, 0.92);
+      --text: #1b2735;
+      --sub: #47586b;
+      --muted: #64768a;
+      --teal: #17665f;
+      --rose: #c83357;
+      --neu-light: #ffffff;
+      --neu-dark: #c5ced9;
+      --shadow-in: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
+      --shadow-out: 6px 6px 14px var(--neu-dark), -6px -6px 14px var(--neu-light);
+    }
+    html[data-theme="dark"] {
+      --bg: #141a24;
+      --card: rgba(31, 40, 54, 0.90);
+      --card-end: rgba(20, 26, 36, 0.96);
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f4f7fb;
+      --sub: #cbd5e1;
+      --muted: #94a3b8;
+      --teal: #5eead4;
+      --rose: #fda4af;
+      --neu-light: #263142;
+      --neu-dark: #0a0e14;
+      --shadow-in: inset 4px 4px 9px var(--neu-dark), inset -3px -3px 8px var(--neu-light);
+      --shadow-out: 6px 6px 14px var(--neu-dark), -4px -4px 12px var(--neu-light);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 14% 12%, rgba(20, 184, 166, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 86% 84%, rgba(244, 63, 94, 0.10) 0%, transparent 48%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Anuphan', 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ceramic-card {
+      background: linear-gradient(155deg, var(--card) 0%, var(--card-end) 100%);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      box-shadow: 0 24px 56px -18px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(20px) saturate(155%);
+      -webkit-backdrop-filter: blur(20px) saturate(155%);
+    }
+    html[data-theme="dark"] .ceramic-card {
+      box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .neu-input {
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-in);
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .neu-input:focus { border-color: var(--teal); }
+    .neu-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-out);
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.18s ease, color 0.18s ease;
+    }
+    .neu-btn:hover { transform: translateY(-1px); color: var(--teal); }
+    .cta-teal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 24px;
+      border-radius: 9999px;
+      border: none;
+      background: linear-gradient(135deg, #1d7a71 0%, #0369a1 100%);
+      color: #ffffff;
+      font-family: 'Prompt', 'Inter', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 26px -6px rgba(15, 118, 110, 0.44);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    .cta-teal:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+    .cta-teal:disabled { opacity: 0.5; cursor: not-allowed; }
+    .event-pill {
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      box-shadow: var(--shadow-out);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .event-pill.is-selected {
+      box-shadow: var(--shadow-in);
+      border-color: var(--teal);
+    }
+    .pass-ticket {
+      background: linear-gradient(145deg, #0d1d35 0%, #133b46 58%, #1d2638 100%);
+      border: 1px solid rgba(253, 230, 138, 0.45);
+      border-radius: 28px;
+      color: #f8fafc;
+      box-shadow: 0 28px 60px -16px rgba(4, 10, 24, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .lang-pill {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      min-width: 86px;
+      border-radius: 9999px;
+      background: var(--bg);
+      box-shadow: var(--shadow-in);
+      border: 1px solid var(--border);
+    }
+    .lang-pill-thumb {
+      position: absolute; top: 3px; bottom: 3px; left: 3px;
+      width: calc(50% - 3px); border-radius: 9999px;
+      background: linear-gradient(135deg, #1d7a71, #0369a1);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .lang-pill[data-lang="en"] .lang-pill-thumb { transform: translate3d(100%, 0, 0); }
+    .lang-pill button {
+      position: relative; z-index: 2; border: none; background: transparent;
+      padding: 5px 10px; font-family: 'JetBrains Mono', sans-serif; font-size: 11px; font-weight: 700;
+      color: var(--muted); cursor: pointer;
+    }
+    .lang-pill button.is-active { color: #ffffff; }
+  </style>
+</head>
+<body class="px-4 py-6 sm:py-10 flex flex-col items-center justify-between gap-6">
 
-      html[data-theme="dark"] {
-        --neu-bg: #1c222b;
-        --neu-header-bg: rgba(28, 34, 43, 0.94);
-        --neu-light: #2d3746;
-        --neu-dark: #0e1218;
-        --neu-border: rgba(255, 255, 255, 0.085);
-        --neu-border-soft: rgba(255, 255, 255, 0.055);
-        --neu-text: #f4f7fb;
-        --neu-text-sub: #c9d6e6;
-        --neu-text-muted: #9eb0c7;
-        --neu-teal: #5eead4;
-        --neu-teal-soft: rgba(94, 234, 212, 0.28);
-        --neu-rose: #fda4af;
-        --neu-rose-soft: rgba(253, 164, 175, 0.28);
-        --neu-amber: #fde68a;
-        --neu-sky: #7dd3fc;
-        --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -10px -10px 22px var(--neu-light);
-        --shadow-raised: 7px 7px 15px var(--neu-dark), -6px -6px 14px var(--neu-light);
-        --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
-        --shadow-pressed: inset 6px 6px 12px var(--neu-dark), inset -5px -5px 11px var(--neu-light);
-        --shadow-pressed-deep: inset 8px 8px 16px #090c10, inset -6px -6px 13px #313c4d;
-        --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
-      }
+  <!-- TOP HEADER -->
+  <header class="w-full max-w-3xl flex items-center justify-between gap-2">
+    <a id="backClassLink" href="./index.html" class="neu-btn text-xs font-display font-bold">
+      ← <span data-i18n="backClass">กลับหน้าห้องเรียน</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <div id="langSwitch" data-lang="th" class="lang-pill" role="group">
+        <span class="lang-pill-thumb"></span>
+        <button type="button" data-set-lang="th" class="is-active">TH</button>
+        <button type="button" data-set-lang="en">EN</button>
+      </div>
+      <button id="themeBtn" type="button" class="neu-btn text-xs font-display font-bold" aria-label="Toggle theme">
+        <span id="themeIcon">🌙</span>
+      </button>
+    </div>
+  </header>
 
-      *, *::before, *::after { box-sizing: border-box; }
-      html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-      body {
-        margin: 0;
-        padding: 0;
-        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', sans-serif;
-        background-color: var(--neu-bg);
-        color: var(--neu-text);
-        overflow-x: hidden;
-        -webkit-font-smoothing: antialiased;
-        transition: background-color 0.32s ease, color 0.32s ease;
-      }
+  <main class="w-full max-w-3xl space-y-5 my-auto">
+    <!-- REGISTRATION CARD -->
+    <section id="formSection" class="ceramic-card p-6 sm:p-8 space-y-6">
+      <div class="space-y-1.5 text-center">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full neu-input font-mono text-[10px] font-bold" style="color: var(--teal);">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>AUTO-EXEMPT E-LEARNING SYNC • RAJAVITHI HOSPITAL</span>
+        </span>
+        <h1 class="font-display font-extrabold text-xl sm:text-2xl m-0" data-i18n="title">
+          ลงทะเบียนอบรม Onsite &amp; ประชุมวิชาการ MDT 2027
+        </h1>
+        <p class="text-xs sm:text-sm m-0" style="color: var(--sub);" data-i18n="subtitle">
+          ระบบจะเชื่อมโยงสิทธิ์ “เทียบโอนชั่วโมงอบรม Onsite 100%” เข้าสู่ห้องเรียน e-Learning อัตโนมัติทันทีหลังลงทะเบียนค่ะ
+        </p>
+      </div>
 
-      .touch-target { min-height: 46px; touch-action: manipulation; }
-      .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
-      .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
-      @media (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
-      html[data-theme="dark"] select option { background-color: #1c222b; color: #f4f7fb; }
+      <!-- Select Event -->
+      <div class="space-y-2">
+        <div class="text-xs font-display font-bold" style="color: var(--sub);" data-i18n="selectEvent">1. เลือกรอบการอบรม / ประชุมวิชาการ</div>
+        <div id="eventList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
 
-      .neu-header {
-        background: var(--neu-header-bg);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border-bottom: 1px solid var(--neu-border-soft);
-      }
-      .neu-card {
-        background: var(--neu-bg);
-        border-radius: 28px;
-        border: 1px solid var(--neu-border);
-        box-shadow: var(--shadow-raised-lg);
-        transition: background-color 0.32s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-      }
-      .neu-inset {
-        background: var(--neu-bg);
-        border-radius: 20px;
-        border: 1px solid var(--neu-border-soft);
-        box-shadow: var(--shadow-pressed);
-      }
-      .neu-input {
-        background: var(--neu-bg);
-        color: var(--neu-text);
-        border-radius: 16px;
-        border: 1px solid var(--neu-border-soft);
-        box-shadow: var(--shadow-pressed-sm);
-        outline: none;
-        transition: box-shadow 0.22s ease, border-color 0.22s ease;
-      }
-      .neu-input::placeholder { color: var(--neu-text-muted); }
-      .neu-input:focus { border-color: var(--neu-teal); box-shadow: var(--shadow-pressed), 0 0 0 2px var(--neu-teal-soft); }
+      <!-- Form Inputs -->
+      <form id="onsiteForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+          <div>
+            <label class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblLicense">เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *</label>
+            <input id="inpLicense" required type="text" placeholder="เช่น 4511128901" class="neu-input w-full px-4 py-3 font-mono text-sm font-bold uppercase" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblRole">กลุ่มวิชาชีพ *</label>
+            <select id="inpRole" class="neu-input w-full px-4 py-3 text-sm">
+              <option value="พยาบาล">พยาบาลวิชาชีพ / พยาบาล TC</option>
+              <option value="แพทย์">แพทย์ / ศัลยแพทย์</option>
+              <option value="บุคลากรสหวิชาชีพ">บุคลากรสหวิชาชีพ / เภสัชกร / นักสังคมสงเคราะห์</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblName">คำนำหน้า ชื่อ–นามสกุล (ไทย) *</label>
+            <input id="inpName" required type="text" placeholder="พว.ใจดี มีเมตตา" class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblNameEn">ชื่อ–นามสกุล (English • สำหรับใบประกาศฯ)</label>
+            <input id="inpNameEn" type="text" placeholder="Jaidee Meemetta, RN" class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblHospital">โรงพยาบาล / หน่วยงาน *</label>
+            <input id="inpHospital" required type="text" placeholder="โรงพยาบาลราชวิถี" class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblEmail">อีเมลจริง (รับ OTP เข้าห้องเรียน e-Learning) *</label>
+            <input id="inpEmail" required type="email" placeholder="name@hospital.go.th" class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+        </div>
 
-      .neu-btn {
-        background: var(--neu-bg);
-        color: var(--neu-text);
-        border-radius: 9999px;
-        border: 1px solid var(--neu-border);
-        box-shadow: var(--shadow-raised);
-        cursor: pointer;
-        user-select: none;
-        -webkit-tap-highlight-color: transparent;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.4rem;
-        text-decoration: none;
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-      }
-      .neu-btn:hover:not(:disabled) { transform: translateY(-1.5px); color: var(--neu-teal); }
-      .neu-btn:active:not(:disabled),
-      .neu-btn.is-tapping:not(:disabled),
-      .neu-btn.is-pressed {
-        transform: translateY(1.5px) scale(0.978);
-        box-shadow: var(--shadow-pressed-deep);
-        border-color: var(--neu-teal-soft);
-        color: var(--neu-teal);
-      }
-      .neu-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        <button id="submitBtn" type="submit" class="cta-teal w-full text-sm">
+          <span>✨</span><span data-i18n="submitBtn">ยืนยันลงทะเบียน &amp; รับบัตร Digital Pass</span>
+        </button>
+      </form>
+    </section>
 
-      .neu-btn-teal {
-        background: linear-gradient(145deg, #258077 0%, #1b615a 100%);
-        color: #ffffff !important;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 9999px;
-        box-shadow: 6px 6px 14px var(--neu-dark), -5px -5px 14px var(--neu-light);
-        cursor: pointer;
-        user-select: none;
-        -webkit-tap-highlight-color: transparent;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.45rem;
-        text-decoration: none;
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
-      }
-      .neu-btn-teal:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.07); }
-      .neu-btn-teal:active:not(:disabled),
-      .neu-btn-teal.is-tapping:not(:disabled) {
-        transform: translateY(1.5px) scale(0.975);
-        background: linear-gradient(145deg, #1a5c56 0%, #22756d 100%);
-        box-shadow: inset 5px 5px 11px rgba(8, 34, 31, 0.72), inset -4px -4px 9px rgba(94, 234, 212, 0.24);
-      }
-      .neu-btn-teal:disabled { opacity: 0.48; cursor: not-allowed; }
+    <!-- DIGITAL EVENT PASS RESULT -->
+    <section id="passSection" class="hidden space-y-4">
+      <div class="pass-ticket p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase text-amber-200 block">OFFICIAL DIGITAL EVENT PASS • 2027</span>
+            <h2 id="passEventTitle" class="font-display font-extrabold text-lg sm:text-xl text-white m-0 mt-1"></h2>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/40 font-mono text-[11px] font-bold text-emerald-200">
+            ✓ AUTO-EXEMPT SYNCED
+          </span>
+        </div>
 
-      .neu-step-pill {
-        background: var(--neu-bg);
-        border-radius: 20px;
-        border: 1px solid var(--neu-border);
-        box-shadow: var(--shadow-raised-sm);
-        cursor: pointer;
-        user-select: none;
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
-      }
-      .neu-step-pill:hover { transform: translateY(-1px); }
-      .neu-step-pill:active,
-      .neu-step-pill.is-tapping,
-      .neu-step-pill.is-active {
-        transform: translateY(1.5px) scale(0.982);
-        box-shadow: var(--shadow-pressed-deep);
-        border-color: var(--neu-teal-soft);
-      }
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+          <div class="sm:col-span-8 space-y-2 text-xs sm:text-sm">
+            <div><span class="text-slate-400" data-i18n="passName">ผู้เข้าร่วมอบรม:</span> <b id="passAttendeeName" class="text-white text-base block"></b></div>
+            <div><span class="text-slate-400" data-i18n="passOrg">สังกัด:</span> <span id="passHospital" class="text-slate-100"></span></div>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <div class="px-3 py-1.5 rounded-xl bg-white/10 font-mono text-xs">
+                <span class="text-slate-300">ID:</span> <b id="passLicense" class="text-teal-300"></b>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-white/10 font-mono text-xs">
+                <span class="text-slate-300">PASS:</span> <b id="passCode" class="text-amber-200"></b>
+              </div>
+            </div>
+          </div>
+          <div class="sm:col-span-4 flex flex-col items-center">
+            <div class="p-2.5 rounded-2xl bg-white shadow-lg">
+              <canvas id="passQrCanvas" width="132" height="132" class="block"></canvas>
+            </div>
+            <span class="font-mono text-[9.5px] text-amber-200/90 mt-1.5 tracking-widest">CHECK-IN QR</span>
+          </div>
+        </div>
+      </div>
 
-      .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
-      .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--neu-dark); border-radius: 999px; }
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <a id="goClassroomBtn" href="./index.html" class="cta-teal w-full text-xs sm:text-sm no-underline">
+          <span>🎓</span><span data-i18n="goClassroom">เข้าสู่ห้องเรียน e-Learning (เทียบโอน 100%) →</span>
+        </a>
+        <button id="btnRegisterAnother" type="button" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" data-i18n="regAnother">
+          + ลงทะเบียนท่านอื่นเพิ่มเติม
+        </button>
+      </div>
+    </section>
+  </main>
 
-      /* สไตล์ใบเซ็นชื่อราชการ A4 (สำหรับพิมพ์ / Export PDF — คงพื้นขาวคมชัด 100%) */
-      .a4-sheet {
-        background: #ffffff;
-        color: #0f172a;
-        font-family: 'Sarabun', sans-serif;
-        box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.45);
-      }
-      .a4-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-      .a4-table th, .a4-table td { border: 1px solid #94a3b8; padding: 6px 8px; vertical-align: middle; }
-      .a4-table thead th { background-color: #f1f5f9; color: #0f172a; font-weight: 700; text-align: center; }
+  <footer class="text-center text-[11px]" style="color: var(--muted);">
+    © 2027 Center of Excellence in Organ Transplantation • Rajavithi Hospital • organ cloud 2.0
+  </footer>
 
-      @media print {
-        @page { size: A4 portrait; margin: 11mm 9mm; }
-        html, body { background: #ffffff !important; color: #0f172a !important; }
-        .no-print { display: none !important; }
-        #onsite-print-root { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
-        .a4-table thead { display: table-header-group; }
-        .a4-table tr, .signature-block { page-break-inside: avoid; break-inside: avoid; }
-      }
+  <!-- Toast -->
+  <div id="onsiteToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="ceramic-card px-5 py-2.5 rounded-full text-xs font-display font-bold" style="color: var(--teal);">
+      <span id="onsiteToastText"></span>
+    </div>
+  </div>
 
-      /* Ultra-Smooth Tab & Card Transitions (organ cloud 2.0) */
-      .oc-screen-enter {
-        animation: ocScreenSilkyIn 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
-      }
-      @keyframes ocScreenSilkyIn {
-        0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.992); }
-        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-      }
-      @keyframes onsiteSpin { to { transform: rotate(360deg); } }
-      @media (prefers-reduced-motion: reduce) {
-        .oc-screen-enter { animation: none !important; }
-      }
-    </style>
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, setDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-    <!-- ESM Import Map (React 18, Lucide Icons, Firebase 11) -->
-    <script type="importmap">
-    {
-      "imports": {
-        "react": "https://esm.sh/react@18.2.0",
-        "react-dom": "https://esm.sh/react-dom@18.2.0",
-        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
-        "lucide-react": "https://esm.sh/lucide-react@0.344.0?external=react",
-        "firebase/app": "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js",
-        "firebase/auth": "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js",
-        "firebase/firestore": "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+    const APP_ID = 'rjcloud-organ-2027';
+    const FB_CONFIG = {
+      apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
+      authDomain: 'rj-cloud-organ.firebaseapp.com',
+      projectId: 'rj-cloud-organ',
+      storageBucket: 'rj-cloud-organ.firebasestorage.app',
+      messagingSenderId: '1030088973707',
+      appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
+    };
+
+    const IS_REAL_HOST =
+      (location.protocol === 'https:' || location.protocol === 'http:') &&
+      location.origin !== 'null' &&
+      !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(location.href);
+
+    let db = null;
+    if (IS_REAL_HOST) {
+      try {
+        const app = getApps().length === 0 ? initializeApp(FB_CONFIG) : getApp();
+        signInAnonymously(getAuth(app)).catch(() => {});
+        db = getFirestore(app);
+      } catch (e) { console.warn('Onsite Firebase init:', e); }
+    }
+
+    const EVENTS = [
+      {
+        id: 'MDT_CONF_2027',
+        code: 'MDT-2027',
+        titleTH: 'ประชุมวิชาการสหวิชาชีพ MDT Conference 2027',
+        titleEN: 'MDT Organ Donation & Transplant Conference 2027',
+        dateTH: 'โรงพยาบาลราชวิถี • เทียบโอน 8 ชั่วโมงอัตโนมัติ',
+        dateEN: 'Rajavithi Hospital • Auto-Exempt 8 Hrs'
+      },
+      {
+        id: 'TC_WORKSHOP_2027',
+        code: 'TC-WS-2027',
+        titleTH: 'อบรมเชิงปฏิบัติการพยาบาล TC & Family Approach',
+        titleEN: 'Transplant Coordinator & SPIKES Workshop 2027',
+        dateTH: 'ห้องประชุมศูนย์ความเป็นเลิศฯ • เทียบโอน 8 ชั่วโมง',
+        dateEN: 'COE Training Hall • Auto-Exempt 8 Hrs'
+      }
+    ];
+
+    const COPY = {
+      th: {
+        backClass: 'กลับหน้าห้องเรียน',
+        title: 'ลงทะเบียนอบรม Onsite & ประชุมวิชาการ MDT 2027',
+        subtitle: 'ระบบจะเชื่อมโยงสิทธิ์ “เทียบโอนชั่วโมงอบรม Onsite 100%” เข้าสู่ห้องเรียน e-Learning อัตโนมัติทันทีหลังลงทะเบียนค่ะ',
+        selectEvent: '1. เลือกรอบการอบรม / ประชุมวิชาการ',
+        lblLicense: 'เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *',
+        lblRole: 'กลุ่มวิชาชีพ *',
+        lblName: 'คำนำหน้า ชื่อ–นามสกุล (ไทย) *',
+        lblNameEn: 'ชื่อ–นามสกุล (English • สำหรับใบประกาศฯ)',
+        lblHospital: 'โรงพยาบาล / หน่วยงาน *',
+        lblEmail: 'อีเมลจริง (รับ OTP เข้าห้องเรียน e-Learning) *',
+        submitBtn: 'ยืนยันลงทะเบียน & รับบัตร Digital Pass',
+        passName: 'ผู้เข้าร่วมอบรม:',
+        passOrg: 'สังกัด:',
+        goClassroom: 'เข้าสู่ห้องเรียน e-Learning (เทียบโอน 100%) →',
+        regAnother: '+ ลงทะเบียนท่านอื่นเพิ่มเติม',
+        toastOk: 'ลงทะเบียนสำเร็จ! ปลดล็อกสิทธิ์เทียบโอน Onsite 100% เรียบร้อยค่ะ'
+      },
+      en: {
+        backClass: 'Classroom',
+        title: 'Onsite Workshop & MDT Conference 2027 Registration',
+        subtitle: 'Registration automatically syncs your 100% Onsite Hour Exemption directly into Organ Cloud 2.0 e-Learning.',
+        selectEvent: '1. Select Workshop / Conference Track',
+        lblLicense: 'Professional License / Learner ID *',
+        lblRole: 'Professional Role *',
+        lblName: 'Full Name *',
+        lblNameEn: 'English Name (for Bilingual Certificate)',
+        lblHospital: 'Hospital / Organization *',
+        lblEmail: 'Email Address (for e-Learning OTP) *',
+        submitBtn: 'Confirm Registration & Issue Digital Pass',
+        passName: 'Attendee:',
+        passOrg: 'Affiliation:',
+        goClassroom: 'Enter e-Learning (Auto-Exempt 100%) →',
+        regAnother: '+ Register Another Attendee',
+        toastOk: 'Registration confirmed! Digital Event Pass issued.'
+      }
+    };
+
+    let currentLang = window.__ONSITE_INIT_LANG === 'en' ? 'en' : 'th';
+    let selectedEventId = EVENTS[0].id;
+
+    const eventListEl = document.getElementById('eventList');
+    const langSwitch = document.getElementById('langSwitch');
+    const themeBtn = document.getElementById('themeBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const formSection = document.getElementById('formSection');
+    const passSection = document.getElementById('passSection');
+    const onsiteToast = document.getElementById('onsiteToast');
+    const onsiteToastText = document.getElementById('onsiteToastText');
+
+    function showToast(msg) {
+      onsiteToastText.textContent = msg;
+      onsiteToast.style.opacity = '1';
+      setTimeout(() => { onsiteToast.style.opacity = '0'; }, 3200);
+    }
+
+    function renderEventCards() {
+      const isEn = currentLang === 'en';
+      eventListEl.innerHTML = EVENTS.map(ev => {
+        const active = ev.id === selectedEventId;
+        return `
+          <button type="button" data-ev="${ev.id}" class="event-pill ${active ? 'is-selected' : ''} p-4 text-left space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] font-bold" style="color: var(--teal);">${ev.code}</span>
+              ${active ? '<span class="w-4 h-4 rounded-full bg-teal-600 text-white inline-flex items-center justify-center text-[10px] font-bold">✓</span>' : ''}
+            </div>
+            <div class="font-display font-bold text-xs sm:text-sm">${isEn ? ev.titleEN : ev.titleTH}</div>
+            <div class="text-[11px]" style="color: var(--muted);">${isEn ? ev.dateEN : ev.dateTH}</div>
+          </button>
+        `;
+      }).join('');
+      eventListEl.querySelectorAll('[data-ev]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedEventId = btn.getAttribute('data-ev');
+          renderEventCards();
+        });
+      });
+    }
+
+    function applyLangUi() {
+      const t = COPY[currentLang];
+      document.documentElement.setAttribute('lang', currentLang);
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (t[k]) el.textContent = t[k];
+      });
+      langSwitch.setAttribute('data-lang', currentLang);
+      langSwitch.querySelectorAll('[data-set-lang]').forEach(b => {
+        b.classList.toggle('is-active', b.getAttribute('data-set-lang') === currentLang);
+      });
+      const backLink = document.getElementById('backClassLink');
+      const goLink = document.getElementById('goClassroomBtn');
+      if (backLink) backLink.href = `./index.html?lang=${encodeURIComponent(currentLang)}`;
+      if (goLink) goLink.href = `./index.html?lang=${encodeURIComponent(currentLang)}`;
+      renderEventCards();
+    }
+
+    function drawPassQr(text) {
+      const cv = document.getElementById('passQrCanvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      if (typeof window.qrcode === 'function') {
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          const cnt = qr.getModuleCount();
+          const cell = cv.width / cnt;
+          ctx.fillStyle = '#0f172a';
+          for (let r = 0; r < cnt; r++) {
+            for (let c = 0; c < cnt; c++) {
+              if (qr.isDark(r, c)) ctx.fillRect(Math.floor(c * cell), Math.floor(r * cell), Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        } catch (_) {}
       }
     }
-    </script>
-</head>
-<body>
-    <!-- หน้าจอโหลดเริ่มต้น (ธีมสว่างมาตรฐาน Soft Daylight) -->
-    <div id="onsite-root">
-        <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e6ebf0;color:#1f2b38;font-family:-apple-system,'Anuphan','Prompt',sans-serif;gap:14px;padding:24px;text-align:center;">
-            <div style="width:46px;height:46px;border:3px solid rgba(36,120,112,0.20);border-top-color:#247870;border-right-color:#d9486b;border-radius:9999px;animation:onsiteSpin 0.85s linear infinite;"></div>
-            <div style="font-weight:800;font-size:17px;">กำลังเปิดศูนย์ลงทะเบียนอบรม Onsite (organ cloud 2.0)...</div>
-            <div style="font-size:12px;color:#64768a;">Central Registration &amp; Digital Onsite Pass</div>
-        </div>
-    </div>
 
-    <!-- Global Error Guard + Global Tactile Sinking Press Feedback -->
-    <script>
-      window.addEventListener('error', function (ev) {
-        const src = String(ev.filename || (ev.target && ev.target.src) || '');
-        if (/(data|learning-core)\.js|qrcode/i.test(src)) return;
-        const root = document.getElementById('onsite-root');
-        if (root && !root.dataset.mounted && ev.message) {
-          const safeMsg = String(ev.message || 'Unknown error').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-          root.innerHTML =
-            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#e6ebf0;color:#1f2b38;font-family:Sarabun,sans-serif;">' +
-            '<div style="max-width:440px;width:100%;background:#e6ebf0;border:1px solid rgba(255,255,255,0.75);border-radius:28px;padding:24px;text-align:center;box-shadow:12px 12px 26px #c5ced9,-12px -12px 26px #ffffff;">' +
-            '<h2 style="color:#d9486b;font-weight:700;margin:0 0 8px;">ไม่สามารถเปิดระบบลงทะเบียน Onsite ได้ชั่วคราว</h2>' +
-            '<p style="font-size:13px;color:#47586b;margin:0 0 16px;">' + safeMsg + '</p>' +
-            '<button onclick="window.location.reload()" style="padding:12px 24px;border:none;border-radius:9999px;background:#247870;color:#ffffff;font-weight:700;cursor:pointer;">โหลดหน้าใหม่</button>' +
-            '</div></div>';
+    document.getElementById('onsiteForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submitBtn');
+      const lic = document.getElementById('inpLicense').value.trim().toUpperCase();
+      const name = document.getElementById('inpName').value.trim();
+      const nameEN = document.getElementById('inpNameEn').value.trim();
+      const role = document.getElementById('inpRole').value;
+      const hospital = document.getElementById('inpHospital').value.trim();
+      const email = document.getElementById('inpEmail').value.trim().toLowerCase();
+      const ev = EVENTS.find(x => x.id === selectedEventId) || EVENTS[0];
+
+      if (!lic || !name || !hospital || !email) return;
+      submitBtn.disabled = true;
+
+      const passCode = `${ev.code}-${lic.slice(-4)}-${Math.floor(100 + Math.random() * 900)}`;
+      const rec = {
+        license: lic,
+        name,
+        nameEN: nameEN || name,
+        professionGroup: role,
+        hospital,
+        email,
+        eventId: ev.id,
+        eventName: currentLang === 'en' ? ev.titleEN : ev.titleTH,
+        passCode,
+        isExemptHours: true,
+        registeredAt: new Date().toISOString()
+      };
+
+      try {
+        if (db) {
+          await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations', `${ev.id}_${lic}`), rec, { merge: true });
         }
+        try { localStorage.setItem('rjcloud_onsite_last_pass', JSON.stringify(rec)); } catch (_) {}
+      } catch (err) {
+        console.warn('Onsite cloud save warning:', err);
+      }
+
+      document.getElementById('passEventTitle').textContent = currentLang === 'en' ? ev.titleEN : ev.titleTH;
+      document.getElementById('passAttendeeName').textContent = currentLang === 'en' ? (nameEN || name) : name;
+      document.getElementById('passHospital').textContent = `${hospital} (${role})`;
+      document.getElementById('passLicense').textContent = lic;
+      document.getElementById('passCode').textContent = passCode;
+      drawPassQr(`ORGAN-CLOUD-2.0|${passCode}|${lic}|${ev.id}`);
+
+      formSection.classList.add('hidden');
+      passSection.classList.remove('hidden');
+      submitBtn.disabled = false;
+      showToast(COPY[currentLang].toastOk);
+    });
+
+    document.getElementById('btnRegisterAnother').addEventListener('click', () => {
+      document.getElementById('onsiteForm').reset();
+      passSection.classList.add('hidden');
+      formSection.classList.remove('hidden');
+    });
+
+    langSwitch.querySelectorAll('[data-set-lang]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentLang = btn.getAttribute('data-set-lang') === 'en' ? 'en' : 'th';
+        try { localStorage.setItem('rjcloud_lang_v2', currentLang); } catch (_) {}
+        applyLangUi();
       });
-
-      document.addEventListener('pointerdown', function (e) {
-        const el = e.target && e.target.closest ? e.target.closest('.neu-btn, .neu-btn-teal, .neu-step-pill') : null;
-        if (!el || el.disabled) return;
-        el.classList.add('is-tapping');
-        const release = function () {
-          setTimeout(function () { el.classList.remove('is-tapping'); }, 110);
-        };
-        window.addEventListener('pointerup', release, { once: true });
-        window.addEventListener('pointercancel', release, { once: true });
-      });
-    </script>
-
-    <script type="text/babel" data-type="module" data-presets="react">
-        import React, { useState, useEffect, useMemo, useCallback } from 'react';
-        import { createRoot } from 'react-dom/client';
-        import * as LucideIcons from 'lucide-react';
-        import { initializeApp, getApps, getApp } from 'firebase/app';
-        import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
-        import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
-
-        // ============================================================================
-        // 1. CONFIGURATION, DYNAMIC COURSE CATALOG & DIGITAL PASS CARD GENERATOR
-        // ============================================================================
-        const CORE = window.RJCLOUD_CORE || window.RJLearningCore || {};
-        const PORTAL_DISPLAY_URL = 'https://learn.coerj.com';
-        // ซ่อนข้อความ CNEU ฝั่งหน้าบ้านชั่วคราว (ไม่กระทบฐานข้อมูล cneuEligible และระบบส่งรายชื่อหลังบ้าน admin.html)
-        const SHOW_PUBLIC_CNEU = false;
-
-        const BUILTIN_CONFIG = {
-            appName: 'organ cloud',
-            appId: 'rjcloud-organ-2027',
-            theme: { defaultMode: 'light', storageKey: 'rjcloud_theme_v2' },
-            firebaseConfig: {
-                apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
-                authDomain: 'rj-cloud-organ.firebaseapp.com',
-                projectId: 'rj-cloud-organ',
-                storageBucket: 'rj-cloud-organ.firebasestorage.app',
-                messagingSenderId: '1030088973707',
-                appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
-            }
-        };
-
-        const CONFIG = typeof CORE.getResolvedConfig === 'function'
-            ? CORE.getResolvedConfig()
-            : {
-                ...BUILTIN_CONFIG,
-                ...(window.RJCLOUD_CONFIG || {}),
-                theme: {
-                    ...BUILTIN_CONFIG.theme,
-                    ...(window.RJCLOUD_CONFIG?.theme || {}),
-                    defaultMode: 'light',
-                    storageKey: 'rjcloud_theme_v2'
-                },
-                firebaseConfig: (window.RJCLOUD_CONFIG?.firebaseConfig?.apiKey) ? window.RJCLOUD_CONFIG.firebaseConfig : BUILTIN_CONFIG.firebaseConfig
-            };
-
-        const THEME_KEY = CONFIG.theme?.storageKey || 'rjcloud_theme_v2';
-        const DEFAULT_COURSE_ID = 'organ_donation_core';
-
-        function normalizeCourseList(raw) {
-            if (Array.isArray(raw) && raw.length > 0) {
-                return raw.map(c => ({ id: c.id || c.courseId, ...c }));
-            }
-            if (raw && typeof raw === 'object') {
-                return Object.values(raw).map(c => ({ id: c.id || c.courseId, ...c }));
-            }
-            return [
-                {
-                    id: 'organ_donation_core',
-                    code: 'ODC-CORE-2027',
-                    titleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
-                    trainingHours: 8,
-                    cneuCredits: '8.0',
-                    active: true
-                },
-                {
-                    id: 'kidney_transplant_surgery',
-                    code: 'KTS-SURG-2027',
-                    titleTH: 'หลักสูตรการผ่าตัดปลูกถ่ายไตและการดูแลผู้ป่วยระยะผ่าตัด',
-                    trainingHours: 8,
-                    cneuCredits: '8.0',
-                    active: true
-                }
-            ];
-        }
-
-        function buildDefaultToday1600Iso() {
-            const d = new Date();
-            d.setHours(16, 0, 0, 0);
-            return d.toISOString();
-        }
-
-        const DEFAULT_ONSITE_CONFIG = {
-            eventId: 'ONSITE-2570-01',
-            activityTitle: 'การอบรมเชิงปฏิบัติการการรับบริจาคและปลูกถ่ายอวัยวะ รุ่นที่ 1/2570',
-            eventDate: '15 มกราคม 2570',
-            venueAndOrganizer: 'ห้องประชุมพิบูลสงคราม โรงพยาบาลราชวิถี (ศูนย์ความเป็นเลิศทางการแพทย์ฯ)',
-            targetCourseId: DEFAULT_COURSE_ID,
-            unlockAt: buildDefaultToday1600Iso(),
-            forceUnlocked: false,
-            registrationOpen: true
-        };
-
-        const DEFAULT_CNEU_CONFIG = CORE.DEFAULT_CNEU_CONFIG || {
-            activityCode: 'CNEU-2027-0148',
-            cneuCredits: '8.0',
-            trainingHours: '8',
-            orgName: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-            reporterName: 'พว.ผู้ประสานงานโครงการ (ศูนย์รับบริจาคอวัยวะ)',
-            approverName: 'ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์'
-        };
-
-        const PROFESSION_OPTIONS = [
-            { id: 'พยาบาล', label: 'พยาบาล', desc: 'พยาบาลวิชาชีพ / TC / ICU / ER / OR', defaultPos: 'พยาบาลวิชาชีพชำนาญการ', icon: 'HeartPulse' },
-            { id: 'แพทย์', label: 'แพทย์', desc: 'แพทย์ / ศัลยแพทย์ / แพทย์ประจำบ้าน', defaultPos: 'นายแพทย์ชำนาญการ', icon: 'Stethoscope' },
-            { id: 'บุคลากรสหวิชาชีพ', label: 'บุคลากรสหวิชาชีพ', desc: 'เภสัชกร / เทคนิคการแพทย์ / สังคมสงเคราะห์', defaultPos: 'บุคลากรสหวิชาชีพ', icon: 'Users' }
-        ];
-
-        const HEALTH_REGIONS = [
-            'เขตสุขภาพที่ 1', 'เขตสุขภาพที่ 2', 'เขตสุขภาพที่ 3', 'เขตสุขภาพที่ 4',
-            'เขตสุขภาพที่ 5', 'เขตสุขภาพที่ 6', 'เขตสุขภาพที่ 7', 'เขตสุขภาพที่ 8',
-            'เขตสุขภาพที่ 9', 'เขตสุขภาพที่ 10', 'เขตสุขภาพที่ 11', 'เขตสุขภาพที่ 12',
-            'เขตสุขภาพที่ 13 (กทม. / กรมการแพทย์)', 'อื่นๆ / หน่วยงานอิสระ'
-        ];
-
-        function buildOnsiteKeySafe(eventId, license) {
-            if (typeof CORE.buildOnsiteRegistrationKey === 'function') {
-                return CORE.buildOnsiteRegistrationKey(eventId, license);
-            }
-            const cleanEvt = String(eventId || 'ONSITE-DEFAULT').replace(/[^a-zA-Z0-9_-]/g, '_').trim() || 'ONSITE-DEFAULT';
-            const cleanLic = String(license || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').trim();
-            return cleanLic ? `${cleanEvt}_${cleanLic}` : cleanEvt;
-        }
-
-        function formatThaiDateTime(isoStr) {
-            if (!isoStr) return '-';
-            try {
-                const d = new Date(isoStr);
-                if (isNaN(d.getTime())) return '-';
-                return `${d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })} เวลา ${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
-            } catch (_) { return '-'; }
-        }
-
-        function buildPersonalPortalUrl(license, courseId) {
-            const params = new URLSearchParams();
-            if (license) params.set('license', String(license).trim());
-            if (courseId) params.set('course', String(courseId).trim());
-            return `${PORTAL_DISPLAY_URL}/?${params.toString()}`;
-        }
-
-        function copyTextSafe(text) {
-            try {
-                const ta = document.createElement('textarea');
-                ta.value = String(text || '');
-                ta.setAttribute('readonly', '');
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                const ok = document.execCommand('copy');
-                document.body.removeChild(ta);
-                return ok;
-            } catch (_) { return false; }
-        }
-
-        function escapeCsvCell(val) {
-            const s = val === null || val === undefined ? '' : String(val);
-            return `"${s.replace(/"/g, '""')}"`;
-        }
-
-        function downloadCsv(filename, headers, rows) {
-            const csv = '\ufeff' + [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = filename;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
-
-        function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
-            const str = String(text || '').trim();
-            if (!str) return y;
-            if (ctx.measureText(str).width <= maxWidth) {
-                ctx.fillText(str, x, y, maxWidth);
-                return y + lineHeight;
-            }
-            const chars = Array.from(str);
-            let line = '', curY = y, lineCount = 0;
-            for (let i = 0; i < chars.length; i++) {
-                const test = line + chars[i];
-                if (ctx.measureText(test).width > maxWidth && line.length > 0) {
-                    lineCount += 1;
-                    if (lineCount >= maxLines) {
-                        ctx.fillText(line.slice(0, Math.max(1, line.length - 1)) + '…', x, curY, maxWidth);
-                        return curY + lineHeight;
-                    }
-                    ctx.fillText(line, x, curY, maxWidth);
-                    line = chars[i];
-                    curY += lineHeight;
-                } else {
-                    line = test;
-                }
-            }
-            if (line) { ctx.fillText(line, x, curY, maxWidth); curY += lineHeight; }
-            return curY;
-        }
-
-        function drawRoundedRect(ctx, x, y, w, h, r) {
-            const rad = Math.min(r, w / 2, h / 2);
-            ctx.beginPath();
-            ctx.moveTo(x + rad, y);
-            ctx.lineTo(x + w - rad, y);
-            ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-            ctx.lineTo(x + w, y + h - rad);
-            ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-            ctx.lineTo(x + rad, y + h);
-            ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-            ctx.lineTo(x, y + rad);
-            ctx.quadraticCurveTo(x, y, x + rad, y);
-            ctx.closePath();
-        }
-
-        function drawQrOnCanvas(ctx, url, x, y, size, darkHex = '#0f172a') {
-            if (!ctx || !url || typeof window.qrcode !== 'function') return false;
-            try {
-                const qr = window.qrcode(0, 'M');
-                qr.addData(String(url));
-                qr.make();
-                const count = qr.getModuleCount();
-                const cell = size / count;
-                ctx.fillStyle = darkHex;
-                for (let r = 0; r < count; r++) {
-                    const py = Math.floor(y + r * cell);
-                    const ph = Math.ceil(y + (r + 1) * cell) - py;
-                    for (let c = 0; c < count; c++) {
-                        if (qr.isDark(r, c)) {
-                            const px = Math.floor(x + c * cell);
-                            const pw = Math.ceil(x + (c + 1) * cell) - px;
-                            ctx.fillRect(px, py, pw, ph);
-                        }
-                    }
-                }
-                return true;
-            } catch (_) { return false; }
-        }
-
-        /**
-         * สร้างภาพ "บัตรเข้าสอบดิจิทัล (Digital Onsite Pass Card)" ความละเอียดสูง 1080×1560 px
-         * แบรนด์ใหม่: ORGAN CLOUD 2.0 + QR Code ส่วนตัว + ลิงก์ https://learn.coerj.com ชัดเจน
-         */
-        function renderDigitalPassDataUrl({ reg, onsiteCfg, cneuCfg, courseTitle }) {
-            const canvas = document.createElement('canvas');
-            const W = 1080, H = 1560;
-            canvas.width = W;
-            canvas.height = H;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return '';
-
-            const unlockIso = reg.onsiteUnlockAt || onsiteCfg.unlockAt;
-            const unlockText = onsiteCfg.forceUnlocked ? 'เปิดให้เข้าสู่ระบบได้ทันที' : formatThaiDateTime(unlockIso);
-            const personalQrUrl = buildPersonalPortalUrl(reg.license, reg.targetCourseId || onsiteCfg.targetCourseId || DEFAULT_COURSE_ID);
-            const isNurse = reg.professionGroup === 'พยาบาล' || reg.cneuEligible === true;
-            const allowPublicCneu = Boolean(SHOW_PUBLIC_CNEU || cneuCfg?.showPublicCneu === true);
-            const creditText = allowPublicCneu && isNurse && (cneuCfg.activityCode || cneuCfg.cneuCredits)
-                ? `สิทธิ์ CNEU: ${cneuCfg.activityCode || '-'} (${cneuCfg.cneuCredits || '-'} หน่วยคะแนน)`
-                : `รับรองชั่วโมงอบรมมาตรฐานวิชาชีพ ${cneuCfg.trainingHours || 8} ชั่วโมง พร้อมประกาศนียบัตรดิจิทัล QR`;
-
-            // 1. พื้นหลังบัตรสีขาวสะอาด
-            const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-            bgGrad.addColorStop(0, '#f8fbff');
-            bgGrad.addColorStop(1, '#ffffff');
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, W, H);
-
-            // 2. แถบหัวบัตรสีเทาเข้มนุ่ม + แถบสีเขียวเทอควอยซ์-ชมพูดอกท้อ
-            const hdrGrad = ctx.createLinearGradient(0, 0, W, 260);
-            hdrGrad.addColorStop(0, '#141920');
-            hdrGrad.addColorStop(0.55, '#1c222b');
-            hdrGrad.addColorStop(1, '#263242');
-            ctx.fillStyle = hdrGrad;
-            ctx.fillRect(0, 0, W, 255);
-
-            const stripeGrad = ctx.createLinearGradient(0, 255, W, 255);
-            stripeGrad.addColorStop(0, '#247870');
-            stripeGrad.addColorStop(0.5, '#5eead4');
-            stripeGrad.addColorStop(1, '#fda4af');
-            ctx.fillStyle = stripeGrad;
-            ctx.fillRect(0, 255, W, 10);
-
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#5eead4';
-            ctx.font = '700 22px "JetBrains Mono", monospace';
-            ctx.fillText('DIGITAL ONSITE PASS  •  ORGAN CLOUD 2.0', W / 2, 74);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '800 44px "Prompt", sans-serif';
-            ctx.fillText('บัตรเข้าสู่ระบบหลังการอบรม', W / 2, 138);
-
-            ctx.fillStyle = '#c9d6e6';
-            ctx.font = '600 24px "Sarabun", sans-serif';
-            ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านการรับบริจาคและปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี', W / 2, 192, W - 90);
-
-            ctx.fillStyle = '#fda4af';
-            ctx.font = '700 22px "JetBrains Mono", monospace';
-            ctx.fillText(`EVENT ID: ${reg.eventId || onsiteCfg.eventId || '-'}   •   เทียบโอนชั่วโมงเรียน 100%`, W / 2, 232);
-
-            // 3. กล่องกำหนดเวลาเปิดระบบ
-            drawRoundedRect(ctx, 56, 296, W - 112, 158, 28);
-            ctx.fillStyle = '#ecfdf5';
-            ctx.fill();
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = '#247870';
-            ctx.stroke();
-
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#1b615a';
-            ctx.font = '700 23px "Prompt", sans-serif';
-            ctx.fillText('เวลาเปิดให้เข้าสู่ระบบ organ cloud 2.0 (ทำแบบทดสอบ & รับใบประกาศฯ)', W / 2, 344, W - 150);
-
-            ctx.fillStyle = '#064e3b';
-            ctx.font = '800 36px "Prompt", sans-serif';
-            ctx.fillText(unlockText, W / 2, 404, W - 150);
-
-            ctx.fillStyle = '#0f766e';
-            ctx.font = '600 21px "Sarabun", sans-serif';
-            ctx.fillText(`กิจกรรม: ${reg.activityTitle || onsiteCfg.activityTitle}`, W / 2, 438, W - 160);
-
-            // 4. กล่องข้อมูลผู้ลงทะเบียน
-            drawRoundedRect(ctx, 56, 482, W - 112, 304, 28);
-            ctx.fillStyle = '#ffffff';
-            ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.stroke();
-
-            ctx.textAlign = 'left';
-            const lx = 94;
-            ctx.fillStyle = '#64748b';
-            ctx.font = '700 20px "Prompt", sans-serif';
-            ctx.fillText('ผู้ลงทะเบียน (REGISTRANT)', lx, 526);
-
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '800 38px "Prompt", sans-serif';
-            ctx.fillText(reg.name || '-', lx, 574, W - 190);
-
-            ctx.fillStyle = '#0369a1';
-            ctx.font = '700 26px "JetBrains Mono", monospace';
-            ctx.fillText(`เลขใบอนุญาตฯ: ${reg.license || '-'}`, lx, 620);
-
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#247870';
-            ctx.font = '700 24px "Prompt", sans-serif';
-            ctx.fillText(`กลุ่มวิชาชีพ: ${reg.professionGroup || '-'}`, W - 94, 620);
-
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(lx, 644);
-            ctx.lineTo(W - 94, 644);
-            ctx.stroke();
-
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#334155';
-            ctx.font = '600 23px "Sarabun", sans-serif';
-            ctx.fillText(`หน่วยงาน: ${reg.hospital || '-'}${reg.province ? ' จ.' + reg.province : ''}`, lx, 682, W - 190);
-
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '700 22px "Prompt", sans-serif';
-            drawWrappedText(ctx, `หลักสูตรเทียบโอน: ${courseTitle || '-'}`, lx, 720, W - 190, 30, 1);
-
-            ctx.fillStyle = isNurse ? '#247870' : '#0369a1';
-            ctx.font = '700 22px "Prompt", sans-serif';
-            ctx.fillText(`✓ ${creditText}`, lx, 760, W - 190);
-
-            // 5. โซนสแกน QR Code + ลิงก์พิมพ์เข้าคอมพิวเตอร์ https://learn.coerj.com
-            drawRoundedRect(ctx, 56, 814, W - 112, 572, 30);
-            ctx.fillStyle = '#eef2f6';
-            ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.stroke();
-
-            const qrSize = 336;
-            const qrX = (W - qrSize) / 2;
-            const qrY = 852;
-            drawRoundedRect(ctx, qrX - 20, qrY - 20, qrSize + 40, qrSize + 40, 24);
-            ctx.fillStyle = '#ffffff';
-            ctx.fill();
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.stroke();
-
-            drawQrOnCanvas(ctx, personalQrUrl, qrX, qrY, qrSize, '#0f172a');
-
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '700 24px "Prompt", sans-serif';
-            ctx.fillText('สแกน QR Code จากโทรศัพท์ (ดึงหลักสูตร & เลขใบอนุญาตอัตโนมัติ)', W / 2, 1244, W - 150);
-
-            drawRoundedRect(ctx, 110, 1266, W - 220, 96, 22);
-            ctx.fillStyle = '#1c222b';
-            ctx.fill();
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = '#5eead4';
-            ctx.stroke();
-
-            ctx.fillStyle = '#c9d6e6';
-            ctx.font = '600 19px "Prompt", sans-serif';
-            ctx.fillText('หรือพิมพ์ลิงก์นี้บนคอมพิวเตอร์ / โทรศัพท์:', W / 2, 1300);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '800 36px "JetBrains Mono", monospace';
-            ctx.fillText(PORTAL_DISPLAY_URL, W / 2, 1344);
-
-            // 6. ขั้นตอนสั้นท้ายบัตร
-            ctx.fillStyle = '#475569';
-            ctx.font = '600 21px "Sarabun", sans-serif';
-            ctx.fillText('ขั้นตอนเข้าใช้งาน:  1) สแกน QR หรือเข้า https://learn.coerj.com   2) กรอกเลขใบอนุญาต & ยืนยัน OTP ทางอีเมล', W / 2, 1442, W - 90);
-            ctx.fillText('3) ระบบปลดล็อกเทียบโอนชั่วโมง VDO 100% อัตโนมัติ   4) ผ่าน AI Skill Lab (คุณฌิชา) → Post-test ≥ 80% & รับใบประกาศฯ', W / 2, 1478, W - 90);
-
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '600 18px "JetBrains Mono", monospace';
-            ctx.fillText('SAVE THIS CARD TO YOUR PHONE GALLERY  •  ORGAN CLOUD 2.0  •  PDPA PROTECTED', W / 2, 1524);
-
-            try { return canvas.toDataURL('image/png', 1.0); }
-            catch (_) { return ''; }
-        }
-
-        // Firebase Init
-        let fbApp = null, fbAuth = null, fbDb = null;
-        const isCloudConfigured = Boolean(CONFIG.firebaseConfig?.apiKey && CONFIG.firebaseConfig?.projectId);
-        if (isCloudConfigured) {
-            try {
-                fbApp = getApps().length === 0 ? initializeApp(CONFIG.firebaseConfig) : getApp();
-                fbAuth = getAuth(fbApp);
-                fbDb = getFirestore(fbApp);
-            } catch (_) {}
-        }
-
-        // ============================================================================
-        // 2. UI PRIMITIVES & DIGITAL ONSITE PASS CARD DISPLAY (NEUMORPHIC SOFT UI)
-        // ============================================================================
-        class OnsiteErrorBoundary extends React.Component {
-            constructor(props) { super(props); this.state = { hasError: false, err: null }; }
-            static getDerivedStateFromError(err) { return { hasError: true, err }; }
-            render() {
-                if (this.state.hasError) {
-                    return (
-                        <div className="min-h-dvh flex items-center justify-center p-6 bg-[var(--neu-bg)] text-[var(--neu-text)]">
-                            <div className="neu-card max-w-md w-full p-6 text-center space-y-4">
-                                <h2 className="font-display font-bold text-lg text-[var(--neu-rose)]">พบข้อผิดพลาดในหน้าลงทะเบียน Onsite</h2>
-                                <p className="text-xs font-mono neu-inset text-[var(--neu-text-sub)] p-3 overflow-auto">{String(this.state.err?.message || this.state.err)}</p>
-                                <button type="button" onClick={() => window.location.reload()} className="neu-btn-teal touch-target w-full py-3 font-display font-bold text-sm">โหลดหน้าใหม่</button>
-                            </div>
-                        </div>
-                    );
-                }
-                return this.props.children;
-            }
-        }
-
-        function Icon({ name, size = 18, className = '' }) {
-            const Comp = LucideIcons[name] || LucideIcons.ClipboardList || LucideIcons.Activity;
-            return Comp ? <Comp size={size} className={className} /> : null;
-        }
-
-        function ThemeToggleButton({ theme, onToggle }) {
-            const isDark = theme === 'dark';
-            return (
-                <button type="button" onClick={onToggle} aria-label="สลับโหมดมืดหรือสว่าง" className="neu-btn px-3.5 py-2 font-display font-bold text-xs shrink-0">
-                    <span>{isDark ? '☀️' : '🌙'}</span>
-                    <span className="hidden sm:inline">{isDark ? 'โหมดสว่าง' : 'โหมดมืด'}</span>
-                </button>
-            );
-        }
-
-        function ToastBanner({ toast }) {
-            if (!toast.visible) return null;
-            return (
-                <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-[180] w-[92vw] max-w-md pointer-events-none">
-                    <div className="neu-card px-5 py-3.5 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-display font-bold text-[var(--neu-text)] border-[var(--neu-teal-soft)]">
-                        <Icon name={toast.type === 'error' ? 'AlertCircle' : toast.type === 'info' ? 'Sparkles' : 'CheckCircle2'} size={17} className={toast.type === 'error' ? 'text-[var(--neu-rose)] shrink-0' : 'text-[var(--neu-teal)] shrink-0'} />
-                        <span>{toast.text}</span>
-                    </div>
-                </div>
-            );
-        }
-
-        function ConfirmModal({ dialog, onClose }) {
-            if (!dialog.open) return null;
-            return (
-                <div className="no-print fixed inset-0 z-[165] bg-slate-950/70 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-5">
-                    <div className="neu-card w-full sm:max-w-md p-6 space-y-4">
-                        <h3 className="font-display font-bold text-lg text-[var(--neu-text)] m-0">{dialog.title}</h3>
-                        <p className="text-sm text-[var(--neu-text-sub)] leading-relaxed m-0">{dialog.message}</p>
-                        <div className="grid grid-cols-2 gap-3 pt-2">
-                            <button type="button" onClick={onClose} className="neu-btn touch-target py-3 font-bold text-sm">ยกเลิก</button>
-                            <button type="button" onClick={() => { const fn = dialog.onConfirm; onClose(); if (fn) fn(); }} className={`${dialog.danger ? 'neu-btn text-[var(--neu-rose)] font-extrabold' : 'neu-btn-teal font-bold'} touch-target py-3 font-display text-sm`}>
-                                {dialog.confirmText || 'ยืนยัน'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            );
-        }
-
-        function DigitalPassCardPanel({ reg, onsiteCfg, cneuCfg, courseTitle, onCopyUrl, onToast, onRegisterAnother, isModal = false, onClose }) {
-            const [passImgUrl, setPassImgUrl] = useState('');
-            const [nowMs, setNowMs] = useState(Date.now());
-
-            const personalUrl = useMemo(
-                () => buildPersonalPortalUrl(reg.license, reg.targetCourseId || onsiteCfg.targetCourseId || DEFAULT_COURSE_ID),
-                [reg.license, reg.targetCourseId, onsiteCfg.targetCourseId]
-            );
-
-            const unlockIso = reg.onsiteUnlockAt || onsiteCfg.unlockAt;
-            const unlockMs = useMemo(() => {
-                const t = new Date(unlockIso || '').getTime();
-                return isNaN(t) ? 0 : t;
-            }, [unlockIso]);
-            const isUnlockedNow = Boolean(onsiteCfg.forceUnlocked) || (unlockMs > 0 && nowMs >= unlockMs);
-
-            useEffect(() => {
-                const iv = setInterval(() => setNowMs(Date.now()), 30000);
-                return () => clearInterval(iv);
-            }, []);
-
-            useEffect(() => {
-                let alive = true;
-                const draw = () => {
-                    if (!alive) return;
-                    const dataUrl = renderDigitalPassDataUrl({ reg, onsiteCfg, cneuCfg, courseTitle });
-                    if (dataUrl) setPassImgUrl(dataUrl);
-                };
-                draw();
-                if (document.fonts && document.fonts.ready) {
-                    document.fonts.ready.then(draw).catch(() => {});
-                }
-                return () => { alive = false; };
-            }, [reg, onsiteCfg, cneuCfg, courseTitle]);
-
-            const handleDownloadPng = () => {
-                const url = passImgUrl || renderDigitalPassDataUrl({ reg, onsiteCfg, cneuCfg, courseTitle });
-                if (!url) { onToast('ไม่สามารถสร้างภาพบัตรได้ในขณะนี้ค่ะ', 'error'); return; }
-                try {
-                    const a = document.createElement('a');
-                    a.href = url;
-                    const safeLic = String(reg.license || 'PASS').replace(/[^a-zA-Z0-9_-]/g, '');
-                    const safeEvt = String(reg.eventId || 'ONSITE').replace(/[^a-zA-Z0-9_-]/g, '');
-                    a.download = `Onsite_Pass_${safeLic}_${safeEvt}.png`;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    onToast('บันทึกรูปบัตรเข้าสอบ (PNG) ลงโทรศัพท์เรียบร้อยค่ะ (หากใช้ iPhone สามารถแตะค้างที่รูปบัตรเพื่อเซฟลงคลังภาพได้ทันทีค่ะ)');
-                } catch (_) {
-                    onToast('กรุณาแตะค้างที่รูปบัตรด้านบนเพื่อบันทึกลงคลังภาพค่ะ', 'info');
-                }
-            };
-
-            return (
-                <div className={`oc-screen-enter neu-card p-5 sm:p-7 space-y-5 ${isModal ? 'max-h-[90vh] overflow-y-auto custom-scrollbar w-full max-w-xl' : ''}`}>
-                    <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-[var(--neu-teal)] font-mono text-[10px] font-bold">
-                                ✓ DIGITAL ONSITE PASS • บันทึกลงโทรศัพท์ได้เลย
-                            </span>
-                            <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[var(--neu-text)] m-0">
-                                {isModal ? 'บัตรเข้าสู่ระบบดิจิทัลของท่าน' : 'ลงทะเบียนสำเร็จ! กรุณาบันทึกบัตรนี้ลงโทรศัพท์'}
-                            </h2>
-                            <p className="text-xs text-[var(--neu-text-sub)] m-0">
-                                {isUnlockedNow
-                                    ? 'ขณะนี้ระบบเปิดให้เข้าใช้งานแล้ว สามารถสแกน QR Code หรือกดปุ่มเข้าสู่ระบบด้านล่างได้ทันทีค่ะ'
-                                    : `เปิดให้เข้าสู่ระบบอัตโนมัติ: ${formatThaiDateTime(unlockIso)} — เก็บภาพบัตรนี้ไว้สแกนเข้าทำแบบทดสอบได้เลยค่ะ`}
-                            </p>
-                        </div>
-                        {isModal && onClose && (
-                            <button type="button" onClick={onClose} className="neu-btn w-9 h-9 shrink-0">
-                                <Icon name="X" size={16} />
-                            </button>
-                        )}
-                    </div>
-
-                    <div className="max-w-[400px] mx-auto space-y-2">
-                        <div className="neu-inset p-2.5 rounded-3xl">
-                            <div className="rounded-2xl overflow-hidden shadow-xl bg-white">
-                                {passImgUrl ? (
-                                    <img src={passImgUrl} alt={`Digital Onsite Pass สำหรับ ${reg.name}`} className="w-full h-auto block select-auto" />
-                                ) : (
-                                    <div className="p-10 text-center text-slate-600 text-xs font-bold">กำลังสร้างบัตรเข้าสอบดิจิทัลพร้อม QR Code...</div>
-                                )}
-                            </div>
-                        </div>
-                        <p className="text-[11px] text-center text-[var(--neu-text-muted)] m-0">
-                            💡 เคล็ดลับมือถือ: กดปุ่ม <b>“บันทึกรูปบัตรลงโทรศัพท์”</b> ด้านล่าง หรือ <b>แตะค้างที่รูปบัตรด้านบน</b> เพื่อบันทึกลงอัลบั้มภาพได้ทันทีค่ะ
-                        </p>
-                    </div>
-
-                    <div className="neu-inset p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div className="min-w-0">
-                            <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase block">สำหรับพิมพ์เข้าผ่านคอมพิวเตอร์ / โน้ตบุ๊ก</span>
-                            <span className="font-mono font-extrabold text-sm sm:text-base text-[var(--neu-text)] block truncate">{PORTAL_DISPLAY_URL}</span>
-                        </div>
-                        <button type="button" onClick={() => onCopyUrl(PORTAL_DISPLAY_URL)} className="neu-btn touch-target px-4 py-2 text-xs font-bold text-[var(--neu-teal)] shrink-0">
-                            <Icon name="Copy" size={14} /> คัดลอกลิงก์เว็บ
-                        </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button type="button" onClick={handleDownloadPng} className="neu-btn-teal touch-target py-3.5 px-5 font-display font-extrabold text-xs sm:text-sm">
-                            <Icon name="Download" size={16} /> บันทึกรูปบัตรลงโทรศัพท์ (PNG)
-                        </button>
-                        <a href={personalUrl} className="neu-btn touch-target py-3.5 px-5 font-display font-extrabold text-xs sm:text-sm text-[var(--neu-teal)]">
-                            <Icon name="LogIn" size={16} /> เข้า organ cloud 2.0 →
-                        </a>
-                    </div>
-
-                    {!isModal && onRegisterAnother && (
-                        <div className="text-center pt-1">
-                            <button type="button" onClick={onRegisterAnother} className="text-xs font-bold text-[var(--neu-teal)] hover:underline cursor-pointer bg-transparent border-0">
-                                + ลงทะเบียนให้บุคลากรท่านอื่นเพิ่ม
-                            </button>
-                        </div>
-                    )}
-                </div>
-            );
-        }
-
-        // ============================================================================
-        // 3. MAIN ONSITE REGISTRATION & HISTORICAL EVENT ARCHIVE APPLICATION
-        // ============================================================================
-        function OnsiteApp() {
-            const urlParams = useMemo(() => {
-                try { return new URLSearchParams(window.location.search); }
-                catch (_) { return new URLSearchParams(); }
-            }, []);
-            const initialMode = urlParams.get('mode') === 'organizer' ? 'organizer' : (urlParams.get('tab') === 'check' ? 'check' : 'register');
-            const urlEventId = urlParams.get('event') || '';
-
-            const [theme, setTheme] = useState(() => {
-                if (typeof CORE.resolvePreferredTheme === 'function') return CORE.resolvePreferredTheme();
-                try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (_) { return 'light'; }
-            });
-            useEffect(() => {
-                if (typeof CORE.applyPreferredTheme === 'function') {
-                    CORE.applyPreferredTheme(theme, true);
-                } else {
-                    document.documentElement.setAttribute('data-theme', theme);
-                    const meta = document.querySelector('meta[name="theme-color"]');
-                    if (meta) meta.setAttribute('content', theme === 'dark' ? '#1c222b' : '#e6ebf0');
-                    try {
-                        localStorage.setItem(THEME_KEY, theme);
-                        localStorage.setItem('rjcloud_theme', theme);
-                    } catch (_) {}
-                }
-            }, [theme]);
-            const toggleTheme = useCallback(() => setTheme(p => (p === 'dark' ? 'light' : 'dark')), []);
-
-            const [authReady, setAuthReady] = useState(!isCloudConfigured);
-            const [courseList, setCourseList] = useState(() => normalizeCourseList(CORE.DEFAULT_COURSE_CATALOG));
-            const [onsiteConfig, setOnsiteConfig] = useState(() => ({ ...DEFAULT_ONSITE_CONFIG }));
-            const [cneuConfig, setCneuConfig] = useState(() => ({ ...DEFAULT_CNEU_CONFIG }));
-            const [eventsArchive, setEventsArchive] = useState([]);
-            const [allRegistrations, setAllRegistrations] = useState([]);
-
-            const [activeTab, setActiveTab] = useState(initialMode); // register | check | organizer
-            const goTab = useCallback((nextTab) => {
-                setActiveTab(nextTab);
-                try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
-            }, []);
-            const [submitting, setSubmitting] = useState(false);
-            const [regSuccess, setRegSuccess] = useState(null);
-            const [passModalReg, setPassModalReg] = useState(null);
-            const [form, setForm] = useState({
-                license: '', professionGroup: '', name: '', nameEN: '', position: '',
-                region: 'เขตสุขภาพที่ 13 (กทม. / กรมการแพทย์)', hospital: '', province: '',
-                email: '', phone: '', pdpaAccepted: true
-            });
-
-            const [checkLicense, setCheckLicense] = useState('');
-            const [checkSearched, setCheckSearched] = useState(false);
-            const [editingReg, setEditingReg] = useState(null);
-
-            const [selectedEventId, setSelectedEventId] = useState(urlEventId || '');
-            const [orgSearch, setOrgSearch] = useState('');
-            const [orgProfFilter, setOrgProfFilter] = useState('ALL');
-            const [showRevoked, setShowRevoked] = useState(false);
-            const [printBlankRows, setPrintBlankRows] = useState(5);
-
-            const [toast, setToast] = useState({ visible: false, text: '', type: 'success' });
-            const [confirmDialog, setConfirmDialog] = useState({ open: false, title: '', message: '', danger: false, confirmText: 'ยืนยัน', onConfirm: null });
-
-            const showToast = useCallback((text, type = 'success') => {
-                setToast({ visible: true, text: String(text), type });
-                setTimeout(() => setToast(p => ({ ...p, visible: false })), 3500);
-            }, []);
-
-            const askConfirm = useCallback((opts) => {
-                setConfirmDialog({ open: true, danger: false, confirmText: 'ยืนยัน', ...opts });
-            }, []);
-
-            useEffect(() => {
-                const el = document.getElementById('onsite-root');
-                if (el) el.dataset.mounted = 'true';
-                if (typeof CORE.initSmoothTransitions === 'function') CORE.initSmoothTransitions();
-            }, []);
-
-            // Firebase Anonymous Auth
-            useEffect(() => {
-                if (!isCloudConfigured || !fbAuth) { setAuthReady(true); return; }
-                let active = true;
-                const safetyTimer = setTimeout(() => { if (active) setAuthReady(true); }, 5000);
-                let unsub = () => {};
-                try {
-                    unsub = onAuthStateChanged(fbAuth, async (fbUser) => {
-                        if (!active) return;
-                        if (!fbUser) {
-                            try { await signInAnonymously(fbAuth); } catch (_) { if (active) setAuthReady(true); }
-                            return;
-                        }
-                        setAuthReady(true);
-                    }, () => { if (active) setAuthReady(true); });
-                } catch (_) {
-                    if (active) setAuthReady(true);
-                }
-                return () => { active = false; clearTimeout(safetyTimer); try { unsub(); } catch (_) {} };
-            }, []);
-
-            // Subscribe to Settings, Events Archive & All Registrations
-            useEffect(() => {
-                if (!authReady || !fbDb) return;
-                const unsubSettings = onSnapshot(
-                    doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_config', 'settings'),
-                    (snap) => {
-                        if (!snap.exists()) return;
-                        const d = snap.data() || {};
-                        if (Array.isArray(d.courseCatalog) && d.courseCatalog.length > 0) {
-                            setCourseList(normalizeCourseList(d.courseCatalog));
-                        }
-                        if (d.onsiteConfig) {
-                            const merged = { ...DEFAULT_ONSITE_CONFIG, ...d.onsiteConfig };
-                            setOnsiteConfig(merged);
-                            setSelectedEventId(prev => prev || merged.eventId);
-                        }
-                        if (d.cneuConfig) setCneuConfig(p => ({ ...p, ...d.cneuConfig }));
-                    },
-                    () => {}
-                );
-
-                const unsubEvents = onSnapshot(
-                    collection(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'onsite_events'),
-                    (snap) => {
-                        const list = [];
-                        snap.forEach(d => list.push({ eventId: d.id, ...d.data() }));
-                        setEventsArchive(list);
-                    },
-                    () => {}
-                );
-
-                const unsubRegs = onSnapshot(
-                    collection(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'onsite_registrations'),
-                    (snap) => {
-                        const list = [];
-                        snap.forEach(d => {
-                            const data = d.data() || {};
-                            list.push({
-                                docId: d.id,
-                                ...data,
-                                eventId: data.eventId || DEFAULT_ONSITE_CONFIG.eventId,
-                                license: String(data.license || d.id.split('_').pop() || '').trim()
-                            });
-                        });
-                        setAllRegistrations(list);
-                    },
-                    () => {}
-                );
-
-                return () => { unsubSettings(); unsubEvents(); unsubRegs(); };
-            }, [authReady]);
-
-            const getCourseTitleById = useCallback((cid) => {
-                const found = courseList.find(c => c.id === cid);
-                return found?.titleTH || courseList[0]?.titleTH || 'หลักสูตรการรับบริจาคและปลูกถ่ายอวัยวะ';
-            }, [courseList]);
-
-            const mergedEventsList = useMemo(() => {
-                const map = new Map();
-                map.set(onsiteConfig.eventId, {
-                    eventId: onsiteConfig.eventId,
-                    activityTitle: onsiteConfig.activityTitle,
-                    eventDate: onsiteConfig.eventDate,
-                    venueAndOrganizer: onsiteConfig.venueAndOrganizer,
-                    targetCourseId: onsiteConfig.targetCourseId || DEFAULT_COURSE_ID,
-                    isCurrent: true
-                });
-                eventsArchive.forEach(ev => {
-                    const id = ev.eventId || ev.id;
-                    if (!id) return;
-                    const prev = map.get(id) || {};
-                    map.set(id, { ...prev, ...ev, eventId: id, targetCourseId: ev.targetCourseId || prev.targetCourseId || DEFAULT_COURSE_ID, isCurrent: id === onsiteConfig.eventId });
-                });
-                allRegistrations.forEach(r => {
-                    const id = r.eventId || onsiteConfig.eventId;
-                    if (!map.has(id)) {
-                        map.set(id, {
-                            eventId: id,
-                            activityTitle: r.activityTitle || r.eventName || `กิจกรรมรหัส ${id}`,
-                            eventDate: r.eventDate || '-',
-                            venueAndOrganizer: r.venueAndOrganizer || '-',
-                            targetCourseId: r.targetCourseId || DEFAULT_COURSE_ID,
-                            isCurrent: id === onsiteConfig.eventId
-                        });
-                    }
-                });
-                return Array.from(map.values()).sort((a, b) => (b.isCurrent ? 1 : 0) - (a.isCurrent ? 1 : 0) || String(b.eventId).localeCompare(String(a.eventId)));
-            }, [onsiteConfig, eventsArchive, allRegistrations]);
-
-            const activeArchiveEventId = selectedEventId || onsiteConfig.eventId;
-            const activeArchiveEvent = useMemo(
-                () => mergedEventsList.find(e => e.eventId === activeArchiveEventId) || mergedEventsList[0] || onsiteConfig,
-                [mergedEventsList, activeArchiveEventId, onsiteConfig]
-            );
-            const targetCourseTitle = getCourseTitleById(onsiteConfig.targetCourseId || DEFAULT_COURSE_ID);
-
-            const handlePrefillFromExisting = async () => {
-                const cleanLic = form.license.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase().trim();
-                if (cleanLic.length < 4 || !fbDb) return;
-                try {
-                    const snap = await getDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_users', cleanLic));
-                    if (snap.exists()) {
-                        const u = snap.data() || {};
-                        setForm(p => ({
-                            ...p,
-                            license: cleanLic,
-                            professionGroup: p.professionGroup || u.professionGroup || '',
-                            name: p.name || u.name || '',
-                            nameEN: p.nameEN || u.nameEN || '',
-                            position: p.position || u.position || '',
-                            region: u.department || p.region,
-                            hospital: p.hospital || u.hospital || '',
-                            province: p.province || u.province || '',
-                            email: p.email || u.email || '',
-                            phone: p.phone || u.phone || ''
-                        }));
-                        showToast('พบข้อมูลเดิมในศูนย์กลาง Data Center ดึงมาเติมให้อัตโนมัติแล้วค่ะ', 'info');
-                    }
-                } catch (_) {}
-            };
-
-            const handleSubmitRegistration = async (e) => {
-                e.preventDefault();
-                if (!onsiteConfig.registrationOpen) { showToast('ขณะนี้ปิดรับสมัครกิจกรรมรอบนี้แล้วค่ะ', 'error'); return; }
-                const cleanLic = form.license.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase().trim();
-                if (cleanLic.length < 4) { showToast('กรุณากรอกเลขที่ใบอนุญาตฯ อย่างน้อย 4 หลักค่ะ', 'error'); return; }
-                if (!form.professionGroup) { showToast('กรุณาเลือกกลุ่มวิชาชีพของท่านค่ะ', 'error'); return; }
-                if (!form.name.trim() || !form.hospital.trim()) { showToast('กรุณากรอกชื่อ–นามสกุลและโรงพยาบาลให้ครบถ้วนค่ะ', 'error'); return; }
-
-                setSubmitting(true);
-                const eventId = onsiteConfig.eventId || DEFAULT_ONSITE_CONFIG.eventId;
-                const targetCourseId = onsiteConfig.targetCourseId || DEFAULT_COURSE_ID;
-                const docKey = buildOnsiteKeySafe(eventId, cleanLic);
-                const isNurse = form.professionGroup === 'พยาบาล';
-                const nowIso = new Date().toISOString();
-
-                const regPayload = {
-                    id: docKey, docId: docKey, eventId,
-                    eventName: onsiteConfig.activityTitle,
-                    activityTitle: onsiteConfig.activityTitle,
-                    eventDate: onsiteConfig.eventDate,
-                    venueAndOrganizer: onsiteConfig.venueAndOrganizer,
-                    targetCourseId,
-                    license: cleanLic,
-                    professionGroup: form.professionGroup,
-                    cneuEligible: isNurse,
-                    name: form.name.trim(),
-                    nameEN: form.nameEN.trim(),
-                    position: form.position.trim() || form.professionGroup,
-                    region: form.region,
-                    hospital: form.hospital.trim(),
-                    province: form.province.trim(),
-                    email: form.email.trim(),
-                    phone: form.phone.trim(),
-                    onsiteUnlockAt: onsiteConfig.unlockAt,
-                    revoked: false, cancelled: false, status: 'confirmed',
-                    pdpaAccepted: true,
-                    registeredAt: nowIso, updatedAt: nowIso
-                };
-
-                try {
-                    if (fbDb) {
-                        await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'onsite_registrations', docKey), regPayload, { merge: true });
-                        await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'onsite_events', eventId), {
-                            eventId,
-                            activityTitle: onsiteConfig.activityTitle,
-                            eventDate: onsiteConfig.eventDate,
-                            venueAndOrganizer: onsiteConfig.venueAndOrganizer,
-                            targetCourseId,
-                            unlockAt: onsiteConfig.unlockAt,
-                            updatedAt: nowIso
-                        }, { merge: true });
-
-                        const userRef = doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_users', cleanLic);
-                        let existingUser = null;
-                        try {
-                            const existingSnap = await getDoc(userRef);
-                            if (existingSnap.exists()) existingUser = existingSnap.data();
-                        } catch (_) {}
-
-                        const enrollmentRec = typeof CORE.buildCourseEnrollmentRecord === 'function'
-                            ? CORE.buildCourseEnrollmentRecord(existingUser, targetCourseId, {
-                                code: 'CREDIT_TRANSFER',
-                                userType: 'เทียบโอน',
-                                studyHoursExempt: true,
-                                matchedEventId: eventId,
-                                matchedEventName: onsiteConfig.activityTitle
-                            })
-                            : {
-                                courseId: targetCourseId,
-                                classificationCode: 'CREDIT_TRANSFER',
-                                userType: 'เทียบโอน',
-                                studyHoursExempt: true,
-                                matchedOnsiteEventId: eventId,
-                                matchedOnsiteEventName: onsiteConfig.activityTitle,
-                                updatedAt: nowIso
-                            };
-
-                        const prevCourses = (existingUser && typeof existingUser.courses === 'object') ? existingUser.courses : {};
-                        const syncedUser = {
-                            ...(existingUser || {}),
-                            id: cleanLic, license: cleanLic,
-                            courseId: targetCourseId,
-                            activeCourseId: targetCourseId,
-                            name: regPayload.name,
-                            nameEN: regPayload.nameEN || existingUser?.nameEN || '',
-                            professionGroup: regPayload.professionGroup,
-                            cneuEligible: isNurse,
-                            position: regPayload.position,
-                            department: regPayload.region,
-                            hospital: regPayload.hospital,
-                            province: regPayload.province,
-                            email: regPayload.email || existingUser?.email || '',
-                            phone: regPayload.phone || existingUser?.phone || '',
-                            classificationCode: 'CREDIT_TRANSFER',
-                            userType: 'เทียบโอน',
-                            studyHoursExempt: true,
-                            isExemptHours: true,
-                            progress: 100,
-                            hoursStatusLabel: 'เทียบโอน (ยกเว้นชั่วโมง 100%)',
-                            hoursActivityName: onsiteConfig.activityTitle,
-                            hoursActivityDate: onsiteConfig.eventDate,
-                            hoursActivityVenue: onsiteConfig.venueAndOrganizer,
-                            onsiteEventId: eventId,
-                            onsiteUnlockAt: onsiteConfig.unlockAt,
-                            onsiteForceUnlocked: Boolean(onsiteConfig.forceUnlocked),
-                            courses: { ...prevCourses, [targetCourseId]: enrollmentRec },
-                            updatedAt: nowIso
-                        };
-
-                        await setDoc(userRef, syncedUser, { merge: true });
-                    }
-
-                    setRegSuccess(regPayload);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    showToast('ลงทะเบียนเรียบร้อยแล้วค่ะ! กรุณาบันทึกบัตร Digital Onsite Pass ด้านบนลงโทรศัพท์นะคะ');
-                } catch (err) {
-                    showToast('ไม่สามารถบันทึกข้อมูลได้: ' + (err?.message || err), 'error');
-                } finally {
-                    setSubmitting(false);
-                }
-            };
-
-            const matchedCheckRecords = useMemo(() => {
-                const clean = checkLicense.replace(/[^a-zA-Z0-9_-]/g, '').trim().toLowerCase();
-                if (!clean) return [];
-                return allRegistrations
-                    .filter(r => String(r.license || '').toLowerCase() === clean)
-                    .sort((a, b) => String(b.registeredAt || '').localeCompare(String(a.registeredAt || '')));
-            }, [allRegistrations, checkLicense]);
-
-            const handleSaveSelfEdit = async (e) => {
-                e.preventDefault();
-                if (!editingReg || !fbDb) return;
-                const isNurse = editingReg.professionGroup === 'พยาบาล';
-                const updated = { ...editingReg, cneuEligible: isNurse, updatedAt: new Date().toISOString() };
-                try {
-                    await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'onsite_registrations', editingReg.docId), updated, { merge: true });
-                    await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_users', editingReg.license), {
-                        name: updated.name, professionGroup: updated.professionGroup, cneuEligible: isNurse,
-                        position: updated.position, hospital: updated.hospital, province: updated.province,
-                        department: updated.region, email: updated.email, phone: updated.phone
-                    }, { merge: true });
-                    setEditingReg(null);
-                    showToast('อัปเดตข้อมูลการลงทะเบียนของท่านเรียบร้อยค่ะ');
-                } catch (err) {
-                    showToast('แก้ไขข้อมูลไม่สำเร็จ: ' + err.message, 'error');
-                }
-            };
-
-            const handleWithdrawSelf = (rec) => {
-                askConfirm({
-                    title: 'ยืนยันการยกเลิกการลงทะเบียน (PDPA Self-Service)',
-                    message: `ต้องการลบรายชื่อของท่าน (${rec.name}) ออกจากกิจกรรม "${rec.activityTitle || rec.eventId}" หรือไม่?`,
-                    danger: true,
-                    confirmText: 'ยืนยันลบรายชื่อ',
-                    onConfirm: async () => {
-                        if (!fbDb) return;
-                        try {
-                            await deleteDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'onsite_registrations', rec.docId));
-                            const cleanLic = String(rec.license || '').trim().toUpperCase();
-                            const hasOtherActiveOnsite = allRegistrations.some(
-                                other => other.docId !== rec.docId &&
-                                    String(other.license || '').trim().toUpperCase() === cleanLic &&
-                                    !other.revoked && !other.cancelled
-                            );
-                            if (cleanLic && !hasOtherActiveOnsite) {
-                                await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_users', cleanLic), {
-                                    studyHoursExempt: false,
-                                    isExemptHours: false,
-                                    userType: 'เรียนใหม่',
-                                    classificationCode: 'NEW_LEARNER',
-                                    hoursStatusLabel: 'กำลังสะสมชั่วโมง',
-                                    updatedAt: new Date().toISOString()
-                                }, { merge: true }).catch(() => {});
-                            }
-                            showToast('ยกเลิกการลงทะเบียนของท่านเรียบร้อยแล้วค่ะ');
-                        } catch (err) {
-                            showToast('ยกเลิกไม่สำเร็จ: ' + err.message, 'error');
-                        }
-                    }
-                });
-            };
-
-            const selectedEventRoster = useMemo(() => {
-                const q = orgSearch.trim().toLowerCase();
-                return allRegistrations
-                    .filter(r => {
-                        if (r.eventId !== activeArchiveEventId) return false;
-                        const isCancel = Boolean(r.revoked || r.cancelled);
-                        if (!showRevoked && isCancel) return false;
-                        if (orgProfFilter !== 'ALL' && r.professionGroup !== orgProfFilter) return false;
-                        if (q) {
-                            const hay = `${r.name} ${r.license} ${r.hospital} ${r.province} ${r.region} ${r.professionGroup}`.toLowerCase();
-                            if (!hay.includes(q)) return false;
-                        }
-                        return true;
-                    })
-                    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'th'));
-            }, [allRegistrations, activeArchiveEventId, showRevoked, orgProfFilter, orgSearch]);
-
-            const selectedEventStats = useMemo(() => {
-                const inEvent = allRegistrations.filter(r => r.eventId === activeArchiveEventId);
-                const active = inEvent.filter(r => !r.revoked && !r.cancelled);
-                return {
-                    total: active.length,
-                    nurse: active.filter(r => r.professionGroup === 'พยาบาล').length,
-                    doctor: active.filter(r => r.professionGroup === 'แพทย์').length,
-                    allied: active.filter(r => r.professionGroup === 'บุคลากรสหวิชาชีพ').length,
-                    revoked: inEvent.length - active.length
-                };
-            }, [allRegistrations, activeArchiveEventId]);
-
-            const handleExportEventCsv = () => {
-                const headers = [
-                    'ลำดับ', 'รหัสกิจกรรม', 'ชื่อกิจกรรม', 'หลักสูตรปลายทาง',
-                    'คำนำหน้า ชื่อ-นามสกุล', 'กลุ่มวิชาชีพ', 'สิทธิ์ CNEU',
-                    'เลขที่ใบอนุญาตฯ', 'ตำแหน่ง', 'โรงพยาบาล/หน่วยงาน', 'จังหวัด',
-                    'เขตสุขภาพ', 'อีเมล', 'เบอร์โทรศัพท์', 'สถานะ', 'เวลาที่ลงทะเบียน'
-                ];
-                const rows = selectedEventRoster.map((r, idx) => [
-                    idx + 1, r.eventId, r.activityTitle || activeArchiveEvent.activityTitle,
-                    getCourseTitleById(r.targetCourseId || DEFAULT_COURSE_ID), r.name, r.professionGroup,
-                    r.professionGroup === 'พยาบาล' ? 'ใช่ (CNEU)' : 'ไม่ใช่ (ชม.อบรม)',
-                    r.license, r.position, r.hospital, r.province, r.region,
-                    r.email, r.phone, (r.revoked || r.cancelled) ? 'ยกเลิก' : 'เทียบโอนชั่วโมง (100%)',
-                    r.registeredAt || '-'
-                ].map(escapeCsvCell).join(','));
-                downloadCsv(`organ_cloud_onsite_${activeArchiveEventId}_${new Date().toISOString().split('T')[0]}.csv`, headers, rows);
-                showToast(`ส่งออกรายชื่อกิจกรรม ${activeArchiveEventId} (${selectedEventRoster.length} ราย) เรียบร้อยค่ะ`);
-            };
-
-            const handleCopyPortalUrl = (urlText) => {
-                copyTextSafe(urlText);
-                showToast(`คัดลอกลิงก์ ${urlText} เรียบร้อยค่ะ`);
-            };
-
-            // ============================================================================
-            // 4. RENDER UI (NEUMORPHIC SOFT UI + A4 PRINT STUDIO)
-            // ============================================================================
-            return (
-                <div className="min-h-dvh relative flex flex-col pt-safe pb-safe bg-[var(--neu-bg)] text-[var(--neu-text)]">
-                    {/* Top Neumorphic Header */}
-                    <header className="no-print sticky top-0 z-30 neu-header">
-                        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <a href="./index.html" aria-label="กลับหน้าหลัก" className="neu-btn w-10 h-10 shrink-0">
-                                    <Icon name="ArrowLeft" size={17} />
-                                </a>
-                                <div className="min-w-0">
-                                    <span className="font-display font-extrabold text-sm sm:text-base text-[var(--neu-text)] block leading-none truncate">
-                                        organ <span className="text-[var(--neu-teal)]">cloud</span> <span className="font-mono text-[10.5px] text-[var(--neu-rose)]">ONSITE HUB</span>
-                                    </span>
-                                    <span className="text-[10.5px] font-mono text-[var(--neu-text-muted)] block truncate mt-0.5">
-                                        Central Registration &amp; Digital Onsite Pass • 2.0
-                                    </span>
-                                </div>
-                            </div>
-                            <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
-                        </div>
-                    </header>
-
-                    <main className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
-                        {/* Neumorphic Navigation Tabs */}
-                        <div className="no-print flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex flex-wrap gap-2">
-                                {[
-                                    { id: 'register', label: '1. ลงทะเบียนกิจกรรม', icon: 'UserPlus' },
-                                    { id: 'check', label: '2. ตรวจรายชื่อ / รับบัตร QR ใหม่', icon: 'QrCode' },
-                                    { id: 'organizer', label: `3. คลังรายชื่อย้อนหลัง & PDF (${mergedEventsList.length})`, icon: 'FolderArchive' }
-                                ].map(t => (
-                                    <button
-                                        key={t.id}
-                                        type="button"
-                                        onClick={() => goTab(t.id)}
-                                        className={`neu-btn px-4 py-2.5 text-xs font-display font-bold ${activeTab === t.id ? 'is-pressed' : ''}`}
-                                    >
-                                        <Icon name={t.icon} size={14} /> {t.label}
-                                    </button>
-                                ))}
-                            </div>
-                            <span className="font-mono text-[10.5px] font-bold text-[var(--neu-teal)] px-3.5 py-1.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] border border-[var(--neu-teal-soft)]">
-                                ● organ cloud 2.0 • SYNC ACTIVE
-                            </span>
-                        </div>
-
-                        {/* ==================== TAB 1: ONSITE REGISTRATION + DIGITAL PASS CARD ==================== */}
-                        {activeTab === 'register' && (
-                            <div key="tab_register" className="no-print oc-screen-enter grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                                {/* Left Info Card (Col 4) */}
-                                <aside className="lg:col-span-4 space-y-5">
-                                    <div className="neu-card p-5 sm:p-6 space-y-4">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-[var(--neu-teal)] font-mono text-[10px] font-bold">
-                                                {onsiteConfig.eventId}
-                                            </span>
-                                            <span className={`px-3 py-1 rounded-full font-mono text-[10px] font-bold bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] ${onsiteConfig.registrationOpen ? 'text-[var(--neu-sky)]' : 'text-[var(--neu-rose)]'}`}>
-                                                {onsiteConfig.registrationOpen ? 'เปิดรับสมัคร' : 'ปิดรับสมัคร'}
-                                            </span>
-                                        </div>
-                                        <h1 className="font-display font-extrabold text-lg text-[var(--neu-text)] leading-snug m-0">
-                                            {onsiteConfig.activityTitle}
-                                        </h1>
-                                        <div className="space-y-2.5 text-xs text-[var(--neu-text-sub)] pt-1">
-                                            <p className="flex items-start gap-2 m-0"><Icon name="Calendar" size={14} className="text-[var(--neu-sky)] shrink-0 mt-0.5" /> <span><b>วันที่จัด:</b> {onsiteConfig.eventDate}</span></p>
-                                            <p className="flex items-start gap-2 m-0"><Icon name="Clock" size={14} className="text-[var(--neu-rose)] shrink-0 mt-0.5" /> <span><b>เปิดเข้าระบบออนไลน์:</b> {onsiteConfig.forceUnlocked ? 'เปิดให้เข้าได้ทันที' : formatThaiDateTime(onsiteConfig.unlockAt)}</span></p>
-                                            <p className="flex items-start gap-2 m-0"><Icon name="MapPin" size={14} className="text-[var(--neu-teal)] shrink-0 mt-0.5" /> <span><b>สถานที่:</b> {onsiteConfig.venueAndOrganizer}</span></p>
-                                            <p className="flex items-start gap-2 m-0"><Icon name="GraduationCap" size={14} className="text-[var(--neu-amber)] shrink-0 mt-0.5" /> <span><b>เทียบโอนเข้าหลักสูตร:</b> {targetCourseTitle}</span></p>
-                                        </div>
-                                        <div className="neu-inset p-4 text-[11.5px] text-[var(--neu-text-sub)] leading-relaxed">
-                                            <b className="text-[var(--neu-teal)] block mb-1">✦ สะดวกสุดๆ หลังลงทะเบียนเสร็จ:</b>
-                                            ท่านจะได้รับ <b>บัตรเข้าสอบดิจิทัล (QR Code + ลิงก์ {PORTAL_DISPLAY_URL})</b> สำหรับบันทึกลงโทรศัพท์ เมื่อถึงเวลาเปิดระบบ แค่เปิดรูปสแกนก็เข้าทำแบบทดสอบรับใบประกาศฯ ได้ทันทีค่ะ
-                                        </div>
-                                    </div>
-                                </aside>
-
-                                {/* Right Form / Pass Card (Col 8) */}
-                                <section className="lg:col-span-8">
-                                    {regSuccess ? (
-                                        <DigitalPassCardPanel
-                                            reg={regSuccess}
-                                            onsiteCfg={onsiteConfig}
-                                            cneuCfg={cneuConfig}
-                                            courseTitle={getCourseTitleById(regSuccess.targetCourseId || onsiteConfig.targetCourseId)}
-                                            onCopyUrl={handleCopyPortalUrl}
-                                            onToast={showToast}
-                                            onRegisterAnother={() => {
-                                                setRegSuccess(null);
-                                                setForm(p => ({ ...p, license: '', name: '', nameEN: '', email: '', phone: '' }));
-                                            }}
-                                        />
-                                    ) : (
-                                        <form onSubmit={handleSubmitRegistration} className="neu-card p-5 sm:p-7 space-y-5">
-                                            <div>
-                                                <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase">ONLINE PRE-REGISTRATION • เฉพาะบุคลากรทางการแพทย์</span>
-                                                <h2 className="font-display font-extrabold text-xl text-[var(--neu-text)] mt-0.5 m-0">กรอกข้อมูลลงทะเบียนเข้าร่วมกิจกรรม Onsite</h2>
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                <label className="block text-xs font-bold text-[var(--neu-text-sub)] ml-1">1. เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *</label>
-                                                <div className="flex gap-2.5">
-                                                    <input
-                                                        required
-                                                        value={form.license}
-                                                        onChange={e => setForm(p => ({ ...p, license: e.target.value }))}
-                                                        onBlur={handlePrefillFromExisting}
-                                                        placeholder="กรอกเลขที่ใบอนุญาตฯ"
-                                                        className="touch-target neu-input flex-1 px-4 py-2.5 font-mono text-sm font-bold uppercase"
-                                                    />
-                                                    <button type="button" onClick={handlePrefillFromExisting} className="neu-btn px-4 text-xs font-bold text-[var(--neu-teal)] shrink-0">
-                                                        ดึงประวัติเดิม
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div className="space-y-2.5">
-                                                <label className="block text-xs font-bold text-[var(--neu-text-sub)] ml-1">2. เลือกกลุ่มวิชาชีพของท่าน *</label>
-                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                                    {PROFESSION_OPTIONS.map(opt => {
-                                                        const active = form.professionGroup === opt.id;
-                                                        return (
-                                                            <button
-                                                                key={opt.id}
-                                                                type="button"
-                                                                onClick={() => setForm(p => ({ ...p, professionGroup: opt.id, position: p.position || opt.defaultPos }))}
-                                                                className={`neu-step-pill ${active ? 'is-active' : ''} text-left p-3.5`}
-                                                            >
-                                                                <div className="flex items-center justify-between">
-                                                                    <span className="font-display font-extrabold text-sm text-[var(--neu-text)]">{opt.label}</span>
-                                                                    <Icon name={opt.icon} size={15} className={active ? 'text-[var(--neu-teal)]' : 'text-[var(--neu-text-muted)]'} />
-                                                                </div>
-                                                                <p className="text-[10.5px] text-[var(--neu-text-muted)] mt-0.5 leading-snug m-0">{opt.desc}</p>
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-
-                                                {(SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true) && form.professionGroup === 'พยาบาล' && (cneuConfig.activityCode || cneuConfig.cneuCredits) && (
-                                                    <div className="neu-inset p-3.5 space-y-0.5">
-                                                        <p className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase m-0">✓ สิทธิ์รับหน่วยคะแนนการศึกษาต่อเนื่องทางการพยาบาล (CNEU • สภาการพยาบาล)</p>
-                                                        <p className="font-display font-extrabold text-sm text-[var(--neu-text)] m-0">
-                                                            รหัสกิจกรรม CNEU: <span className="font-mono text-[var(--neu-teal)]">{cneuConfig.activityCode}</span> • จำนวน <span className="font-mono text-[var(--neu-teal)]">{cneuConfig.cneuCredits}</span> หน่วยคะแนน
-                                                        </p>
-                                                    </div>
-                                                )}
-                                                {form.professionGroup && !((SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true) && form.professionGroup === 'พยาบาล' && (cneuConfig.activityCode || cneuConfig.cneuCredits)) && (
-                                                    <div className="neu-inset p-3.5 text-xs text-[var(--neu-text)] font-semibold leading-relaxed">
-                                                        ✓ กลุ่ม <b>{form.professionGroup}</b> จะได้รับสิทธิ์เทียบโอนชั่วโมง VDO 100% พร้อมประกาศนียบัตรและหนังสือรับรองจำนวน <b className="font-mono text-[var(--neu-teal)]">{cneuConfig.trainingHours || 8}</b> ชั่วโมงการฝึกอบรมมาตรฐานวิชาชีพ (เข้าฝึก AI Skill Lab กรณีศึกษาคุณฌิชา แล้วทำ Post-test ≥ 80% ค่ะ)
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-                                                <div><label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">คำนำหน้า ชื่อ–นามสกุล (ไทย) *</label><input required value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="เช่น พว.ใจดี มีเมตตา" className="touch-target neu-input w-full px-3.5 py-2.5 text-sm" /></div>
-                                                <div><label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">ชื่อ–นามสกุล (อังกฤษ)</label><input value={form.nameEN} onChange={e => setForm(p => ({ ...p, nameEN: e.target.value }))} placeholder="e.g. Jaidee Meemetta, RN" className="touch-target neu-input w-full px-3.5 py-2.5 text-sm" /></div>
-                                                <div><label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">ตำแหน่ง</label><input value={form.position} onChange={e => setForm(p => ({ ...p, position: e.target.value }))} placeholder="เช่น พยาบาลวิชาชีพชำนาญการ" className="touch-target neu-input w-full px-3.5 py-2.5 text-sm" /></div>
-                                                <div>
-                                                    <label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">เขตสุขภาพ / สังกัด</label>
-                                                    <select value={form.region} onChange={e => setForm(p => ({ ...p, region: e.target.value }))} className="touch-target neu-input w-full px-3.5 py-2.5 text-sm">
-                                                        {HEALTH_REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
-                                                    </select>
-                                                </div>
-                                                <div><label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">โรงพยาบาล / หน่วยงาน *</label><input required value={form.hospital} onChange={e => setForm(p => ({ ...p, hospital: e.target.value }))} placeholder="เช่น รพ.ราชวิถี" className="touch-target neu-input w-full px-3.5 py-2.5 text-sm" /></div>
-                                                <div><label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">จังหวัด</label><input value={form.province} onChange={e => setForm(p => ({ ...p, province: e.target.value }))} placeholder="เช่น กรุงเทพมหานคร" className="touch-target neu-input w-full px-3.5 py-2.5 text-sm" /></div>
-                                                <div><label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">อีเมลจริง (สำหรับรับ OTP เข้าสอบ) *</label><input required type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="name@hospital.go.th" className="touch-target neu-input w-full px-3.5 py-2.5 text-sm" /></div>
-                                                <div><label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">เบอร์โทรศัพท์ *</label><input required value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="08x-xxx-xxxx" className="touch-target neu-input w-full px-3.5 py-2.5 text-sm" /></div>
-                                            </div>
-
-                                            <label className="neu-inset p-3.5 flex items-start gap-2.5 text-xs cursor-pointer">
-                                                <input type="checkbox" required checked={Boolean(form.pdpaAccepted)} onChange={e => setForm(p => ({ ...p, pdpaAccepted: e.target.checked }))} className="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0" />
-                                                <span className="text-[var(--neu-text-sub)] leading-relaxed">
-                                                    ยินยอมให้จัดเก็บข้อมูลเพื่อการจัดทำรายชื่อผู้เข้าร่วมกิจกรรม เทียบโอนชั่วโมงการอบรมเข้าสู่ศูนย์กลาง <b>organ cloud 2.0</b> และออกประกาศนียบัตรตามหลัก PDPA
-                                                </span>
-                                            </label>
-
-                                            <button type="submit" disabled={submitting || !onsiteConfig.registrationOpen} className="neu-btn-teal touch-target w-full py-4 font-display font-extrabold text-sm">
-                                                {submitting ? 'กำลังบันทึกและสร้างบัตร Digital Onsite Pass...' : 'ยืนยันลงทะเบียน & รับบัตรเข้าสอบ QR Code →'}
-                                            </button>
-                                        </form>
-                                    )}
-                                </section>
-                            </div>
-                        )}
-
-                        {/* ==================== TAB 2: SELF-SERVICE CHECK / RE-DOWNLOAD PASS CARD (PDPA) ==================== */}
-                        {activeTab === 'check' && (
-                            <section key="tab_check" className="no-print oc-screen-enter max-w-3xl mx-auto space-y-5">
-                                <div className="neu-card p-5 sm:p-7 space-y-4">
-                                    <div>
-                                        <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase">PDPA SELF-SERVICE • ดาวน์โหลดบัตร QR ซ้ำ / แก้ไขข้อมูล</span>
-                                        <h2 className="font-display font-extrabold text-xl text-[var(--neu-text)] mt-0.5 m-0">ตรวจสอบรายชื่อ รับบัตร Digital Pass หรือแก้ไขข้อมูล</h2>
-                                    </div>
-                                    <form onSubmit={(e) => { e.preventDefault(); setCheckSearched(true); }} className="flex gap-2.5">
-                                        <input
-                                            required
-                                            value={checkLicense}
-                                            onChange={e => { setCheckLicense(e.target.value); setCheckSearched(false); }}
-                                            placeholder="กรอกเลขที่ใบอนุญาตฯ ของท่านเพื่อค้นหา..."
-                                            className="touch-target neu-input flex-1 px-4 py-2.5 font-mono text-sm font-bold uppercase"
-                                        />
-                                        <button type="submit" className="neu-btn-teal touch-target px-6 font-display font-extrabold text-xs shrink-0">
-                                            ค้นหา
-                                        </button>
-                                    </form>
-
-                                    {checkSearched && matchedCheckRecords.length === 0 && (
-                                        <div className="neu-inset p-6 text-center text-xs text-[var(--neu-text-muted)]">
-                                            ไม่พบประวัติการลงทะเบียนสำหรับเลขใบอนุญาต <b className="font-mono text-[var(--neu-text)]">{checkLicense}</b> ค่ะ
-                                        </div>
-                                    )}
-
-                                    {matchedCheckRecords.length > 0 && (
-                                        <div className="space-y-3.5">
-                                            <p className="text-xs font-bold text-[var(--neu-teal)] m-0">พบประวัติลงทะเบียนทั้งหมด {matchedCheckRecords.length} กิจกรรม:</p>
-                                            {matchedCheckRecords.map(rec => {
-                                                const isCancel = Boolean(rec.revoked || rec.cancelled);
-                                                return (
-                                                    <div key={rec.docId} className="neu-inset p-4 space-y-2 text-xs">
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <span className="font-mono text-[10.5px] font-bold text-[var(--neu-sky)]">{rec.eventId} • {rec.professionGroup}</span>
-                                                            <span className={`px-3 py-0.5 rounded-full text-[10.5px] font-bold bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] ${isCancel ? 'text-[var(--neu-rose)]' : 'text-[var(--neu-teal)]'}`}>
-                                                                {isCancel ? 'ยกเลิกสิทธิ์แล้ว' : 'เทียบโอนชั่วโมง (100%)'}
-                                                            </span>
-                                                        </div>
-                                                        <p className="font-display font-bold text-sm text-[var(--neu-text)] m-0">{rec.activityTitle || rec.eventName || rec.eventId}</p>
-                                                        <p className="text-[var(--neu-text-sub)] m-0">{rec.name} • {rec.hospital} ({rec.province || '-'}) • {rec.email || '-'}</p>
-                                                        <p className="text-[11px] text-[var(--neu-text-muted)] m-0">ลงทะเบียนเมื่อ: {formatThaiDateTime(rec.registeredAt)}</p>
-                                                        <div className="flex flex-wrap gap-2 pt-2">
-                                                            {!isCancel && (
-                                                                <button type="button" onClick={() => setPassModalReg(rec)} className="neu-btn-teal px-4 py-2 text-[11px] font-display font-bold">
-                                                                    <Icon name="QrCode" size={13} /> เปิด/บันทึกบัตรเข้าสอบ (PNG)
-                                                                </button>
-                                                            )}
-                                                            <button type="button" onClick={() => setEditingReg({ ...rec })} className="neu-btn px-3.5 py-2 font-bold text-[var(--neu-sky)] text-[11px]">แก้ไขข้อมูล</button>
-                                                            <button type="button" onClick={() => handleWithdrawSelf(rec)} className="neu-btn px-3.5 py-2 text-[var(--neu-rose)] font-bold text-[11px]">ยกเลิกการลงทะเบียน</button>
-                                                            <a href={buildPersonalPortalUrl(rec.license, rec.targetCourseId || DEFAULT_COURSE_ID)} className="neu-btn px-3.5 py-2 font-bold text-[var(--neu-teal)] text-[11px]">เข้าสู่ระบบเรียน →</a>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
-                                </div>
-
-                                {editingReg && (
-                                    <form onSubmit={handleSaveSelfEdit} className="neu-card p-5 sm:p-6 space-y-3.5 text-xs">
-                                        <div className="flex items-center justify-between">
-                                            <h3 className="font-display font-bold text-base text-[var(--neu-text)] m-0">แก้ไขข้อมูล ({editingReg.eventId})</h3>
-                                            <button type="button" onClick={() => setEditingReg(null)} className="neu-btn px-3 py-1.5 text-xs font-bold">ปิด ✕</button>
-                                        </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <input required value={editingReg.name || ''} onChange={e => setEditingReg(p => ({ ...p, name: e.target.value }))} placeholder="ชื่อ-นามสกุล" className="touch-target neu-input px-3.5 py-2 text-sm" />
-                                            <select value={editingReg.professionGroup || 'พยาบาล'} onChange={e => setEditingReg(p => ({ ...p, professionGroup: e.target.value }))} className="touch-target neu-input px-3.5 py-2 text-sm">
-                                                {PROFESSION_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                                            </select>
-                                            <input value={editingReg.hospital || ''} onChange={e => setEditingReg(p => ({ ...p, hospital: e.target.value }))} placeholder="โรงพยาบาล" className="touch-target neu-input px-3.5 py-2 text-sm" />
-                                            <input value={editingReg.province || ''} onChange={e => setEditingReg(p => ({ ...p, province: e.target.value }))} placeholder="จังหวัด" className="touch-target neu-input px-3.5 py-2 text-sm" />
-                                            <input type="email" value={editingReg.email || ''} onChange={e => setEditingReg(p => ({ ...p, email: e.target.value }))} placeholder="อีเมล" className="touch-target neu-input px-3.5 py-2 text-sm" />
-                                            <input value={editingReg.phone || ''} onChange={e => setEditingReg(p => ({ ...p, phone: e.target.value }))} placeholder="เบอร์โทร" className="touch-target neu-input px-3.5 py-2 text-sm" />
-                                        </div>
-                                        <button type="submit" className="neu-btn-teal touch-target px-6 py-2.5 font-display font-extrabold text-xs">บันทึกการแก้ไข ✓</button>
-                                    </form>
-                                )}
-                            </section>
-                        )}
-
-                        {/* ==================== TAB 3: HISTORICAL EVENT ARCHIVE & A4 SIGN-IN STUDIO ==================== */}
-                        {activeTab === 'organizer' && (
-                            <div key="tab_organizer" className="oc-screen-enter space-y-6">
-                                <section className="no-print neu-card p-5 sm:p-6 space-y-4">
-                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                                        <div>
-                                            <span className="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase">HISTORICAL EVENT ARCHIVE • ตรวจสอบรายชื่อย้อนหลังแยกตามกิจกรรม</span>
-                                            <h2 className="font-display font-extrabold text-lg sm:text-xl text-[var(--neu-text)] mt-0.5 m-0">
-                                                คลังรายชื่อผู้เข้าร่วมอบรม &amp; สตูดิโอพิมพ์ใบเซ็นชื่อราชการ (A4 PDF)
-                                            </h2>
-                                        </div>
-                                        <div className="flex flex-wrap gap-2.5">
-                                            <button type="button" onClick={handleExportEventCsv} className="neu-btn touch-target px-4 py-2 text-xs font-bold text-[var(--neu-teal)]">
-                                                <Icon name="FileSpreadsheet" size={15} /> ส่งออก CSV ({selectedEventRoster.length})
-                                            </button>
-                                            <button type="button" onClick={() => window.print()} className="neu-btn-teal touch-target px-5 py-2 font-display font-extrabold text-xs">
-                                                <Icon name="Printer" size={15} /> พิมพ์ใบเซ็นชื่อ A4 (PDF)
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-end text-xs">
-                                        <div className="lg:col-span-6">
-                                            <label className="block font-bold text-[var(--neu-teal)] mb-1 ml-1">เลือกกิจกรรมที่ต้องการตรวจสอบรายชื่อย้อนหลัง ({mergedEventsList.length} กิจกรรม):</label>
-                                            <select value={activeArchiveEventId} onChange={e => setSelectedEventId(e.target.value)} className="touch-target neu-input w-full px-3.5 py-2.5 text-sm font-bold">
-                                                {mergedEventsList.map(ev => (
-                                                    <option key={ev.eventId} value={ev.eventId}>
-                                                        {ev.isCurrent ? '★ [ปัจจุบัน] ' : '[ย้อนหลัง] '}{ev.eventId} — {ev.activityTitle}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div className="lg:col-span-4">
-                                            <label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">ค้นหาชื่อ / เลขใบอนุญาต / โรงพยาบาล:</label>
-                                            <input value={orgSearch} onChange={e => setOrgSearch(e.target.value)} placeholder="พิมพ์คำค้นหา..." className="touch-target neu-input w-full px-3.5 py-2.5 text-sm" />
-                                        </div>
-                                        <div className="lg:col-span-2">
-                                            <label className="block font-bold text-[var(--neu-text-sub)] mb-1 ml-1">แถวว่าง Walk-in:</label>
-                                            <input type="number" min="0" max="25" value={printBlankRows} onChange={e => setPrintBlankRows(Math.max(0, Math.min(25, Number(e.target.value) || 0)))} className="touch-target neu-input w-full px-3.5 py-2.5 font-mono text-sm font-bold text-center" />
-                                        </div>
-                                    </div>
-
-                                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[var(--neu-border-soft)]">
-                                        <div className="flex flex-wrap gap-2 text-xs">
-                                            {[
-                                                { id: 'ALL', label: `ทั้งหมด (${selectedEventStats.total})` },
-                                                { id: 'พยาบาล', label: (SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true) ? `พยาบาล • CNEU (${selectedEventStats.nurse})` : `พยาบาล (${selectedEventStats.nurse})` },
-                                                { id: 'แพทย์', label: `แพทย์ (${selectedEventStats.doctor})` },
-                                                { id: 'บุคลากรสหวิชาชีพ', label: `สหวิชาชีพ (${selectedEventStats.allied})` }
-                                            ].map(f => (
-                                                <button key={f.id} type="button" onClick={() => setOrgProfFilter(f.id)} className={`neu-btn px-3.5 py-2 font-bold ${orgProfFilter === f.id ? 'is-pressed' : ''}`}>
-                                                    {f.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <label className="text-xs font-bold text-[var(--neu-text-muted)] inline-flex items-center gap-1.5 cursor-pointer">
-                                            <input type="checkbox" checked={showRevoked} onChange={e => setShowRevoked(e.target.checked)} className="accent-emerald-600" />
-                                            <span>แสดงผู้ยกเลิกสิทธิ์ ({selectedEventStats.revoked})</span>
-                                        </label>
-                                    </div>
-                                </section>
-
-                                {/* Printable Official A4 Sign-In Sheet */}
-                                <article id="onsite-print-root" className="a4-sheet rounded-2xl p-6 sm:p-10 space-y-4 max-w-4xl mx-auto">
-                                    <div className="text-center border-b-2 border-slate-800 pb-3.5 space-y-1">
-                                        <p className="text-xs font-bold text-emerald-800 uppercase m-0">
-                                            แบบลงทะเบียนเข้าร่วมการอบรมและรับรองสิทธิ์เทียบโอนชั่วโมง (organ cloud 2.0)
-                                        </p>
-                                        <h2 className="font-display text-lg font-extrabold text-slate-900 m-0">
-                                            {activeArchiveEvent.activityTitle}
-                                        </h2>
-                                        <p className="text-xs text-slate-700 m-0">
-                                            รหัสกิจกรรม: <b className="font-mono">{activeArchiveEvent.eventId}</b> • วันที่จัด: <b>{activeArchiveEvent.eventDate}</b> • สถานที่: {activeArchiveEvent.venueAndOrganizer}
-                                        </p>
-                                        <p className="text-xs font-bold text-slate-800 m-0">
-                                            กลุ่มรายชื่อ: {orgProfFilter === 'ALL' ? 'รวมทุกกลุ่มวิชาชีพ' : `เฉพาะกลุ่ม${orgProfFilter}`} ({selectedEventRoster.length} ราย)
-                                            {(SHOW_PUBLIC_CNEU || cneuConfig?.showPublicCneu === true) && orgProfFilter === 'พยาบาล' && cneuConfig.activityCode ? ` • รหัสกิจกรรม CNEU: ${cneuConfig.activityCode} (${cneuConfig.cneuCredits} หน่วยคะแนน)` : ''}
-                                        </p>
-                                    </div>
-
-                                    <table className="a4-table">
-                                        <thead>
-                                            <tr>
-                                                <th style={{ width: '36px' }}>ลำดับ</th>
-                                                <th>ชื่อ – นามสกุล</th>
-                                                <th style={{ width: '96px' }}>กลุ่มวิชาชีพ</th>
-                                                <th style={{ width: '104px' }}>เลขใบอนุญาตฯ</th>
-                                                <th>โรงพยาบาล / หน่วยงาน</th>
-                                                <th style={{ width: '92px' }}>ลายมือชื่อ (เช้า)</th>
-                                                <th style={{ width: '92px' }}>ลายมือชื่อ (บ่าย)</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {selectedEventRoster.map((r, idx) => (
-                                                <tr key={r.docId || idx} className={(r.revoked || r.cancelled) ? 'opacity-50 line-through' : ''}>
-                                                    <td className="text-center font-mono font-bold">{idx + 1}</td>
-                                                    <td className="font-bold">{r.name}</td>
-                                                    <td className="text-center text-[11px]">{r.professionGroup || '-'}</td>
-                                                    <td className="text-center font-mono text-[11px]">{r.license}</td>
-                                                    <td className="text-[11px]">{r.hospital}{r.province ? ` (${r.province})` : ''}</td>
-                                                    <td></td>
-                                                    <td></td>
-                                                </tr>
-                                            ))}
-                                            {Array.from({ length: printBlankRows }).map((_, bi) => (
-                                                <tr key={`blank-${bi}`}>
-                                                    <td className="text-center font-mono text-slate-400">{selectedEventRoster.length + bi + 1}</td>
-                                                    <td style={{ height: '28px' }}></td>
-                                                    <td></td><td></td><td></td><td></td><td></td>
-                                                </tr>
-                                            ))}
-                                            {selectedEventRoster.length === 0 && printBlankRows === 0 && (
-                                                <tr><td colSpan="7" className="text-center py-6 text-slate-500">ยังไม่มีรายชื่อผู้ลงทะเบียนในกิจกรรม {activeArchiveEvent.eventId} ตามเงื่อนไขที่เลือก</td></tr>
-                                            )}
-                                        </tbody>
-                                    </table>
-
-                                    <div className="signature-block pt-4 grid grid-cols-2 gap-8 text-center text-xs">
-                                        <div className="space-y-1">
-                                            <p>ลงชื่อ ...............................................................</p>
-                                            <p className="font-bold">({cneuConfig.reporterName || 'ผู้ประสานงานโครงการ'})</p>
-                                            <p className="text-slate-600">ผู้รับลงทะเบียนและตรวจสอบรายชื่อ</p>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <p>ลงชื่อ ...............................................................</p>
-                                            <p className="font-bold">({cneuConfig.approverName || 'ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์'})</p>
-                                            <p className="text-slate-600">ผู้รับรองการจัดกิจกรรมอบรม</p>
-                                        </div>
-                                    </div>
-                                </article>
-                            </div>
-                        )}
-                    </main>
-
-                    {/* Modal เปิดดูและบันทึกรูปบัตร Digital Onsite Pass ย้อนหลัง */}
-                    {passModalReg && (
-                        <div className="no-print fixed inset-0 z-[168] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
-                            <DigitalPassCardPanel
-                                reg={passModalReg}
-                                onsiteCfg={onsiteConfig}
-                                cneuCfg={cneuConfig}
-                                courseTitle={getCourseTitleById(passModalReg.targetCourseId || onsiteConfig.targetCourseId)}
-                                onCopyUrl={handleCopyPortalUrl}
-                                onToast={showToast}
-                                isModal
-                                onClose={() => setPassModalReg(null)}
-                            />
-                        </div>
-                    )}
-
-                    <ConfirmModal dialog={confirmDialog} onClose={() => setConfirmDialog(p => ({ ...p, open: false }))} />
-                    <ToastBanner toast={toast} />
-                </div>
-            );
-        }
-
-        const root = createRoot(document.getElementById('onsite-root'));
-        root.render(<OnsiteErrorBoundary><OnsiteApp /></OnsiteErrorBoundary>);
-    </script>
-
-    <!-- @babel/standalone พร้อม CDN สำรอง (cdnjs) ป้องกันหน้าหมุนค้าง -->
-    <script
-        src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"
-        onerror="(function(){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js';s.onload=function(){if(window.Babel&&window.Babel.transformScriptTags)window.Babel.transformScriptTags();};document.body.appendChild(s);})();"
-    ></script>
+    });
+
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
+      try { localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
+    });
+
+    themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+    applyLangUi();
+  </script>
 </body>
 </html>
