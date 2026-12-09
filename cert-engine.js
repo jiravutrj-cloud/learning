@@ -913,13 +913,19 @@
     var st = global.document.createElement('style');
     st.id = 'rj-cert-letter-style';
     st.textContent = [
-      '#rjCertLetterModal { position: fixed; inset: 0; z-index: 9900; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 18px 12px 36px; font-family: "Sarabun", "Inter", sans-serif; }',
-      '#rjCertLetterBar { width: min(100%, 794px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; background: rgba(255,255,255,0.95); padding: 10px 16px; border-radius: 999px; box-shadow: 0 12px 30px rgba(0,0,0,0.28); }',
-      '.rj-lt-btn { border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; border-radius: 999px; padding: 7px 14px; font-family: "Prompt", "Inter", sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; }',
-      '.rj-lt-btn.is-teal { background: linear-gradient(135deg, #247870, #165b55); color: #ffffff; border-color: transparent; }',
-      '.rj-lt-btn.is-active { background: #247870; color: #ffffff; border-color: #247870; }',
-      '#rjCertLetterSheet { width: min(100%, 794px); min-height: 980px; background: #ffffff; color: #1e293b; border-radius: 14px; padding: 48px 52px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); position: relative; border-top: 6px solid #247870; }',
-      '@media (max-width: 640px) { #rjCertLetterSheet { padding: 26px 20px; min-height: auto; } }',
+      '#rjCertLetterModal { position: fixed; inset: 0; z-index: 9900; background: radial-gradient(circle at 50% 20%, rgba(19, 42, 54, 0.86) 0%, rgba(9, 14, 24, 0.92) 100%); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 20px 14px 44px; font-family: "Sarabun", "Inter", sans-serif; animation: rjLtFadeIn 0.26s cubic-bezier(0.22,1,0.36,1) both; }',
+      '@keyframes rjLtFadeIn { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: scale(1); } }',
+      '#rjCertLetterBar { position: sticky; top: 0; z-index: 20; width: min(100%, 794px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; background: rgba(15, 23, 38, 0.78); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border: 1px solid rgba(255, 255, 255, 0.16); padding: 10px 16px; border-radius: 999px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18); }',
+      '.rj-lt-seg { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); }',
+      '.rj-lt-btn { border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08); color: #f8fafc; border-radius: 999px; padding: 7px 14px; font-family: "Prompt", "Inter", sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease; }',
+      '.rj-lt-btn:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-1px); }',
+      '.rj-lt-btn:active { transform: scale(0.96); }',
+      '.rj-lt-btn.is-teal { background: linear-gradient(135deg, #14b8a6 0%, #0284c7 100%); color: #ffffff; border-color: rgba(255, 255, 255, 0.25); box-shadow: 0 6px 18px rgba(20, 184, 166, 0.36); }',
+      '.rj-lt-btn.is-active { background: linear-gradient(180deg, #fffdf8 0%, #f5ead6 100%); color: #1c1917; border-color: rgba(253, 230, 138, 0.8); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28); }',
+      '#rjCertLetterSheet { width: min(100%, 794px); min-height: 980px; background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%); color: #1e293b; border-radius: 22px; padding: 50px 54px; box-shadow: 0 32px 72px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(197, 160, 89, 0.28); position: relative; overflow: hidden; border-top: 6px solid #247870; }',
+      '#rjCertLetterSheet::before { content: ""; position: absolute; inset: 12px; border: 1px solid rgba(197, 160, 89, 0.26); border-radius: 14px; pointer-events: none; }',
+      '#rjCertLetterSheet::after { content: "ORGAN CLOUD 2.0 • VERIFIED"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg); font-family: "JetBrains Mono", monospace; font-size: 42px; font-weight: 800; letter-spacing: 0.16em; color: rgba(36, 120, 112, 0.035); white-space: nowrap; pointer-events: none; }',
+      '@media (max-width: 640px) { #rjCertLetterSheet { padding: 28px 22px; min-height: auto; border-radius: 16px; } #rjCertLetterBar { border-radius: 22px; } }',
       '@media print { body.rj-printing-letter > *:not(#rjCertLetterModal) { display: none !important; } body.rj-printing-letter #rjCertLetterModal { position: static !important; background: #ffffff !important; padding: 0 !important; display: block !important; overflow: visible !important; } body.rj-printing-letter #rjCertLetterBar { display: none !important; } body.rj-printing-letter #rjCertLetterSheet { box-shadow: none !important; border-radius: 0 !important; width: 100% !important; max-width: 100% !important; padding: 24px 30px !important; } }'
     ].join('\n');
     global.document.head.appendChild(st);
@@ -1043,11 +1049,12 @@
     function renderAll() {
       var isEn = currentLang === 'en';
       bar.innerHTML =
-        '<div style="display:flex;align-items:center;gap:6px;">' +
+        '<div class="rj-lt-seg">' +
           '<button type="button" data-lt-lang="th" class="rj-lt-btn' + (currentLang === 'th' ? ' is-active' : '') + '">🇹🇭 ภาษาไทย</button>' +
           '<button type="button" data-lt-lang="en" class="rj-lt-btn' + (currentLang === 'en' ? ' is-active' : '') + '">🇬🇧 English</button>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<span style="font-family:JetBrains Mono,monospace;font-size:10px;color:#5eead4;padding:4px 10px;border-radius:999px;background:rgba(20,184,166,0.14);border:1px solid rgba(94,234,212,0.28);">✓ VERIFIED A4</span>' +
           '<button type="button" id="rjLtPrintBtn" class="rj-lt-btn is-teal">' + (isEn ? '🖨️ Print / Save PDF' : '🖨️ พิมพ์ / บันทึก PDF') + '</button>' +
           '<button type="button" id="rjLtCloseBtn" class="rj-lt-btn">' + (isEn ? '✕ Close' : '✕ ปิด') + '</button>' +
         '</div>';
@@ -1204,7 +1211,7 @@
   }
 
   global.RJCLOUD_CERT = {
-    version: '2027.99-bilingual',
+    version: '2027.102-luxury-bilingual',
     SHOW_PUBLIC_CNEU: SHOW_PUBLIC_CNEU,
     resolveCertLang: resolveCertLang,
     isInternationalLearner: isInternationalLearner,
