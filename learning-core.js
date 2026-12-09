@@ -1,6 +1,6 @@
 /* ============================================================================
  * organ cloud 2.0 — Core Learning, Central Data Center, PDPA & 24kHz Audio Engine
- * File: learning-core.js (Zero-Build Standalone Module • v2027.99)
+ * File: learning-core.js (Zero-Build Standalone Module • v2027.102)
  * Public Exports: window.RJCLOUD_CORE (Alias: window.RJLearningCore)
  * ============================================================================ */
 
@@ -1464,8 +1464,16 @@
   }
 
   async function askAiAndNavigate(queryText) {
+    const isEn = resolveMentorLang() === 'en';
     const q = String(queryText || '').trim();
-    if (!q) return { ok: false, reply: 'กรุณาพิมพ์คำถามหรือชื่อบทเรียนที่ต้องการได้เลยค่ะ' };
+    if (!q) {
+      return {
+        ok: false,
+        reply: isEn
+          ? 'Please enter a clinical question or module number (1–20).'
+          : 'กรุณาพิมพ์คำถามหรือชื่อบทเรียนที่ต้องการได้เลยค่ะ'
+      };
+    }
 
     const cfg = getResolvedConfig();
     const endpoints = [cfg.gatewayUrl || cfg.appsScriptUrl, cfg.legacyAppsScriptUrl].filter(Boolean);
@@ -1475,19 +1483,26 @@
       .map(function (l) { return l.id + '. ' + l.title; })
       .join('\n');
 
-    const prompt =
-      'คุณคือผู้ช่วยพี่เลี้ยง AI คลินิกของระบบ organ cloud 2.0 โรงพยาบาลราชวิถี (ตอบเป็นภาษาไทยที่สุภาพ กระชับ ชัดเจน และแม่นยำตามหลักการแพทย์เท่านั้น ห้ามตอบเป็นภาษาอังกฤษ)\n' +
-      'รายชื่อบทเรียนทั้ง 20 บทในห้องเรียน:\n' + lessonsCatalog + '\n\n' +
-      'คำถามหรือคำสั่งของผู้เรียน: "' + q + '"\n\n' +
-      'กติกาการตอบ:\n' +
-      '1. ตอบคำถามให้เข้าใจง่ายใน 2–4 บรรทัด\n' +
-      '2. หากผู้เรียนต้องการเปลี่ยนบทเรียน หรือคำถามเกี่ยวข้องกับบทเรียนใดโดยตรงและควรเปิดบทนั้นให้ หรือต้องการไปหน้าอื่น ให้ใส่แท็กคำสั่งไว้บรรทัดสุดท้ายเพียง 1 แท็กจากรายการนี้:\n' +
-      '   - [[NAV:LESSON:เลขบท 1-20]] (เช่น [[NAV:LESSON:12]])\n' +
-      '   - [[NAV:PDF]] (เปิดเอกสาร PDF บทเรียนนี้)\n' +
-      '   - [[NAV:SUMMARY]] (เปิดสรุป 1 นาที)\n' +
-      '   - [[NAV:SKILLLAB]] (ไปห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา)\n' +
-      '   - [[NAV:PRETEST]] | [[NAV:POSTTEST]] | [[NAV:EVAL]] | [[NAV:CERT]]\n' +
-      '   (ถ้าเป็นคำถามทั่วไปที่ไม่ต้องเปลี่ยนหน้า ไม่ต้องใส่แท็ก [[NAV:...]])';
+    const prompt = isEn
+      ? ('You are the Clinical AI Mentor for Organ Cloud 2.0 at Rajavithi Hospital. Respond ONLY in clear, polite, accurate clinical English (2–4 concise lines).\n' +
+          'Course Modules (1–20):\n' + lessonsCatalog + '\n\n' +
+          'Learner query/command: "' + q + '"\n\n' +
+          'Rules:\n' +
+          '1. Answer concisely and accurately in pure English.\n' +
+          '2. If the learner wants to jump to a module or page, append exactly ONE tag on the last line:\n' +
+          '   - [[NAV:LESSON:1-20]] | [[NAV:PDF]] | [[NAV:SUMMARY]] | [[NAV:SKILLLAB]] | [[NAV:PRETEST]] | [[NAV:POSTTEST]] | [[NAV:EVAL]] | [[NAV:CERT]]')
+      : ('คุณคือผู้ช่วยพี่เลี้ยง AI คลินิกของระบบ organ cloud 2.0 โรงพยาบาลราชวิถี (ตอบเป็นภาษาไทยที่สุภาพ กระชับ ชัดเจน และแม่นยำตามหลักการแพทย์เท่านั้น ห้ามตอบเป็นภาษาอังกฤษ)\n' +
+          'รายชื่อบทเรียนทั้ง 20 บทในห้องเรียน:\n' + lessonsCatalog + '\n\n' +
+          'คำถามหรือคำสั่งของผู้เรียน: "' + q + '"\n\n' +
+          'กติกาการตอบ:\n' +
+          '1. ตอบคำถามให้เข้าใจง่ายใน 2–4 บรรทัด\n' +
+          '2. หากผู้เรียนต้องการเปลี่ยนบทเรียน หรือคำถามเกี่ยวข้องกับบทเรียนใดโดยตรงและควรเปิดบทนั้นให้ หรือต้องการไปหน้าอื่น ให้ใส่แท็กคำสั่งไว้บรรทัดสุดท้ายเพียง 1 แท็กจากรายการนี้:\n' +
+          '   - [[NAV:LESSON:เลขบท 1-20]] (เช่น [[NAV:LESSON:12]])\n' +
+          '   - [[NAV:PDF]] (เปิดเอกสาร PDF บทเรียนนี้)\n' +
+          '   - [[NAV:SUMMARY]] (เปิดสรุป 1 นาที)\n' +
+          '   - [[NAV:SKILLLAB]] (ไปห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา)\n' +
+          '   - [[NAV:PRETEST]] | [[NAV:POSTTEST]] | [[NAV:EVAL]] | [[NAV:CERT]]\n' +
+          '   (ถ้าเป็นคำถามทั่วไปที่ไม่ต้องเปลี่ยนหน้า ไม่ต้องใส่แท็ก [[NAV:...]])');
 
     let aiReply = '';
     let aiAction = null;
@@ -1498,7 +1513,13 @@
           method: 'POST',
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'callGemini', prompt: prompt, temperature: 0.35, maxOutputTokens: 420 })
+          body: JSON.stringify({
+            action: 'callGemini',
+            prompt: prompt,
+            thinkingLevel: 'low',
+            temperature: 0.35,
+            maxOutputTokens: 1024
+          })
         });
         if (!res.ok) continue;
         const data = JSON.parse((await res.text()) || '{}');
@@ -1533,8 +1554,10 @@
 
     if (!aiReply) {
       aiReply = navResult.ok
-        ? 'รับทราบค่ะ พี่เลี้ยงดำเนินการเปิดหน้าที่ต้องการให้เรียบร้อยแล้วนะคะ'
-        : 'ขณะนี้ไม่สามารถติดต่อเซิร์ฟเวอร์ AI ชั่วคราว กรุณาลองใหม่อีกครั้ง หรือระบุชื่อ/หมายเลขบทเรียน 1–20 เพื่อให้ระบบสลับหน้าให้ได้ทันทีค่ะ';
+        ? (isEn ? 'Done! I have navigated to the requested page.' : 'รับทราบค่ะ พี่เลี้ยงดำเนินการเปิดหน้าที่ต้องการให้เรียบร้อยแล้วนะคะ')
+        : (isEn
+          ? 'Clinical AI is temporarily busy. Please try again or specify a module number (1–20).'
+          : 'ขณะนี้ไม่สามารถติดต่อเซิร์ฟเวอร์ AI ชั่วคราว กรุณาลองใหม่อีกครั้ง หรือระบุชื่อ/หมายเลขบทเรียน 1–20 เพื่อให้ระบบสลับหน้าให้ได้ทันทีค่ะ');
     }
 
     return { ok: true, reply: aiReply, action: chosenAction, navNote: navResult.note };
@@ -1636,6 +1659,18 @@
       const sNum = Number(seg.getAttribute('data-oc-rail-step'));
       seg.classList.toggle('is-passed', sNum < info.step);
       seg.classList.toggle('is-active', sNum === mentorSelectedStep);
+    }
+
+    const quickChips = global.document.querySelectorAll('#ocMentorDrawer [data-oc-ai-quick]');
+    const quickSpecs = [
+      { th: 'บท 12 สมองตาย', en: 'Lesson 12 Brain Death', qTh: 'พาไปบทที่ 12 การวินิจฉัยสมองตาย', qEn: 'Go to Lesson 12 Brain Death Diagnosis' },
+      { th: 'บท 10 บรรจุไต', en: 'Lesson 10 Cold Chain', qTh: 'พาไปบทที่ 10 บรรจุขนส่งไต 2-4 องศา', qEn: 'Go to Lesson 10 Kidney Packaging 2-4°C' },
+      { th: 'เปิด PDF', en: 'Open PDF', qTh: 'เปิดเอกสาร PDF บทเรียนนี้', qEn: 'Open PDF slides for this lesson' },
+      { th: 'เข้า AI Skill Lab', en: '3D AI Skill Lab', qTh: 'พาไปห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา', qEn: 'Go to 3D AI Skill Lab Nicha' }
+    ];
+    for (let c = 0; c < quickChips.length && c < quickSpecs.length; c++) {
+      quickChips[c].textContent = isEn ? quickSpecs[c].en : quickSpecs[c].th;
+      quickChips[c].setAttribute('data-oc-ai-quick', isEn ? quickSpecs[c].qEn : quickSpecs[c].qTh);
     }
 
     const pills = global.document.querySelectorAll('[data-oc-mentor-step]');
