@@ -1,1149 +1,662 @@
 <!DOCTYPE html>
 <html lang="th" data-theme="light">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#e6ebf0" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>ตรวจสอบความถูกต้องประกาศนียบัตร (QR 3D Seal) — organ cloud 2.0</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#e6ebf0" />
+  <meta name="description" content="ระบบตรวจสอบประกาศนียบัตรดิจิทัล QR Code — ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี (organ cloud 2.0)" />
+  <title>Verify Digital Certificate — organ cloud 2.0 | Rajavithi Hospital</title>
 
-    <!-- ซิงค์ธีมสว่างมาตรฐาน/มืดทันที (rjcloud_theme_v2) + โหลดโมดูลกลางเฉพาะโดเมนจริง -->
-    <script>
-      (function () {
-        try {
-          const saved = localStorage.getItem('rjcloud_theme_v2') || localStorage.getItem('rjcloud_theme');
-          const mode = saved === 'dark' ? 'dark' : 'light';
-          document.documentElement.setAttribute('data-theme', mode);
-          const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', mode === 'dark' ? '#1c222b' : '#e6ebf0');
-        } catch (_) {}
+  <!-- 1. Instant Theme & Language Sync (?lang=th|en & localStorage) -->
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var savedTheme = params.get('theme') || localStorage.getItem('rjcloud_theme_v2') || localStorage.getItem('rjcloud_theme_v3');
+        var mode = savedTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', mode);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', mode === 'dark' ? '#141a24' : '#e6ebf0');
 
-        try {
-          const loc = window.location;
-          const isRealHost =
-            (loc.protocol === 'https:' || loc.protocol === 'http:') &&
-            loc.origin !== 'null' &&
-            !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
-          if (isRealHost) {
-            const manifest = document.createElement('link');
-            manifest.rel = 'manifest';
-            manifest.href = './manifest.json';
-            document.head.appendChild(manifest);
+        var pLang = String(params.get('lang') || '').toLowerCase();
+        var lang = (pLang === 'en' || pLang === 'th') ? pLang : (localStorage.getItem('rjcloud_lang_v2') || 'th');
+        document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'th');
+        window.__VERIFY_INIT_LANG = lang === 'en' ? 'en' : 'th';
+      } catch (_) {
+        window.__VERIFY_INIT_LANG = 'th';
+      }
+    })();
+  </script>
 
-            ['./data.js', './learning-core.js?v=202793', './cert-engine.js?v=202793'].forEach(function (src) {
-              const s = document.createElement('script');
-              s.src = src;
-              s.async = false;
-              s.onerror = function () {};
-              document.head.appendChild(s);
-            });
-          }
-        } catch (_) {}
-      })();
-    </script>
-
-    <!-- Tailwind CSS, QR Generator & Apple-Inspired Thai Typography -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-    <script>
-      if (window.tailwind) {
-        tailwind.config = {
-          theme: {
-            extend: {
-              fontFamily: {
-                display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Prompt', 'Anuphan', 'Inter', 'sans-serif'],
-                sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', 'sans-serif'],
-                mono: ['JetBrains Mono', 'SF Mono', 'ui-monospace', 'monospace']
-              }
+  <!-- 2. Tailwind CSS & Typography -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Prompt', 'Anuphan', 'Inter', 'sans-serif'],
+              sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Anuphan', 'Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
             }
           }
-        };
-      }
-    </script>
+        }
+      };
+    }
+  </script>
 
-    <style>
-      /* ============================================================================
-       * 1. NEUMORPHIC SOFT UI TOKENS — organ cloud 2.0 (LIGHT DEFAULT & DARK)
-       * ============================================================================ */
-      :root, html[data-theme="light"] {
-        --neu-bg: #e6ebf0;
-        --neu-header-bg: rgba(230, 235, 240, 0.94);
-        --neu-light: #ffffff;
-        --neu-dark: #c5ced9;
-        --neu-border: rgba(255, 255, 255, 0.76);
-        --neu-border-soft: rgba(255, 255, 255, 0.52);
-        --neu-divider: rgba(148, 163, 184, 0.28);
-        --neu-text: #1f2b38;
-        --neu-text-sub: #47586b;
-        --neu-text-muted: #64768a;
-        --neu-teal: #247870;
-        --neu-teal-soft: rgba(36, 120, 112, 0.22);
-        --neu-rose: #d9486b;
-        --neu-rose-soft: rgba(217, 72, 107, 0.20);
-        --neu-amber: #b45309;
-        --neu-sky: #0369a1;
-        --neu-gold: #c5a059;
-        --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -12px -12px 26px var(--neu-light);
-        --shadow-raised: 7px 7px 15px var(--neu-dark), -7px -7px 15px var(--neu-light);
-        --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
-        --shadow-pressed: inset 6px 6px 12px var(--neu-dark), inset -6px -6px 12px var(--neu-light);
-        --shadow-pressed-deep: inset 8px 8px 15px #b7c2ce, inset -7px -7px 14px #ffffff;
-        --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -4px -4px 8px var(--neu-light);
-      }
+  <style>
+    :root, html[data-theme="light"] {
+      --bg: #e6ebf0;
+      --card: rgba(255, 255, 255, 0.84);
+      --card-end: rgba(232, 238, 244, 0.94);
+      --border: rgba(255, 255, 255, 0.92);
+      --text: #1b2735;
+      --sub: #47586b;
+      --muted: #64768a;
+      --teal: #17665f;
+      --rose: #c83357;
+      --gold: #b4832c;
+      --neu-light: #ffffff;
+      --neu-dark: #c5ced9;
+      --shadow-in: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
+      --shadow-out: 6px 6px 14px var(--neu-dark), -6px -6px 14px var(--neu-light);
+    }
+    html[data-theme="dark"] {
+      --bg: #141a24;
+      --card: rgba(31, 40, 54, 0.90);
+      --card-end: rgba(20, 26, 36, 0.96);
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f4f7fb;
+      --sub: #cbd5e1;
+      --muted: #94a3b8;
+      --teal: #5eead4;
+      --rose: #fda4af;
+      --gold: #fde68a;
+      --neu-light: #263142;
+      --neu-dark: #0a0e14;
+      --shadow-in: inset 4px 4px 9px var(--neu-dark), inset -3px -3px 8px var(--neu-light);
+      --shadow-out: 6px 6px 14px var(--neu-dark), -4px -4px 12px var(--neu-light);
+    }
 
-      html[data-theme="dark"] {
-        --neu-bg: #1c222b;
-        --neu-header-bg: rgba(28, 34, 43, 0.94);
-        --neu-light: #2d3746;
-        --neu-dark: #0e1218;
-        --neu-border: rgba(255, 255, 255, 0.085);
-        --neu-border-soft: rgba(255, 255, 255, 0.055);
-        --neu-divider: rgba(255, 255, 255, 0.08);
-        --neu-text: #f4f7fb;
-        --neu-text-sub: #c9d6e6;
-        --neu-text-muted: #9eb0c7;
-        --neu-teal: #5eead4;
-        --neu-teal-soft: rgba(94, 234, 212, 0.28);
-        --neu-rose: #fda4af;
-        --neu-rose-soft: rgba(253, 164, 175, 0.28);
-        --neu-amber: #fde68a;
-        --neu-sky: #7dd3fc;
-        --neu-gold: #e2c785;
-        --shadow-raised-lg: 12px 12px 26px var(--neu-dark), -10px -10px 22px var(--neu-light);
-        --shadow-raised: 7px 7px 15px var(--neu-dark), -6px -6px 14px var(--neu-light);
-        --shadow-raised-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
-        --shadow-pressed: inset 6px 6px 12px var(--neu-dark), inset -5px -5px 11px var(--neu-light);
-        --shadow-pressed-deep: inset 8px 8px 16px #090c10, inset -6px -6px 13px #313c4d;
-        --shadow-pressed-sm: inset 4px 4px 8px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
-      }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(20, 184, 166, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(197, 160, 89, 0.12) 0%, transparent 48%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Anuphan', 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .ceramic-card {
+      background: linear-gradient(155deg, var(--card) 0%, var(--card-end) 100%);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      box-shadow: 0 24px 56px -18px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(20px) saturate(155%);
+      -webkit-backdrop-filter: blur(20px) saturate(155%);
+    }
+    html[data-theme="dark"] .ceramic-card {
+      box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .neu-inset {
+      background: var(--bg);
+      border-radius: 18px;
+      box-shadow: var(--shadow-in);
+    }
+    .neu-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-out);
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.18s ease, color 0.18s ease;
+    }
+    .neu-btn:hover { transform: translateY(-1px); color: var(--teal); }
+    .neu-btn:active { transform: scale(0.97); box-shadow: var(--shadow-in); }
+    .cta-teal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 22px;
+      border-radius: 9999px;
+      border: none;
+      background: linear-gradient(135deg, #1d7a71 0%, #0369a1 100%);
+      color: #ffffff;
+      font-family: 'Prompt', 'Inter', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px -6px rgba(15, 118, 110, 0.42);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    .cta-teal:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .cta-teal:active { transform: scale(0.97); }
+    .cta-teal:disabled { opacity: 0.5; cursor: not-allowed; }
 
-      *, *::before, *::after { box-sizing: border-box; }
-      html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-      body {
-        margin: 0;
-        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Anuphan', 'Sarabun', 'Inter', sans-serif;
-        background-color: var(--neu-bg);
-        color: var(--neu-text);
-        overflow-x: hidden;
-        -webkit-font-smoothing: antialiased;
-        transition: background-color 0.32s ease, color 0.32s ease;
-      }
-
-      .touch-target { min-height: 44px; touch-action: manipulation; }
-      .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
-      .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
-      @media (max-width: 768px) { input { font-size: 16px !important; } }
-
-      .neu-header {
-        background: var(--neu-header-bg);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border-bottom: 1px solid var(--neu-border-soft);
-      }
-      .neu-card {
-        background: var(--neu-bg);
-        border-radius: 28px;
-        border: 1px solid var(--neu-border);
-        box-shadow: var(--shadow-raised-lg);
-        transition: background-color 0.32s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-      }
-      .neu-inset {
-        background: var(--neu-bg);
-        border-radius: 20px;
-        border: 1px solid var(--neu-border-soft);
-        box-shadow: var(--shadow-pressed);
-      }
-      .neu-input {
-        background: var(--neu-bg);
-        color: var(--neu-text);
-        border-radius: 16px;
-        border: 1px solid var(--neu-border-soft);
-        box-shadow: var(--shadow-pressed-sm);
-        outline: none;
-        transition: box-shadow 0.22s ease, border-color 0.22s ease;
-      }
-      .neu-input::placeholder { color: var(--neu-text-muted); }
-      .neu-input:focus {
-        border-color: var(--neu-teal);
-        box-shadow: var(--shadow-pressed), 0 0 0 2px var(--neu-teal-soft);
-      }
-
-      .neu-btn {
-        background: var(--neu-bg);
-        color: var(--neu-text);
-        border-radius: 9999px;
-        border: 1px solid var(--neu-border);
-        box-shadow: var(--shadow-raised);
-        cursor: pointer;
-        user-select: none;
-        -webkit-tap-highlight-color: transparent;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.4rem;
-        text-decoration: none;
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-      }
-      .neu-btn:hover:not(:disabled) { transform: translateY(-1.5px); color: var(--neu-teal); }
-      .neu-btn:active:not(:disabled), .neu-btn.is-pressed {
-        transform: translateY(1.5px) scale(0.978);
-        box-shadow: var(--shadow-pressed-deep);
-        border-color: var(--neu-teal-soft);
-        color: var(--neu-teal);
-      }
-
-      .neu-btn-teal {
-        background: linear-gradient(145deg, #258077 0%, #1b615a 100%);
-        color: #ffffff !important;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 9999px;
-        box-shadow: 6px 6px 14px var(--neu-dark), -5px -5px 14px var(--neu-light);
-        cursor: pointer;
-        user-select: none;
-        -webkit-tap-highlight-color: transparent;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.45rem;
-        text-decoration: none;
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
-      }
-      .neu-btn-teal:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.07); }
-      .neu-btn-teal:active:not(:disabled) {
-        transform: translateY(1.5px) scale(0.975);
-        background: linear-gradient(145deg, #1a5c56 0%, #22756d 100%);
-        box-shadow: inset 5px 5px 11px rgba(8, 34, 31, 0.72), inset -4px -4px 9px rgba(94, 234, 212, 0.24);
-      }
-
-      .neu-icon-well {
-        width: 42px; height: 42px; border-radius: 9999px;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: var(--neu-bg); box-shadow: var(--shadow-pressed-sm);
-        color: var(--neu-teal); flex-shrink: 0;
-      }
-
-      /* ============================================================================
-       * 2. ตราโฮโลแกรม 3 มิติ organ cloud 2.0 (Teal • Gold • Rose Iridescent Seal)
-       * ============================================================================ */
-      @keyframes holoRingSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      @keyframes holoRingSpinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-      @keyframes holoShimmer { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-      @keyframes verifyFadeIn { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
-
-      .holo-card-wrapper { perspective: 1200px; }
-      .holo-cert-card {
-        position: relative;
-        transform-style: preserve-3d;
-        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
-        will-change: transform;
-        animation: verifyFadeIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-      .holo-foil-sheen {
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        pointer-events: none;
-        opacity: 0.42;
-        background:
-          radial-gradient(circle at var(--mx, 50%) var(--my, 35%), rgba(255, 255, 255, 0.38) 0%, rgba(94, 234, 212, 0.14) 26%, rgba(253, 164, 175, 0.10) 50%, transparent 74%),
-          linear-gradient(125deg, rgba(36, 120, 112, 0.06) 0%, rgba(197, 160, 89, 0.08) 45%, rgba(217, 72, 107, 0.07) 100%);
-        background-size: 200% 200%;
-        animation: holoShimmer 7.5s ease-in-out infinite;
-      }
-      html[data-theme="dark"] .holo-foil-sheen { mix-blend-mode: screen; opacity: 0.36; }
-
-      .holo-seal-orb {
-        position: relative;
-        width: 102px;
-        height: 102px;
-        border-radius: 9999px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transform: translateZ(26px);
-        background: var(--neu-bg);
-        box-shadow: var(--shadow-raised);
-      }
-      .holo-seal-ring-outer {
-        position: absolute;
-        inset: 0;
-        border-radius: 9999px;
-        background: conic-gradient(from 0deg, #247870, #5eead4, #e2c785, #fda4af, #d9486b, #247870);
-        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
-        mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
-        animation: holoRingSpin 9s linear infinite;
-      }
-      .holo-seal-ring-inner {
-        position: absolute;
-        inset: 8px;
-        border-radius: 9999px;
-        border: 1.5px dashed rgba(197, 160, 89, 0.78);
-        animation: holoRingSpinReverse 16s linear infinite;
-      }
-      .holo-seal-core {
-        position: relative;
-        width: 74px;
-        height: 74px;
-        border-radius: 9999px;
-        background: radial-gradient(circle at 30% 25%, #5eead4 0%, #247870 52%, #1b4d47 100%);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        color: #ffffff;
-        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
-        box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45);
-      }
-      .holo-seal-core.is-rose {
-        background: radial-gradient(circle at 30% 25%, #fda4af 0%, #d9486b 52%, #9f1239 100%);
-      }
-
-      /* Toast notification (No native browser dialogs) */
-      .verify-toast {
-        position: fixed;
-        bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-        left: 50%;
-        transform: translateX(-50%) translateY(14px);
-        z-index: 160;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.25s ease, transform 0.25s ease;
-      }
-      .verify-toast.is-show {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-      }
-
-      @media print {
-        @page { size: A4 portrait; margin: 12mm; }
-        html, body { background: #ffffff !important; color: #1f2b38 !important; }
-        .no-print, .holo-foil-sheen { display: none !important; }
-        .neu-card { background: #ffffff !important; border: 2px solid #cbd5e1 !important; box-shadow: none !important; color: #1f2b38 !important; }
-        .neu-inset { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; color: #1f2b38 !important; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .holo-seal-ring-outer, .holo-seal-ring-inner, .holo-foil-sheen { animation: none !important; }
-      }
-    </style>
+    .verified-seal {
+      width: 72px;
+      height: 72px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #14b8a6 0%, #0284c7 55%, #c5a059 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 32px;
+      box-shadow: 0 0 0 6px rgba(20, 184, 166, 0.16), 0 14px 32px -6px rgba(15, 118, 110, 0.48);
+      animation: sealGlow 3.2s ease-in-out infinite;
+    }
+    @keyframes sealGlow {
+      0%, 100% { box-shadow: 0 0 0 5px rgba(20, 184, 166, 0.16), 0 14px 32px -6px rgba(15, 118, 110, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(20, 184, 166, 0.24), 0 16px 38px -4px rgba(15, 118, 110, 0.62); }
+    }
+    .lang-pill {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      min-width: 86px;
+      border-radius: 9999px;
+      background: var(--bg);
+      box-shadow: var(--shadow-in);
+      border: 1px solid var(--border);
+    }
+    .lang-pill-thumb {
+      position: absolute;
+      top: 3px; bottom: 3px; left: 3px;
+      width: calc(50% - 3px);
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #1d7a71, #0369a1);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .lang-pill[data-lang="en"] .lang-pill-thumb { transform: translate3d(100%, 0, 0); }
+    .lang-pill button {
+      position: relative; z-index: 2; border: none; background: transparent;
+      padding: 5px 10px; font-family: 'JetBrains Mono', sans-serif; font-size: 11px; font-weight: 700;
+      color: var(--muted); cursor: pointer;
+    }
+    .lang-pill button.is-active { color: #ffffff; }
+  </style>
 </head>
-<body class="min-h-dvh relative flex flex-col pt-safe pb-safe bg-[var(--neu-bg)] text-[var(--neu-text)]">
+<body class="px-4 py-6 sm:py-10 flex flex-col items-center justify-between gap-6">
 
-    <!-- Toast Notification Banner -->
-    <div id="verify-toast" class="verify-toast no-print w-[92vw] max-w-md" role="status" aria-live="polite">
-        <div id="verify-toast-box" class="neu-card px-5 py-3.5 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-display font-bold text-[var(--neu-text)] border-[var(--neu-teal-soft)]">
-            <span id="verify-toast-icon" class="text-[var(--neu-teal)] font-extrabold" aria-hidden="true">✓</span>
-            <span id="verify-toast-text">พร้อมตรวจสอบประกาศนียบัตร</span>
-        </div>
+  <!-- TOP NAVIGATION -->
+  <header class="w-full max-w-2xl flex items-center justify-between gap-2">
+    <a id="backHomeLink" href="./index.html" class="neu-btn text-xs font-display font-bold">
+      ← <span data-i18n="backHome">กลับสู่ห้องเรียน</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <div id="langSwitch" data-lang="th" class="lang-pill" role="group" aria-label="Language switch">
+        <span class="lang-pill-thumb"></span>
+        <button type="button" data-set-lang="th" class="is-active">TH</button>
+        <button type="button" data-set-lang="en">EN</button>
+      </div>
+      <button id="themeBtn" type="button" class="neu-btn text-xs font-display font-bold" aria-label="Toggle theme">
+        <span id="themeIcon">🌙</span>
+      </button>
     </div>
+  </header>
 
-    <!-- Top Neumorphic Header -->
-    <header class="no-print sticky top-0 z-30 neu-header">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-                <a href="./index.html" aria-label="กลับหน้าหลัก" class="neu-btn w-10 h-10 shrink-0" title="กลับหน้าหลัก organ cloud 2.0">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                </a>
-                <div class="min-w-0 leading-tight">
-                    <span class="font-display font-extrabold text-sm sm:text-base text-[var(--neu-text)] block truncate">
-                        organ <span class="text-[var(--neu-teal)]">cloud</span> <span class="font-mono text-[10px] text-[var(--neu-rose)]">VERIFY 2.0</span>
-                    </span>
-                    <span class="text-[10.5px] font-mono text-[var(--neu-text-muted)] block truncate">
-                        Public Certificate Verification • QR 3D Hologram Seal
-                    </span>
-                </div>
-            </div>
+  <!-- MAIN VERIFICATION STUDIO -->
+  <main class="w-full max-w-2xl space-y-5 my-auto">
+    <!-- Search / Header Card -->
+    <section class="ceramic-card p-6 sm:p-8 space-y-5">
+      <div class="text-center space-y-2">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full neu-inset font-mono text-[10.5px] font-bold" style="color: var(--teal);">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>ORGAN CLOUD 2.0 • PUBLIC CREDENTIAL REGISTRY</span>
+        </span>
+        <h1 class="font-display font-extrabold text-xl sm:text-2xl m-0" data-i18n="pageTitle">
+          ตรวจสอบประกาศนียบัตรดิจิทัล (QR Verification)
+        </h1>
+        <p class="text-xs sm:text-sm m-0 leading-relaxed" style="color: var(--sub);" data-i18n="pageSub">
+          ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • ตรวจสอบความถูกต้องแบบเรียลไทม์ (PDPA Protected)
+        </p>
+      </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-[var(--neu-teal)] font-mono text-[10px] font-bold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    <span>PDPA ZERO-PII</span>
+      <form id="verifyForm" class="flex flex-col sm:flex-row gap-2.5">
+        <input
+          id="codeInput"
+          type="text"
+          autocomplete="off"
+          placeholder="เช่น RJC-2027-8901-4521"
+          class="neu-inset flex-1 px-4 py-3 font-mono text-sm font-bold uppercase outline-none"
+          style="color: var(--text);"
+        />
+        <button id="verifySubmitBtn" type="submit" class="cta-teal text-xs sm:text-sm shrink-0">
+          <span>🔍</span><span data-i18n="verifyBtn">ตรวจสอบรหัส</span>
+        </button>
+      </form>
+
+      <div class="flex flex-wrap items-center justify-center gap-2 text-[11px]" style="color: var(--muted);">
+        <span data-i18n="demoHint">ทดลองดูตัวอย่างใบรับรอง:</span>
+        <button type="button" id="btnTryDemoTh" class="neu-btn !min-h-[30px] !py-1 !px-3 text-[11px] font-mono font-bold" style="color: var(--teal);">
+          RJC-2027-DEMO-TH
+        </button>
+        <button type="button" id="btnTryDemoEn" class="neu-btn !min-h-[30px] !py-1 !px-3 text-[11px] font-mono font-bold" style="color: var(--gold);">
+          RJC-2027-INTL-EN
+        </button>
+      </div>
+    </section>
+
+    <!-- Dynamic Result Card -->
+    <section id="resultContainer" class="hidden"></section>
+  </main>
+
+  <footer class="text-center text-[11px] max-w-xl" style="color: var(--muted);" data-i18n="footerNote">
+    © 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • ไม่เปิดเผยอีเมล เบอร์โทร หรือเลขพาสปอร์ตในทะเบียนสาธารณะ
+  </footer>
+
+  <!-- Toast Banner -->
+  <div id="verifyToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="ceramic-card px-5 py-2.5 rounded-full text-xs font-display font-bold" style="color: var(--teal);">
+      <span id="verifyToastText"></span>
+    </div>
+  </div>
+
+  <!-- Firebase 11 ESM Verification Engine -->
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, getDoc, collection, query, where, getDocs } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const APP_ID = 'rjcloud-organ-2027';
+    const FB_CONFIG = {
+      apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
+      authDomain: 'rj-cloud-organ.firebaseapp.com',
+      projectId: 'rj-cloud-organ',
+      storageBucket: 'rj-cloud-organ.firebasestorage.app',
+      messagingSenderId: '1030088973707',
+      appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
+    };
+
+    const IS_REAL_HOST =
+      (location.protocol === 'https:' || location.protocol === 'http:') &&
+      location.origin !== 'null' &&
+      !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(location.href);
+
+    let db = null;
+    if (IS_REAL_HOST) {
+      try {
+        const app = getApps().length === 0 ? initializeApp(FB_CONFIG) : getApp();
+        const auth = getAuth(app);
+        signInAnonymously(auth).catch(() => {});
+        db = getFirestore(app);
+      } catch (e) { console.warn('Verify Firebase init:', e); }
+    }
+
+    const DEMO_CERTS = {
+      'RJC-2027-DEMO-TH': {
+        code: 'RJC-2027-DEMO-TH',
+        name: 'พว.ใจดี มีเมตตา',
+        nameEN: 'Jaidee Meemetta, RN',
+        learnerRefCode: '4511128901',
+        learnerTrack: 'thai',
+        professionGroup: 'พยาบาล',
+        hospital: 'โรงพยาบาลราชวิถี กรมการแพทย์',
+        country: 'Thailand',
+        courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
+        courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
+        trainingHours: '8',
+        posttestScore: '19/20 (95%)',
+        skillLabBestScore: 92,
+        issuedAt: '2026-12-09T09:30:00.000Z',
+        status: 'valid',
+        isDemo: true
+      },
+      'RJC-2027-INTL-EN': {
+        code: 'RJC-2027-INTL-EN',
+        name: 'Dr. Sarah Chen',
+        nameEN: 'Dr. Sarah Chen',
+        learnerRefCode: 'INT-2027-8K4M2P',
+        learnerTrack: 'international',
+        professionGroup: 'แพทย์',
+        hospital: 'Singapore General Hospital',
+        country: 'Singapore',
+        courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
+        courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
+        trainingHours: '8',
+        posttestScore: '10/10 (100%)',
+        skillLabBestScore: 95,
+        issuedAt: '2026-12-09T10:15:00.000Z',
+        status: 'valid',
+        isDemo: true
+      }
+    };
+
+    const COPY = {
+      th: {
+        backHome: 'กลับสู่ห้องเรียน',
+        pageTitle: 'ตรวจสอบประกาศนียบัตรดิจิทัล (QR Verification)',
+        pageSub: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • ตรวจสอบความถูกต้องแบบเรียลไทม์ (PDPA Protected)',
+        verifyBtn: 'ตรวจสอบรหัส',
+        demoHint: 'ทดลองดูตัวอย่างใบรับรอง:',
+        footerNote: '© 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • ไม่เปิดเผยอีเมล เบอร์โทร หรือเลขพาสปอร์ตในทะเบียนสาธารณะ',
+        placeholder: 'กรอกรหัสใบประกาศฯ เช่น RJC-2027-XXXX',
+        verifiedTitle: 'ประกาศนียบัตรถูกต้องและมีผลรับรอง',
+        verifiedSub: 'ข้อมูลตรงกับฐานข้อมูลศูนย์ความเป็นเลิศทางการแพทย์ฯ โรงพยาบาลราชวิถี',
+        notFoundTitle: 'ไม่พบรหัสประกาศนียบัตรนี้ในระบบ',
+        notFoundSub: 'กรุณาตรวจสอบตัวอักษรและตัวเลขอีกครั้ง หรือสแกน QR Code จากใบประกาศนียบัตรฉบับจริงค่ะ',
+        lblName: 'ชื่อ–นามสกุลผู้สำเร็จการอบรม',
+        lblRefId: 'เลขที่ใบอนุญาต / รหัสประจำตัวผู้เรียน',
+        lblOrg: 'สังกัดโรงพยาบาล / หน่วยงาน',
+        lblCourse: 'หลักสูตรที่สำเร็จการอบรม',
+        lblHours: 'ระยะเวลาการฝึกอบรม',
+        lblExam: 'ผลการประเมิน Post-test & AI Skill Lab',
+        lblIssued: 'วันที่ออกประกาศนียบัตร',
+        copyLink: 'คัดลอกลิงก์ตรวจสอบ',
+        copied: 'คัดลอกลิงก์ตรวจสอบเรียบร้อยค่ะ'
+      },
+      en: {
+        backHome: 'Classroom',
+        pageTitle: 'Digital Certificate Verification (QR Registry)',
+        pageSub: 'Center of Excellence in Organ Transplantation, Rajavithi Hospital • Real-Time Public Verification (PDPA Protected)',
+        verifyBtn: 'Verify Credential',
+        demoHint: 'Try a sample credential:',
+        footerNote: '© 2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital • Zero email, phone, or passport data exposed.',
+        placeholder: 'Enter certificate code e.g. RJC-2027-XXXX',
+        verifiedTitle: 'Authentic & Officially Verified Credential',
+        verifiedSub: 'Verified against the Rajavithi Hospital Organ Cloud 2.0 Digital Registry',
+        notFoundTitle: 'Credential Code Not Found',
+        notFoundSub: 'Please double-check the certificate code or scan the QR code directly from the official document.',
+        lblName: 'Recipient Full Name',
+        lblRefId: 'License / Learner Reference ID',
+        lblOrg: 'Hospital / Institution',
+        lblCourse: 'Completed Program',
+        lblHours: 'Certified Training Hours',
+        lblExam: 'Post-Test & 3D AI Skill Lab',
+        lblIssued: 'Date Issued',
+        copyLink: 'Copy Verification Link',
+        copied: 'Verification link copied!'
+      }
+    };
+
+    let currentLang = window.__VERIFY_INIT_LANG === 'en' ? 'en' : 'th';
+    let lastLookupState = null; // { found, record, code }
+
+    const codeInput = document.getElementById('codeInput');
+    const resultContainer = document.getElementById('resultContainer');
+    const langSwitch = document.getElementById('langSwitch');
+    const themeBtn = document.getElementById('themeBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const verifyToast = document.getElementById('verifyToast');
+    const verifyToastText = document.getElementById('verifyToastText');
+
+    function showToast(msg) {
+      verifyToastText.textContent = msg;
+      verifyToast.style.opacity = '1';
+      setTimeout(() => { verifyToast.style.opacity = '0'; }, 2800);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatDate(iso, lang) {
+      try {
+        const d = iso ? new Date(iso) : new Date();
+        return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+      } catch (_) { return '-'; }
+    }
+
+    function applyLangUi() {
+      const t = COPY[currentLang];
+      document.documentElement.setAttribute('lang', currentLang);
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (t[k]) el.textContent = t[k];
+      });
+      if (codeInput) codeInput.placeholder = t.placeholder;
+      if (langSwitch) {
+        langSwitch.setAttribute('data-lang', currentLang);
+        langSwitch.querySelectorAll('[data-set-lang]').forEach(b => {
+          b.classList.toggle('is-active', b.getAttribute('data-set-lang') === currentLang);
+        });
+      }
+      const backLink = document.getElementById('backHomeLink');
+      if (backLink) backLink.href = `./index.html?lang=${encodeURIComponent(currentLang)}`;
+      if (lastLookupState) renderResult(lastLookupState);
+    }
+
+    function renderResult(state) {
+      lastLookupState = state;
+      const t = COPY[currentLang];
+      const isEn = currentLang === 'en';
+      resultContainer.classList.remove('hidden');
+
+      if (!state.found || !state.record) {
+        resultContainer.innerHTML = `
+          <div class="ceramic-card p-6 sm:p-8 text-center space-y-3 border-rose-400/40">
+            <div class="w-14 h-14 mx-auto rounded-full flex items-center justify-center text-2xl bg-rose-500/15" style="color: var(--rose);">✕</div>
+            <h2 class="font-display font-extrabold text-lg m-0" style="color: var(--rose);">${escapeHtml(t.notFoundTitle)}</h2>
+            <p class="text-xs sm:text-sm m-0" style="color: var(--sub);">${escapeHtml(t.notFoundSub)}</p>
+            <div class="font-mono text-xs font-bold pt-1" style="color: var(--muted);">CODE: ${escapeHtml(state.code)}</div>
+          </div>
+        `;
+        return;
+      }
+
+      const r = state.record;
+      const recipientName = isEn ? (r.nameEN || r.name) : (r.name || r.nameEN);
+      const courseName = isEn ? (r.courseTitleEN || r.courseTitleTH) : (r.courseTitleTH || r.courseTitleEN);
+      const refId = r.learnerRefCode || r.license || '-';
+      const orgStr = (r.hospital || 'Rajavithi Hospital') + (r.country && r.country !== 'Thailand' ? ` (${r.country})` : '');
+      const hrsStr = `${r.trainingHours || 8} ${isEn ? 'Professional Training Hours' : 'ชั่วโมงมาตรฐานวิชาชีพ'}`;
+      const examStr = `${r.posttestScore || (isEn ? 'Passed (≥80%)' : 'ผ่านเกณฑ์ (≥80%)')}${typeof r.skillLabBestScore === 'number' ? ` • AI Skill Lab ${r.skillLabBestScore}/100` : ''}`;
+
+      resultContainer.innerHTML = `
+        <article class="ceramic-card p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left pb-4 border-b border-slate-400/20">
+            <div class="verified-seal shrink-0">✓</div>
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 font-mono text-[10.5px] font-bold" style="color: var(--teal);">
+                  ✓ STATUS: VALID
                 </span>
-                <button id="btn-theme-toggle" type="button" aria-label="สลับโหมดมืดหรือสว่าง" class="neu-btn px-3.5 py-2 font-display font-bold text-xs shrink-0">
-                    <span id="theme-icon" aria-hidden="true">🌙</span>
-                    <span id="theme-label" class="hidden sm:inline">โหมดมืด</span>
-                </button>
+                ${r.isDemo ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 font-mono text-[10px] font-bold" style="color: var(--gold);">DEMO PREVIEW</span>' : ''}
+              </div>
+              <h2 class="font-display font-extrabold text-lg sm:text-xl m-0" style="color: var(--teal);">${escapeHtml(t.verifiedTitle)}</h2>
+              <p class="text-xs m-0" style="color: var(--sub);">${escapeHtml(t.verifiedSub)}</p>
             </div>
-        </div>
-    </header>
+          </div>
 
-    <!-- Main Verification Workspace -->
-    <main class="relative z-10 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 flex-1">
-
-        <!-- Search & Sample Selector Card -->
-        <section class="no-print neu-card p-5 sm:p-7 space-y-4">
-            <div class="space-y-1">
-                <span class="font-mono text-[10px] font-bold text-[var(--neu-teal)] uppercase tracking-wider block">OFFICIAL CERTIFICATE REGISTRY • ตรวจสอบได้ทันทีตลอด 24 ชม.</span>
-                <h1 class="font-display font-extrabold text-xl sm:text-2xl text-[var(--neu-text)] m-0">
-                    ตรวจสอบความถูกต้องประกาศนียบัตรดิจิทัล
-                </h1>
-                <p class="text-xs sm:text-sm text-[var(--neu-text-sub)] m-0 leading-relaxed">
-                    กรอกรหัสอ้างอิงประกาศนียบัตร (Certificate No.) เพื่อยืนยันสถานะการสำเร็จหลักสูตรและระยะเวลาการฝึกอบรมมาตรฐานวิชาชีพจากฐานข้อมูลสาธารณะ <b>organ cloud 2.0</b> โรงพยาบาลราชวิถี
-                </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="neu-inset p-3.5 sm:col-span-2">
+              <div class="font-mono text-[10px] uppercase font-bold" style="color: var(--muted);">${escapeHtml(t.lblName)}</div>
+              <div class="font-display font-extrabold text-base sm:text-lg mt-0.5">${escapeHtml(recipientName)}</div>
             </div>
-
-            <form id="verify-search-form" class="flex flex-col sm:flex-row gap-2.5">
-                <div class="relative flex-1">
-                    <input
-                        id="verify-code-input"
-                        type="text"
-                        autocomplete="off"
-                        spellcheck="false"
-                        placeholder="กรอกรหัสประกาศนียบัตร เช่น RJC-2027-DEMO01"
-                        class="touch-target neu-input w-full px-4 py-3 font-mono text-sm sm:text-base font-bold uppercase tracking-wide"
-                    />
-                </div>
-                <button id="btn-verify-submit" type="submit" class="neu-btn-teal touch-target px-6 py-3 font-display font-extrabold text-sm shrink-0">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                    <span id="btn-verify-text">ตรวจสอบรหัส</span>
-                </button>
-            </form>
-
-            <!-- ปุ่มทดลองเทียบครบทั้ง 3 กลุ่มวิชาชีพ (ไม่มีข้อความ CNEU หน้าบ้าน) -->
-            <div class="pt-3 border-t border-[var(--neu-divider)] space-y-2">
-                <p class="text-[11px] font-semibold text-[var(--neu-text-muted)] m-0">
-                    ทดลองตรวจสอบรหัสตัวอย่างเทียบครบทั้ง 3 กลุ่มวิชาชีพ (คลิกเพื่อดูตราโฮโลแกรม 3 มิติและตัวอย่างประกาศนียบัตรธีม organ cloud 2.0):
-                </p>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" data-demo-code="RJC-2027-DEMO01" class="demo-chip neu-btn px-3.5 py-2 text-xs font-bold text-[var(--neu-teal)]">
-                        <span>●</span> พยาบาลวิชาชีพ (DEMO01)
-                    </button>
-                    <button type="button" data-demo-code="RJC-2027-MD0002" class="demo-chip neu-btn px-3.5 py-2 text-xs font-bold text-[var(--neu-sky)]">
-                        <span>●</span> แพทย์ (MD0002)
-                    </button>
-                    <button type="button" data-demo-code="RJC-2027-ALLIED4" class="demo-chip neu-btn px-3.5 py-2 text-xs font-bold text-[var(--neu-rose)]">
-                        <span>●</span> บุคลากรสหวิชาชีพ (ALLIED4)
-                    </button>
-                </div>
+            <div class="neu-inset p-3.5">
+              <div class="font-mono text-[10px] uppercase font-bold" style="color: var(--muted);">${escapeHtml(t.lblRefId)}</div>
+              <div class="font-mono font-bold text-sm mt-0.5" style="color: var(--teal);">${escapeHtml(refId)}</div>
             </div>
-        </section>
-
-        <!-- Loading Indicator -->
-        <section id="verify-loading" class="hidden neu-card p-10 text-center space-y-3">
-            <div class="w-10 h-10 border-4 border-[var(--neu-teal)] border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p class="font-display font-bold text-sm text-[var(--neu-text)] m-0">กำลังตรวจสอบรหัสประกาศนียบัตรจากฐานข้อมูล Cloud...</p>
-            <p class="text-xs font-mono text-[var(--neu-text-muted)] m-0">Verifying against public registry certificates/{code}</p>
-        </section>
-
-        <!-- Not Found / Invalid Code State -->
-        <section id="verify-not-found" class="hidden neu-card p-7 sm:p-9 text-center space-y-4 border-[var(--neu-rose-soft)]">
-            <div class="neu-icon-well w-14 h-14 mx-auto text-[var(--neu-rose)]">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+            <div class="neu-inset p-3.5">
+              <div class="font-mono text-[10px] uppercase font-bold" style="color: var(--muted);">CERTIFICATE CODE</div>
+              <div class="font-mono font-bold text-sm mt-0.5" style="color: var(--gold);">${escapeHtml(r.code || state.code)}</div>
             </div>
-            <div class="space-y-1.5">
-                <span class="px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-[var(--neu-rose)] font-mono text-[10px] font-bold uppercase">UNVERIFIED / NOT FOUND</span>
-                <h2 class="font-display font-extrabold text-xl text-[var(--neu-rose)] m-0 pt-1">ไม่พบรหัสประกาศนียบัตรในระบบทะเบียนสาธารณะ</h2>
-                <p id="not-found-code-msg" class="text-xs sm:text-sm text-[var(--neu-text-sub)] max-w-lg mx-auto leading-relaxed m-0"></p>
+            <div class="neu-inset p-3.5 sm:col-span-2">
+              <div class="font-mono text-[10px] uppercase font-bold" style="color: var(--muted);">${escapeHtml(t.lblOrg)}</div>
+              <div class="font-semibold mt-0.5">${escapeHtml(orgStr)}</div>
             </div>
-            <p class="text-[11px] text-[var(--neu-text-muted)] m-0">
-                กรุณาตรวจสอบตัวสะกดรหัสบนมุมซ้ายล่างของใบประกาศนียบัตร (เช่น <span class="font-mono font-bold">RJC-2027-XXXXXX</span>) หรือสแกน QR Code จากเอกสารต้นฉบับอีกครั้งค่ะ
-            </p>
-        </section>
-
-        <!-- Verified Certificate Result Card (Interactive 3D Hologram Seal + organ cloud 2.0 Certificate Preview) -->
-        <section id="verify-result-wrap" class="hidden holo-card-wrapper">
-            <article id="holo-cert-card" class="holo-cert-card neu-card p-5 sm:p-8 space-y-6 overflow-hidden border-[var(--neu-teal-soft)]" style="--mx: 50%; --my: 30%;">
-                <div class="holo-foil-sheen" aria-hidden="true"></div>
-
-                <!-- Top Verification Banner + 3D Hologram Seal -->
-                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--neu-divider)] pb-5">
-                    <div class="space-y-2 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span id="res-status-badge" class="px-3.5 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-[var(--neu-teal)] font-mono text-[10.5px] font-extrabold inline-flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                VERIFIED AUTHENTIC • เอกสารจริงถูกต้อง
-                            </span>
-                            <span id="res-prof-pill" class="px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-raised-sm)] font-mono text-[10px] font-bold text-[var(--neu-sky)]">
-                                พยาบาล
-                            </span>
-                            <span id="res-demo-tag" class="hidden px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-[var(--neu-amber)] font-mono text-[10px] font-bold">
-                                SAMPLE PREVIEW
-                            </span>
-                        </div>
-
-                        <h2 id="res-name-th" class="font-display font-extrabold text-2xl sm:text-3xl text-[var(--neu-text)] leading-tight m-0">
-                            พว.กัญญารัตน์ วัฒนากูล
-                        </h2>
-                        <p id="res-name-en" class="font-display font-semibold text-sm text-[var(--neu-text-sub)] m-0"></p>
-                        <p id="res-org-line" class="text-xs sm:text-sm text-[var(--neu-text-muted)] m-0">
-                            พยาบาลวิชาชีพชำนาญการ (TC) • โรงพยาบาลราชวิถี
-                        </p>
-                    </div>
-
-                    <!-- Interactive 3D Hologram Seal (organ cloud 2.0) -->
-                    <div class="flex sm:flex-col items-center gap-3 shrink-0 self-start sm:self-center">
-                        <div class="holo-seal-orb" title="ตราโฮโลแกรมดิจิทัล 3 มิติ organ cloud 2.0">
-                            <div class="holo-seal-ring-outer"></div>
-                            <div class="holo-seal-ring-inner"></div>
-                            <div id="holo-seal-core" class="holo-seal-core">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-                                <span class="font-mono text-[8.5px] font-extrabold tracking-widest mt-0.5">VERIFIED</span>
-                            </div>
-                        </div>
-                        <span class="font-mono text-[9.5px] text-[var(--neu-text-muted)] uppercase text-center">3D HOLOGRAM SEAL<br/>ขยับเมาส์เพื่อดูมิติแสง</span>
-                    </div>
-                </div>
-
-                <!-- Standard Training Hours / Accreditation Recognition Box -->
-                <div id="res-credit-box" class="relative z-10 neu-inset p-4 sm:p-5 space-y-1.5 border-[var(--neu-teal-soft)]">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span id="res-credit-heading" class="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--neu-teal)]">
-                            การรับรองระยะเวลาการฝึกอบรมมาตรฐานวิชาชีพ
-                        </span>
-                        <span id="res-credit-badge" class="px-3 py-0.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-raised-sm)] font-mono text-[10px] font-extrabold text-[var(--neu-teal)]">
-                            8 HRS VERIFIED
-                        </span>
-                    </div>
-                    <p id="res-credit-main" class="font-display font-extrabold text-base sm:text-lg text-[var(--neu-text)] leading-snug m-0"></p>
-                    <p id="res-credit-sub" class="text-xs text-[var(--neu-text-sub)] leading-relaxed m-0"></p>
-                </div>
-
-                <!-- Structured Metadata Grid -->
-                <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
-                    <div class="neu-inset p-3.5 space-y-0.5">
-                        <span class="font-mono text-[10px] text-[var(--neu-text-muted)] uppercase block">CERTIFICATE NO. (รหัสอ้างอิง)</span>
-                        <span id="res-code" class="font-mono font-extrabold text-base text-[var(--neu-teal)] break-all"></span>
-                    </div>
-                    <div class="neu-inset p-3.5 space-y-0.5">
-                        <span id="res-license-label" class="font-mono text-[10px] text-[var(--neu-text-muted)] uppercase block">เลขที่ใบอนุญาตประกอบวิชาชีพ</span>
-                        <span id="res-license" class="font-mono font-extrabold text-base text-[var(--neu-text)]"></span>
-                    </div>
-                    <div class="neu-inset p-3.5 space-y-0.5 sm:col-span-2">
-                        <span class="font-mono text-[10px] text-[var(--neu-text-muted)] uppercase block">PROGRAM / COURSE (หลักสูตรที่สำเร็จการอบรม)</span>
-                        <span id="res-course-th" class="font-display font-bold text-[var(--neu-text)] block"></span>
-                        <span id="res-course-en" class="text-xs text-[var(--neu-text-muted)] block"></span>
-                    </div>
-                    <div class="neu-inset p-3.5 space-y-0.5">
-                        <span class="font-mono text-[10px] text-[var(--neu-text-muted)] uppercase block">ISSUED DATE (วันที่ออกประกาศนียบัตร)</span>
-                        <span id="res-issued-at" class="font-bold text-[var(--neu-text)]"></span>
-                    </div>
-                    <div class="neu-inset p-3.5 space-y-0.5">
-                        <span class="font-mono text-[10px] text-[var(--neu-text-muted)] uppercase block">EVALUATION STANDARD (เกณฑ์การประเมิน)</span>
-                        <span id="res-eval-meta" class="font-bold text-[var(--neu-teal)]"></span>
-                    </div>
-                </div>
-
-                <!-- Live organ cloud 2.0 Digital Certificate Canvas Preview -->
-                <div id="res-cert-preview-wrap" class="relative z-10 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="font-mono text-[10px] font-bold text-[var(--neu-rose)] uppercase">OFFICIAL ORGAN CLOUD 2.0 CERTIFICATE PREVIEW</span>
-                        <button id="btn-download-cert-png" type="button" class="no-print neu-btn px-3.5 py-1.5 text-[11px] font-display font-bold text-[var(--neu-teal)]">
-                            ดาวน์โหลดรูปใบประกาศฯ (PNG)
-                        </button>
-                    </div>
-                    <div class="w-full aspect-[1.414/1] rounded-2xl overflow-hidden bg-white shadow-xl neu-inset p-1.5">
-                        <canvas id="res-cert-canvas" class="w-full h-full object-contain block rounded-xl"></canvas>
-                    </div>
-                </div>
-
-                <!-- Signer, Organizer & Live Verification QR -->
-                <div class="relative z-10 pt-4 border-t border-[var(--neu-divider)] flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="space-y-1 text-center sm:text-left">
-                        <span class="font-mono text-[10px] text-[var(--neu-text-muted)] uppercase block">ISSUING AUTHORITY (หน่วยงานผู้รับรอง)</span>
-                        <p id="res-org-title" class="font-display font-bold text-sm text-[var(--neu-text)] m-0"></p>
-                        <p id="res-signer" class="text-xs text-[var(--neu-text-sub)] m-0"></p>
-                        <p class="text-[10.5px] text-[var(--neu-text-muted)] pt-1 m-0">
-                            ✓ คุ้มครองข้อมูลส่วนบุคคล (PDPA Zero-PII): ไม่เปิดเผยอีเมลและเบอร์โทรศัพท์ในทะเบียนตรวจสอบสาธารณะ
-                        </p>
-                    </div>
-
-                    <div class="flex flex-col items-center gap-1.5 shrink-0">
-                        <div class="p-2 rounded-2xl bg-white shadow-lg border border-white/80">
-                            <canvas id="res-qr-canvas" width="108" height="108" class="block rounded-lg"></canvas>
-                        </div>
-                        <span class="font-mono text-[9.5px] font-bold text-[var(--neu-teal)] tracking-wider">DIRECT VERIFY QR</span>
-                    </div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="no-print relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <button id="btn-copy-verify-link" type="button" class="neu-btn touch-target py-3 px-4 font-display font-bold text-xs sm:text-sm text-[var(--neu-sky)]">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                        <span>คัดลอกลิงก์หน้าตรวจสอบนี้</span>
-                    </button>
-                    <button id="btn-print-verify" type="button" class="neu-btn-teal touch-target py-3 px-4 font-display font-extrabold text-xs sm:text-sm">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
-                        <span>พิมพ์หลักฐานการตรวจสอบ (PDF)</span>
-                    </button>
-                </div>
-            </article>
-        </section>
-
-        <!-- Initial Helper State -->
-        <section id="verify-empty-guide" class="no-print neu-card p-6 sm:p-8 text-center space-y-3">
-            <div class="neu-icon-well w-14 h-14 mx-auto">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+            <div class="neu-inset p-3.5 sm:col-span-2">
+              <div class="font-mono text-[10px] uppercase font-bold" style="color: var(--muted);">${escapeHtml(t.lblCourse)}</div>
+              <div class="font-display font-bold mt-0.5" style="color: var(--teal);">${escapeHtml(courseName)}</div>
             </div>
-            <h2 class="font-display font-bold text-base sm:text-lg text-[var(--neu-text)] m-0">พร้อมตรวจสอบประกาศนียบัตรด้วยระบบ QR 3 มิติ</h2>
-            <p class="text-xs sm:text-sm text-[var(--neu-text-sub)] max-w-xl mx-auto leading-relaxed m-0">
-                พิมพ์รหัสประกาศนียบัตรในช่องด้านบน หรือแตะเลือก <b>รหัสตัวอย่างทั้ง 3 กลุ่มวิชาชีพ</b> เพื่อตรวจสอบความถูกต้องและดูตัวอย่างประกาศนียบัตรโฉมใหม่ <b>organ cloud 2.0</b> ค่ะ
-            </p>
-        </section>
-    </main>
+            <div class="neu-inset p-3.5">
+              <div class="font-mono text-[10px] uppercase font-bold" style="color: var(--muted);">${escapeHtml(t.lblHours)}</div>
+              <div class="font-semibold mt-0.5">${escapeHtml(hrsStr)}</div>
+            </div>
+            <div class="neu-inset p-3.5">
+              <div class="font-mono text-[10px] uppercase font-bold" style="color: var(--muted);">${escapeHtml(t.lblIssued)}</div>
+              <div class="font-semibold mt-0.5">${escapeHtml(formatDate(r.issuedAt, currentLang))}</div>
+            </div>
+            <div class="neu-inset p-3.5 sm:col-span-2">
+              <div class="font-mono text-[10px] uppercase font-bold" style="color: var(--muted);">${escapeHtml(t.lblExam)}</div>
+              <div class="font-mono font-bold text-xs sm:text-sm mt-0.5">${escapeHtml(examStr)}</div>
+            </div>
+          </div>
 
-    <!-- Footer -->
-    <footer class="no-print relative z-10 max-w-4xl w-full mx-auto px-4 pb-6 pt-2 text-center space-y-1 text-[11px] text-[var(--neu-text-muted)]">
-        <p class="m-0">© 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • organ cloud 2.0</p>
-        <p class="m-0">Public Zero-PII Certificate Verification Registry</p>
-    </footer>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="font-mono text-[10.5px]" style="color: var(--muted);">🔒 PDPA-Safe Public View</span>
+            <button type="button" id="btnCopyVerifyUrl" class="neu-btn text-xs font-display font-bold" style="color: var(--teal);">
+              📋 ${escapeHtml(t.copyLink)}
+            </button>
+          </div>
+        </article>
+      `;
 
-    <!-- Native High-Speed Verification Engine (organ cloud 2.0 • Zero-PII Firestore + 3D Tilt) -->
-    <script type="module">
-        // ============================================================================
-        // 1. CONFIGURATION & DEMO SAMPLES (ซ่อนข้อความ CNEU หน้าบ้านเป็นค่าเริ่มต้น)
-        // ============================================================================
-        const SHOW_PUBLIC_CNEU = false;
-        const THEME_KEY = 'rjcloud_theme_v2';
-        const DEFAULT_APP_ID = 'rjcloud-organ-2027';
-        const DEFAULT_FIREBASE_CONFIG = {
-            apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
-            authDomain: 'rj-cloud-organ.firebaseapp.com',
-            projectId: 'rj-cloud-organ',
-            storageBucket: 'rj-cloud-organ.firebasestorage.app',
-            messagingSenderId: '1030088973707',
-            appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
-        };
-
-        const DEMO_CERTIFICATES = {
-            'RJC-2027-DEMO01': {
-                code: 'RJC-2027-DEMO01',
-                name: 'พว.กัญญารัตน์ วัฒนากูล',
-                nameEN: 'Kanyarat Wattanakul, RN',
-                license: '4511128901',
-                position: 'พยาบาลวิชาชีพชำนาญการ (TC)',
-                professionGroup: 'พยาบาล',
-                cneuEligible: true,
-                creditType: 'HOURS',
-                cneuActivityCode: '',
-                cneuCredits: '',
-                trainingHours: '8',
-                hospital: 'โรงพยาบาลราชวิถี',
-                department: 'เขตสุขภาพที่ 13 (กรุงเทพมหานคร)',
-                courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
-                courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
-                orgTitleTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-                signerName: 'ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์',
-                signerPosition: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-                posttestScore: '37/40 (92.5%)',
-                skillLabBestScore: 92,
-                issuedAt: '2026-12-07T09:30:00.000Z',
-                status: 'valid',
-                isDemo: true
-            },
-            'RJC-2027-MD0002': {
-                code: 'RJC-2027-MD0002',
-                name: 'นพ.กิตติพงษ์ สุวรรณภูมิ',
-                nameEN: 'Kittipong Suwannaphum, MD',
-                license: '1100123456',
-                position: 'นายแพทย์ชำนาญการพิเศษ',
-                professionGroup: 'แพทย์',
-                cneuEligible: false,
-                creditType: 'HOURS',
-                cneuActivityCode: '',
-                cneuCredits: '',
-                cmeActivityCode: '',
-                cmeCredits: '',
-                trainingHours: '8',
-                hospital: 'โรงพยาบาลนครพิงค์',
-                department: 'เขตสุขภาพที่ 1',
-                courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
-                courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
-                orgTitleTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-                signerName: 'ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์',
-                signerPosition: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-                posttestScore: '38/40 (95%)',
-                skillLabBestScore: 88,
-                issuedAt: '2026-12-07T10:15:00.000Z',
-                status: 'valid',
-                isDemo: true
-            },
-            'RJC-2027-ALLIED4': {
-                code: 'RJC-2027-ALLIED4',
-                name: 'ภญ.ปิยะนุช ศรีสวัสดิ์',
-                nameEN: 'Piyanuch Srisawat, PharmD',
-                license: '7700128904',
-                position: 'เภสัชกรคลินิก',
-                professionGroup: 'บุคลากรสหวิชาชีพ',
-                cneuEligible: false,
-                creditType: 'HOURS',
-                cneuActivityCode: '',
-                cneuCredits: '',
-                trainingHours: '8',
-                hospital: 'โรงพยาบาลนพรัตนราชธานี',
-                department: 'เขตสุขภาพที่ 13 (กรุงเทพมหานคร)',
-                courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
-                courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
-                orgTitleTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-                signerName: 'ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์',
-                signerPosition: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-                posttestScore: '36/40 (90%)',
-                skillLabBestScore: 86,
-                issuedAt: '2026-12-07T11:00:00.000Z',
-                status: 'valid',
-                isDemo: true
-            }
-        };
-        DEMO_CERTIFICATES['RJC-2027-NURSE01'] = { ...DEMO_CERTIFICATES['RJC-2027-DEMO01'], code: 'RJC-2027-NURSE01' };
-        DEMO_CERTIFICATES['RJC-2027-NURSE03'] = {
-            ...DEMO_CERTIFICATES['RJC-2027-DEMO01'],
-            code: 'RJC-2027-NURSE03',
-            name: 'พว.สุกัญญา แสงจันทร์',
-            nameEN: 'Sukanya Saengchan, RN',
-            license: '4511128903',
-            position: 'พยาบาลวิชาชีพ ICU',
-            hospital: 'โรงพยาบาลขอนแก่น',
-            department: 'เขตสุขภาพที่ 7'
-        };
-
-        // ============================================================================
-        // 2. DOM REFERENCES & HELPERS
-        // ============================================================================
-        const $ = (id) => document.getElementById(id);
-        const searchForm = $('verify-search-form');
-        const codeInput = $('verify-code-input');
-        const loadingSec = $('verify-loading');
-        const notFoundSec = $('verify-not-found');
-        const notFoundMsg = $('not-found-code-msg');
-        const resultWrap = $('verify-result-wrap');
-        const emptyGuide = $('verify-empty-guide');
-        const holoCard = $('holo-cert-card');
-
-        let currentDisplayedCode = '';
-        let toastTimer = null;
-
-        function showToast(text, type = 'success') {
-            const wrap = $('verify-toast');
-            const icon = $('verify-toast-icon');
-            const lbl = $('verify-toast-text');
-            if (!wrap || !lbl) return;
-            lbl.textContent = String(text || '');
-            icon.textContent = type === 'error' ? '!' : type === 'info' ? '✦' : '✓';
-            icon.style.color = type === 'error' ? 'var(--neu-rose)' : 'var(--neu-teal)';
-            wrap.classList.add('is-show');
-            if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => wrap.classList.remove('is-show'), 3200);
-        }
-
-        function copyTextSafe(text) {
-            try {
-                const ta = document.createElement('textarea');
-                ta.value = String(text || '');
-                ta.setAttribute('readonly', '');
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                const ok = document.execCommand('copy');
-                document.body.removeChild(ta);
-                return ok;
-            } catch (_) {
-                return false;
-            }
-        }
-
-        function formatThaiDate(isoStr) {
-            try {
-                const d = isoStr ? new Date(isoStr) : new Date();
-                if (isNaN(d.getTime())) return '-';
-                return d.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
-            } catch (_) {
-                return '-';
-            }
-        }
-
-        function normalizeVerifyCode(raw) {
-            const clean = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
-            if (!clean) return '';
-            if (clean === 'DEMO01') return 'RJC-2027-DEMO01';
-            if (clean === 'MD0002') return 'RJC-2027-MD0002';
-            if (clean === 'ALLIED4') return 'RJC-2027-ALLIED4';
-            return clean;
-        }
-
-        function resolveProfessionDisplay(cert) {
-            const allowPublicCneu = Boolean(SHOW_PUBLIC_CNEU || cert?.showPublicCneu === true);
-            if (window.RJCLOUD_CERT && typeof window.RJCLOUD_CERT.getCertificateCreditMeta === 'function') {
-                return window.RJCLOUD_CERT.getCertificateCreditMeta(cert, cert, cert, { hidePublicCneu: !allowPublicCneu });
-            }
-            const explicit = String(cert?.professionGroup || '').trim();
-            const txt = `${cert?.name || ''} ${cert?.position || ''}`;
-            const prof = (explicit === 'พยาบาล' || explicit === 'แพทย์' || explicit === 'บุคลากรสหวิชาชีพ')
-                ? explicit
-                : (/(นพ\.|พญ\.|แพทย์|doctor|\bm\.?d\.?\b)/i.test(txt) && !/พยาบาล/.test(txt)
-                    ? 'แพทย์'
-                    : (/(พว\.|พยาบาล|nurse|\brn\b)/i.test(txt) ? 'พยาบาล' : 'บุคลากรสหวิชาชีพ'));
-            const hrs = String(cert?.trainingHours || '8').trim() || '8';
-
-            if (prof === 'พยาบาล') {
-                return {
-                    professionGroup: 'พยาบาล',
-                    isNurseCneu: false,
-                    creditType: 'HOURS',
-                    badgeLabelTH: 'การรับรองระยะเวลาการฝึกอบรมมาตรฐานวิชาชีพการพยาบาล',
-                    licenseLabelTH: 'เลขที่ใบอนุญาตประกอบวิชาชีพการพยาบาล',
-                    lineTextTH: `รับรองระยะเวลาการฝึกอบรมมาตรฐานวิชาชีพ จำนวน ${hrs} ชั่วโมง`,
-                    trainingHours: hrs
-                };
-            }
-
-            if (prof === 'แพทย์') {
-                const cmeCode = String(cert?.cmeActivityCode || '').trim();
-                const cmeCr = String(cert?.cmeCredits || '').trim();
-                const hasCme = Boolean(cmeCode || cmeCr);
-                return {
-                    professionGroup: 'แพทย์',
-                    isNurseCneu: false,
-                    creditType: hasCme ? 'CME' : 'HOURS',
-                    badgeLabelTH: hasCme ? 'หน่วยคะแนนการศึกษาต่อเนื่องทางการแพทย์ (CME)' : 'การรับรองชั่วโมงการฝึกอบรมวิชาการทางการแพทย์',
-                    licenseLabelTH: 'เลขที่ใบอนุญาตประกอบวิชาชีพเวชกรรม',
-                    lineTextTH: hasCme
-                        ? [cmeCode ? `รหัสกิจกรรม CME: ${cmeCode}` : '', cmeCr ? `จำนวน ${cmeCr} หน่วยคะแนน` : ''].filter(Boolean).join(' • ')
-                        : `รับรองระยะเวลาการฝึกอบรมวิชาการทางการแพทย์ จำนวน ${hrs} ชั่วโมง`,
-                    trainingHours: hrs
-                };
-            }
-
-            return {
-                professionGroup: 'บุคลากรสหวิชาชีพ',
-                isNurseCneu: false,
-                creditType: 'HOURS',
-                badgeLabelTH: 'การรับรองชั่วโมงการพัฒนาสมรรถนะบุคลากรทางการแพทย์',
-                licenseLabelTH: 'เลขที่ใบอนุญาตวิชาชีพ / รหัสประจำตัวบุคลากร',
-                lineTextTH: `รับรองระยะเวลาการพัฒนาสมรรถนะวิชาชีพ จำนวน ${hrs} ชั่วโมง`,
-                trainingHours: hrs
-            };
-        }
-
-        function drawDirectQr(urlText) {
-            const canvas = $('res-qr-canvas');
-            if (!canvas) return;
-            const size = 108;
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, size, size);
-
-            if (typeof window.qrcode === 'function') {
-                try {
-                    const qr = window.qrcode(0, 'M');
-                    qr.addData(String(urlText));
-                    qr.make();
-                    const cnt = qr.getModuleCount();
-                    const cell = (size - 8) / cnt;
-                    ctx.fillStyle = '#1f2b38';
-                    for (let r = 0; r < cnt; r++) {
-                        for (let c = 0; c < cnt; c++) {
-                            if (qr.isDark(r, c)) {
-                                ctx.fillRect(Math.floor(4 + c * cell), Math.floor(4 + r * cell), Math.ceil(cell), Math.ceil(cell));
-                            }
-                        }
-                    }
-                    return;
-                } catch (_) {}
-            }
-            ctx.strokeStyle = '#1f2b38';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(10, 10, size - 20, size - 20);
-            ctx.fillStyle = '#1f2b38';
-            ctx.font = '700 11px JetBrains Mono, monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('VERIFIED', size / 2, size / 2 + 4);
-        }
-
-        // ============================================================================
-        // 3. LAZY-LOAD FIREBASE FIRESTORE (โหลดเฉพาะตอนค้นหารหัสจริง)
-        // ============================================================================
-        let firebaseHandlePromise = null;
-
-        async function getFirestoreLazy() {
-            if (firebaseHandlePromise) return firebaseHandlePromise;
-            firebaseHandlePromise = (async () => {
-                try {
-                    const resolvedCfg = (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.firebaseConfig && window.RJCLOUD_CONFIG.firebaseConfig.apiKey)
-                        ? window.RJCLOUD_CONFIG.firebaseConfig
-                        : DEFAULT_FIREBASE_CONFIG;
-                    const appId = (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.appId) || DEFAULT_APP_ID;
-
-                    const [appMod, authMod, fsMod] = await Promise.all([
-                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-                    ]);
-
-                    const app = appMod.getApps().length === 0 ? appMod.initializeApp(resolvedCfg) : appMod.getApp();
-                    const auth = authMod.getAuth(app);
-                    if (!auth.currentUser) {
-                        try { await authMod.signInAnonymously(auth); } catch (_) {}
-                    }
-                    const db = fsMod.getFirestore(app);
-                    return { db, doc: fsMod.doc, getDoc: fsMod.getDoc, appId };
-                } catch (err) {
-                    console.warn('Firestore lazy-load unavailable:', err);
-                    return null;
-                }
-            })();
-            return firebaseHandlePromise;
-        }
-
-        async function lookupCertificate(rawCode) {
-            const code = normalizeVerifyCode(rawCode);
-            if (!code) {
-                showToast('กรุณากรอกรหัสประกาศนียบัตรก่อนตรวจสอบค่ะ', 'error');
-                return;
-            }
-
-            codeInput.value = code;
-            currentDisplayedCode = code;
-            emptyGuide.classList.add('hidden');
-            notFoundSec.classList.add('hidden');
-            resultWrap.classList.add('hidden');
-            loadingSec.classList.remove('hidden');
-
-            try {
-                const nextUrl = new URL(window.location.href);
-                nextUrl.searchParams.set('code', code);
-                window.history.replaceState({}, '', nextUrl.toString());
-            } catch (_) {}
-
-            let certData = null;
-
-            const isKnownDemo = Boolean(DEMO_CERTIFICATES[code]);
-            if (navigator.onLine && !isKnownDemo) {
-                try {
-                    const handle = await Promise.race([
-                        getFirestoreLazy(),
-                        new Promise((resolve) => setTimeout(() => resolve(null), 6500))
-                    ]);
-                    if (handle && handle.db) {
-                        const snap = await handle.getDoc(
-                            handle.doc(handle.db, 'artifacts', handle.appId, 'public', 'data', 'certificates', code)
-                        );
-                        if (snap.exists()) {
-                            certData = { code: snap.id, ...snap.data(), isDemo: false };
-                        }
-                    }
-                } catch (err) {
-                    console.warn('Firestore lookup warning:', err);
-                }
-            }
-
-            if (!certData && isKnownDemo) {
-                await new Promise((r) => setTimeout(r, 180));
-                certData = DEMO_CERTIFICATES[code];
-            }
-
-            loadingSec.classList.add('hidden');
-
-            if (!certData || certData.status === 'revoked') {
-                notFoundMsg.textContent = certData && certData.status === 'revoked'
-                    ? `รหัสประกาศนียบัตร "${code}" ถูกยกเลิกสถานะการรับรองในระบบแล้วค่ะ`
-                    : `ไม่พบรหัส "${code}" ในทะเบียนประกาศนียบัตรสาธารณะของ organ cloud 2.0 ค่ะ`;
-                notFoundSec.classList.remove('hidden');
-                showToast('ไม่พบข้อมูลรหัสประกาศนียบัตรนี้ในระบบค่ะ', 'error');
-                return;
-            }
-
-            renderVerifiedCertificate(certData);
-            showToast(`ยืนยันความถูกต้องสำเร็จ: ${certData.name}`);
-        }
-
-        // ============================================================================
-        // 4. RENDER VERIFIED CERTIFICATE + ORGAN CLOUD 2.0 CERTIFICATE PREVIEW
-        // ============================================================================
-        function renderVerifiedCertificate(cert) {
-            const meta = resolveProfessionDisplay(cert);
-            const showCneu = Boolean(SHOW_PUBLIC_CNEU || cert?.showPublicCneu === true) && meta.isNurseCneu;
-
-            $('res-name-th').textContent = cert.name || 'ผู้สำเร็จการอบรม';
-            const enEl = $('res-name-en');
-            if (cert.nameEN) {
-                enEl.textContent = cert.nameEN;
-                enEl.classList.remove('hidden');
-            } else {
-                enEl.textContent = '';
-                enEl.classList.add('hidden');
-            }
-
-            const orgParts = [cert.position || meta.professionGroup, cert.hospital || '', cert.department || ''].filter(Boolean);
-            $('res-org-line').textContent = orgParts.join(' • ');
-            $('res-prof-pill').textContent = `กลุ่มวิชาชีพ: ${meta.professionGroup}`;
-            $('res-demo-tag').classList.toggle('hidden', !cert.isDemo);
-
-            const sealCore = $('holo-seal-core');
-            const creditHeading = $('res-credit-heading');
-            const creditBadge = $('res-credit-badge');
-            const creditMain = $('res-credit-main');
-            const creditSub = $('res-credit-sub');
-
-            if (showCneu) {
-                sealCore.classList.remove('is-rose');
-                creditHeading.textContent = meta.badgeLabelTH;
-                creditBadge.textContent = 'CNEU VERIFIED';
-                creditMain.textContent = meta.lineTextTH;
-                creditSub.textContent = 'ผ่านการรับรองตามเกณฑ์มาตรฐานหลักสูตรปี 2027 สำหรับพยาบาลวิชาชีพ';
-            } else {
-                sealCore.classList.toggle('is-rose', meta.professionGroup === 'บุคลากรสหวิชาชีพ');
-                creditHeading.textContent = meta.badgeLabelTH;
-                creditBadge.textContent = meta.creditType === 'CME' ? 'CME VERIFIED' : `${meta.trainingHours} HRS VERIFIED`;
-                creditMain.textContent = meta.lineTextTH;
-                creditSub.textContent = 'ผ่านการฝึกอบรมและประเมินผลตามเกณฑ์มาตรฐานหลักสูตรปี 2027 ด้วยมาตรฐานและเกียรติทางวิชาการเท่าเทียมกันทุกกลุ่มวิชาชีพ';
-            }
-
-            $('res-code').textContent = cert.code || '-';
-            $('res-license-label').textContent = meta.licenseLabelTH;
-            $('res-license').textContent = cert.license || '-';
-            $('res-course-th').textContent = cert.courseTitleTH || 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ';
-            $('res-course-en').textContent = cert.courseTitleEN || 'Organ Donation & Transplantation Clinical Coordination Program';
-            $('res-issued-at').textContent = formatThaiDate(cert.issuedAt);
-
-            const evalParts = [
-                cert.posttestScore ? `Post-test ${cert.posttestScore}` : 'Post-test ≥ 80%',
-                typeof cert.skillLabBestScore === 'number' ? `AI Skill Lab ${cert.skillLabBestScore}/100` : 'AI Skill Lab ผ่านเกณฑ์'
-            ];
-            $('res-eval-meta').textContent = evalParts.join(' • ');
-
-            $('res-org-title').textContent = cert.orgTitleTH || 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี';
-            $('res-signer').textContent = [cert.signerName || '', cert.signerPosition ? `(${cert.signerPosition})` : ''].filter(Boolean).join(' ');
-
-            const directUrl = buildVerifyShareUrl(cert.code);
-            drawDirectQr(directUrl);
-
-            // วาดตัวอย่างใบประกาศนียบัตรธีม organ cloud 2.0
-            const certCanvas = $('res-cert-canvas');
-            const certPreviewWrap = $('res-cert-preview-wrap');
-            if (certCanvas && window.RJCLOUD_CERT && typeof window.RJCLOUD_CERT.drawMinimalistCertificate === 'function') {
-                certPreviewWrap.classList.remove('hidden');
-                const tplObj = {
-                    orgTitleTH: cert.orgTitleTH,
-                    courseTitleTH: cert.courseTitleTH,
-                    courseTitleEN: cert.courseTitleEN,
-                    signerName: cert.signerName,
-                    signerPosition: cert.signerPosition,
-                    trainingHours: meta.trainingHours,
-                    showPublicCneu: showCneu
-                };
-                const userObj = {
-                    name: cert.name,
-                    nameEN: cert.nameEN,
-                    license: cert.license,
-                    hospital: cert.hospital,
-                    professionGroup: meta.professionGroup,
-                    cneuEligible: showCneu,
-                    certificateCode: cert.code,
-                    certificateIssuedAt: cert.issuedAt
-                };
-                window.RJCLOUD_CERT.drawMinimalistCertificate(certCanvas, tplObj, userObj, directUrl).catch(() => {});
-            } else if (certPreviewWrap) {
-                certPreviewWrap.classList.add('hidden');
-            }
-
-            resultWrap.classList.remove('hidden');
-            resultWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
-        function buildVerifyShareUrl(code) {
-            try {
-                const loc = window.location;
-                if ((loc.protocol === 'https:' || loc.protocol === 'http:') && !/(googleusercontent|usercontent\.goog|webcontainer|sandbox|srcdoc|blob:)/i.test(loc.href)) {
-                    const u = new URL(loc.href.split('?')[0].split('#')[0]);
-                    u.searchParams.set('code', code);
-                    return u.toString();
-                }
-            } catch (_) {}
-            return `https://learn.coerj.com/verify.html?code=${encodeURIComponent(code)}`;
-        }
-
-        // ============================================================================
-        // 5. INTERACTIVE 3D HOLOGRAM TILT, THEME TOGGLE (rjcloud_theme_v2) & EVENTS
-        // ============================================================================
-        function syncThemeButton() {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            $('theme-icon').textContent = isDark ? '☀️' : '🌙';
-            $('theme-label').textContent = isDark ? 'โหมดสว่าง' : 'โหมดมืด';
-        }
-
-        $('btn-theme-toggle').addEventListener('click', () => {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            const next = isDark ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            const meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', next === 'dark' ? '#1c222b' : '#e6ebf0');
-            try {
-                localStorage.setItem(THEME_KEY, next);
-                localStorage.setItem('rjcloud_theme', next);
-            } catch (_) {}
-            syncThemeButton();
+      const copyBtn = document.getElementById('btnCopyVerifyUrl');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const shareUrl = `${location.origin}${location.pathname}?code=${encodeURIComponent(r.code || state.code)}&lang=${encodeURIComponent(currentLang)}`;
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = shareUrl;
+            ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast(t.copied);
+          } catch (_) {}
         });
+      }
+    }
 
-        function applyHoloTilt(clientX, clientY) {
-            if (!holoCard || resultWrap.classList.contains('hidden')) return;
-            const rect = holoCard.getBoundingClientRect();
-            if (rect.width <= 0 || rect.height <= 0) return;
-            const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-            const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-            const rotY = (px - 0.5) * 8;
-            const rotX = (0.5 - py) * 6;
-            holoCard.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
-            holoCard.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
-            holoCard.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-        }
+    async function verifyCode(rawCode) {
+      const code = String(rawCode || '').trim().toUpperCase();
+      if (!code) return;
+      codeInput.value = code;
 
-        function resetHoloTilt() {
-            if (!holoCard) return;
-            holoCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
-            holoCard.style.setProperty('--mx', '50%');
-            holoCard.style.setProperty('--my', '30%');
-        }
+      resultContainer.classList.remove('hidden');
+      resultContainer.innerHTML = `<div class="ceramic-card p-8 text-center text-sm font-display font-bold animate-pulse" style="color: var(--teal);">⏳ ${currentLang === 'en' ? 'Verifying credential...' : 'กำลังตรวจสอบฐานข้อมูลใบประกาศนียบัตร...'}</div>`;
 
-        holoCard.addEventListener('mousemove', (e) => applyHoloTilt(e.clientX, e.clientY));
-        holoCard.addEventListener('mouseleave', resetHoloTilt);
-        holoCard.addEventListener('touchmove', (e) => {
-            if (e.touches && e.touches[0]) applyHoloTilt(e.touches[0].clientX, e.touches[0].clientY);
-        }, { passive: true });
-        holoCard.addEventListener('touchend', resetHoloTilt);
+      // 1. Check built-in Demo codes
+      if (DEMO_CERTS[code]) {
+        renderResult({ found: true, record: DEMO_CERTS[code], code });
+        return;
+      }
 
-        searchForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            lookupCertificate(codeInput.value);
-        });
-
-        document.querySelectorAll('.demo-chip').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                lookupCertificate(btn.getAttribute('data-demo-code') || '');
+      // 2. Check current learner's local session (for instant self-preview)
+      try {
+        const localRaw = localStorage.getItem('rjcloud_user_v2') || localStorage.getItem('rjcloud_organ_state_v2027');
+        if (localRaw) {
+          const parsed = JSON.parse(localRaw);
+          const u = parsed?.user || parsed;
+          if (u && (String(u.certificateCode || '').toUpperCase() === code || String(u.learnerRefCode || u.license || '').toUpperCase() === code)) {
+            renderResult({
+              found: true,
+              code,
+              record: {
+                code: u.certificateCode || code,
+                name: u.name,
+                nameEN: u.nameEN,
+                learnerRefCode: u.learnerRefCode || u.license,
+                hospital: u.hospital,
+                country: u.country || 'Thailand',
+                courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
+                courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
+                trainingHours: '8',
+                posttestScore: u.posttest,
+                skillLabBestScore: u.skillLabBestScore ?? u.skillLabLastScore,
+                issuedAt: u.certificateIssuedAt || u.updatedAt
+              }
             });
-        });
-
-        $('btn-copy-verify-link').addEventListener('click', () => {
-            const url = buildVerifyShareUrl(currentDisplayedCode || 'RJC-2027-DEMO01');
-            const ok = copyTextSafe(url);
-            showToast(ok ? 'คัดลอกลิงก์หน้าตรวจสอบประกาศนียบัตรเรียบร้อยค่ะ' : 'ไม่สามารถคัดลอกลิงก์ได้ในขณะนี้ค่ะ', ok ? 'success' : 'error');
-        });
-
-        $('btn-download-cert-png').addEventListener('click', () => {
-            const canvas = $('res-cert-canvas');
-            if (!canvas) return;
-            if (window.RJCLOUD_CERT && typeof window.RJCLOUD_CERT.downloadCanvasAsPng === 'function') {
-                const ok = window.RJCLOUD_CERT.downloadCanvasAsPng(canvas, currentDisplayedCode || 'organcloud');
-                showToast(ok ? 'ดาวน์โหลดรูปใบประกาศนียบัตร (PNG) เรียบร้อยแล้วค่ะ' : 'ไม่สามารถดาวน์โหลดไฟล์ได้ชั่วคราวค่ะ', ok ? 'success' : 'error');
-            }
-        });
-
-        $('btn-print-verify').addEventListener('click', () => {
-            window.print();
-        });
-
-        syncThemeButton();
-        const urlCode = new URLSearchParams(window.location.search).get('code');
-        if (urlCode) {
-            lookupCertificate(urlCode);
+            return;
+          }
         }
-    </script>
+      } catch (_) {}
+
+      // 3. Query Firestore public certificates registry & fallback elearning_users
+      if (db) {
+        try {
+          const certSnap = await getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'certificates', code));
+          if (certSnap.exists()) {
+            renderResult({ found: true, record: { code, ...certSnap.data() }, code });
+            return;
+          }
+          const qRef = query(collection(db, 'artifacts', APP_ID, 'public', 'data', 'elearning_users'), where('certificateCode', '==', code));
+          const qSnap = await getDocs(qRef);
+          if (!qSnap.empty) {
+            const d = qSnap.docs[0].data();
+            renderResult({
+              found: true,
+              code,
+              record: {
+                code: d.certificateCode,
+                name: d.name,
+                nameEN: d.nameEN,
+                learnerRefCode: d.learnerRefCode || d.license,
+                hospital: d.hospital,
+                country: d.country || 'Thailand',
+                courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
+                courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
+                trainingHours: '8',
+                posttestScore: d.posttest,
+                skillLabBestScore: d.skillLabBestScore ?? d.skillLabLastScore,
+                issuedAt: d.certificateIssuedAt || d.updatedAt
+              }
+            });
+            return;
+          }
+        } catch (err) {
+          console.warn('Firestore verify query failed:', err);
+        }
+      }
+
+      renderResult({ found: false, record: null, code });
+    }
+
+    // Event bindings
+    document.getElementById('verifyForm').addEventListener('submit', e => {
+      e.preventDefault();
+      verifyCode(codeInput.value);
+    });
+    document.getElementById('btnTryDemoTh').addEventListener('click', () => verifyCode('RJC-2027-DEMO-TH'));
+    document.getElementById('btnTryDemoEn').addEventListener('click', () => {
+      currentLang = 'en';
+      applyLangUi();
+      verifyCode('RJC-2027-INTL-EN');
+    });
+    langSwitch.querySelectorAll('[data-set-lang]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentLang = btn.getAttribute('data-set-lang') === 'en' ? 'en' : 'th';
+        try { localStorage.setItem('rjcloud_lang_v2', currentLang); } catch (_) {}
+        applyLangUi();
+      });
+    });
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
+      try { localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
+    });
+
+    // Init
+    themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+    applyLangUi();
+    const initialCode = new URLSearchParams(window.location.search).get('code');
+    if (initialCode) verifyCode(initialCode);
+  </script>
 </body>
 </html>
