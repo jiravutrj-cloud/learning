@@ -860,6 +860,10 @@
   // ============================================================================
   // 7. UNIFIED THEME & SMOOTH PAGE TRANSITION HELPERS
   // ============================================================================
+  let smoothIsNavigating = false;
+  let smoothVeilTimer = null;
+  let smoothTransitionsBound = false;
+
   function resolvePreferredTheme() {
     try {
       const saved = global.localStorage && global.localStorage.getItem(STORAGE_KEYS.THEME);
