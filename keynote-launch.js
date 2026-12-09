@@ -1,20 +1,19 @@
 /* ============================================================================
  * organ cloud 2.0 — e-Learning Keynote Launch, Language-First Entry & Cinema Audio
  * File: keynote-launch.js (Drop-in Production Module for learn.coerj.com)
- * Version: 2027.99-bilingual-keynote
+ * Version: 2027.102-spatial-glass-keynote (Complete Full-File Edition)
  * Public Export: window.RJCLOUD_KEYNOTE
- * Upgrades:
+ * Features:
  *   1. Language-First Champagne Frosted Split Capsule (ภาษาไทย | English) with
- *      Liquid-Champagne Sliding Thumb on BOTH Welcome Card & Dawn Peach Hero Stage
+ *      Liquid-Champagne Sliding Thumb on Welcome Card & Dawn Peach Hero Stage
  *   2. Global Language Sync (?lang=th|en <-> localStorage rjcloud_lang_v2) +
  *      CustomEvent 'rjcloud:lang-change' for instant classroom localization
  *   3. Single-Language Keynote Narration (TH: 1–3 only | EN: 4–6 only) via
- *      Bit-Transparent Native OS Audio (Zero 24kHz->48kHz WebAudio Crackle/Aliasing)
- *   4. Upgraded 60 BPM Stereo Hall Reverb Cinema Score (Pure-Sine Silk Pad +
- *      Intimate Felt Piano + Vocal-Pocket EQ + Silk Auto-Ducking + Entrance Chime)
+ *      Bit-Transparent Native OS Audio + Static ./audio/ + Worker 24kHz TTS + IDB
+ *   4. 60 BPM Stereo Hall Reverb Cinema Score (Pure-Sine Silk Pad + Felt Piano +
+ *      Vocal-Pocket EQ + Silk Auto-Ducking + Spatial Crystal Chime)
  *   5. Auto-hides floating Mentor FAB (#ocMentorFab) while on .hero-dawn-stage
  *      so RAJAVITHI HOSPITAL signature remains 100% crisp and unobstructed
- *   6. Cloudflare Worker Edge Gateway First + Apps Script Fallback + IndexedDB Cache
  * ============================================================================ */
 
 (function (global) {
@@ -26,7 +25,782 @@
   }
 
   // ==========================================================================
-  // 5. STYLES (VISIONOS SPATIAL GLASS + CHAMPAGNE CAPSULE + MENTOR FAB GUARD)
+  // 1. CONFIGURATION, BILINGUAL KEYNOTE SCRIPT & GLOBAL LANGUAGE SYNC
+  // ==========================================================================
+  var AUDIO_BASE_DIR = './audio/';
+  var AUDIO_VER = '202799';
+  var DEFAULT_GATEWAY_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+  var LEGACY_GAS_URL =
+    'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
+  var LANG_STORAGE_KEY = 'rjcloud_lang_v2';
+  var IDB_NAME = 'rjcloud_keynote_audio_v2';
+  var IDB_STORE = 'wav_blobs';
+  var SILENT_UNLOCK_WAV =
+    'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+  var KEYNOTE_SEGMENTS_BY_LANG = {
+    th: [
+      {
+        id: 'kn_1',
+        lang: 'th',
+        file: 'keynote-1.wav',
+        gapAfterMs: 320,
+        text: 'ยินดีต้อนรับบุคลากรทางการแพทย์ทุกท่าน เข้าสู่ระบบอีเลิร์นนิง ออร์แกน คลาวด์ สองจุดศูนย์ ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี เพื่อยกระดับทักษะการรับบริจาคและปลูกถ่ายอวัยวะ สู่มาตรฐานปีสองพันยี่สิบเจ็ดค่ะ'
+      },
+      {
+        id: 'kn_2',
+        lang: 'th',
+        file: 'keynote-2.wav',
+        gapAfterMs: 300,
+        text: 'ภายในแพลตฟอร์ม ประกอบด้วยเส้นทางการเรียนรู้ครบ 5 ขั้นตอน ตั้งแต่แบบทดสอบก่อนเรียน บทเรียนออนไลน์พร้อมผู้ช่วยวิชาการเอไอ ระบบเทียบโอนชั่วโมงอบรมออนไซต์อัตโนมัติ จนถึงแบบทดสอบหลังเรียน และใบประกาศนียบัตรดิจิทัลพร้อมคิวอาร์โค้ดสำหรับตรวจสอบรับรองค่ะ'
+      },
+      {
+        id: 'kn_3',
+        lang: 'th',
+        file: 'keynote-3.wav',
+        gapAfterMs: 0,
+        text: 'พร้อมสัมผัสห้องฝึกสื่อสาร เอไอ สกิล แล็บ 10 สเต็ป กรณีศึกษาคุณฌิชา ภายในห้องรับรองญาติสามมิติ อาคารอุบัติเหตุฉุกเฉิน โรงพยาบาลราชวิถี ด้วยหลักสไปค์และดีคัปปลิ้ง ที่ปกป้องข้อมูลตามมาตรฐานพีดีพีเอร้อยเปอร์เซ็นต์ เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญแตะปุ่มภาษาไทยเพื่อเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ'
+      }
+    ],
+    en: [
+      {
+        id: 'kn_4',
+        lang: 'en',
+        file: 'keynote-4-en.wav',
+        gapAfterMs: 320,
+        text: 'Welcome, healthcare professionals, to Organ Cloud 2.0, the e-Learning platform by the Center of Excellence in Organ Transplantation at Rajavithi Hospital, elevating clinical excellence in organ donation and transplantation toward the 2027 standard.'
+      },
+      {
+        id: 'kn_5',
+        lang: 'en',
+        file: 'keynote-5-en.wav',
+        gapAfterMs: 300,
+        text: 'Explore our structured clinical learning journey featuring pre-test diagnostics, AI-assisted clinical briefings, post-test assessment, and QR-verified bilingual digital certificates designed for multidisciplinary healthcare professionals worldwide.'
+      },
+      {
+        id: 'kn_6',
+        lang: 'en',
+        file: 'keynote-6-en.wav',
+        gapAfterMs: 0,
+        text: 'Experience our interactive ten-step 3D AI Skill Lab featuring the Nicha case inside a simulated family consultation room, built on SPIKES and Decoupling principles with full privacy protection. Because one donor can save up to eight lives, please tap English to begin your journey. Thank you.'
+      }
+    ]
+  };
+
+  var ALL_KEYNOTE_SEGMENTS = KEYNOTE_SEGMENTS_BY_LANG.th.concat(KEYNOTE_SEGMENTS_BY_LANG.en);
+
+  function isRealHost() {
+    if (typeof global.__RJ_IS_REAL_HOST === 'boolean') return global.__RJ_IS_REAL_HOST;
+    try {
+      var loc = global.location;
+      return Boolean(
+        loc &&
+          (loc.protocol === 'https:' || loc.protocol === 'http:') &&
+          loc.origin !== 'null' &&
+          !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href)
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function detectInitialLang() {
+    try {
+      var p = new URLSearchParams(global.location.search);
+      var qLang = String(p.get('lang') || '').toLowerCase();
+      if (qLang === 'en' || qLang === 'th') {
+        if (global.localStorage) global.localStorage.setItem(LANG_STORAGE_KEY, qLang);
+        return qLang;
+      }
+      if (global.__RJ_INIT_LANG === 'en' || global.__RJ_INIT_LANG === 'th') {
+        return global.__RJ_INIT_LANG;
+      }
+      var saved = global.localStorage && global.localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === 'en' || saved === 'th') return saved;
+    } catch (_) {}
+    return 'th';
+  }
+
+  var currentLang = detectInitialLang();
+  var welcomeDismissed = false;
+  var voicePlaying = false;
+  var voiceLoading = false;
+  var voiceSessionToken = 0;
+  var activeGapTimer = null;
+
+  var dockEl = null;
+  var btnVoiceEl = null;
+  var btnMusicEl = null;
+  var dockLangSwitchEl = null;
+  var welcomeOverlayEl = null;
+  var heroLangCapsuleEl = null;
+  var origEnterBtnRef = null;
+  var glideTimerHero = null;
+  var glideTimerWelcome = null;
+
+  function syncHeroStageCopy(lang) {
+    var heroStage = document.querySelector('.hero-dawn-stage');
+    if (!heroStage) return;
+
+    // Sync either built-in .hero-lang-capsule (v2027.102) or injected #rjKeynoteHeroLangCapsule
+    var capsules = heroStage.querySelectorAll('.hero-lang-capsule, #rjKeynoteHeroLangCapsule');
+    for (var i = 0; i < capsules.length; i++) {
+      var cap = capsules[i];
+      cap.setAttribute('data-lang', lang);
+      cap.setAttribute('data-active-lang', lang);
+      var btns = cap.querySelectorAll('.hero-lang-btn, .kn-split-btn');
+      for (var j = 0; j < btns.length; j++) {
+        var b = btns[j];
+        var bLang = b.getAttribute('data-enter-lang') || (j === 0 ? 'th' : 'en');
+        b.classList.toggle('is-selected', bLang === lang);
+      }
+    }
+  }
+
+  function setLanguage(nextLang, opts) {
+    var lang = nextLang === 'en' ? 'en' : 'th';
+    var o = opts || {};
+    var changed = lang !== currentLang;
+    currentLang = lang;
+
+    try {
+      if (document.documentElement) document.documentElement.setAttribute('lang', lang);
+      if (global.localStorage) global.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch (_) {}
+
+    if (dockLangSwitchEl) {
+      dockLangSwitchEl.setAttribute('data-lang', lang);
+      dockLangSwitchEl.querySelectorAll('[data-kn-lang]').forEach(function (b) {
+        b.classList.toggle('is-active', b.getAttribute('data-kn-lang') === lang);
+      });
+    }
+
+    syncHeroStageCopy(lang);
+    syncHudUi();
+
+    try {
+      global.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang } }));
+    } catch (_) {}
+
+    if (changed && o.syncVoice !== false && (voicePlaying || voiceLoading)) {
+      startKeynoteNarration(lang);
+    }
+  }
+
+  // ==========================================================================
+  // 2. BIT-TRANSPARENT NATIVE OS VOICE + INDEXEDDB + EDGE TTS FALLBACK
+  // ==========================================================================
+  var nativeVoiceEl = null;
+  var voiceUnlocked = false;
+  try {
+    nativeVoiceEl = new Audio();
+    nativeVoiceEl.playsInline = true;
+    nativeVoiceEl.setAttribute('playsinline', '');
+    nativeVoiceEl.preload = 'auto';
+    nativeVoiceEl.volume = 0.98;
+  } catch (_) {}
+
+  var blobUrlCache = {};
+  var blobPromiseCache = {};
+
+  function unlockNativeVoiceEl() {
+    if (!nativeVoiceEl || voiceUnlocked) return;
+    try {
+      nativeVoiceEl.muted = true;
+      nativeVoiceEl.src = SILENT_UNLOCK_WAV;
+      var p = nativeVoiceEl.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          voiceUnlocked = true;
+          try {
+            nativeVoiceEl.pause();
+            nativeVoiceEl.currentTime = 0;
+          } catch (_) {}
+          nativeVoiceEl.muted = false;
+        }).catch(function () {
+          nativeVoiceEl.muted = false;
+        });
+      } else {
+        voiceUnlocked = true;
+        nativeVoiceEl.muted = false;
+      }
+    } catch (_) {
+      try { nativeVoiceEl.muted = false; } catch (__) {}
+    }
+  }
+
+  function openKeynoteIdb() {
+    return new Promise(function (resolve) {
+      try {
+        if (!global.indexedDB || !global.location.origin || global.location.origin === 'null') {
+          return resolve(null);
+        }
+        var req = global.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function (ev) {
+          var db = ev.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbGetBlob(key) {
+    var db = await openKeynoteIdb();
+    if (!db || !key) return null;
+    return new Promise(function (resolve) {
+      try {
+        var req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+        req.onsuccess = function () {
+          var b = req.result;
+          resolve(b instanceof Blob && b.size > 4800 ? b : null);
+        };
+        req.onerror = function () { resolve(null); };
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  function idbPutBlob(key, blob) {
+    if (!key || !(blob instanceof Blob) || blob.size <= 4800) return;
+    openKeynoteIdb().then(function (db) {
+      if (!db) return;
+      try {
+        db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(blob, key);
+      } catch (_) {}
+    });
+  }
+
+  function pcm16Base64ToWavBlob(b64, sampleRate) {
+    try {
+      var clean = String(b64 || '')
+        .replace(/^data:audio\/[^;]+;base64,/i, '')
+        .replace(/[\r\n\s]+/g, '')
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+      while (clean.length % 4 !== 0) clean += '=';
+      var bin = global.atob(clean);
+      var raw = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
+      if (raw.byteLength < 64) return null;
+      if (
+        raw[0] === 0x52 && raw[1] === 0x49 && raw[2] === 0x46 && raw[3] === 0x46 &&
+        raw[8] === 0x57 && raw[9] === 0x41 && raw[10] === 0x56 && raw[11] === 0x45
+      ) {
+        return new Blob([raw], { type: 'audio/wav' });
+      }
+      var sr = sampleRate || 24000;
+      var dataLen = raw.byteLength - (raw.byteLength % 2);
+      var out = new ArrayBuffer(44 + dataLen);
+      var v = new DataView(out);
+      var ws = function (o, s) {
+        for (var j = 0; j < s.length; j++) v.setUint8(o + j, s.charCodeAt(j));
+      };
+      ws(0, 'RIFF');
+      v.setUint32(4, 36 + dataLen, true);
+      ws(8, 'WAVE');
+      ws(12, 'fmt ');
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true);
+      v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true);
+      v.setUint32(28, sr * 2, true);
+      v.setUint16(32, 2, true);
+      v.setUint16(34, 16, true);
+      ws(36, 'data');
+      v.setUint32(40, dataLen, true);
+      new Uint8Array(out, 44).set(raw.subarray(0, dataLen));
+      return new Blob([out], { type: 'audio/wav' });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function resolveSegmentBlobUrl(seg) {
+    if (!seg || !seg.id) return Promise.resolve('');
+    if (blobUrlCache[seg.id]) return Promise.resolve(blobUrlCache[seg.id]);
+    if (blobPromiseCache[seg.id]) return blobPromiseCache[seg.id];
+
+    blobPromiseCache[seg.id] = (async function () {
+      // 1. Static GitHub Edge WAV (./audio/keynote-*.wav)
+      var staticCandidates = isRealHost()
+        ? [AUDIO_BASE_DIR + encodeURIComponent(seg.file) + '?v=' + AUDIO_VER]
+        : ['https://learn.coerj.com/audio/' + encodeURIComponent(seg.file) + '?v=' + AUDIO_VER];
+
+      for (var s = 0; s < staticCandidates.length; s++) {
+        try {
+          var res = await fetch(staticCandidates[s], { cache: 'force-cache' });
+          if (res && res.ok) {
+            var ctype = String(res.headers.get('content-type') || '');
+            if (ctype.indexOf('text/html') === -1) {
+              var b = await res.blob();
+              if (b && b.size > 4800) {
+                var u = URL.createObjectURL(b);
+                blobUrlCache[seg.id] = u;
+                return u;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2. IndexedDB Cache
+      var cached = await idbGetBlob(seg.id);
+      if (cached) {
+        var cachedUrl = URL.createObjectURL(cached);
+        blobUrlCache[seg.id] = cachedUrl;
+        return cachedUrl;
+      }
+
+      // 3. Cloudflare Worker 24kHz TTS (Sulafat) -> Apps Script Fallback
+      var endpoints = [DEFAULT_GATEWAY_URL, LEGACY_GAS_URL];
+      for (var e = 0; e < endpoints.length; e++) {
+        try {
+          var gwRes = await fetch(endpoints[e], {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'callGeminiTTS',
+              text: seg.text,
+              style: '',
+              voiceName: 'Sulafat'
+            })
+          });
+          if (!gwRes || !gwRes.ok) continue;
+          var data = JSON.parse((await gwRes.text()) || '{}');
+          var b64 = (data.inlineData && data.inlineData.data) || data.audioBase64 || data.audio || '';
+          if (b64) {
+            var wavBlob = pcm16Base64ToWavBlob(b64, 24000);
+            if (wavBlob && wavBlob.size > 4800) {
+              idbPutBlob(seg.id, wavBlob);
+              var genUrl = URL.createObjectURL(wavBlob);
+              blobUrlCache[seg.id] = genUrl;
+              return genUrl;
+            }
+          }
+        } catch (_) {}
+      }
+
+      delete blobPromiseCache[seg.id];
+      return '';
+    })();
+
+    return blobPromiseCache[seg.id];
+  }
+
+  function playUrlOnNativeAudio(url, myToken) {
+    return new Promise(function (resolve) {
+      if (!nativeVoiceEl || !url || voiceSessionToken !== myToken) return resolve(false);
+      var settled = false;
+      var finish = function (ok) {
+        if (settled) return;
+        settled = true;
+        try {
+          nativeVoiceEl.onplaying = null;
+          nativeVoiceEl.onended = null;
+          nativeVoiceEl.onerror = null;
+        } catch (_) {}
+        resolve(ok);
+      };
+
+      try {
+        nativeVoiceEl.muted = false;
+        nativeVoiceEl.volume = 0.98;
+        nativeVoiceEl.onplaying = function () {
+          if (voiceSessionToken === myToken) {
+            voiceLoading = false;
+            setMusicDucked(true);
+            syncHudUi();
+          }
+        };
+        nativeVoiceEl.onended = function () {
+          finish(voiceSessionToken === myToken);
+        };
+        nativeVoiceEl.onerror = function () {
+          finish(false);
+        };
+        nativeVoiceEl.src = url;
+        nativeVoiceEl.load();
+        var p = nativeVoiceEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            if (voiceSessionToken === myToken) {
+              voiceLoading = false;
+              syncHudUi();
+            }
+          }).catch(function () {
+            finish(false);
+          });
+        }
+      } catch (_) {
+        finish(false);
+      }
+    });
+  }
+
+  function stopVoice() {
+    voiceSessionToken += 1;
+    voicePlaying = false;
+    voiceLoading = false;
+    clearTimeout(activeGapTimer);
+    activeGapTimer = null;
+    if (nativeVoiceEl) {
+      try {
+        nativeVoiceEl.onplaying = null;
+        nativeVoiceEl.onended = null;
+        nativeVoiceEl.onerror = null;
+        nativeVoiceEl.pause();
+        nativeVoiceEl.currentTime = 0;
+      } catch (_) {}
+    }
+    setMusicDucked(false);
+    syncHudUi();
+  }
+
+  async function startKeynoteNarration(langOverride) {
+    var langLock = langOverride === 'en' ? 'en' : (langOverride === 'th' ? 'th' : currentLang);
+    var playlist = KEYNOTE_SEGMENTS_BY_LANG[langLock] || KEYNOTE_SEGMENTS_BY_LANG.th;
+
+    stopVoice();
+    unlockNativeVoiceEl();
+    var myToken = ++voiceSessionToken;
+    voicePlaying = true;
+    voiceLoading = true;
+    setMusicDucked(true);
+    syncHudUi();
+
+    for (var i = 0; i < playlist.length; i++) {
+      if (voiceSessionToken !== myToken) return;
+      var seg = playlist[i];
+      if (i + 1 < playlist.length) {
+        resolveSegmentBlobUrl(playlist[i + 1]).catch(function () {});
+      }
+
+      var url = await resolveSegmentBlobUrl(seg);
+      if (voiceSessionToken !== myToken) return;
+      if (!url) continue;
+
+      var ok = await playUrlOnNativeAudio(url, myToken);
+      if (voiceSessionToken !== myToken) return;
+      if (!ok) break;
+
+      if (i < playlist.length - 1 && seg.gapAfterMs > 0) {
+        await new Promise(function (r) {
+          activeGapTimer = setTimeout(r, seg.gapAfterMs);
+        });
+      }
+    }
+
+    if (voiceSessionToken === myToken) {
+      voicePlaying = false;
+      voiceLoading = false;
+      setMusicDucked(false);
+      syncHudUi();
+    }
+  }
+
+  // ==========================================================================
+  // 3. 60 BPM STEREO HALL REVERB CINEMA SCORE & SPATIAL CRYSTAL CHIME
+  // ==========================================================================
+  var musicCtx = null;
+  var musicMaster = null;
+  var musicPadBus = null;
+  var musicPianoBus = null;
+  var musicChimeBus = null;
+  var musicOn = false;
+  var musicTimer = null;
+  var nextBarTime = 0;
+  var barCursor = 0;
+  var activeOscNodes = new Set();
+
+  var VOL_MUSIC_IDLE = 0.36;
+  var VOL_MUSIC_DUCKED = 0.085;
+
+  var DAWN_CHORD_BARS = [
+    {
+      bass: 77.78,
+      pad: [155.56, 233.08, 349.23, 392.00, 587.33],
+      notes: [
+        { b: 0.0, f: 466.16, v: 0.58, d: 3.4 },
+        { b: 1.5, f: 698.46, v: 0.54, d: 3.0 },
+        { b: 3.0, f: 783.99, v: 0.62, d: 4.0 },
+        { b: 5.5, f: 587.33, v: 0.46, d: 3.0 }
+      ]
+    },
+    {
+      bass: 65.41,
+      pad: [130.81, 196.00, 293.66, 311.13, 466.16],
+      notes: [
+        { b: 0.0, f: 392.00, v: 0.55, d: 3.4 },
+        { b: 1.5, f: 587.33, v: 0.52, d: 3.0 },
+        { b: 3.0, f: 622.25, v: 0.60, d: 4.0 },
+        { b: 5.5, f: 466.16, v: 0.44, d: 3.0 }
+      ]
+    },
+    {
+      bass: 103.83,
+      pad: [207.65, 311.13, 466.16, 523.25, 783.99],
+      notes: [
+        { b: 0.0, f: 523.25, v: 0.60, d: 3.6 },
+        { b: 1.5, f: 783.99, v: 0.56, d: 3.4 },
+        { b: 3.0, f: 622.25, v: 0.50, d: 3.8 },
+        { b: 5.5, f: 523.25, v: 0.45, d: 2.8 }
+      ]
+    },
+    {
+      bass: 116.54,
+      pad: [233.08, 349.23, 523.25, 587.33, 783.99],
+      notes: [
+        { b: 0.0, f: 587.33, v: 0.58, d: 3.6 },
+        { b: 2.0, f: 523.25, v: 0.52, d: 3.2 },
+        { b: 4.0, f: 392.00, v: 0.48, d: 3.8 },
+        { b: 6.0, f: 349.23, v: 0.42, d: 3.0 }
+      ]
+    }
+  ];
+
+  function ensureCinemaGraph() {
+    var AC = global.AudioContext || global.webkitAudioContext;
+    if (!AC) return null;
+    if (!musicCtx) {
+      try {
+        musicCtx = new AC({ latencyHint: 'playback' });
+      } catch (_) {
+        try { musicCtx = new AC(); } catch (__) { return null; }
+      }
+    }
+    if (musicCtx.state === 'suspended') {
+      try { musicCtx.resume().catch(function () {}); } catch (_) {}
+    }
+    if (musicMaster) return musicCtx;
+
+    try {
+      musicMaster = musicCtx.createGain();
+      musicMaster.gain.setValueAtTime(0.0001, musicCtx.currentTime);
+
+      var pocket = musicCtx.createBiquadFilter();
+      pocket.type = 'peaking';
+      pocket.frequency.value = 2400;
+      pocket.Q.value = 0.85;
+      pocket.gain.value = -4.5;
+
+      var silkLp = musicCtx.createBiquadFilter();
+      silkLp.type = 'lowpass';
+      silkLp.frequency.value = 4600;
+
+      musicMaster.connect(pocket);
+      pocket.connect(silkLp);
+      silkLp.connect(musicCtx.destination);
+
+      var sr = musicCtx.sampleRate || 48000;
+      var irLen = Math.floor(sr * 2.6);
+      var irBuf = musicCtx.createBuffer(2, irLen, sr);
+      for (var c = 0; c < 2; c++) {
+        var ch = irBuf.getChannelData(c);
+        var lp = 0;
+        for (var i = 0; i < irLen; i++) {
+          var env = Math.pow(1 - i / irLen, 2.7);
+          lp += 0.22 * ((Math.random() * 2 - 1) - lp);
+          ch[i] = lp * env * 0.9;
+        }
+      }
+      var conv = musicCtx.createConvolver();
+      conv.buffer = irBuf;
+      var wet = musicCtx.createGain();
+      wet.gain.value = 0.54;
+      conv.connect(wet);
+      wet.connect(musicMaster);
+
+      var dry = musicCtx.createGain();
+      dry.gain.value = 0.62;
+      dry.connect(musicMaster);
+
+      var padLp = musicCtx.createBiquadFilter();
+      padLp.type = 'lowpass';
+      padLp.frequency.value = 760;
+      padLp.connect(dry);
+      padLp.connect(conv);
+      musicPadBus = padLp;
+
+      musicPianoBus = musicCtx.createGain();
+      musicPianoBus.gain.value = 0.9;
+      musicPianoBus.connect(dry);
+      musicPianoBus.connect(conv);
+
+      musicChimeBus = musicCtx.createGain();
+      musicChimeBus.gain.value = 0.42;
+      musicChimeBus.connect(conv);
+      musicChimeBus.connect(musicCtx.destination);
+
+      return musicCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playSpatialChime(isEn) {
+    var ctx = ensureCinemaGraph();
+    if (!ctx || !musicChimeBus) return;
+    var t0 = ctx.currentTime + 0.015;
+    var seq = isEn
+      ? [
+          { f: 523.25, d: 0.0, a: 0.08 },
+          { f: 659.25, d: 0.055, a: 0.075 },
+          { f: 783.99, d: 0.11, a: 0.08 }
+        ]
+      : [
+          { f: 466.16, d: 0.0, a: 0.085 },
+          { f: 698.46, d: 0.055, a: 0.075 },
+          { f: 783.99, d: 0.11, a: 0.08 }
+        ];
+    seq.forEach(function (n) {
+      try {
+        var osc = ctx.createOscillator();
+        var g = ctx.createGain();
+        var st = t0 + n.d;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.f, st);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(n.a, st + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 1.8);
+        osc.connect(g);
+        g.connect(musicChimeBus);
+        osc.onended = function () {
+          try { osc.disconnect(); g.disconnect(); } catch (_) {}
+        };
+        osc.start(st);
+        osc.stop(st + 1.85);
+      } catch (_) {}
+    });
+  }
+
+  function scheduleBar(ctx, bar, t0) {
+    var dur = 9.2;
+    bar.pad.forEach(function (freq, idx) {
+      try {
+        var osc = ctx.createOscillator();
+        var env = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.detune.setValueAtTime(idx % 2 === 0 ? -3 : 3, t0);
+        var amp = idx === 0 ? 0.055 : 0.038;
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(amp, t0 + 2.6);
+        env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(env);
+        env.connect(musicPadBus);
+        activeOscNodes.add(osc);
+        osc.onended = function () {
+          activeOscNodes.delete(osc);
+          try { osc.disconnect(); env.disconnect(); } catch (_) {}
+        };
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+      } catch (_) {}
+    });
+
+    bar.notes.forEach(function (nt) {
+      try {
+        var osc = ctx.createOscillator();
+        var env = ctx.createGain();
+        var st = t0 + nt.b;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(nt.f, st);
+        env.gain.setValueAtTime(0.0001, st);
+        env.gain.linearRampToValueAtTime(0.11 * nt.v, st + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.0001, st + nt.d);
+        osc.connect(env);
+        env.connect(musicPianoBus);
+        activeOscNodes.add(osc);
+        osc.onended = function () {
+          activeOscNodes.delete(osc);
+          try { osc.disconnect(); env.disconnect(); } catch (_) {}
+        };
+        osc.start(st);
+        osc.stop(st + nt.d + 0.05);
+      } catch (_) {}
+    });
+  }
+
+  function tickMusicScheduler() {
+    if (!musicOn || !musicCtx || document.hidden) return;
+    while (nextBarTime < musicCtx.currentTime + 0.5) {
+      scheduleBar(musicCtx, DAWN_CHORD_BARS[barCursor % DAWN_CHORD_BARS.length], nextBarTime);
+      nextBarTime += 8.0;
+      barCursor += 1;
+    }
+  }
+
+  function setMusicDucked(shouldDuck) {
+    if (!musicOn || !musicCtx || !musicMaster) return;
+    try {
+      var now = musicCtx.currentTime;
+      musicMaster.gain.cancelScheduledValues(now);
+      musicMaster.gain.setTargetAtTime(shouldDuck ? VOL_MUSIC_DUCKED : VOL_MUSIC_IDLE, now, shouldDuck ? 0.25 : 0.6);
+    } catch (_) {}
+  }
+
+  function startMusic() {
+    var ctx = ensureCinemaGraph();
+    if (!ctx || !musicMaster) return;
+    if (musicOn) {
+      setMusicDucked(voicePlaying || voiceLoading);
+      syncHudUi();
+      return;
+    }
+    musicOn = true;
+    barCursor = 0;
+    nextBarTime = ctx.currentTime + 0.12;
+    try {
+      var now = ctx.currentTime;
+      musicMaster.gain.cancelScheduledValues(now);
+      musicMaster.gain.setValueAtTime(0.0001, now);
+      musicMaster.gain.linearRampToValueAtTime(
+        (voicePlaying || voiceLoading) ? VOL_MUSIC_DUCKED : VOL_MUSIC_IDLE,
+        now + 1.4
+      );
+    } catch (_) {}
+    tickMusicScheduler();
+    clearInterval(musicTimer);
+    musicTimer = setInterval(tickMusicScheduler, 220);
+    syncHudUi();
+  }
+
+  function stopMusic() {
+    musicOn = false;
+    clearInterval(musicTimer);
+    musicTimer = null;
+    if (musicCtx && musicMaster) {
+      try {
+        var now = musicCtx.currentTime;
+        musicMaster.gain.cancelScheduledValues(now);
+        musicMaster.gain.linearRampToValueAtTime(0.0001, now + 0.4);
+      } catch (_) {}
+    }
+    setTimeout(function () {
+      if (musicOn) return;
+      activeOscNodes.forEach(function (osc) {
+        try { osc.stop(); osc.disconnect(); } catch (_) {}
+      });
+      activeOscNodes.clear();
+    }, 460);
+    syncHudUi();
+  }
+
+  function stopAll() {
+    stopVoice();
+    stopMusic();
+  }
+
+  // ==========================================================================
+  // 4. STYLES (VISIONOS SPATIAL GLASS + CHAMPAGNE CAPSULE + MENTOR FAB GUARD)
   // ==========================================================================
   function injectStylesOnce() {
     if (document.getElementById('rj-keynote-v102-style')) return;
@@ -37,11 +811,9 @@
     var st = document.createElement('style');
     st.id = 'rj-keynote-v102-style';
     st.textContent = [
-      /* ซ่อนปุ่มลอยพี่เลี้ยง & ถาม AI ชั่วคราวขณะอยู่หน้าต้อนรับต้นดอกท้อ ไม่ให้บัง RAJAVITHI HOSPITAL */
       'body.rj-on-hero-launch #ocMentorFab, body.rj-on-hero-launch #ocMentorDrawer { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }',
       '.kn-orig-enter-hidden { display: none !important; }',
 
-      /* Top-Center VisionOS Spatial Glass Audio & Quick Language Bar */
       '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.35rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(94vw,580px);pointer-events:none;font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .35s ease;}',
       '#rjKeynoteDock.is-hidden{opacity:0;pointer-events:none;}',
       '#rjKeynoteDock .kn-row{display:inline-flex;align-items:center;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:center;padding:5px 7px;border-radius:9999px;background:rgba(10,16,30,0.44);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(22px) saturate(175%);-webkit-backdrop-filter:blur(22px) saturate(175%);box-shadow:0 14px 36px -10px rgba(4,8,20,0.56),inset 0 1px 0 rgba(255,255,255,0.22);}',
@@ -54,14 +826,12 @@
       '.kn-eq span:nth-child(3){animation-delay:.30s;}',
       '@keyframes knEqBounce{0%,100%{transform:scaleY(.28);}50%{transform:scaleY(1);}}',
 
-      /* Compact Sliding TH | EN Switch in Dock */
       '.kn-mini-lang{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;min-height:36px;min-width:86px;border-radius:9999px;background:rgba(10,14,26,0.58);border:1px solid rgba(253,230,138,0.46);user-select:none;}',
       '.kn-mini-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9999px;background:linear-gradient(180deg,#fffdf8 0%,#f6e9d5 100%);box-shadow:0 4px 12px rgba(0,0,0,0.32);transform:translate3d(0%,0,0);transition:transform .44s cubic-bezier(.22,1,.36,1);pointer-events:none;z-index:1;}',
       '.kn-mini-lang[data-lang="en"] .kn-mini-thumb{transform:translate3d(100%,0,0);}',
       '.kn-mini-opt{position:relative;z-index:2;border:none;background:transparent;padding:4px 9px;font-family:"JetBrains Mono","Prompt",sans-serif;font-size:10.5px;font-weight:700;color:rgba(255,255,255,0.88);cursor:pointer;transition:color .32s ease;}',
       '.kn-mini-opt.is-active{color:#1c1917;}',
 
-      /* Style 1: Champagne Frosted Split Capsule (Liquid-Champagne Sliding Thumb) */
       '.kn-split-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin:4px auto 2px;}',
       '.kn-split-hint{font-family:"JetBrains Mono","Anuphan",sans-serif;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(254,243,199,0.88);text-shadow:0 1px 8px rgba(8,10,18,0.82);}',
       '.kn-split-capsule{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;width:min(92vw,336px);border-radius:9999px;padding:4px;background:linear-gradient(135deg,rgba(255,250,242,0.22) 0%,rgba(26,22,36,0.52) 50%,rgba(255,244,224,0.16) 100%);backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);border:1px solid rgba(253,230,138,0.58);box-shadow:0 18px 40px -12px rgba(8,8,16,0.72),0 0 28px -4px rgba(253,230,138,0.26),inset 0 1px 0 rgba(255,255,255,0.55),inset 0 -1px 0 rgba(253,230,138,0.22);overflow:hidden;}',
@@ -80,7 +850,6 @@
       '.kn-split-sub{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.78;font-family:"JetBrains Mono","Anuphan",sans-serif;font-weight:600;transition:color .40s ease,opacity .36s ease;}',
       '.kn-split-btn.is-selected .kn-split-sub{color:#854d0e !important;opacity:.98;}',
 
-      /* Welcome Card Overlay with Champagne Split Capsule */
       '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 85% 75% at 50% 45%,rgba(14,22,44,0.56) 0%,rgba(8,13,28,0.80) 100%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .46s cubic-bezier(.22,1,.36,1),transform .46s cubic-bezier(.22,1,.36,1);}',
       '#rjKeynoteWelcomeOverlay.is-leaving{opacity:0;transform:scale(1.03);pointer-events:none;}',
       '#rjKeynoteWelcomeCard{position:relative;width:min(92vw,470px);border-radius:32px;padding:30px 24px 26px;text-align:center;color:#ffffff;user-select:none;background:linear-gradient(155deg,rgba(255,255,255,0.18) 0%,rgba(255,244,248,0.10) 48%,rgba(16,24,48,0.54) 100%);border:1px solid rgba(253,230,138,0.44);backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%);box-shadow:0 32px 80px -20px rgba(4,8,24,0.78),inset 0 1px 1px rgba(255,255,255,0.52);}',
@@ -140,13 +909,8 @@
     return cap;
   }
 
-  /**
-   * แปลงปุ่ม "เข้าสู่ระบบ" เดิมบน .hero-dawn-stage เป็นปุ่มกระจกแชมเปญคู่ (ภาษาไทย | English)
-   * โดยซ่อนปุ่ม React เดิมไว้ไม่ให้เกิดปัญหา DOM Reconciliation และสั่งคลิกต่อให้อัตโนมัติหลังเลือกภาษา
-   */
   function upgradeHeroEnterButton(heroStage) {
     if (!heroStage) return;
-    // หากหน้า index.html มีปุ่มกระจกแชมเปญคู่ (.hero-lang-capsule) ในตัวแล้ว ไม่ต้องสร้างซ้อน
     if (heroStage.querySelector('.hero-lang-capsule')) {
       syncHeroStageCopy(currentLang);
       return;
@@ -192,7 +956,6 @@
         }
         setLanguage(chosenLang, { syncVoice: false });
 
-        // หน่วงจังหวะเลื่อนแถบแก้วแชมเปญให้สวยงามแล้วเข้าสู่ระบบทันที
         setTimeout(function () {
           stopAll();
           if (origEnterBtnRef && typeof origEnterBtnRef.click === 'function') {
@@ -219,6 +982,7 @@
     if (shouldPlayAudio) {
       unlockNativeVoiceEl();
       playSpatialChime(nextLang === 'en');
+      startMusic();
       startKeynoteNarration(nextLang);
     }
 
@@ -291,7 +1055,6 @@
     welcomeOverlayEl.appendChild(card);
     document.body.appendChild(welcomeOverlayEl);
 
-    // Pre-warm both TH and EN opening keynote segments quietly
     resolveSegmentBlobUrl(KEYNOTE_SEGMENTS_BY_LANG.th[0]).catch(function () {});
     resolveSegmentBlobUrl(KEYNOTE_SEGMENTS_BY_LANG.en[0]).catch(function () {});
   }
@@ -369,7 +1132,6 @@
     document.body.appendChild(dockEl);
     syncHudUi();
 
-    // หากข้ามมาจาก Portal พร้อม ?lang= ให้ข้าม Welcome Overlay ซ้ำซ้อนและเข้าหน้าต้นดอกท้อได้เลย
     var cameFromPortal = false;
     try {
       var p = new URLSearchParams(global.location.search);
