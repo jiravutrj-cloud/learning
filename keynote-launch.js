@@ -837,7 +837,7 @@
     var nodes = heroStage.querySelectorAll('h1, h2, h3, p, span, div');
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
-      if (!el || el.children.length > 0 || el.closest('#rjKeynoteHeroLangCapsule')) continue;
+      if (!el || el.children.length > 0 || el.closest('#rjKeynoteHeroLangCapsule') || el.closest('.hero-lang-capsule')) continue;
       var txt = String(el.textContent || '').trim();
       if (txt === 'ยกระดับทักษะการรับบริจาคและปลูกถ่ายอวัยวะ' || txt === 'Elevating Organ Donation & Transplantation') {
         el.textContent = isEn ? 'Elevating Organ Donation & Transplantation' : 'ยกระดับทักษะการรับบริจาคและปลูกถ่ายอวัยวะ';
@@ -934,10 +934,10 @@
       '.kn-split-btn{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:8px 14px;border:none;border-radius:9999px;background:transparent;color:rgba(255,255,255,0.94);cursor:pointer;touch-action:manipulation;font-family:"Prompt","Anuphan",sans-serif;transition:color .40s cubic-bezier(.22,1,.36,1),transform .30s cubic-bezier(.22,1,.36,1);}',
       '.kn-split-btn:hover:not(.is-selected){color:#fffbeb;}',
       '.kn-split-btn:active{transform:scale(0.965);}',
-      '.kn-split-btn.is-selected{color:#1c1917;transform:scale(1.015);}',
-      '.kn-split-main{font-size:15px;font-weight:700;line-height:1.2;}',
+      '.kn-split-btn.is-selected{color:#1c1917 !important;transform:scale(1.015);}',
+      '.kn-split-main{font-size:15px;font-weight:700;line-height:1.2;color:inherit;}',
       '.kn-split-sub{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.78;font-family:"JetBrains Mono","Anuphan",sans-serif;font-weight:600;transition:color .40s ease,opacity .36s ease;}',
-      '.kn-split-btn.is-selected .kn-split-sub{color:#9a6b2f;opacity:.98;}',
+      '.kn-split-btn.is-selected .kn-split-sub{color:#854d0e !important;opacity:.98;}',
 
       /* Welcome Card Overlay with Champagne Split Capsule */
       '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 85% 75% at 50% 45%,rgba(14,22,44,0.56) 0%,rgba(8,13,28,0.80) 100%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .46s cubic-bezier(.22,1,.36,1),transform .46s cubic-bezier(.22,1,.36,1);}',
@@ -1003,6 +1003,11 @@
    */
   function upgradeHeroEnterButton(heroStage) {
     if (!heroStage) return;
+    // หากหน้า index.html มีปุ่มกระจกแชมเปญคู่ (.hero-lang-capsule) ในตัวแล้ว ไม่ต้องสร้างซ้อน
+    if (heroStage.querySelector('.hero-lang-capsule')) {
+      syncHeroStageCopy(currentLang);
+      return;
+    }
     if (heroLangCapsuleEl && heroStage.contains(heroLangCapsuleEl)) {
       syncHeroStageCopy(currentLang);
       return;
