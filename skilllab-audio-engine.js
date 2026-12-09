@@ -22,10 +22,10 @@
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var LEGACY_GAS_URL =
     'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
+  // ถอด gemini-2.5-flash-preview-tts ออกก่อนปลดระวาง 18 ธ.ค. 2026
   var DIRECT_TTS_MODELS = [
     'gemini-3.8-flash-tts',
-    'gemini-3.8-flash-lite-tts',
-    'gemini-2.5-flash-preview-tts'
+    'gemini-3.8-flash-lite-tts'
   ];
   var SILENT_UNLOCK_WAV =
     'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -1403,7 +1403,7 @@
   }
 
   global.RJCLOUD_SKILLLAB_AUDIO = {
-    version: '2027.99',
+    version: '2027.101',
     MIN_AUDIO_BYTES: MIN_AUDIO_BYTES,
     DIRECT_TTS_MODELS: DIRECT_TTS_MODELS,
     EMOTION_VOCAL_STYLES: EMOTION_VOCAL_STYLES,
