@@ -1069,6 +1069,31 @@
     }
   ];
 
+  const MENTOR_GUIDE_STEPS_EN = [
+    { step: 1, shortEN: '1. Sign In & OTP', titleEN: 'Step 1/10: Registration & Email OTP Verification', nowEN: 'Sign in with Email + OTP. International learners receive an automatic Learner Reference ID (INT-2027-XXXXXX) with zero passport storage.', nextEN: 'Once verified, your progress is automatically saved across devices.' },
+    { step: 2, shortEN: '2. Auto-Resume', titleEN: 'Step 2/10: Cloud Auto-Resume & Progress Sync', nowEN: 'Your completed modules, AI Skill Lab scores, and exam records sync automatically.', nextEN: 'Return anytime using the same email to resume right where you left off.' },
+    { step: 3, shortEN: '3. Pre-Test', titleEN: 'Step 3/10: Pre-Test Diagnostic Assessment', nowEN: 'Complete the baseline Pre-test (no pass/fail penalty) to unlock all 20 clinical modules.', nextEN: 'Submitting the Pre-test unlocks the full classroom immediately.' },
+    { step: 4, shortEN: '4. 5-Step Path', titleEN: 'Step 4/10: 5-Step Clinical Roadmap & Self-Paced Track', nowEN: 'Track your milestones at the top bar. International learners enjoy self-paced access to all 20 English briefings.', nextEN: 'Review the 20 clinical modules or launch the 3D AI Skill Lab.' },
+    { step: 5, shortEN: '5. 20 Modules', titleEN: 'Step 5/10: 20 Clinical Modules & 24kHz Audio Briefings', nowEN: 'Study the 20 modules with 1-minute English clinical cheat sheets and 24kHz Sulafat studio audio briefings.', nextEN: 'Proceed to Step 3: 3D AI Skill Lab (Nicha Case Study).' },
+    { step: 6, shortEN: '6. AI Tutor', titleEN: 'Step 6/10: 24/7 Clinical AI Tutor & Auto-Navigator', nowEN: 'Ask any clinical question or type commands like "Go to Lesson 12" to jump straight to any module.', nextEN: 'Enter the 3D AI Skill Lab once you feel confident with key concepts.' },
+    { step: 7, shortEN: '7. 3D Skill Lab', titleEN: 'Step 7/10: 10-Step 3D AI Skill Lab (Nicha Case)', nowEN: 'Practice SPIKES & Decoupling in English with Nicha inside the 3D ICU family consultation lounge.', nextEN: 'Tap "Save & Continue" after completing the session to unlock the Post-test.' },
+    { step: 8, shortEN: '8. Post-Test', titleEN: 'Step 8/10: Final Post-Test Certification Exam (≥80%)', nowEN: 'Score 80% or higher on the International Clinical Assessment (retakes allowed if needed).', nextEN: 'Passing ≥80% unlocks Step 9: Course Evaluation & Bilingual Certificate.' },
+    { step: 9, shortEN: '9. Evaluation', titleEN: 'Step 9/10: Brief Course Satisfaction Survey (CSAT)', nowEN: 'Complete the 1-minute satisfaction rating to finalize your verified digital credential.', nextEN: 'Your bilingual TH/EN QR Certificate unlocks immediately.' },
+    { step: 10, shortEN: '10. QR Certificate', titleEN: 'Step 10/10: Download Bilingual Certificate & Official Letter', nowEN: 'Verify your name and Reference ID, switch between English or Thai editions, and download PNG or Official Letter PDF.', nextEN: 'Congratulations! Scan the QR code anytime to verify authenticity.' }
+  ];
+
+  function resolveMentorLang() {
+    try {
+      const docLang = global.document && global.document.documentElement
+        ? String(global.document.documentElement.getAttribute('lang') || '').toLowerCase()
+        : '';
+      if (docLang === 'en' || docLang === 'th') return docLang;
+      const saved = global.localStorage && global.localStorage.getItem(STORAGE_KEYS.LANG);
+      if (saved === 'en' || saved === 'th') return saved;
+    } catch (_) {}
+    return 'th';
+  }
+
   const LESSON_AUTO_KEYWORDS = [
     { id: 1, kw: ['service plan', 'ยุทธศาสตร์', 'เป้าหมาย', 'นโยบาย', 'เซอร์วิสแพลน'] },
     { id: 2, kw: ['ดวงตา', 'กระจกตา', 'eye', 'ศูนย์ดวงตา', '6-8', '6 ถึง 8'] },
@@ -1527,18 +1552,44 @@
     const panel = global.document.getElementById('ocMentorDrawer');
     if (!panel) return;
 
+    const isEn = resolveMentorLang() === 'en';
     const info = detectCurrentMentorStep();
     const stepObj =
       MENTOR_GUIDE_STEPS.find(function (s) { return s.step === mentorSelectedStep; }) || MENTOR_GUIDE_STEPS[0];
+    const stepObjEn =
+      MENTOR_GUIDE_STEPS_EN.find(function (s) { return s.step === mentorSelectedStep; }) || MENTOR_GUIDE_STEPS_EN[0];
+
+    const fabLabel = global.document.getElementById('ocMentorFabLabel');
+    if (fabLabel) fabLabel.textContent = isEn ? 'Mentor & Ask AI' : 'พี่เลี้ยง & ถาม AI';
+
+    const headerTitle = global.document.getElementById('ocMentorHeaderTitle');
+    if (headerTitle) headerTitle.textContent = isEn ? '🧭 Clinical Mentor & AI Navigator' : '🧭 พี่เลี้ยงนำทาง & ถาม AI (ภาษาไทย)';
+
+    const aiBoxTitle = global.document.getElementById('ocMentorAiBoxTitle');
+    if (aiBoxTitle) aiBoxTitle.textContent = isEn ? '✨ Ask Clinical AI or Jump to Any Module' : '✨ ถาม AI หรือสั่งเปลี่ยนบทเรียน/หน้าเรียนอัตโนมัติ';
+
+    const aiInput = global.document.getElementById('ocMentorAiInput');
+    if (aiInput) aiInput.placeholder = isEn ? 'Ask a clinical question or type "Go to Lesson 12"...' : 'ถามความรู้ หรือพิมพ์ เช่น พาไปบทสมองตาย / เปิด PDF...';
+
+    const aiSendBtn = global.document.getElementById('ocMentorAiSendBtn');
+    if (aiSendBtn && !mentorAiBusy) aiSendBtn.textContent = isEn ? 'Send' : 'ส่ง';
+
+    const nowLabel = global.document.getElementById('ocMentorNowLabel');
+    if (nowLabel) nowLabel.textContent = isEn ? '✅ WHAT TO DO NOW' : '✅ ตอนนี้ต้องทำอะไร';
+
+    const nextLabel = global.document.getElementById('ocMentorNextLabel');
+    if (nextLabel) nextLabel.textContent = isEn ? '➡️ NEXT MILESTONE' : '➡️ เสร็จแล้วไปไหนต่อ';
 
     const syncBadge = global.document.getElementById('ocMentorSyncBadge');
     if (syncBadge) {
       if (info.loggedIn) {
-        const refTag = info.learnerRefCode ? ' • รหัสอ้างอิง: ' + info.learnerRefCode : '';
-        syncBadge.textContent = '☁️ ขั้นปัจจุบัน ' + info.step + '/10' +
-          (info.activeLessonNum ? ' (บทที่ ' + info.activeLessonNum + '/20)' : '') + refTag;
+        const refTag = info.learnerRefCode ? (isEn ? ' • ID: ' : ' • รหัสอ้างอิง: ') + info.learnerRefCode : '';
+        syncBadge.textContent = (isEn ? '☁️ Current Stage ' : '☁️ ขั้นปัจจุบัน ') + info.step + '/10' +
+          (info.activeLessonNum ? (isEn ? ' (Module ' : ' (บทที่ ') + info.activeLessonNum + '/20)' : '') + refTag;
       } else {
-        syncBadge.textContent = '☁️ ระบบจดจำเรียนต่อเนื่องพร้อมทำงาน • เริ่มที่ขั้น 1/10';
+        syncBadge.textContent = isEn
+          ? '☁️ Cloud Auto-Resume Ready • Starting at Step 1/10'
+          : '☁️ ระบบจดจำเรียนต่อเนื่องพร้อมทำงาน • เริ่มที่ขั้น 1/10';
       }
     }
 
@@ -1547,34 +1598,53 @@
     const nextEl = global.document.getElementById('ocMentorNextText');
     const playBtn = global.document.getElementById('ocMentorPlayBtn');
     const prevBtn = global.document.getElementById('ocMentorPrevBtn');
+    const autoBtn = global.document.getElementById('ocMentorAutoBtn');
     const nextStepBtn = global.document.getElementById('ocMentorNextStepBtn');
 
-    if (titleEl) titleEl.textContent = stepObj.titleTH;
-    if (nowEl) nowEl.textContent = stepObj.nowTH;
-    if (nextEl) nextEl.textContent = stepObj.nextTH;
+    if (titleEl) titleEl.textContent = isEn ? stepObjEn.titleEN : stepObj.titleTH;
+    if (nowEl) nowEl.textContent = isEn ? stepObjEn.nowEN : stepObj.nowTH;
+    if (nextEl) nextEl.textContent = isEn ? stepObjEn.nextEN : stepObj.nextTH;
 
     if (playBtn) {
       if (mentorIsLoading) {
-        playBtn.textContent = '⏳ กำลังเตรียมเสียง 24kHz...';
+        playBtn.innerHTML = isEn ? '⏳ Preparing 24kHz Voice...' : '⏳ กำลังเตรียมเสียง 24kHz...';
         playBtn.disabled = true;
       } else if (mentorIsPlaying) {
-        playBtn.textContent = '■ หยุดเสียงพี่เลี้ยง';
+        playBtn.innerHTML = '<span class="oc-mentor-eq"><span></span><span></span><span></span><span></span></span><span>' +
+          (isEn ? 'Stop Mentor Voice' : 'หยุดเสียงพี่เลี้ยง') + '</span>';
         playBtn.disabled = false;
       } else {
-        playBtn.textContent = '🔊 ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz ไทย)';
+        playBtn.innerHTML = '<span>🔊</span><span>' +
+          (isEn ? 'Listen to Step Guide (24kHz)' : 'ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz ไทย)') + '</span>';
         playBtn.disabled = false;
       }
     }
 
-    if (prevBtn) prevBtn.disabled = stepObj.step <= 1;
-    if (nextStepBtn) nextStepBtn.disabled = stepObj.step >= 10;
+    if (prevBtn) {
+      prevBtn.textContent = isEn ? '« Prev' : '« ขั้นก่อนหน้า';
+      prevBtn.disabled = stepObj.step <= 1;
+    }
+    if (autoBtn) autoBtn.textContent = isEn ? '🎯 My Current Step' : '🎯 ขั้นปัจจุบันของฉัน';
+    if (nextStepBtn) {
+      nextStepBtn.textContent = isEn ? 'Next »' : 'ขั้นถัดไป »';
+      nextStepBtn.disabled = stepObj.step >= 10;
+    }
+
+    const railSegments = global.document.querySelectorAll('[data-oc-rail-step]');
+    for (let r = 0; r < railSegments.length; r++) {
+      const seg = railSegments[r];
+      const sNum = Number(seg.getAttribute('data-oc-rail-step'));
+      seg.classList.toggle('is-passed', sNum < info.step);
+      seg.classList.toggle('is-active', sNum === mentorSelectedStep);
+    }
 
     const pills = global.document.querySelectorAll('[data-oc-mentor-step]');
     for (let i = 0; i < pills.length; i++) {
       const btn = pills[i];
       const st = Number(btn.getAttribute('data-oc-mentor-step'));
-      const item = MENTOR_GUIDE_STEPS[st - 1];
-      if (item) btn.textContent = item.shortTH;
+      const itemTh = MENTOR_GUIDE_STEPS[st - 1];
+      const itemEn = MENTOR_GUIDE_STEPS_EN[st - 1];
+      if (itemTh && itemEn) btn.textContent = isEn ? itemEn.shortEN : itemTh.shortTH;
       btn.classList.toggle('is-selected', st === mentorSelectedStep);
       btn.classList.toggle('is-current-auto', st === info.step);
     }
@@ -1617,63 +1687,87 @@
       st.textContent = [
         '.oc-mentor-fab {',
         '  position: fixed; left: 16px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 9400;',
-        '  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9999px;',
-        '  border: 1px solid rgba(255,255,255,0.78); cursor: pointer; font-family: "Prompt","Anuphan",sans-serif;',
+        '  display: inline-flex; align-items: center; gap: 8px; padding: 10px 17px; border-radius: 9999px;',
+        '  border: 1px solid rgba(255,255,255,0.68); cursor: pointer; font-family: "Prompt","Anuphan","Inter",sans-serif;',
         '  font-size: 12.5px; font-weight: 700; color: #ffffff;',
-        '  background: linear-gradient(135deg, var(--oc-ambient-a, #247870) 0%, var(--oc-ambient-b, #0369a1) 100%);',
-        '  box-shadow: 0 10px 26px var(--oc-ambient-shadow, rgba(15, 118, 110, 0.34)); transition: transform 0.2s ease, filter 0.2s ease, background 0.8s ease, box-shadow 0.8s ease;',
+        '  background: linear-gradient(135deg, var(--oc-ambient-a, #1d7a71) 0%, var(--oc-ambient-b, #0369a1) 100%);',
+        '  box-shadow: 0 12px 30px var(--oc-ambient-shadow, rgba(15, 118, 110, 0.36)), inset 0 1px 0 rgba(255,255,255,0.45);',
+        '  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);',
+        '  transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), filter 0.2s ease, background 0.8s ease, box-shadow 0.8s ease;',
         '}',
-        '.oc-mentor-fab:hover { transform: translateY(-2px); filter: brightness(1.07); }',
+        '.oc-mentor-fab:hover { transform: translateY(-2px) scale(1.015); filter: brightness(1.07); }',
         '.oc-mentor-fab:active { transform: scale(0.96); }',
-        '.oc-mentor-dot { width: 8px; height: 8px; border-radius: 999px; background: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,0.92); animation: ocDotBreath 3.2s ease-in-out infinite; }',
+        '.oc-mentor-dot { width: 8px; height: 8px; border-radius: 999px; background: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,0.95); animation: ocDotBreath 3.2s ease-in-out infinite; }',
         '@keyframes ocDotBreath { 0%,100%{ transform: scale(0.85); opacity: 0.72; } 50%{ transform: scale(1.2); opacity: 1; } }',
         '.oc-mentor-drawer {',
-        '  position: fixed; left: 16px; bottom: max(72px, calc(env(safe-area-inset-bottom) + 56px)); z-index: 9450;',
-        '  width: min(92vw, 405px); max-height: 82vh; overflow-y: auto; border-radius: 26px; padding: 18px;',
-        '  background: rgba(236, 240, 244, 0.97); color: #1b2735; border: 1px solid rgba(255,255,255,0.88);',
-        '  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24), 0 0 0 1px var(--oc-ambient-ring, rgba(36,120,112,0.16)); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);',
-        '  font-family: "Anuphan","Inter",sans-serif; opacity: 0; transform: translateY(14px) scale(0.97); pointer-events: none;',
-        '  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22,1,0.36,1);',
+        '  position: fixed; left: 16px; bottom: max(74px, calc(env(safe-area-inset-bottom) + 58px)); z-index: 9450;',
+        '  width: min(92vw, 420px); max-height: 82vh; overflow-y: auto; border-radius: 28px; padding: 20px;',
+        '  background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(232,238,244,0.96) 100%);',
+        '  color: #1b2735; border: 1px solid rgba(255,255,255,0.92);',
+        '  box-shadow: 0 24px 58px rgba(15, 23, 42, 0.24), 0 0 0 1px var(--oc-ambient-ring, rgba(36,120,112,0.18)), inset 0 1px 0 rgba(255,255,255,0.95);',
+        '  backdrop-filter: blur(24px) saturate(165%); -webkit-backdrop-filter: blur(24px) saturate(165%);',
+        '  font-family: "Anuphan","Inter",sans-serif; opacity: 0; transform: translateY(16px) scale(0.97); pointer-events: none;',
+        '  transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22,1,0.36,1);',
         '}',
         'html[data-theme="dark"] .oc-mentor-drawer {',
-        '  background: rgba(26, 33, 44, 0.96); color: #f1f5f9; border-color: rgba(255,255,255,0.12);',
-        '  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--oc-ambient-ring, rgba(94,234,212,0.2));',
+        '  background: linear-gradient(155deg, rgba(32, 41, 54, 0.93) 0%, rgba(20, 26, 36, 0.96) 100%);',
+        '  color: #f1f5f9; border-color: rgba(255,255,255,0.12);',
+        '  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--oc-ambient-ring, rgba(94,234,212,0.22)), inset 0 1px 0 rgba(255,255,255,0.08);',
         '}',
         '.oc-mentor-drawer.is-open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }',
+        '.oc-mentor-rail { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-bottom: 12px; }',
+        '.oc-mentor-rail-seg { height: 4px; border-radius: 999px; background: rgba(148,163,184,0.26); transition: all 0.25s ease; }',
+        '.oc-mentor-rail-seg.is-passed { background: #14b8a6; opacity: 0.65; }',
+        '.oc-mentor-rail-seg.is-active { background: linear-gradient(90deg, #14b8a6, #0284c7); box-shadow: 0 0 8px rgba(20,184,166,0.55); transform: scaleY(1.25); }',
         '.oc-mentor-card {',
-        '  border-radius: 16px; padding: 11px 13px; background: rgba(255,255,255,0.74); border: 1px solid rgba(148,163,184,0.22);',
+        '  border-radius: 18px; padding: 12px 14px; background: rgba(255,255,255,0.72);',
+        '  border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 4px 14px rgba(15,23,42,0.04);',
         '}',
-        'html[data-theme="dark"] .oc-mentor-card { background: rgba(15,23,42,0.55); border-color: rgba(255,255,255,0.08); }',
-        '.oc-mentor-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }',
+        'html[data-theme="dark"] .oc-mentor-card { background: rgba(13,20,32,0.58); border-color: rgba(255,255,255,0.08); box-shadow: none; }',
+        '.oc-mentor-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }',
         '.oc-mentor-pill {',
-        '  border: 1px solid rgba(148,163,184,0.32); background: transparent; color: inherit; border-radius: 999px;',
-        '  padding: 4px 9px; font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all 0.16s ease;',
+        '  border: 1px solid rgba(148,163,184,0.32); background: rgba(255,255,255,0.45); color: inherit; border-radius: 999px;',
+        '  padding: 4px 10px; font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all 0.16s ease;',
         '}',
+        'html[data-theme="dark"] .oc-mentor-pill { background: rgba(255,255,255,0.04); }',
         '.oc-mentor-pill.is-current-auto { border-color: var(--oc-ambient-a, #0f766e); color: var(--oc-ambient-a, #0f766e); box-shadow: 0 0 12px var(--oc-ambient-ring, rgba(36,120,112,0.22)); }',
         'html[data-theme="dark"] .oc-mentor-pill.is-current-auto { border-color: #5eead4; color: #5eead4; }',
-        '.oc-mentor-pill.is-selected { background: var(--oc-ambient-a, #247870); color: #ffffff !important; border-color: var(--oc-ambient-a, #247870); }',
+        '.oc-mentor-pill.is-selected { background: linear-gradient(135deg, var(--oc-ambient-a, #247870), var(--oc-ambient-b, #0369a1)); color: #ffffff !important; border-color: transparent; }',
         '.oc-mentor-btn-main {',
-        '  width: 100%; border: none; border-radius: 999px; padding: 10px 14px; font-family: "Prompt",sans-serif;',
+        '  width: 100%; border: none; border-radius: 999px; padding: 11px 16px; font-family: "Prompt","Inter",sans-serif;',
         '  font-size: 12.5px; font-weight: 700; color: #ffffff; cursor: pointer;',
+        '  display: inline-flex; align-items: center; justify-content: center; gap: 8px;',
         '  background: linear-gradient(135deg, var(--oc-ambient-a, #247870) 0%, var(--oc-ambient-b, #0369a1) 100%);',
+        '  box-shadow: 0 10px 22px -6px rgba(15, 118, 110, 0.42), inset 0 1px 0 rgba(255,255,255,0.35);',
+        '  transition: transform 0.16s ease, filter 0.16s ease;',
         '}',
+        '.oc-mentor-btn-main:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }',
         '.oc-mentor-btn-main:disabled { opacity: 0.55; cursor: not-allowed; }',
+        '.oc-mentor-eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 13px; }',
+        '.oc-mentor-eq span { width: 2.5px; height: 100%; border-radius: 999px; background: #fde68a; animation: ocMentorWave 0.65s ease-in-out infinite; }',
+        '.oc-mentor-eq span:nth-child(2) { animation-delay: 0.14s; }',
+        '.oc-mentor-eq span:nth-child(3) { animation-delay: 0.28s; }',
+        '.oc-mentor-eq span:nth-child(4) { animation-delay: 0.18s; }',
+        '@keyframes ocMentorWave { 0%,100%{ transform: scaleY(0.28); } 50%{ transform: scaleY(1); } }',
         '.oc-mentor-btn-sm {',
-        '  border: 1px solid rgba(148,163,184,0.35); background: transparent; color: inherit;',
-        '  border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer;',
+        '  border: 1px solid rgba(148,163,184,0.36); background: rgba(255,255,255,0.45); color: inherit;',
+        '  border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.16s ease;',
         '}',
+        'html[data-theme="dark"] .oc-mentor-btn-sm { background: rgba(255,255,255,0.05); }',
+        '.oc-mentor-btn-sm:hover:not(:disabled) { border-color: var(--oc-ambient-a, #247870); color: var(--oc-ambient-a, #247870); }',
         '.oc-mentor-btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }',
         '.oc-mentor-ai-input {',
-        '  flex: 1; min-width: 0; border-radius: 999px; border: 1px solid rgba(148,163,184,0.36);',
-        '  padding: 7px 12px; font-size: 12px; background: rgba(255,255,255,0.86); color: #1b2735; outline: none;',
+        '  flex: 1; min-width: 0; border-radius: 999px; border: 1px solid rgba(148,163,184,0.38);',
+        '  padding: 8px 13px; font-size: 12px; background: rgba(255,255,255,0.92); color: #1b2735; outline: none;',
         '}',
-        'html[data-theme="dark"] .oc-mentor-ai-input { background: rgba(15,23,42,0.76); color: #f8fafc; border-color: rgba(255,255,255,0.16); }',
-        '.oc-mentor-ai-input:focus { border-color: var(--oc-ambient-a, #247870); }',
+        'html[data-theme="dark"] .oc-mentor-ai-input { background: rgba(15,23,42,0.82); color: #f8fafc; border-color: rgba(255,255,255,0.16); }',
+        '.oc-mentor-ai-input:focus { border-color: var(--oc-ambient-a, #247870); box-shadow: 0 0 0 2px rgba(20,184,166,0.18); }',
         '.oc-mentor-chip {',
-        '  border: 1px solid rgba(36,120,112,0.28); background: rgba(36,120,112,0.08); color: #0f766e;',
-        '  border-radius: 999px; padding: 3px 9px; font-size: 10.5px; font-weight: 600; cursor: pointer;',
+        '  border: 1px solid rgba(36,120,112,0.28); background: rgba(36,120,112,0.09); color: #0f766e;',
+        '  border-radius: 999px; padding: 3.5px 10px; font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all 0.16s ease;',
         '}',
-        'html[data-theme="dark"] .oc-mentor-chip { color: #5eead4; background: rgba(94,234,212,0.10); border-color: rgba(94,234,212,0.25); }'
+        '.oc-mentor-chip:hover { background: rgba(36,120,112,0.18); }',
+        'html[data-theme="dark"] .oc-mentor-chip { color: #5eead4; background: rgba(94,234,212,0.12); border-color: rgba(94,234,212,0.28); }'
       ].join('\n');
       global.document.head.appendChild(st);
     }
@@ -1698,23 +1792,27 @@
       drawer.id = 'ocMentorDrawer';
       drawer.className = 'oc-mentor-drawer';
       drawer.setAttribute('aria-hidden', 'true');
+      const railHtml = MENTOR_GUIDE_STEPS.map(function (s) {
+        return '<span class="oc-mentor-rail-seg" data-oc-rail-step="' + s.step + '"></span>';
+      }).join('');
       const pillsHtml = MENTOR_GUIDE_STEPS.map(function (s) {
         return '<button type="button" class="oc-mentor-pill" data-oc-mentor-step="' + s.step + '">' + s.shortTH + '</button>';
       }).join('');
 
       drawer.innerHTML =
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
-        '  <div style="font-family:Prompt,sans-serif;font-weight:800;font-size:14px;">🧭 พี่เลี้ยงนำทาง &amp; ถาม AI (ภาษาไทย)</div>' +
+        '  <div id="ocMentorHeaderTitle" style="font-family:Prompt,Inter,sans-serif;font-weight:800;font-size:14px;">🧭 พี่เลี้ยงนำทาง &amp; ถาม AI (ภาษาไทย)</div>' +
         '  <button id="ocMentorCloseBtn" type="button" class="oc-mentor-btn-sm" aria-label="ปิด">✕</button>' +
         '</div>' +
-        '<div id="ocMentorSyncBadge" style="font-size:11px;font-weight:700;color:#247870;margin-bottom:9px;">☁️ ระบบจดจำเรียนต่อเนื่องอัตโนมัติ</div>' +
+        '<div id="ocMentorSyncBadge" style="font-size:11px;font-weight:700;color:#0f766e;margin-bottom:8px;">☁️ ระบบจดจำเรียนต่อเนื่องอัตโนมัติ</div>' +
+        '<div class="oc-mentor-rail" aria-hidden="true">' + railHtml + '</div>' +
         '<div class="oc-mentor-card" style="margin-bottom:10px;">' +
-        '  <div style="font-size:11px;font-weight:800;color:#0369a1;margin-bottom:6px;">✨ ถาม AI หรือสั่งเปลี่ยนบทเรียน/หน้าเรียนอัตโนมัติ</div>' +
+        '  <div id="ocMentorAiBoxTitle" style="font-size:11px;font-weight:800;color:#0369a1;margin-bottom:6px;">✨ ถาม AI หรือสั่งเปลี่ยนบทเรียน/หน้าเรียนอัตโนมัติ</div>' +
         '  <form id="ocMentorAiForm" style="display:flex;align-items:center;gap:6px;">' +
         '    <input id="ocMentorAiInput" type="text" class="oc-mentor-ai-input" placeholder="ถามความรู้ หรือพิมพ์ เช่น พาไปบทสมองตาย / เปิด PDF..." />' +
-        '    <button id="ocMentorAiSendBtn" type="submit" class="oc-mentor-btn-sm" style="background:#247870;color:#fff;border-color:#247870;">ส่ง</button>' +
+        '    <button id="ocMentorAiSendBtn" type="submit" class="oc-mentor-btn-sm" style="background:linear-gradient(135deg,#247870,#0f766e);color:#fff;border-color:transparent;">ส่ง</button>' +
         '  </form>' +
-        '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">' +
+        '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">' +
         '    <button type="button" class="oc-mentor-chip" data-oc-ai-quick="พาไปบทที่ 12 การวินิจฉัยสมองตาย">บท 12 สมองตาย</button>' +
         '    <button type="button" class="oc-mentor-chip" data-oc-ai-quick="พาไปบทที่ 10 บรรจุขนส่งไต 2-4 องศา">บท 10 บรรจุไต</button>' +
         '    <button type="button" class="oc-mentor-chip" data-oc-ai-quick="เปิดเอกสาร PDF บทเรียนนี้">เปิด PDF</button>' +
@@ -1722,16 +1820,16 @@
         '  </div>' +
         '  <div id="ocMentorAiReply" style="display:none;margin-top:8px;font-size:11.5px;line-height:1.55;padding-top:7px;border-top:1px dashed rgba(148,163,184,0.32);"></div>' +
         '</div>' +
-        '<div style="font-family:Prompt,sans-serif;font-weight:700;font-size:13px;margin-bottom:7px;" id="ocMentorStepTitle"></div>' +
+        '<div style="font-family:Prompt,Inter,sans-serif;font-weight:700;font-size:13px;margin-bottom:7px;" id="ocMentorStepTitle"></div>' +
         '<div class="oc-mentor-card" style="margin-bottom:7px;">' +
-        '  <div style="font-size:11px;font-weight:700;color:#247870;margin-bottom:3px;">✅ ตอนนี้ต้องทำอะไร</div>' +
+        '  <div id="ocMentorNowLabel" style="font-size:11px;font-weight:700;color:#0f766e;margin-bottom:3px;">✅ ตอนนี้ต้องทำอะไร</div>' +
         '  <div id="ocMentorNowText" style="font-size:11.8px;line-height:1.52;"></div>' +
         '</div>' +
-        '<div class="oc-mentor-card" style="margin-bottom:9px;">' +
-        '  <div style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:3px;">➡️ เสร็จแล้วไปไหนต่อ</div>' +
+        '<div class="oc-mentor-card" style="margin-bottom:10px;">' +
+        '  <div id="ocMentorNextLabel" style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:3px;">➡️ เสร็จแล้วไปไหนต่อ</div>' +
         '  <div id="ocMentorNextText" style="font-size:11.8px;line-height:1.52;"></div>' +
         '</div>' +
-        '<button id="ocMentorPlayBtn" type="button" class="oc-mentor-btn-main">🔊 ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz ไทย)</button>' +
+        '<button id="ocMentorPlayBtn" type="button" class="oc-mentor-btn-main"><span>🔊</span><span>ฟังพี่เลี้ยงอธิบายขั้นนี้ (24kHz ไทย)</span></button>' +
         '<div id="ocMentorAudioStatus" style="font-size:11px;margin-top:6px;min-height:16px;opacity:0.86;"></div>' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">' +
         '  <button id="ocMentorPrevBtn" type="button" class="oc-mentor-btn-sm">« ขั้นก่อนหน้า</button>' +
@@ -1759,21 +1857,23 @@
         if (aiSendBtn) { aiSendBtn.disabled = true; aiSendBtn.textContent = '...'; }
         if (aiReplyBox) {
           aiReplyBox.style.display = 'block';
-          aiReplyBox.innerHTML = '<span style="opacity:0.75;">⏳ พี่เลี้ยง AI กำลังวิเคราะห์คำถามและตรวจสอบหน้าเรียนให้ค่ะ...</span>';
+          aiReplyBox.innerHTML = '<span style="opacity:0.75;">⏳ ' +
+            (resolveMentorLang() === 'en' ? 'Clinical AI is analyzing your request...' : 'พี่เลี้ยง AI กำลังวิเคราะห์คำถามและตรวจสอบหน้าเรียนให้ค่ะ...') +
+            '</span>';
         }
         try {
           const res = await askAiAndNavigate(clean);
           if (aiReplyBox) {
             const safeReply = String(res.reply || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
             const safeNote = res.navNote
-              ? '<div style="margin-top:6px;font-weight:700;color:#247870;">' + String(res.navNote).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>'
+              ? '<div style="margin-top:6px;font-weight:700;color:#0f766e;">' + String(res.navNote).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>'
               : '';
             aiReplyBox.innerHTML = safeReply + safeNote;
           }
           if (aiInput) aiInput.value = '';
         } finally {
           mentorAiBusy = false;
-          if (aiSendBtn) { aiSendBtn.disabled = false; aiSendBtn.textContent = 'ส่ง'; }
+          if (aiSendBtn) { aiSendBtn.disabled = false; aiSendBtn.textContent = resolveMentorLang() === 'en' ? 'Send' : 'ส่ง'; }
         }
       };
 
@@ -1833,6 +1933,14 @@
             mentorSelectedStep = st;
             refreshMentorWidgetUi();
           }
+        });
+      }
+
+      global.addEventListener('rjcloud:lang-change', refreshMentorWidgetUi);
+      if (typeof global.MutationObserver === 'function' && global.document.documentElement) {
+        new global.MutationObserver(refreshMentorWidgetUi).observe(global.document.documentElement, {
+          attributes: true,
+          attributeFilter: ['lang']
         });
       }
     }
