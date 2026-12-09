@@ -333,16 +333,20 @@
       async function ensureSkillLabModulesOnRealHost() {
         if (!window.__RJ_IS_REAL_HOST) return;
         var ver = window.__RJ_MODULE_VER || '202799';
+        // โหลด data.js ก่อน แล้วค่อยโหลดโมดูลหลักของห้องฝึกแบบขนาน (ไม่โหลด learning-core.js ซ้ำซ้อน ลด Race Condition)
+        try {
+          if (!window.RJCLOUD_CONFIG) {
+            await loadScriptOnce('./data.js?v=' + ver, 3500);
+          }
+        } catch (_) {}
         var hostModules = [
-          { url: './data.js?v=' + ver, check: function () { return Boolean(window.RJCLOUD_CONFIG); }, timeout: 3500 },
-          { url: './learning-core.js?v=' + ver, check: function () { return Boolean(window.RJCLOUD_CORE); }, timeout: 3500 },
           { url: './skilllab-scenario-data.js?v=' + ver, check: function () { return Boolean(window.RJCLOUD_SKILLLAB_SCENARIO); }, timeout: 5500 },
           { url: './skilllab-audio-engine.js?v=' + ver, check: function () { return Boolean(window.RJCLOUD_SKILLLAB_AUDIO); }, timeout: 5500 },
           { url: './skilllab-fx-engine.js?v=' + ver, check: function () { return Boolean(window.RJCLOUD_SKILLLAB_FX); }, timeout: 6500 }
         ];
         await Promise.all(hostModules.map(function (m) {
           if (m.check()) return Promise.resolve(true);
-          return loadScriptOnce(m.url, m.timeout);
+          return loadScriptOnce(m.url, m.timeout).catch(function () { return false; });
         }));
       }
 
@@ -933,12 +937,24 @@
           var phaseState = useState('briefing');
           var phase = phaseState[0], setPhase = phaseState[1];
 
-          var langState = useState('th');
+          var langState = useState(function () {
+            try {
+              var qLang = String(new URLSearchParams(window.location.search).get('lang') || '').toLowerCase();
+              if (qLang === 'en' || qLang === 'th') {
+                localStorage.setItem('rjcloud_lang_v2', qLang);
+                return qLang;
+              }
+              var savedLang = localStorage.getItem('rjcloud_lang_v2');
+              if (savedLang === 'en' || savedLang === 'th') return savedLang;
+            } catch (_) {}
+            return 'th';
+          });
           var lang = langState[0], setLang = langState[1];
           var isEn = lang === 'en';
 
           useEffect(function () {
             document.documentElement.setAttribute('lang', isEn ? 'en' : 'th');
+            try { localStorage.setItem('rjcloud_lang_v2', isEn ? 'en' : 'th'); } catch (_) {}
           }, [isEn]);
 
           var diffState = useState('normal');
@@ -1905,7 +1921,7 @@
               } catch (_) {}
             }
             if (window.__RJ_IS_REAL_HOST) {
-              window.location.href = './index.html?return=posttest';
+              window.location.href = './index.html?return=posttest&lang=' + encodeURIComponent(lang);
             } else {
               showToast(isEn ? '✅ Training results saved (Standalone Preview mode)' : '✅ บันทึกผลฝึกเรียบร้อยแล้วค่ะ (โหมดพรีวิวเดี่ยว)');
             }
@@ -1936,7 +1952,7 @@
               h('div', { className: 'w-full max-w-3xl space-y-5' },
                 h('div', { className: 'flex items-center justify-between gap-2 flex-wrap' },
                   h('a', {
-                    href: window.__RJ_IS_REAL_HOST ? './index.html' : '#',
+                    href: window.__RJ_IS_REAL_HOST ? ('./index.html?return=dashboard&lang=' + encodeURIComponent(lang)) : '#',
                     onClick: function (e) {
                       if (!window.__RJ_IS_REAL_HOST) {
                         e.preventDefault();
@@ -2700,10 +2716,25 @@
       var bootMounted = false;
       window.addEventListener('error', function (ev) {
         if (bootMounted) return;
-        var rootEl = document.getElementById('root');
-        if (rootEl && !rootEl.querySelector('.neu-card')) {
-          showBootFailure('พบข้อผิดพลาดขณะเปิดห้องฝึก', (ev && ev.message) || 'Script error');
+        // ป้องกันหน้าต่างแจ้งขัดข้องจาก Error ปลีกย่อยของสคริปต์เสริม/CDN/Browser Extension ระหว่างกำลังโหลดข้ามหน้า
+        var msg = String((ev && ev.message) || '');
+        var src = String((ev && ev.filename) || '');
+        if (
+          !msg ||
+          msg === 'Script error.' ||
+          /(data|learning-core|skilllab-fx-engine|three|tailwind|chrome-extension|moz-extension)/i.test(src) ||
+          /ResizeObserver/i.test(msg)
+        ) {
+          return;
         }
+        // รอเช็กว่า bootZeroBabelApp กำลังรันอยู่หรือไม่ (ให้โอกาสบูตสำเร็จก่อนไม่ชิงตัดหน้าจอ)
+        setTimeout(function () {
+          if (bootMounted) return;
+          var rootEl = document.getElementById('root');
+          if (rootEl && !rootEl.querySelector('.neu-card')) {
+            showBootFailure('พบข้อผิดพลาดขณะเปิดห้องฝึก', msg);
+          }
+        }, 1800);
       });
 
       async function bootZeroBabelApp() {
