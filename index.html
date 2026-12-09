@@ -324,9 +324,9 @@
         transition: color 0.40s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s ease;
       }
       .hero-lang-btn:active { transform: scale(0.965); }
-      .hero-lang-btn.is-selected { color: #1c1917; transform: scale(1.015); }
-      .hero-lang-btn .sub { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.78; font-family: 'JetBrains Mono', 'Anuphan', sans-serif; font-weight: 600; }
-      .hero-lang-btn.is-selected .sub { color: #9a6b2f; opacity: 0.98; }
+      .hero-lang-btn.is-selected { color: #1c1917 !important; transform: scale(1.015); }
+      .hero-lang-btn .sub { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.80; font-family: 'JetBrains Mono', 'Anuphan', sans-serif; font-weight: 600; }
+      .hero-lang-btn.is-selected .sub { color: #854d0e !important; opacity: 0.98; }
 
       .hero-dissolving { animation: heroMistExit 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
       @keyframes heroMistExit {
@@ -1612,7 +1612,7 @@
                         </div>
                     </header>
 
-                    <div className="relative z-20 w-full max-w-4xl mx-auto px-5 pb-[calc(2.2rem+env(safe-area-inset-bottom,0px))] pt-44 flex flex-col items-center text-center gap-3">
+                    <div className="relative z-20 w-full max-w-4xl mx-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-24 sm:pt-28 flex flex-col items-center text-center gap-2.5">
                         <span className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-amber-100 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
                             <span className="w-2 h-2 rounded-full bg-pink-300 shadow-[0_0_10px_#f9a8d4]" />
                             <span>e-Learning Organ Donation Training</span>
@@ -2278,17 +2278,34 @@
                 const certCodeForQr = user.certificateCode || user.learnerRefCode || user.license;
                 const verifyUrl = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}verify.html?code=${encodeURIComponent(certCodeForQr)}&lang=${encodeURIComponent(certLang)}`;
 
-                if (certLang === 'th' && window.RJCLOUD_CERT && typeof window.RJCLOUD_CERT.drawCertificate === 'function') {
+                if (window.RJCLOUD_CERT && typeof window.RJCLOUD_CERT.drawCertificate === 'function') {
                     try {
-                        const res = window.RJCLOUD_CERT.drawCertificate(certCanvasRef.current, certTemplate, { ...user, cneuEligible: false }, { ...cneuConfig, activityCode: '', cneuCredits: '' }, activeCourse, verifyUrl);
+                        const res = window.RJCLOUD_CERT.drawCertificate(
+                            certCanvasRef.current,
+                            { ...certTemplate, certLang },
+                            { ...user, cneuEligible: false },
+                            { ...cneuConfig, activityCode: '', cneuCredits: '' },
+                            activeCourse,
+                            verifyUrl,
+                            certLang
+                        );
                         if (res && typeof res.catch === 'function') {
-                            res.catch(() => drawBilingualCertificate(certCanvasRef.current, certTemplate, user, cneuConfig, activeCourse, verifyUrl, 'th'));
+                            res.catch(() => drawBilingualCertificate(certCanvasRef.current, certTemplate, user, cneuConfig, activeCourse, verifyUrl, certLang));
                         }
                         return;
                     } catch (_) {}
                 }
                 drawBilingualCertificate(certCanvasRef.current, certTemplate, user, cneuConfig, activeCourse, verifyUrl, certLang);
             }, [view, user, certTemplate, cneuConfig, activeCourse, certLang]);
+
+            const handleOpenCertLetter = () => {
+                if (!user) return;
+                if (window.RJCLOUD_CERT && typeof window.RJCLOUD_CERT.openCertificationLetter === 'function') {
+                    window.RJCLOUD_CERT.openCertificationLetter(user, certTemplate, cneuConfig, activeCourse, certLang);
+                } else {
+                    showToast(isEn ? 'Certification letter module is loading...' : 'กำลังโหลดโมดูลหนังสือรับรอง กรุณาลองอีกครั้งค่ะ', 'info');
+                }
+            };
 
             const handleDownloadCertificate = () => {
                 if (!certCanvasRef.current) return;
@@ -2883,6 +2900,9 @@
                                             <button type="button" onClick={() => setCertLang('th')} className={`app-lang-opt ${certLang === 'th' ? 'is-active' : ''}`}>ไทย</button>
                                             <button type="button" onClick={() => setCertLang('en')} className={`app-lang-opt ${certLang === 'en' ? 'is-active' : ''}`}>EN</button>
                                         </div>
+                                        <button type="button" onClick={handleOpenCertLetter} className="neu-btn touch-target px-4 py-2.5 font-display font-bold text-xs sm:text-sm text-[var(--neu-teal)]">
+                                            <Icon name="FileCheck2" size={16} /> {isEn ? 'Official Letter (TH/EN)' : 'หนังสือรับรอง (TH/EN)'}
+                                        </button>
                                         <button type="button" onClick={handleDownloadCertificate} className="neu-btn-teal touch-target px-5 py-2.5 font-display font-extrabold text-xs sm:text-sm">
                                             <Icon name="Download" size={16} /> {isEn ? `Download (${certLang.toUpperCase()} PNG)` : `ดาวน์โหลดฉบับ${certLang === 'en' ? 'อังกฤษ' : 'ไทย'} (PNG)`}
                                         </button>
