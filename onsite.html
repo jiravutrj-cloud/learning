@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#e6ebf0" />
-  <meta name="description" content="ลงทะเบียนอบรม Onsite & MDT Conference 2027 พร้อมบัตร Apple Wallet Digital Event Pass (HD PNG + Calendar .ics) และสิทธิ์เทียบโอนชั่วโมงอัตโนมัติในระบบ e-Learning organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="ลงทะเบียนอบรม Onsite & MDT Conference 2027 พร้อมบัตร Apple Wallet Digital Event Pass (HD PNG + Calendar .ics + Share) และสิทธิ์เทียบโอนชั่วโมงอัตโนมัติในระบบ e-Learning organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>Onsite &amp; MDT 2027 Registration — organ cloud 2.0 | Rajavithi Hospital</title>
 
   <!-- 1. Instant Theme & Language Sync (?theme= & ?lang=th|en) -->
@@ -55,13 +55,13 @@
 
   <style>
     /* ========================================================================
-       1. FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS TOKENS (v2027.103)
+       1. FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS TOKENS (v2027.104)
        ======================================================================== */
     :root, html[data-theme="light"] {
       --bg: #e6ebf0;
-      --card: rgba(255, 255, 255, 0.86);
-      --card-end: rgba(232, 238, 244, 0.95);
-      --nav-bg: rgba(244, 247, 251, 0.80);
+      --card: rgba(255, 255, 255, 0.88);
+      --card-end: rgba(232, 238, 244, 0.96);
+      --nav-bg: rgba(244, 247, 251, 0.82);
       --border: rgba(255, 255, 255, 0.94);
       --border-soft: rgba(148, 163, 184, 0.24);
       --text: #162130;
@@ -81,7 +81,7 @@
       --bg: #0f141d;
       --card: rgba(26, 34, 48, 0.90);
       --card-end: rgba(16, 22, 32, 0.96);
-      --nav-bg: rgba(20, 27, 39, 0.84);
+      --nav-bg: rgba(20, 27, 39, 0.86);
       --border: rgba(255, 255, 255, 0.11);
       --border-soft: rgba(255, 255, 255, 0.08);
       --text: #f4f7fb;
@@ -116,7 +116,6 @@
     html[data-theme="dark"] select option { background-color: #161e2b; color: #f4f7fb; }
     @media (max-width: 768px) { input, select { font-size: 16px !important; } }
 
-    /* Floating Ceramic Navigation Bar */
     .floating-nav {
       background: var(--nav-bg);
       backdrop-filter: blur(22px) saturate(165%);
@@ -204,7 +203,7 @@
     .cta-teal:active:not(:disabled) { transform: scale(0.97); }
     .cta-teal:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Segmented Mode Tabs (New Registration | Retrieve Existing Pass) */
+    /* Segmented Mode Tabs */
     .seg-tabs {
       position: relative;
       display: grid;
@@ -293,7 +292,7 @@
     }
     @keyframes passHoloRun { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 
-    /* Boarding Pass Perforation Notches */
+    /* Responsive Boarding Pass Perforation Notches (Mobile & Desktop) */
     .pass-tear-line {
       position: relative;
       border-top: 1.5px dashed rgba(255, 255, 255, 0.22);
@@ -307,8 +306,33 @@
       border-radius: 9999px;
       background: var(--bg);
     }
-    .pass-tear-line::before { left: -44px; }
-    .pass-tear-line::after { right: -44px; }
+    .pass-tear-line::before { left: -36px; }
+    .pass-tear-line::after { right: -36px; }
+    @media (min-width: 640px) {
+      .pass-tear-line::before { left: -44px; }
+      .pass-tear-line::after { right: -44px; }
+    }
+
+    /* Celebration Petal Burst */
+    .petal-burst-host {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 120;
+      overflow: hidden;
+    }
+    .celebrate-petal {
+      position: absolute;
+      top: -20px;
+      border-radius: 9999px 2px 9999px 2px;
+      opacity: 0.9;
+      animation: petalDrop 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes petalDrop {
+      0% { transform: translate3d(0, -10px, 0) rotate(0deg) scale(0.7); opacity: 0; }
+      15% { opacity: 0.95; }
+      100% { transform: translate3d(var(--dx, 40px), 102vh, 0) rotate(420deg) scale(1); opacity: 0; }
+    }
 
     /* Language Pill Switch */
     .lang-pill {
@@ -379,7 +403,7 @@
       <button type="button" data-mode-tab="lookup" data-i18n="tabLookup">🎫 ค้นหาบัตร Pass เดิม</button>
     </div>
 
-    <!-- SAVED PASS QUICK-RESUME BANNER (VISIBLE IF ATTENDEE ALREADY REGISTERED ON THIS DEVICE) -->
+    <!-- SAVED PASS QUICK-RESUME BANNER -->
     <div id="savedPassBanner" class="hidden ceramic-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-teal-500/30">
       <div class="flex items-center gap-2.5 text-xs sm:text-sm min-w-0">
         <span class="text-lg">🎫</span>
@@ -409,13 +433,16 @@
         </p>
       </div>
 
-      <!-- 1. Select Event Track + Live Seat Capacity + Agenda Preview -->
+      <!-- 1. Select Event Track + Live Seat Capacity + Agenda Preview + Countdown -->
       <div class="space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-display font-bold" style="color: var(--sub);" data-i18n="selectEvent">1. เลือกรอบการอบรม / ประชุมวิชาการ</div>
-          <button id="btnToggleAgenda" type="button" class="bg-transparent border-0 text-[11.5px] font-display font-bold cursor-pointer" style="color: var(--teal);" data-i18n="viewAgenda">
-            📋 ดูกำหนดการย่อ ▾
-          </button>
+          <div class="flex items-center gap-3">
+            <span id="eventCountdownPill" class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-full neu-inset" style="color: var(--gold);"></span>
+            <button id="btnToggleAgenda" type="button" class="bg-transparent border-0 text-[11.5px] font-display font-bold cursor-pointer" style="color: var(--teal);" data-i18n="viewAgenda">
+              📋 ดูกำหนดการย่อ ▾
+            </button>
+          </div>
         </div>
         <div id="eventList" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
         <div id="agendaBox" class="hidden neu-inset p-4 space-y-2 text-xs"></div>
@@ -429,7 +456,6 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-          <!-- License (TH) OR Auto Delegate ID preview (EN) -->
           <div id="fieldLicenseWrap">
             <label for="inpLicense" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblLicense">เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *</label>
             <input id="inpLicense" required type="text" class="neu-input w-full px-4 py-3 font-mono text-sm font-bold uppercase" />
@@ -460,11 +486,17 @@
             <select id="inpRegionOrCountry" class="neu-input w-full px-4 py-3 text-sm"></select>
           </div>
 
-          <div class="sm:col-span-2">
-            <label for="inpEmail" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblEmail">อีเมลจริง (รับรหัส OTP เข้าห้องเรียน e-Learning และกู้คืนบัตร Pass) *</label>
-            <input id="inpEmail" required type="email" class="neu-input w-full px-4 py-3 text-sm" />
-            <div id="intlAutoIdHint" class="hidden mt-1.5 ml-1 font-mono text-[11px] font-bold" style="color: var(--teal);"></div>
+          <div>
+            <label for="inpDietary" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblDietary">ประเภทอาหารรับรองหน้างาน</label>
+            <select id="inpDietary" class="neu-input w-full px-4 py-3 text-sm"></select>
           </div>
+
+          <div>
+            <label for="inpEmail" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblEmail">อีเมลจริง (รับ OTP เข้าห้องเรียนและกู้คืนบัตร Pass) *</label>
+            <input id="inpEmail" required type="email" class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+
+          <div id="intlAutoIdHint" class="hidden sm:col-span-2 ml-1 font-mono text-[11px] font-bold" style="color: var(--teal);"></div>
         </div>
 
         <!-- PDPA Consent Switch -->
@@ -536,13 +568,16 @@
                 <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400 block" data-i18n="passOrg">สังกัด / วิชาชีพ</span>
                 <span id="passHospital" class="text-slate-100 font-medium"></span>
               </div>
-              <div class="flex flex-wrap gap-2.5 pt-1">
+              <div class="flex flex-wrap gap-2 pt-1">
                 <div class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 font-mono text-xs">
                   <span class="text-slate-300">ID:</span> <b id="passLicense" class="text-teal-300"></b>
                 </div>
                 <button type="button" id="btnCopyPassCode" class="px-3 py-1.5 rounded-xl bg-amber-300/12 border border-amber-200/35 font-mono text-xs text-amber-200 cursor-pointer hover:bg-amber-300/20 transition-colors">
                   <span>PASS:</span> <b id="passCode"></b> <span>📋</span>
                 </button>
+                <div class="px-3 py-1.5 rounded-xl bg-teal-400/10 border border-teal-300/25 font-mono text-xs text-teal-200">
+                  🍽️ <span id="passDietaryTag"></span>
+                </div>
               </div>
             </div>
 
@@ -562,21 +597,30 @@
         </article>
       </div>
 
-      <!-- Flagship Pass Action Bar: Download HD PNG + Add to Calendar + Enter Classroom -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <!-- Flagship Pass Action Bar: Download HD PNG + Share + Calendar + Maps + Classroom -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button id="btnDownloadPassPng" type="button" class="cta-teal w-full text-xs sm:text-sm">
-          <span>🖼️</span><span data-i18n="downloadPng">บันทึกบัตรเป็นรูป HD (PNG)</span>
+          <span>🖼️</span><span data-i18n="downloadPng">บันทึกบัตร HD (PNG)</span>
+        </button>
+        <button id="btnSharePass" type="button" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" style="color: var(--teal);">
+          <span>📤</span><span data-i18n="sharePass">แชร์บัตร / LINE</span>
         </button>
         <button id="btnAddCalendar" type="button" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" style="color: var(--teal);">
           <span>📅</span><span data-i18n="addCal">เพิ่มลงปฏิทิน (.ics)</span>
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <a id="goClassroomBtn" href="./index.html" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" style="color: var(--gold);">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <a id="goClassroomBtn" href="./index.html" class="neu-btn sm:col-span-2 w-full text-xs sm:text-sm font-display font-bold" style="color: var(--gold);">
           <span>🎓</span><span data-i18n="goClassroom">เข้าห้องเรียน e-Learning (เทียบโอน 100%) →</span>
         </a>
-        <button id="btnRegisterAnother" type="button" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" data-i18n="regAnother">
+        <a href="https://maps.google.com/?q=Rajavithi+Hospital+Bangkok" target="_blank" rel="noopener noreferrer" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" style="color: var(--rose);">
+          <span>🗺️</span><span data-i18n="openMap">นำทางไป รพ.ราชวิถี ↗</span>
+        </a>
+      </div>
+
+      <div class="text-center pt-1">
+        <button id="btnRegisterAnother" type="button" class="neu-btn text-xs font-display font-bold" data-i18n="regAnother">
           + ลงทะเบียนท่านอื่นเพิ่มเติม
         </button>
       </div>
@@ -587,797 +631,1048 @@
     © 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • organ cloud 2.0 • PDPA Privacy-by-Design
   </footer>
 
-  <!-- Floating Toast -->
+  <!-- Floating Toast & Celebration Host -->
+  <div id="petalBurstHost" class="petal-burst-host" aria-hidden="true"></div>
   <div id="onsiteToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300">
     <div class="ceramic-card px-5 py-2.5 rounded-full text-xs font-display font-bold" style="color: var(--teal);">
       <span id="onsiteToastText"></span>
     </div>
   </div>
 
-  <!-- Firebase 11 ESM + HD PNG Pass Renderer + .ics Calendar Generator -->
-  <script type="module">
-    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import { getFirestore, doc, setDoc, collection, getDocs } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+  <!-- Self-Healing Zero-Crash Script + Dynamic Cloud Sync -->
+  <script>
+    (function () {
+      'use strict';
 
-    const APP_ID = 'rjcloud-organ-2027';
-    const FB_CONFIG = {
-      apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
-      authDomain: 'rj-cloud-organ.firebaseapp.com',
-      projectId: 'rj-cloud-organ',
-      storageBucket: 'rj-cloud-organ.firebasestorage.app',
-      messagingSenderId: '1030088973707',
-      appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
-    };
+      var APP_ID = 'rjcloud-organ-2027';
+      var FB_CONFIG = {
+        apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
+        authDomain: 'rj-cloud-organ.firebaseapp.com',
+        projectId: 'rj-cloud-organ',
+        storageBucket: 'rj-cloud-organ.firebasestorage.app',
+        messagingSenderId: '1030088973707',
+        appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
+      };
 
-    const IS_REAL_HOST =
-      (location.protocol === 'https:' || location.protocol === 'http:') &&
-      location.origin !== 'null' &&
-      !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(location.href);
+      var IS_REAL_HOST =
+        (location.protocol === 'https:' || location.protocol === 'http:') &&
+        location.origin !== 'null' &&
+        !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(location.href);
 
-    let db = null;
-    if (IS_REAL_HOST) {
-      try {
-        const app = getApps().length === 0 ? initializeApp(FB_CONFIG) : getApp();
-        signInAnonymously(getAuth(app)).catch(() => {});
-        db = getFirestore(app);
-      } catch (e) { console.warn('Onsite Firebase init:', e); }
-    }
-
-    // Privacy-Safe International Delegate Code Generator (Zero Passport)
-    const SAFE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-    function fnv1a32(str, seed = 2166136261) {
-      let h = seed >>> 0;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return h >>> 0;
-    }
-    function generateIntlId(email) {
-      const clean = String(email || '').trim().toLowerCase();
-      if (!clean) return 'INT-2027-GUEST1';
-      const h1 = fnv1a32('coerj_int_2027|' + clean, 2166136261);
-      const h2 = fnv1a32(clean + '|organ_cloud_ref', 33554467);
-      const arr = [h1 & 31, (h1 >>> 5) & 31, (h1 >>> 10) & 31, (h1 >>> 15) & 31, h2 & 31, (h2 >>> 7) & 31];
-      return 'INT-2027-' + arr.map(n => SAFE_CHARS[n % SAFE_CHARS.length]).join('');
-    }
-
-    const EVENTS = [
-      {
-        id: 'MDT_CONF_2027',
-        code: 'MDT-2027',
-        titleTH: 'ประชุมวิชาการสหวิชาชีพ MDT Conference 2027',
-        titleEN: 'MDT Organ Donation & Transplant Conference 2027',
-        venueTH: 'ห้องประชุมพิบูลสงคราม รพ.ราชวิถี',
-        venueEN: 'Pibulsongkram Hall, Rajavithi Hospital',
-        dateTH: '15–16 มี.ค. 2570 • 08:30–16:30 น.',
-        dateEN: 'Mar 15–16, 2027 • 08:30–16:30 ICT',
-        icsStart: '20270315T013000Z',
-        icsEnd: '20270315T093000Z',
-        seatsUsed: 184,
-        seatsMax: 250,
-        hours: '8.0',
-        agendaTH: [
-          '08:30 น. ลงทะเบียน QR & เปิดงานมาตรฐานการปลูกถ่ายอวัยวะ 2027',
-          '10:00 น. บรรยายพิเศษ: Brain Death Criteria & ICU Donor Management',
-          '13:30 น. เวิร์กชอป 3D AI Skill Lab (กรณีศึกษาคุณฌิชา • SPIKES & Decoupling)',
-          '15:30 น. สรุปประเด็น MDT & รับสิทธิ์เทียบโอนชั่วโมง e-Learning 100%'
-        ],
-        agendaEN: [
-          '08:30 ICT — QR Check-in & 2027 Organ Transplantation Keynote',
-          '10:00 ICT — Brain Death Criteria & Proactive ICU Donor Management',
-          '13:30 ICT — Live 3D AI Skill Lab (Nicha Case • SPIKES & Decoupling)',
-          '15:30 ICT — Multidisciplinary Panel & 100% e-Learning Auto-Exemption Sync'
-        ]
-      },
-      {
-        id: 'TC_WORKSHOP_2027',
-        code: 'TC-WS-2027',
-        titleTH: 'อบรมเชิงปฏิบัติการพยาบาล TC & Family Approach',
-        titleEN: 'Transplant Coordinator & SPIKES Intensive Workshop 2027',
-        venueTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ฯ รพ.ราชวิถี',
-        venueEN: 'COE Organ Transplantation Training Hall, Rajavithi',
-        dateTH: '22 เม.ย. 2570 • 08:30–16:30 น.',
-        dateEN: 'Apr 22, 2027 • 08:30–16:30 ICT',
-        icsStart: '20270422T013000Z',
-        icsEnd: '20270422T093000Z',
-        seatsUsed: 76,
-        seatsMax: 100,
-        hours: '8.0',
-        agendaTH: [
-          '08:30 น. ลงทะเบียน QR & Pre-Workshop Clinical Check',
-          '09:30 น. การประสานงานศูนย์รับบริจาคอวัยวะสภากาชาดไทย & Cold Chain 2–4°C',
-          '13:00 น. ฝึกปฏิบัติสื่อสารกับครอบครัวในสถานการณ์เปราะบาง (OSCE Roleplay)',
-          '15:30 น. รับรอง 8 ชั่วโมงมาตรฐานวิชาชีพ & เชื่อมต่อระบบใบประกาศฯ QR'
-        ],
-        agendaEN: [
-          '08:30 ICT — QR Check-in & Clinical Readiness Briefing',
-          '09:30 ICT — Organ Allocation Coordination & 2–4°C Cold-Chain Logistics',
-          '13:00 ICT — Compassionate Family Approach OSCE Roleplay',
-          '15:30 ICT — 8.0-Hr Professional Certification & QR Registry Sync'
-        ]
-      }
-    ];
-
-    const ROLES = {
-      th: [
-        { val: 'พยาบาล', label: 'พยาบาลวิชาชีพ / พยาบาล TC' },
-        { val: 'แพทย์', label: 'แพทย์ / ศัลยแพทย์ / อายุรแพทย์' },
-        { val: 'บุคลากรสหวิชาชีพ', label: 'บุคลากรสหวิชาชีพ / เภสัชกร / นักสังคมสงเคราะห์' }
-      ],
-      en: [
-        { val: 'พยาบาล', label: 'Registered Nurse / Transplant Coordinator' },
-        { val: 'แพทย์', label: 'Physician / Surgeon / Intensivist' },
-        { val: 'บุคลากรสหวิชาชีพ', label: 'Allied Health / Pharmacist / Researcher' }
-      ]
-    };
-
-    const REGIONS_TH = [
-      'เขตสุขภาพที่ 1', 'เขตสุขภาพที่ 2', 'เขตสุขภาพที่ 3', 'เขตสุขภาพที่ 4',
-      'เขตสุขภาพที่ 5', 'เขตสุขภาพที่ 6', 'เขตสุขภาพที่ 7', 'เขตสุขภาพที่ 8',
-      'เขตสุขภาพที่ 9', 'เขตสุขภาพที่ 10', 'เขตสุขภาพที่ 11', 'เขตสุขภาพที่ 12',
-      'เขตสุขภาพที่ 13 (กรุงเทพฯ / กรมการแพทย์)', 'หน่วยงานอิสระ / มหาวิทยาลัย'
-    ];
-    const COUNTRIES_EN = [
-      'Thailand', 'Singapore', 'Japan', 'Malaysia', 'Philippines', 'Indonesia',
-      'Vietnam', 'South Korea', 'Taiwan', 'Australia', 'United Kingdom', 'United States', 'Other Country'
-    ];
-
-    const COPY = {
-      th: {
-        backClass: 'กลับหน้าห้องเรียน',
-        tabRegister: '✨ ลงทะเบียนใหม่',
-        tabLookup: '🎫 ค้นหาบัตร Pass เดิม',
-        openSavedPass: 'เปิดบัตร Pass ของฉัน →',
-        heroBadge: 'AUTO-EXEMPT E-LEARNING SYNC • RAJAVITHI HOSPITAL',
-        title: 'ลงทะเบียนอบรม Onsite & ประชุมวิชาการ MDT 2027',
-        subtitle: 'รับบัตร Digital Event Pass พร้อม QR Check-in ทันที และเชื่อมสิทธิ์ “เทียบโอนชั่วโมงอบรม Onsite 100%” เข้าห้องเรียน e-Learning อัตโนมัติค่ะ',
-        selectEvent: '1. เลือกรอบการอบรม / ประชุมวิชาการ',
-        viewAgenda: '📋 ดูกำหนดการย่อ ▾',
-        hideAgenda: '📋 ซ่อนกำหนดการ ▴',
-        attendeeInfo: '2. ข้อมูลผู้เข้าร่วมอบรม',
-        trackPill: '🇹🇭 THAI CLINICAL TRACK',
-        lblLicense: 'เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *',
-        phLicense: 'เช่น 4511128901',
-        lblRole: 'กลุ่มวิชาชีพ *',
-        lblName: 'คำนำหน้า ชื่อ–นามสกุล (ไทย) *',
-        phName: 'พว.ใจดี มีเมตตา',
-        lblNameEn: 'ชื่อ–นามสกุล (English • สำหรับใบประกาศฯ)',
-        phNameEn: 'Jaidee Meemetta, RN',
-        lblHospital: 'โรงพยาบาล / หน่วยงาน *',
-        phHospital: 'โรงพยาบาลราชวิถี',
-        lblRegion: 'เขตสุขภาพ / สังกัด *',
-        lblEmail: 'อีเมลจริง (รับ OTP เข้าห้องเรียนและกู้คืนบัตร Pass) *',
-        phEmail: 'name@hospital.go.th',
-        pdpaText: 'ยินยอมให้ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ รพ.ราชวิถี ใช้ข้อมูลเพื่อการลงทะเบียนหน้างานและการเทียบโอนสิทธิ์เข้าสู่ระบบ e-Learning ตามมาตรฐาน PDPA (ระบบไม่จัดเก็บเลขหนังสือเดินทาง)',
-        submitBtn: 'ยืนยันลงทะเบียน & ออกบัตร Digital Pass',
-        lookupTitle: 'ค้นหาบัตร Digital Event Pass เดิม',
-        lookupSub: 'กรอกเลขใบอนุญาตประกอบวิชาชีพ รหัสผู้เรียน (INT-2027-...) หรืออีเมลที่ใช้ลงทะเบียนเพื่อเปิดบัตร QR Check-in อีกครั้งค่ะ',
-        lookupPh: 'กรอกเลขใบอนุญาตฯ หรืออีเมล...',
-        lookupBtn: 'ค้นหาบัตรของฉัน',
-        lookupNotFound: 'ไม่พบข้อมูลลงทะเบียนสำหรับรหัสหรืออีเมลนี้ กรุณาตรวจสอบอีกครั้งหรือลงทะเบียนใหม่ค่ะ',
-        passName: 'ผู้เข้าร่วมอบรม',
-        passOrg: 'สังกัด / วิชาชีพ',
-        downloadPng: 'บันทึกบัตรเป็นรูป HD (PNG)',
-        addCal: 'เพิ่มลงปฏิทิน (.ics)',
-        goClassroom: 'เข้าห้องเรียน e-Learning (เทียบโอน 100%) →',
-        regAnother: '+ ลงทะเบียนท่านอื่นเพิ่มเติม',
-        footerNote: '© 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • organ cloud 2.0 • PDPA Privacy-by-Design',
-        toastOk: 'ลงทะเบียนสำเร็จ! ออกบัตร Digital Event Pass และซิงก์สิทธิ์เทียบโอน 100% เรียบร้อยค่ะ',
-        toastPng: 'บันทึกบัตร Digital Event Pass (HD PNG) ลงเครื่องเรียบร้อยค่ะ',
-        toastCal: 'ดาวน์โหลดไฟล์ปฏิทิน (.ics) เรียบร้อยแล้วค่ะ',
-        toastCopy: 'คัดลอกรหัส Pass เรียบร้อยค่ะ',
-        seatsLeft: 'ว่างอีก',
-        seatsUnit: 'ที่นั่ง'
-      },
-      en: {
-        backClass: 'Classroom',
-        tabRegister: '✨ New Registration',
-        tabLookup: '🎫 Retrieve My Pass',
-        openSavedPass: 'Open My Pass →',
-        heroBadge: 'AUTO-EXEMPT E-LEARNING SYNC • PRIVACY-SAFE INTERNATIONAL TRACK',
-        title: 'Onsite Workshop & MDT Conference 2027 Registration',
-        subtitle: 'Receive your Apple Wallet-style Digital Event Pass with QR check-in and 100% automatic e-Learning hour exemption.',
-        selectEvent: '1. Select Conference / Workshop Track',
-        viewAgenda: '📋 View Agenda Highlights ▾',
-        hideAgenda: '📋 Hide Agenda ▴',
-        attendeeInfo: '2. Delegate Information',
-        trackPill: '🌍 INTERNATIONAL DELEGATE • ZERO PASSPORT',
-        lblLicense: 'Delegate ID (Auto-Generated from Email)',
-        phLicense: 'Auto-issued INT-2027-XXXXXX',
-        lblRole: 'Professional Role *',
-        lblName: 'Full Name (for Event Pass & Certificate) *',
-        phName: 'Dr. Sarah Chen / Alex Morgan, RN',
-        lblNameEn: 'Preferred Badge Display Name (Optional)',
-        phNameEn: 'Sarah Chen, MD',
-        lblHospital: 'Hospital / University / Organization *',
-        phHospital: 'Singapore General Hospital',
-        lblRegion: 'Country / Region *',
-        lblEmail: 'Email Address (For e-Learning OTP & Pass Recovery) *',
-        phEmail: 'delegate@hospital.org',
-        pdpaText: 'I consent to Rajavithi Hospital COE using this information for onsite event check-in and e-Learning exemption sync under PDPA/GDPR standards (zero passport numbers collected).',
-        submitBtn: 'Confirm Registration & Issue Digital Pass',
-        lookupTitle: 'Retrieve Existing Digital Event Pass',
-        lookupSub: 'Enter your Delegate ID (INT-2027-...), License No., or registered email address to reopen your QR pass.',
-        lookupPh: 'Enter Delegate ID or Email...',
-        lookupBtn: 'Find My Pass',
-        lookupNotFound: 'No registration found for this ID or email. Please check again or register above.',
-        passName: 'Delegate',
-        passOrg: 'Affiliation / Role',
-        downloadPng: 'Save HD Pass (PNG)',
-        addCal: 'Add to Calendar (.ics)',
-        goClassroom: 'Enter e-Learning (Auto-Exempt 100%) →',
-        regAnother: '+ Register Another Delegate',
-        footerNote: '© 2027 Center of Excellence in Organ Transplantation • Rajavithi Hospital • organ cloud 2.0 • Privacy-by-Design',
-        toastOk: 'Registration confirmed! Digital Event Pass issued & synced.',
-        toastPng: 'HD Digital Event Pass (PNG) saved to your device!',
-        toastCal: 'Calendar invitation (.ics) downloaded!',
-        toastCopy: 'Pass code copied to clipboard!',
-        seatsLeft: 'Seats open:',
-        seatsUnit: ''
-      }
-    };
-
-    let currentLang = window.__ONSITE_INIT_LANG === 'en' ? 'en' : 'th';
-    let currentTab = 'register'; // register | lookup
-    let selectedEventId = EVENTS[0].id;
-    let agendaExpanded = false;
-    let activePassRec = null;
-
-    // DOM Elements
-    const modeTabsWrap = document.getElementById('modeTabsWrap');
-    const savedPassBanner = document.getElementById('savedPassBanner');
-    const savedBannerTitle = document.getElementById('savedBannerTitle');
-    const savedBannerSub = document.getElementById('savedBannerSub');
-    const eventListEl = document.getElementById('eventList');
-    const agendaBox = document.getElementById('agendaBox');
-    const btnToggleAgenda = document.getElementById('btnToggleAgenda');
-    const langSwitch = document.getElementById('langSwitch');
-    const themeBtn = document.getElementById('themeBtn');
-    const themeIcon = document.getElementById('themeIcon');
-    const formSection = document.getElementById('formSection');
-    const lookupSection = document.getElementById('lookupSection');
-    const passSection = document.getElementById('passSection');
-    const holoPassCard = document.getElementById('holoPassCard');
-    const onsiteToast = document.getElementById('onsiteToast');
-    const onsiteToastText = document.getElementById('onsiteToastText');
-    const fieldLicenseWrap = document.getElementById('fieldLicenseWrap');
-    const fieldNameEnWrap = document.getElementById('fieldNameEnWrap');
-    const inpLicense = document.getElementById('inpLicense');
-    const inpRole = document.getElementById('inpRole');
-    const inpName = document.getElementById('inpName');
-    const inpNameEn = document.getElementById('inpNameEn');
-    const inpHospital = document.getElementById('inpHospital');
-    const inpRegionOrCountry = document.getElementById('inpRegionOrCountry');
-    const inpEmail = document.getElementById('inpEmail');
-    const intlAutoIdHint = document.getElementById('intlAutoIdHint');
-    const trackModePill = document.getElementById('trackModePill');
-    const inpLookupQuery = document.getElementById('inpLookupQuery');
-    const lookupMsg = document.getElementById('lookupMsg');
-
-    function showToast(msg) {
-      onsiteToastText.textContent = msg;
-      onsiteToast.style.opacity = '1';
-      setTimeout(() => { onsiteToast.style.opacity = '0'; }, 3200);
-    }
-
-    function escapeHtml(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function updateSavedPassBanner() {
-      try {
-        const raw = localStorage.getItem('rjcloud_onsite_last_pass');
-        if (!raw || !passSection.classList.contains('hidden')) {
-          savedPassBanner.classList.add('hidden');
-          return;
-        }
-        const rec = JSON.parse(raw);
-        if (!rec || !rec.passCode) { savedPassBanner.classList.add('hidden'); return; }
-        savedBannerTitle.textContent = currentLang === 'en' ? (rec.nameEN || rec.name) : rec.name;
-        savedBannerSub.textContent = `${rec.passCode} • ${rec.license}`;
-        savedPassBanner.classList.remove('hidden');
-      } catch (_) {
-        savedPassBanner.classList.add('hidden');
-      }
-    }
-
-    function renderEventCards() {
-      const isEn = currentLang === 'en';
-      const t = COPY[currentLang];
-      eventListEl.innerHTML = EVENTS.map(ev => {
-        const active = ev.id === selectedEventId;
-        const pct = Math.min(100, Math.round((ev.seatsUsed / ev.seatsMax) * 100));
-        const remain = Math.max(0, ev.seatsMax - ev.seatsUsed);
-        return `
-          <button type="button" data-ev="${ev.id}" class="event-card ${active ? 'is-selected' : ''} p-4 text-left space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--teal-soft); color: var(--teal);">${ev.code} • ${ev.hours} HRS</span>
-              ${active
-                ? '<span class="w-5 h-5 rounded-full bg-teal-600 text-white inline-flex items-center justify-center text-[11px] font-bold shadow">✓</span>'
-                : '<span class="w-5 h-5 rounded-full border border-slate-400/40 inline-block"></span>'}
-            </div>
-            <div class="space-y-1">
-              <div class="font-display font-extrabold text-xs sm:text-sm leading-snug">${escapeHtml(isEn ? ev.titleEN : ev.titleTH)}</div>
-              <div class="text-[11px]" style="color: var(--sub);">📅 ${escapeHtml(isEn ? ev.dateEN : ev.dateTH)}</div>
-              <div class="text-[11px]" style="color: var(--muted);">📍 ${escapeHtml(isEn ? ev.venueEN : ev.venueTH)}</div>
-            </div>
-            <div class="space-y-1 pt-0.5">
-              <div class="flex items-center justify-between font-mono text-[10px]" style="color: var(--muted);">
-                <span>${t.seatsLeft} <b style="color: var(--teal);">${remain}</b> ${t.seatsUnit}</span>
-                <span>${pct}%</span>
-              </div>
-              <div class="h-1.5 rounded-full bg-slate-400/20 overflow-hidden">
-                <div class="h-full rounded-full bg-gradient-to-r from-teal-500 to-sky-500" style="width:${pct}%"></div>
-              </div>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      eventListEl.querySelectorAll('[data-ev]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectedEventId = btn.getAttribute('data-ev');
-          renderEventCards();
-          renderAgendaBox();
-        });
-      });
-    }
-
-    function renderAgendaBox() {
-      const ev = EVENTS.find(x => x.id === selectedEventId) || EVENTS[0];
-      const isEn = currentLang === 'en';
-      const items = isEn ? ev.agendaEN : ev.agendaTH;
-      agendaBox.classList.toggle('hidden', !agendaExpanded);
-      if (btnToggleAgenda) btnToggleAgenda.textContent = agendaExpanded ? COPY[currentLang].hideAgenda : COPY[currentLang].viewAgenda;
-      agendaBox.innerHTML =
-        `<div class="font-display font-bold text-xs mb-1" style="color: var(--teal);">${escapeHtml(isEn ? ev.titleEN : ev.titleTH)}</div>` +
-        items.map(line => `<div class="flex items-start gap-2 leading-relaxed" style="color: var(--sub);"><span style="color: var(--teal);">•</span><span>${escapeHtml(line)}</span></div>`).join('');
-    }
-
-    function populateLocalizedSelects() {
-      const prevRole = inpRole.value;
-      const roleList = ROLES[currentLang] || ROLES.th;
-      inpRole.innerHTML = roleList.map(r => `<option value="${r.val}">${escapeHtml(r.label)}</option>`).join('');
-      if (prevRole) inpRole.value = prevRole;
-
-      const list = currentLang === 'en' ? COUNTRIES_EN : REGIONS_TH;
-      inpRegionOrCountry.innerHTML = list.map(item => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join('');
-    }
-
-    function syncIntlAutoIdPreview() {
-      if (currentLang !== 'en') {
-        intlAutoIdHint.classList.add('hidden');
-        return;
-      }
-      const em = inpEmail.value.trim();
-      const autoCode = generateIntlId(em);
-      inpLicense.value = em ? autoCode : '';
-      intlAutoIdHint.textContent = em
-        ? `🔒 Auto-Issued Delegate ID: ${autoCode} (Zero Passport Storage)`
-        : '🔒 Your unique Delegate ID (INT-2027-XXXXXX) will be issued automatically from your email.';
-      intlAutoIdHint.classList.remove('hidden');
-    }
-
-    function applyLangUi() {
-      const t = COPY[currentLang];
-      const isEn = currentLang === 'en';
-      document.documentElement.setAttribute('lang', currentLang);
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const k = el.getAttribute('data-i18n');
-        if (t[k]) el.textContent = t[k];
-      });
-
-      langSwitch.setAttribute('data-lang', currentLang);
-      langSwitch.querySelectorAll('[data-set-lang]').forEach(b => {
-        b.classList.toggle('is-active', b.getAttribute('data-set-lang') === currentLang);
-      });
-
-      if (trackModePill) trackModePill.textContent = t.trackPill;
-      inpLicense.placeholder = t.phLicense;
-      inpLicense.readOnly = isEn;
-      inpLicense.required = !isEn;
-      inpName.placeholder = t.phName;
-      inpNameEn.placeholder = t.phNameEn;
-      inpHospital.placeholder = t.phHospital;
-      inpEmail.placeholder = t.phEmail;
-      inpLookupQuery.placeholder = t.lookupPh;
-      fieldNameEnWrap.classList.toggle('hidden', isEn);
-
-      populateLocalizedSelects();
-      syncIntlAutoIdPreview();
-      renderEventCards();
-      renderAgendaBox();
-      updateSavedPassBanner();
-
-      const backLink = document.getElementById('backClassLink');
-      const goLink = document.getElementById('goClassroomBtn');
-      if (backLink) backLink.href = `./index.html?lang=${encodeURIComponent(currentLang)}`;
-      if (goLink) goLink.href = `./index.html?lang=${encodeURIComponent(currentLang)}`;
-
-      if (activePassRec && !passSection.classList.contains('hidden')) {
-        displayDigitalPass(activePassRec);
-      }
-    }
-
-    function switchModeTab(tab) {
-      currentTab = tab === 'lookup' ? 'lookup' : 'register';
-      modeTabsWrap.setAttribute('data-tab', currentTab);
-      modeTabsWrap.querySelectorAll('[data-mode-tab]').forEach(b => {
-        b.classList.toggle('is-active', b.getAttribute('data-mode-tab') === currentTab);
-      });
-      passSection.classList.add('hidden');
-      formSection.classList.toggle('hidden', currentTab !== 'register');
-      lookupSection.classList.toggle('hidden', currentTab !== 'lookup');
-      lookupMsg.classList.add('hidden');
-      updateSavedPassBanner();
-    }
-
-    function drawQrToCanvas(cv, text, fg = '#0f172a') {
-      if (!cv) return;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, cv.width, cv.height);
-      if (typeof window.qrcode === 'function') {
+      // Safe Dynamic Firebase Loader (Never blocks UI if offline/sandboxed)
+      var cloudHandle = null;
+      async function getCloudHandle() {
+        if (!IS_REAL_HOST) return null;
+        if (cloudHandle) return cloudHandle;
         try {
-          const qr = window.qrcode(0, 'M');
-          qr.addData(text);
-          qr.make();
-          const cnt = qr.getModuleCount();
-          const pad = 6;
-          const cell = (cv.width - pad * 2) / cnt;
-          ctx.fillStyle = fg;
-          for (let r = 0; r < cnt; r++) {
-            for (let c = 0; c < cnt; c++) {
-              if (qr.isDark(r, c)) {
-                ctx.fillRect(Math.floor(pad + c * cell), Math.floor(pad + r * cell), Math.ceil(cell), Math.ceil(cell));
-              }
-            }
+          var results = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+          ]);
+          var appMod = results[0], authMod = results[1], fsMod = results[2];
+          var app = appMod.getApps().length === 0 ? appMod.initializeApp(FB_CONFIG) : appMod.getApp();
+          var auth = authMod.getAuth(app);
+          if (!auth.currentUser) {
+            await authMod.signInAnonymously(auth).catch(function () {});
           }
+          cloudHandle = { db: fsMod.getFirestore(app), doc: fsMod.doc, setDoc: fsMod.setDoc, collection: fsMod.collection, getDocs: fsMod.getDocs };
+          return cloudHandle;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      // Spatial Crystal Chime (Zero external sound URLs)
+      var chimeCtx = null;
+      function playSuccessChime(isEn) {
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!chimeCtx) chimeCtx = new AC();
+          if (chimeCtx.state === 'suspended') chimeCtx.resume().catch(function () {});
+          var t0 = chimeCtx.currentTime + 0.01;
+          var freqs = isEn ? [523.25, 659.25, 783.99, 1046.5] : [466.16, 698.46, 783.99, 932.33];
+          freqs.forEach(function (f, idx) {
+            var osc = chimeCtx.createOscillator();
+            var gain = chimeCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, t0 + idx * 0.06);
+            gain.gain.setValueAtTime(0.0001, t0 + idx * 0.06);
+            gain.gain.linearRampToValueAtTime(0.065, t0 + idx * 0.06 + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + idx * 0.06 + 1.25);
+            osc.connect(gain);
+            gain.connect(chimeCtx.destination);
+            osc.start(t0 + idx * 0.06);
+            osc.stop(t0 + idx * 0.06 + 1.3);
+          });
         } catch (_) {}
       }
-    }
 
-    function displayDigitalPass(rec) {
-      activePassRec = rec;
-      const ev = EVENTS.find(x => x.id === rec.eventId) || EVENTS[0];
-      const isEn = currentLang === 'en';
-      const roleLabel = (ROLES[currentLang].find(r => r.val === rec.professionGroup) || ROLES[currentLang][0]).label;
+      function burstCelebrationPetals() {
+        var host = document.getElementById('petalBurstHost');
+        if (!host) return;
+        host.innerHTML = '';
+        var colors = ['#5eead4', '#fde68a', '#fda4af', '#7dd3fc'];
+        for (var i = 0; i < 26; i++) {
+          var p = document.createElement('span');
+          p.className = 'celebrate-petal';
+          var sz = 8 + Math.round(Math.random() * 8);
+          p.style.left = (Math.random() * 98).toFixed(1) + '%';
+          p.style.width = sz + 'px';
+          p.style.height = Math.round(sz * 0.65) + 'px';
+          p.style.background = colors[i % colors.length];
+          p.style.setProperty('--dx', ((Math.random() - 0.5) * 160).toFixed(0) + 'px');
+          p.style.animationDelay = (Math.random() * 0.45).toFixed(2) + 's';
+          host.appendChild(p);
+        }
+        setTimeout(function () { if (host) host.innerHTML = ''; }, 3000);
+      }
 
-      document.getElementById('passEventTitle').textContent = isEn ? ev.titleEN : ev.titleTH;
-      document.getElementById('passVenueDate').textContent = `📅 ${isEn ? ev.dateEN : ev.dateTH}  •  📍 ${isEn ? ev.venueEN : ev.venueTH}`;
-      document.getElementById('passAttendeeName').textContent = isEn ? (rec.nameEN || rec.name) : rec.name;
-      document.getElementById('passHospital').textContent = `${rec.hospital}${rec.regionOrCountry ? ' • ' + rec.regionOrCountry : ''} (${roleLabel})`;
-      document.getElementById('passLicense').textContent = rec.license;
-      document.getElementById('passCode').textContent = rec.passCode;
-      document.getElementById('passCreditTag').textContent = `${ev.hours} HRS AUTO-SYNC`;
+      // Privacy-Safe International Delegate Code Generator (Zero Passport)
+      var SAFE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      function fnv1a32(str, seed) {
+        var h = (seed || 2166136261) >>> 0;
+        for (var i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+      function generateIntlId(email) {
+        var clean = String(email || '').trim().toLowerCase();
+        if (!clean) return 'INT-2027-GUEST1';
+        var h1 = fnv1a32('coerj_int_2027|' + clean, 2166136261);
+        var h2 = fnv1a32(clean + '|organ_cloud_ref', 33554467);
+        var arr = [h1 & 31, (h1 >>> 5) & 31, (h1 >>> 10) & 31, (h1 >>> 15) & 31, h2 & 31, (h2 >>> 7) & 31];
+        return 'INT-2027-' + arr.map(function (n) { return SAFE_CHARS[n % SAFE_CHARS.length]; }).join('');
+      }
 
-      drawQrToCanvas(document.getElementById('passQrCanvas'), `ORGAN-CLOUD-2.0|${rec.passCode}|${rec.license}|${ev.id}`);
+      var EVENTS = [
+        {
+          id: 'MDT_CONF_2027',
+          code: 'MDT-2027',
+          titleTH: 'ประชุมวิชาการสหวิชาชีพ MDT Conference 2027',
+          titleEN: 'MDT Organ Donation & Transplant Conference 2027',
+          venueTH: 'ห้องประชุมพิบูลสงคราม รพ.ราชวิถี',
+          venueEN: 'Pibulsongkram Hall, Rajavithi Hospital',
+          dateTH: '15–16 มี.ค. 2570 • 08:30–16:30 น.',
+          dateEN: 'Mar 15–16, 2027 • 08:30–16:30 ICT',
+          isoDate: '2027-03-15T08:30:00+07:00',
+          icsStart: '20270315T013000Z',
+          icsEnd: '20270315T093000Z',
+          seatsUsed: 184,
+          seatsMax: 250,
+          hours: '8.0',
+          agendaTH: [
+            '08:30 น. ลงทะเบียน QR & เปิดงานมาตรฐานการปลูกถ่ายอวัยวะ 2027',
+            '10:00 น. บรรยายพิเศษ: Brain Death Criteria & ICU Donor Management',
+            '13:30 น. เวิร์กชอป 3D AI Skill Lab (กรณีศึกษาคุณฌิชา • SPIKES & Decoupling)',
+            '15:30 น. สรุปประเด็น MDT & รับสิทธิ์เทียบโอนชั่วโมง e-Learning 100%'
+          ],
+          agendaEN: [
+            '08:30 ICT — QR Check-in & 2027 Organ Transplantation Keynote',
+            '10:00 ICT — Brain Death Criteria & Proactive ICU Donor Management',
+            '13:30 ICT — Live 3D AI Skill Lab (Nicha Case • SPIKES & Decoupling)',
+            '15:30 ICT — Multidisciplinary Panel & 100% e-Learning Auto-Exemption Sync'
+          ]
+        },
+        {
+          id: 'TC_WORKSHOP_2027',
+          code: 'TC-WS-2027',
+          titleTH: 'อบรมเชิงปฏิบัติการพยาบาล TC & Family Approach',
+          titleEN: 'Transplant Coordinator & SPIKES Intensive Workshop 2027',
+          venueTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ฯ รพ.ราชวิถี',
+          venueEN: 'COE Organ Transplantation Training Hall, Rajavithi',
+          dateTH: '22 เม.ย. 2570 • 08:30–16:30 น.',
+          dateEN: 'Apr 22, 2027 • 08:30–16:30 ICT',
+          isoDate: '2027-04-22T08:30:00+07:00',
+          icsStart: '20270422T013000Z',
+          icsEnd: '20270422T093000Z',
+          seatsUsed: 76,
+          seatsMax: 100,
+          hours: '8.0',
+          agendaTH: [
+            '08:30 น. ลงทะเบียน QR & Pre-Workshop Clinical Check',
+            '09:30 น. การประสานงานศูนย์รับบริจาคอวัยวะสภากาชาดไทย & Cold Chain 2–4°C',
+            '13:00 น. ฝึกปฏิบัติสื่อสารกับครอบครัวในสถานการณ์เปราะบาง (OSCE Roleplay)',
+            '15:30 น. รับรอง 8 ชั่วโมงมาตรฐานวิชาชีพ & เชื่อมต่อระบบใบประกาศฯ QR'
+          ],
+          agendaEN: [
+            '08:30 ICT — QR Check-in & Clinical Readiness Briefing',
+            '09:30 ICT — Organ Allocation Coordination & 2–4°C Cold-Chain Logistics',
+            '13:00 ICT — Compassionate Family Approach OSCE Roleplay',
+            '15:30 ICT — 8.0-Hr Professional Certification & QR Registry Sync'
+          ]
+        }
+      ];
 
-      formSection.classList.add('hidden');
-      lookupSection.classList.add('hidden');
-      savedPassBanner.classList.add('hidden');
-      passSection.classList.remove('hidden');
-    }
+      var ROLES = {
+        th: [
+          { val: 'พยาบาล', label: 'พยาบาลวิชาชีพ / พยาบาล TC' },
+          { val: 'แพทย์', label: 'แพทย์ / ศัลยแพทย์ / อายุรแพทย์' },
+          { val: 'บุคลากรสหวิชาชีพ', label: 'บุคลากรสหวิชาชีพ / เภสัชกร / นักสังคมสงเคราะห์' }
+        ],
+        en: [
+          { val: 'พยาบาล', label: 'Registered Nurse / Transplant Coordinator' },
+          { val: 'แพทย์', label: 'Physician / Surgeon / Intensivist' },
+          { val: 'บุคลากรสหวิชาชีพ', label: 'Allied Health / Pharmacist / Researcher' }
+        ]
+      };
 
-    // HD Apple Wallet-Style PNG Export (1080x1480 Retina Card)
-    function downloadHdPassPng() {
-      if (!activePassRec) return;
-      try {
-        const ev = EVENTS.find(x => x.id === activePassRec.eventId) || EVENTS[0];
-        const isEn = currentLang === 'en';
-        const c = document.createElement('canvas');
+      var DIETARY_OPTS = {
+        th: [
+          { val: 'standard', label: 'อาหารทั่วไป (Standard)' },
+          { val: 'halal', label: 'อาหารฮาลาล (Halal)' },
+          { val: 'vegetarian', label: 'อาหารมังสวิรัติ / เจ (Vegetarian)' }
+        ],
+        en: [
+          { val: 'standard', label: 'Standard Meal' },
+          { val: 'halal', label: 'Halal Meal' },
+          { val: 'vegetarian', label: 'Vegetarian / Vegan Meal' }
+        ]
+      };
+
+      var REGIONS_TH = [
+        'เขตสุขภาพที่ 1', 'เขตสุขภาพที่ 2', 'เขตสุขภาพที่ 3', 'เขตสุขภาพที่ 4',
+        'เขตสุขภาพที่ 5', 'เขตสุขภาพที่ 6', 'เขตสุขภาพที่ 7', 'เขตสุขภาพที่ 8',
+        'เขตสุขภาพที่ 9', 'เขตสุขภาพที่ 10', 'เขตสุขภาพที่ 11', 'เขตสุขภาพที่ 12',
+        'เขตสุขภาพที่ 13 (กรุงเทพฯ / กรมการแพทย์)', 'หน่วยงานอิสระ / มหาวิทยาลัย'
+      ];
+      var COUNTRIES_EN = [
+        'Thailand', 'Singapore', 'Japan', 'Malaysia', 'Philippines', 'Indonesia',
+        'Vietnam', 'South Korea', 'Taiwan', 'Australia', 'United Kingdom', 'United States', 'Other Country'
+      ];
+
+      var COPY = {
+        th: {
+          backClass: 'กลับหน้าห้องเรียน',
+          tabRegister: '✨ ลงทะเบียนใหม่',
+          tabLookup: '🎫 ค้นหาบัตร Pass เดิม',
+          openSavedPass: 'เปิดบัตร Pass ของฉัน →',
+          heroBadge: 'AUTO-EXEMPT E-LEARNING SYNC • RAJAVITHI HOSPITAL',
+          title: 'ลงทะเบียนอบรม Onsite & ประชุมวิชาการ MDT 2027',
+          subtitle: 'รับบัตร Digital Event Pass พร้อม QR Check-in ทันที และเชื่อมสิทธิ์ “เทียบโอนชั่วโมงอบรม Onsite 100%” เข้าห้องเรียน e-Learning อัตโนมัติค่ะ',
+          selectEvent: '1. เลือกรอบการอบรม / ประชุมวิชาการ',
+          viewAgenda: '📋 ดูกำหนดการย่อ ▾',
+          hideAgenda: '📋 ซ่อนกำหนดการ ▴',
+          attendeeInfo: '2. ข้อมูลผู้เข้าร่วมอบรม',
+          trackPill: '🇹🇭 THAI CLINICAL TRACK',
+          lblLicense: 'เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *',
+          phLicense: 'เช่น 4511128901',
+          lblRole: 'กลุ่มวิชาชีพ *',
+          lblName: 'คำนำหน้า ชื่อ–นามสกุล (ไทย) *',
+          phName: 'พว.ใจดี มีเมตตา',
+          lblNameEn: 'ชื่อ–นามสกุล (English • สำหรับใบประกาศฯ)',
+          phNameEn: 'Jaidee Meemetta, RN',
+          lblHospital: 'โรงพยาบาล / หน่วยงาน *',
+          phHospital: 'โรงพยาบาลราชวิถี',
+          lblRegion: 'เขตสุขภาพ / สังกัด *',
+          lblDietary: 'ประเภทอาหารรับรองหน้างาน',
+          lblEmail: 'อีเมลจริง (รับ OTP เข้าห้องเรียนและกู้คืนบัตร Pass) *',
+          phEmail: 'name@hospital.go.th',
+          pdpaText: 'ยินยอมให้ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ รพ.ราชวิถี ใช้ข้อมูลเพื่อการลงทะเบียนหน้างานและการเทียบโอนสิทธิ์เข้าสู่ระบบ e-Learning ตามมาตรฐาน PDPA (ระบบไม่จัดเก็บเลขหนังสือเดินทาง)',
+          submitBtn: 'ยืนยันลงทะเบียน & ออกบัตร Digital Pass',
+          lookupTitle: 'ค้นหาบัตร Digital Event Pass เดิม',
+          lookupSub: 'กรอกเลขใบอนุญาตประกอบวิชาชีพ รหัสผู้เรียน (INT-2027-...) หรืออีเมลที่ใช้ลงทะเบียนเพื่อเปิดบัตร QR Check-in อีกครั้งค่ะ',
+          lookupPh: 'กรอกเลขใบอนุญาตฯ หรืออีเมล...',
+          lookupBtn: 'ค้นหาบัตรของฉัน',
+          lookupNotFound: 'ไม่พบข้อมูลลงทะเบียนสำหรับรหัสหรืออีเมลนี้ กรุณาตรวจสอบอีกครั้งหรือลงทะเบียนใหม่ค่ะ',
+          passName: 'ผู้เข้าร่วมอบรม',
+          passOrg: 'สังกัด / วิชาชีพ',
+          downloadPng: 'บันทึกบัตร HD (PNG)',
+          sharePass: 'แชร์บัตร / LINE',
+          addCal: 'เพิ่มลงปฏิทิน (.ics)',
+          goClassroom: 'เข้าห้องเรียน e-Learning (เทียบโอน 100%) →',
+          openMap: 'นำทางไป รพ.ราชวิถี ↗',
+          regAnother: '+ ลงทะเบียนท่านอื่นเพิ่มเติม',
+          footerNote: '© 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • organ cloud 2.0 • PDPA Privacy-by-Design',
+          toastOk: 'ลงทะเบียนสำเร็จ! ออกบัตร Digital Event Pass และซิงก์สิทธิ์เทียบโอน 100% เรียบร้อยค่ะ',
+          toastPng: 'บันทึกบัตร Digital Event Pass (HD PNG) ลงเครื่องเรียบร้อยค่ะ',
+          toastCal: 'ดาวน์โหลดไฟล์ปฏิทิน (.ics) เรียบร้อยแล้วค่ะ',
+          toastCopy: 'คัดลอกรหัส Pass เรียบร้อยค่ะ',
+          toastShare: 'คัดลอกรายละเอียดบัตร Pass พร้อมส่งเข้า LINE เรียบร้อยค่ะ',
+          seatsLeft: 'ว่างอีก',
+          seatsUnit: 'ที่นั่ง',
+          daysLeftPrefix: 'อีก '
+        },
+        en: {
+          backClass: 'Classroom',
+          tabRegister: '✨ New Registration',
+          tabLookup: '🎫 Retrieve My Pass',
+          openSavedPass: 'Open My Pass →',
+          heroBadge: 'AUTO-EXEMPT E-LEARNING SYNC • PRIVACY-SAFE INTERNATIONAL TRACK',
+          title: 'Onsite Workshop & MDT Conference 2027 Registration',
+          subtitle: 'Receive your Apple Wallet-style Digital Event Pass with QR check-in and 100% automatic e-Learning hour exemption.',
+          selectEvent: '1. Select Conference / Workshop Track',
+          viewAgenda: '📋 View Agenda Highlights ▾',
+          hideAgenda: '📋 Hide Agenda ▴',
+          attendeeInfo: '2. Delegate Information',
+          trackPill: '🌍 INTERNATIONAL DELEGATE • ZERO PASSPORT',
+          lblLicense: 'Delegate ID (Auto-Generated from Email)',
+          phLicense: 'Auto-issued INT-2027-XXXXXX',
+          lblRole: 'Professional Role *',
+          lblName: 'Full Name (for Event Pass & Certificate) *',
+          phName: 'Dr. Sarah Chen / Alex Morgan, RN',
+          lblNameEn: 'Preferred Badge Display Name (Optional)',
+          phNameEn: 'Sarah Chen, MD',
+          lblHospital: 'Hospital / University / Organization *',
+          phHospital: 'Singapore General Hospital',
+          lblRegion: 'Country / Region *',
+          lblDietary: 'Dietary Preference',
+          lblEmail: 'Email Address (For e-Learning OTP & Pass Recovery) *',
+          phEmail: 'delegate@hospital.org',
+          pdpaText: 'I consent to Rajavithi Hospital COE using this information for onsite event check-in and e-Learning exemption sync under PDPA/GDPR standards (zero passport numbers collected).',
+          submitBtn: 'Confirm Registration & Issue Digital Pass',
+          lookupTitle: 'Retrieve Existing Digital Event Pass',
+          lookupSub: 'Enter your Delegate ID (INT-2027-...), License No., or registered email address to reopen your QR pass.',
+          lookupPh: 'Enter Delegate ID or Email...',
+          lookupBtn: 'Find My Pass',
+          lookupNotFound: 'No registration found for this ID or email. Please check again or register above.',
+          passName: 'Delegate',
+          passOrg: 'Affiliation / Role',
+          downloadPng: 'Save HD Pass (PNG)',
+          sharePass: 'Share Pass',
+          addCal: 'Add to Calendar (.ics)',
+          goClassroom: 'Enter e-Learning (Auto-Exempt 100%) →',
+          openMap: 'Google Maps ↗',
+          regAnother: '+ Register Another Delegate',
+          footerNote: '© 2027 Center of Excellence in Organ Transplantation • Rajavithi Hospital • organ cloud 2.0 • Privacy-by-Design',
+          toastOk: 'Registration confirmed! Digital Event Pass issued & synced.',
+          toastPng: 'HD Digital Event Pass (PNG) saved to your device!',
+          toastCal: 'Calendar invitation (.ics) downloaded!',
+          toastCopy: 'Pass code copied to clipboard!',
+          toastShare: 'Pass details copied to clipboard for sharing!',
+          seatsLeft: 'Seats open:',
+          seatsUnit: '',
+          daysLeftPrefix: 'In '
+        }
+      };
+
+      var currentLang = window.__ONSITE_INIT_LANG === 'en' ? 'en' : 'th';
+      var currentTab = 'register';
+      var selectedEventId = EVENTS[0].id;
+      var agendaExpanded = false;
+      var activePassRec = null;
+
+      var modeTabsWrap = document.getElementById('modeTabsWrap');
+      var savedPassBanner = document.getElementById('savedPassBanner');
+      var savedBannerTitle = document.getElementById('savedBannerTitle');
+      var savedBannerSub = document.getElementById('savedBannerSub');
+      var eventListEl = document.getElementById('eventList');
+      var agendaBox = document.getElementById('agendaBox');
+      var btnToggleAgenda = document.getElementById('btnToggleAgenda');
+      var eventCountdownPill = document.getElementById('eventCountdownPill');
+      var langSwitch = document.getElementById('langSwitch');
+      var themeBtn = document.getElementById('themeBtn');
+      var themeIcon = document.getElementById('themeIcon');
+      var formSection = document.getElementById('formSection');
+      var lookupSection = document.getElementById('lookupSection');
+      var passSection = document.getElementById('passSection');
+      var holoPassCard = document.getElementById('holoPassCard');
+      var onsiteToast = document.getElementById('onsiteToast');
+      var onsiteToastText = document.getElementById('onsiteToastText');
+      var fieldNameEnWrap = document.getElementById('fieldNameEnWrap');
+      var inpLicense = document.getElementById('inpLicense');
+      var inpRole = document.getElementById('inpRole');
+      var inpName = document.getElementById('inpName');
+      var inpNameEn = document.getElementById('inpNameEn');
+      var inpHospital = document.getElementById('inpHospital');
+      var inpRegionOrCountry = document.getElementById('inpRegionOrCountry');
+      var inpDietary = document.getElementById('inpDietary');
+      var inpEmail = document.getElementById('inpEmail');
+      var intlAutoIdHint = document.getElementById('intlAutoIdHint');
+      var trackModePill = document.getElementById('trackModePill');
+      var inpLookupQuery = document.getElementById('inpLookupQuery');
+      var lookupMsg = document.getElementById('lookupMsg');
+
+      function showToast(msg) {
+        if (!onsiteToast || !onsiteToastText) return;
+        onsiteToastText.textContent = msg;
+        onsiteToast.style.opacity = '1';
+        setTimeout(function () { if (onsiteToast) onsiteToast.style.opacity = '0'; }, 3200);
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function copyFallback(text, okMsg) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = String(text || '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (okMsg) showToast(okMsg);
+        } catch (_) {}
+      }
+
+      function updateCountdownBadge() {
+        if (!eventCountdownPill) return;
+        var ev = EVENTS.find(function (x) { return x.id === selectedEventId; }) || EVENTS[0];
+        var diffMs = new Date(ev.isoDate).getTime() - Date.now();
+        var days = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+        eventCountdownPill.textContent = currentLang === 'en'
+          ? ('⏳ ' + days + ' days left')
+          : ('⏳ อีก ' + days + ' วัน');
+      }
+
+      function updateSavedPassBanner() {
+        if (!savedPassBanner) return;
+        try {
+          var raw = localStorage.getItem('rjcloud_onsite_last_pass');
+          if (!raw || (passSection && !passSection.classList.contains('hidden'))) {
+            savedPassBanner.classList.add('hidden');
+            return;
+          }
+          var rec = JSON.parse(raw);
+          if (!rec || !rec.passCode) { savedPassBanner.classList.add('hidden'); return; }
+          if (savedBannerTitle) savedBannerTitle.textContent = currentLang === 'en' ? (rec.nameEN || rec.name) : rec.name;
+          if (savedBannerSub) savedBannerSub.textContent = rec.passCode + ' • ' + rec.license;
+          savedPassBanner.classList.remove('hidden');
+        } catch (_) {
+          savedPassBanner.classList.add('hidden');
+        }
+      }
+
+      function renderEventCards() {
+        if (!eventListEl) return;
+        var isEn = currentLang === 'en';
+        var t = COPY[currentLang];
+        eventListEl.innerHTML = EVENTS.map(function (ev) {
+          var active = ev.id === selectedEventId;
+          var pct = Math.min(100, Math.round((ev.seatsUsed / ev.seatsMax) * 100));
+          var remain = Math.max(0, ev.seatsMax - ev.seatsUsed);
+          return (
+            '<button type="button" data-ev="' + ev.id + '" class="event-card ' + (active ? 'is-selected' : '') + ' p-4 text-left space-y-2.5">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--teal-soft); color: var(--teal);">' + ev.code + ' • ' + ev.hours + ' HRS</span>' +
+                (active
+                  ? '<span class="w-5 h-5 rounded-full bg-teal-600 text-white inline-flex items-center justify-center text-[11px] font-bold shadow">✓</span>'
+                  : '<span class="w-5 h-5 rounded-full border border-slate-400/40 inline-block"></span>') +
+              '</div>' +
+              '<div class="space-y-1">' +
+                '<div class="font-display font-extrabold text-xs sm:text-sm leading-snug">' + escapeHtml(isEn ? ev.titleEN : ev.titleTH) + '</div>' +
+                '<div class="text-[11px]" style="color: var(--sub);">📅 ' + escapeHtml(isEn ? ev.dateEN : ev.dateTH) + '</div>' +
+                '<div class="text-[11px]" style="color: var(--muted);">📍 ' + escapeHtml(isEn ? ev.venueEN : ev.venueTH) + '</div>' +
+              '</div>' +
+              '<div class="space-y-1 pt-0.5">' +
+                '<div class="flex items-center justify-between font-mono text-[10px]" style="color: var(--muted);">' +
+                  '<span>' + t.seatsLeft + ' <b style="color: var(--teal);">' + remain + '</b> ' + t.seatsUnit + '</span>' +
+                  '<span>' + pct + '%</span>' +
+                '</div>' +
+                '<div class="h-1.5 rounded-full bg-slate-400/20 overflow-hidden">' +
+                  '<div class="h-full rounded-full bg-gradient-to-r from-teal-500 to-sky-500" style="width:' + pct + '%"></div>' +
+                '</div>' +
+              '</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        eventListEl.querySelectorAll('[data-ev]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectedEventId = btn.getAttribute('data-ev');
+            renderEventCards();
+            renderAgendaBox();
+            updateCountdownBadge();
+          });
+        });
+      }
+
+      function renderAgendaBox() {
+        if (!agendaBox) return;
+        var ev = EVENTS.find(function (x) { return x.id === selectedEventId; }) || EVENTS[0];
+        var isEn = currentLang === 'en';
+        var items = isEn ? ev.agendaEN : ev.agendaTH;
+        agendaBox.classList.toggle('hidden', !agendaExpanded);
+        if (btnToggleAgenda) btnToggleAgenda.textContent = agendaExpanded ? COPY[currentLang].hideAgenda : COPY[currentLang].viewAgenda;
+        agendaBox.innerHTML =
+          '<div class="font-display font-bold text-xs mb-1" style="color: var(--teal);">' + escapeHtml(isEn ? ev.titleEN : ev.titleTH) + '</div>' +
+          items.map(function (line) {
+            return '<div class="flex items-start gap-2 leading-relaxed" style="color: var(--sub);"><span style="color: var(--teal);">•</span><span>' + escapeHtml(line) + '</span></div>';
+          }).join('');
+      }
+
+      function populateLocalizedSelects() {
+        if (inpRole) {
+          var prevRole = inpRole.value;
+          var roleList = ROLES[currentLang] || ROLES.th;
+          inpRole.innerHTML = roleList.map(function (r) { return '<option value="' + r.val + '">' + escapeHtml(r.label) + '</option>'; }).join('');
+          if (prevRole) inpRole.value = prevRole;
+        }
+        if (inpRegionOrCountry) {
+          var list = currentLang === 'en' ? COUNTRIES_EN : REGIONS_TH;
+          inpRegionOrCountry.innerHTML = list.map(function (item) { return '<option value="' + escapeHtml(item) + '">' + escapeHtml(item) + '</option>'; }).join('');
+        }
+        if (inpDietary) {
+          var prevDiet = inpDietary.value;
+          var dietList = DIETARY_OPTS[currentLang] || DIETARY_OPTS.th;
+          inpDietary.innerHTML = dietList.map(function (d) { return '<option value="' + d.val + '">' + escapeHtml(d.label) + '</option>'; }).join('');
+          if (prevDiet) inpDietary.value = prevDiet;
+        }
+      }
+
+      function syncIntlAutoIdPreview() {
+        if (!intlAutoIdHint || !inpEmail || !inpLicense) return;
+        if (currentLang !== 'en') {
+          intlAutoIdHint.classList.add('hidden');
+          return;
+        }
+        var em = inpEmail.value.trim();
+        var autoCode = generateIntlId(em);
+        inpLicense.value = em ? autoCode : '';
+        intlAutoIdHint.textContent = em
+          ? ('🔒 Auto-Issued Delegate ID: ' + autoCode + ' (Zero Passport Storage)')
+          : '🔒 Your unique Delegate ID (INT-2027-XXXXXX) will be issued automatically from your email.';
+        intlAutoIdHint.classList.remove('hidden');
+      }
+
+      function applyLangUi() {
+        var t = COPY[currentLang];
+        var isEn = currentLang === 'en';
+        document.documentElement.setAttribute('lang', currentLang);
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var k = el.getAttribute('data-i18n');
+          if (t[k]) el.textContent = t[k];
+        });
+
+        if (langSwitch) {
+          langSwitch.setAttribute('data-lang', currentLang);
+          langSwitch.querySelectorAll('[data-set-lang]').forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-set-lang') === currentLang);
+          });
+        }
+
+        if (trackModePill) trackModePill.textContent = t.trackPill;
+        if (inpLicense) {
+          inpLicense.placeholder = t.phLicense;
+          inpLicense.readOnly = isEn;
+          inpLicense.required = !isEn;
+        }
+        if (inpName) inpName.placeholder = t.phName;
+        if (inpNameEn) inpNameEn.placeholder = t.phNameEn;
+        if (inpHospital) inpHospital.placeholder = t.phHospital;
+        if (inpEmail) inpEmail.placeholder = t.phEmail;
+        if (inpLookupQuery) inpLookupQuery.placeholder = t.lookupPh;
+        if (fieldNameEnWrap) fieldNameEnWrap.classList.toggle('hidden', isEn);
+
+        populateLocalizedSelects();
+        syncIntlAutoIdPreview();
+        renderEventCards();
+        renderAgendaBox();
+        updateCountdownBadge();
+        updateSavedPassBanner();
+
+        var backLink = document.getElementById('backClassLink');
+        var goLink = document.getElementById('goClassroomBtn');
+        if (backLink) backLink.href = './index.html?lang=' + encodeURIComponent(currentLang);
+        if (goLink) goLink.href = './index.html?lang=' + encodeURIComponent(currentLang);
+
+        if (activePassRec && passSection && !passSection.classList.contains('hidden')) {
+          displayDigitalPass(activePassRec);
+        }
+      }
+
+      function switchModeTab(tab) {
+        currentTab = tab === 'lookup' ? 'lookup' : 'register';
+        if (modeTabsWrap) {
+          modeTabsWrap.setAttribute('data-tab', currentTab);
+          modeTabsWrap.querySelectorAll('[data-mode-tab]').forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-mode-tab') === currentTab);
+          });
+        }
+        if (passSection) passSection.classList.add('hidden');
+        if (formSection) formSection.classList.toggle('hidden', currentTab !== 'register');
+        if (lookupSection) lookupSection.classList.toggle('hidden', currentTab !== 'lookup');
+        if (lookupMsg) lookupMsg.classList.add('hidden');
+        updateSavedPassBanner();
+      }
+
+      function drawQrToCanvas(cv, text, fg) {
+        if (!cv) return;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        if (typeof window.qrcode === 'function') {
+          try {
+            var qr = window.qrcode(0, 'M');
+            qr.addData(text);
+            qr.make();
+            var cnt = qr.getModuleCount();
+            var pad = 6;
+            var cell = (cv.width - pad * 2) / cnt;
+            ctx.fillStyle = fg || '#0f172a';
+            for (var r = 0; r < cnt; r++) {
+              for (var c = 0; c < cnt; c++) {
+                if (qr.isDark(r, c)) {
+                  ctx.fillRect(Math.floor(pad + c * cell), Math.floor(pad + r * cell), Math.ceil(cell), Math.ceil(cell));
+                }
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      function getDietaryDisplayLabel(val, lang) {
+        var list = DIETARY_OPTS[lang] || DIETARY_OPTS.th;
+        var found = list.find(function (d) { return d.val === val; }) || list[0];
+        return found ? found.label : '';
+      }
+
+      function displayDigitalPass(rec) {
+        activePassRec = rec;
+        var ev = EVENTS.find(function (x) { return x.id === rec.eventId; }) || EVENTS[0];
+        var isEn = currentLang === 'en';
+        var roleObj = (ROLES[currentLang].find(function (r) { return r.val === rec.professionGroup; }) || ROLES[currentLang][0]);
+        var roleLabel = roleObj ? roleObj.label : '';
+
+        var elTitle = document.getElementById('passEventTitle');
+        var elVenue = document.getElementById('passVenueDate');
+        var elName = document.getElementById('passAttendeeName');
+        var elHosp = document.getElementById('passHospital');
+        var elLic = document.getElementById('passLicense');
+        var elCode = document.getElementById('passCode');
+        var elCredit = document.getElementById('passCreditTag');
+        var elDiet = document.getElementById('passDietaryTag');
+
+        if (elTitle) elTitle.textContent = isEn ? ev.titleEN : ev.titleTH;
+        if (elVenue) elVenue.textContent = '📅 ' + (isEn ? ev.dateEN : ev.dateTH) + '  •  📍 ' + (isEn ? ev.venueEN : ev.venueTH);
+        if (elName) elName.textContent = isEn ? (rec.nameEN || rec.name) : rec.name;
+        if (elHosp) elHosp.textContent = rec.hospital + (rec.regionOrCountry ? ' • ' + rec.regionOrCountry : '') + ' (' + roleLabel + ')';
+        if (elLic) elLic.textContent = rec.license;
+        if (elCode) elCode.textContent = rec.passCode;
+        if (elCredit) elCredit.textContent = ev.hours + ' HRS AUTO-SYNC';
+        if (elDiet) elDiet.textContent = getDietaryDisplayLabel(rec.dietary || 'standard', currentLang);
+
+        drawQrToCanvas(document.getElementById('passQrCanvas'), 'ORGAN-CLOUD-2.0|' + rec.passCode + '|' + rec.license + '|' + ev.id);
+
+        if (formSection) formSection.classList.add('hidden');
+        if (lookupSection) lookupSection.classList.add('hidden');
+        if (savedPassBanner) savedPassBanner.classList.add('hidden');
+        if (passSection) passSection.classList.remove('hidden');
+      }
+
+      // Word-Wrapped HD Apple Wallet Collector Pass PNG (1080x1520)
+      function wrapCanvasLines(ctx, text, maxW) {
+        var words = String(text || '').split(/\s+/);
+        var lines = [];
+        var cur = '';
+        for (var i = 0; i < words.length; i++) {
+          var test = cur ? (cur + ' ' + words[i]) : words[i];
+          if (ctx.measureText(test).width > maxW && cur) {
+            lines.push(cur);
+            cur = words[i];
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines.slice(0, 2);
+      }
+
+      function renderPassToCanvas() {
+        var ev = EVENTS.find(function (x) { return x.id === activePassRec.eventId; }) || EVENTS[0];
+        var isEn = currentLang === 'en';
+        var c = document.createElement('canvas');
         c.width = 1080;
-        c.height = 1480;
-        const ctx = c.getContext('2d');
+        c.height = 1520;
+        var ctx = c.getContext('2d');
 
-        // Background
-        const bg = ctx.createLinearGradient(0, 0, 1080, 1480);
+        // Rounded Card Base
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, 1080, 1520);
+
+        var bg = ctx.createLinearGradient(0, 0, 1080, 1520);
         bg.addColorStop(0, '#091426');
         bg.addColorStop(0.5, '#103240');
         bg.addColorStop(1, '#171f32');
         ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, 1080, 1480);
-
-        // Top Gold-Teal Accent Bar
-        const bar = ctx.createLinearGradient(0, 0, 1080, 0);
-        bar.addColorStop(0, '#5eead4'); bar.addColorStop(0.5, '#fde68a'); bar.addColorStop(1, '#fda4af');
-        ctx.fillStyle = bar;
-        ctx.fillRect(0, 0, 1080, 14);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(24, 24, 1032, 1472, 52);
+        else ctx.rect(24, 24, 1032, 1472);
+        ctx.fill();
 
         // Outer Gold Border
-        ctx.strokeStyle = 'rgba(253, 230, 138, 0.45)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(42, 46, 996, 1388);
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.50)';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
 
         // Header
         ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 26px "JetBrains Mono", monospace';
-        ctx.fillText('ORGAN CLOUD 2.0 • OFFICIAL DIGITAL EVENT PASS', 82, 122);
+        ctx.font = 'bold 25px "JetBrains Mono", monospace';
+        ctx.fillText('ORGAN CLOUD 2.0 • OFFICIAL DIGITAL EVENT PASS', 82, 118);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 42px "Prompt", "Inter", sans-serif';
-        const title = isEn ? ev.titleEN : ev.titleTH;
-        ctx.fillText(title.slice(0, 38), 82, 192);
-        if (title.length > 38) ctx.fillText(title.slice(38, 76), 82, 246);
+        var titleLines = wrapCanvasLines(ctx, isEn ? ev.titleEN : ev.titleTH, 916);
+        titleLines.forEach(function (ln, idx) {
+          ctx.fillText(ln, 82, 188 + idx * 54, 916);
+        });
 
         ctx.fillStyle = '#99f6e4';
-        ctx.font = '600 26px "Anuphan", "Inter", sans-serif';
-        ctx.fillText((isEn ? ev.dateEN : ev.dateTH) + '  •  ' + (isEn ? ev.venueEN : ev.venueTH), 82, 312, 910);
+        ctx.font = '600 25px "Anuphan", "Inter", sans-serif';
+        ctx.fillText((isEn ? ev.dateEN : ev.dateTH) + '  •  ' + (isEn ? ev.venueEN : ev.venueTH), 82, 316, 916);
 
-        // Divider
-        ctx.setLineDash([12, 10]);
+        // Boarding Pass Perforation Notches & Dashed Line
+        ctx.setLineDash([14, 10]);
         ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(74, 372); ctx.lineTo(1006, 372); ctx.stroke();
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(64, 376);
+        ctx.lineTo(1016, 376);
+        ctx.stroke();
         ctx.setLineDash([]);
+
+        ctx.fillStyle = '#070b14';
+        ctx.beginPath(); ctx.arc(24, 376, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(1056, 376, 26, 0, Math.PI * 2); ctx.fill();
 
         // Attendee Info
         ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 22px "JetBrains Mono", monospace';
-        ctx.fillText(isEn ? 'DELEGATE' : 'ผู้เข้าร่วมอบรม', 82, 438);
+        ctx.font = 'bold 21px "JetBrains Mono", monospace';
+        ctx.fillText(isEn ? 'DELEGATE' : 'ผู้เข้าร่วมอบรม', 82, 442);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 48px "Prompt", "Inter", sans-serif';
-        ctx.fillText(isEn ? (activePassRec.nameEN || activePassRec.name) : activePassRec.name, 82, 504, 910);
+        ctx.fillText(isEn ? (activePassRec.nameEN || activePassRec.name) : activePassRec.name, 82, 508, 916);
 
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = '500 28px "Anuphan", "Inter", sans-serif';
-        ctx.fillText(activePassRec.hospital + (activePassRec.regionOrCountry ? ' • ' + activePassRec.regionOrCountry : ''), 82, 560, 910);
+        ctx.font = '500 27px "Anuphan", "Inter", sans-serif';
+        ctx.fillText(activePassRec.hospital + (activePassRec.regionOrCountry ? ' • ' + activePassRec.regionOrCountry : ''), 82, 564, 916);
 
-        // Badges
+        // Badges (ID + PASS + DIETARY)
         ctx.fillStyle = 'rgba(255,255,255,0.10)';
-        ctx.fillRect(82, 610, 430, 88);
-        ctx.fillRect(538, 610, 460, 88);
-        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 18px "JetBrains Mono", monospace';
-        ctx.fillText('DELEGATE ID', 106, 642);
-        ctx.fillText('PASS CODE', 562, 642);
-        ctx.fillStyle = '#5eead4'; ctx.font = 'bold 30px "JetBrains Mono", monospace';
-        ctx.fillText(activePassRec.license, 106, 682, 385);
+        ctx.fillRect(82, 614, 430, 88);
+        ctx.fillRect(538, 614, 460, 88);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 18px "JetBrains Mono", monospace';
+        ctx.fillText('DELEGATE ID', 106, 646);
+        ctx.fillText('PASS CODE', 562, 646);
+        ctx.fillStyle = '#5eead4';
+        ctx.font = 'bold 30px "JetBrains Mono", monospace';
+        ctx.fillText(activePassRec.license, 106, 686, 385);
         ctx.fillStyle = '#fde68a';
-        ctx.fillText(activePassRec.passCode, 562, 682, 415);
+        ctx.fillText(activePassRec.passCode, 562, 686, 415);
+
+        ctx.fillStyle = '#99f6e4';
+        ctx.font = '600 22px "Anuphan", "Inter", sans-serif';
+        ctx.fillText('🍽️ ' + getDietaryDisplayLabel(activePassRec.dietary || 'standard', currentLang), 82, 748, 916);
 
         // White QR Container
-        const qrSize = 380;
-        const qx = (1080 - qrSize) / 2;
-        const qy = 770;
+        var qrSize = 370;
+        var qx = (1080 - qrSize) / 2;
+        var qy = 804;
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(qx - 24, qy - 24, qrSize + 48, qrSize + 48);
+        if (ctx.roundRect) {
+          ctx.beginPath();
+          ctx.roundRect(qx - 26, qy - 26, qrSize + 52, qrSize + 52, 28);
+          ctx.fill();
+        } else {
+          ctx.fillRect(qx - 26, qy - 26, qrSize + 52, qrSize + 52);
+        }
 
-        const tmpQr = document.createElement('canvas');
-        tmpQr.width = qrSize; tmpQr.height = qrSize;
-        drawQrToCanvas(tmpQr, `ORGAN-CLOUD-2.0|${activePassRec.passCode}|${activePassRec.license}|${ev.id}`, '#091426');
+        var tmpQr = document.createElement('canvas');
+        tmpQr.width = qrSize;
+        tmpQr.height = qrSize;
+        drawQrToCanvas(tmpQr, 'ORGAN-CLOUD-2.0|' + activePassRec.passCode + '|' + activePassRec.license + '|' + ev.id, '#091426');
         ctx.drawImage(tmpQr, qx, qy);
 
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fde68a';
         ctx.font = 'bold 26px "JetBrains Mono", monospace';
-        ctx.fillText('SCAN AT REGISTRATION DESK • AUTO-EXEMPT 100%', 540, 1246);
+        ctx.fillText('SCAN AT REGISTRATION DESK • AUTO-EXEMPT 100%', 540, 1272);
 
         ctx.fillStyle = '#94a3b8';
         ctx.font = '500 22px "Anuphan", "Inter", sans-serif';
-        ctx.fillText('Center of Excellence in Organ Transplantation • Rajavithi Hospital', 540, 1384);
-
-        const a = document.createElement('a');
-        a.download = `OrganCloud2027-Pass-${activePassRec.passCode}.png`;
-        a.href = c.toDataURL('image/png', 1.0);
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        showToast(COPY[currentLang].toastPng);
-      } catch (err) {
-        console.warn('PNG export error:', err);
-      }
-    }
-
-    // Standard iCalendar (.ics) Export
-    function downloadCalendarIcs() {
-      if (!activePassRec) return;
-      try {
-        const ev = EVENTS.find(x => x.id === activePassRec.eventId) || EVENTS[0];
-        const isEn = currentLang === 'en';
-        const title = isEn ? ev.titleEN : ev.titleTH;
-        const loc = isEn ? ev.venueEN : ev.venueTH;
-        const ics = [
-          'BEGIN:VCALENDAR',
-          'VERSION:2.0',
-          'PRODID:-//Rajavithi Hospital//organ cloud 2.0//EN',
-          'BEGIN:VEVENT',
-          `UID:${activePassRec.passCode}@coerj.com`,
-          `DTSTART:${ev.icsStart}`,
-          `DTEND:${ev.icsEnd}`,
-          `SUMMARY:${title}`,
-          `LOCATION:${loc}`,
-          `DESCRIPTION:Digital Pass: ${activePassRec.passCode} | Delegate ID: ${activePassRec.license} | 100% e-Learning Auto-Exempt Synced`,
-          'END:VEVENT',
-          'END:VCALENDAR'
-        ].join('\r\n');
-        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${ev.code}-Rajavithi.ics`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 2500);
-        showToast(COPY[currentLang].toastCal);
-      } catch (_) {}
-    }
-
-    // Interactive 3D Holographic Tilt on Pass Card
-    if (holoPassCard) {
-      holoPassCard.addEventListener('pointermove', ev => {
-        const r = holoPassCard.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        const rx = ((ev.clientX - r.left) / r.width) * 100;
-        const ry = ((ev.clientY - r.top) / r.height) * 100;
-        const tiltY = ((rx - 50) / 50) * 6;
-        const tiltX = -((ry - 50) / 50) * 5;
-        holoPassCard.style.setProperty('--px', rx.toFixed(1) + '%');
-        holoPassCard.style.setProperty('--py', ry.toFixed(1) + '%');
-        holoPassCard.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
-      });
-      holoPassCard.addEventListener('pointerleave', () => {
-        holoPassCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
-      });
-    }
-
-    // Form Submit Handler
-    document.getElementById('onsiteForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const submitBtn = document.getElementById('submitBtn');
-      const isEn = currentLang === 'en';
-      const email = inpEmail.value.trim().toLowerCase();
-      const lic = isEn ? generateIntlId(email) : inpLicense.value.trim().toUpperCase();
-      const name = inpName.value.trim();
-      const nameEN = isEn ? name : (inpNameEn.value.trim() || name);
-      const role = inpRole.value;
-      const hospital = inpHospital.value.trim();
-      const regionOrCountry = inpRegionOrCountry.value;
-      const ev = EVENTS.find(x => x.id === selectedEventId) || EVENTS[0];
-
-      if (!lic || !name || !hospital || !email) return;
-      submitBtn.disabled = true;
-
-      const passCode = `${ev.code}-${lic.slice(-4)}-${Math.floor(100 + Math.random() * 900)}`;
-      const rec = {
-        license: lic,
-        learnerRefCode: lic,
-        learnerTrack: isEn ? 'international' : 'thai',
-        name,
-        nameEN,
-        professionGroup: role,
-        hospital,
-        regionOrCountry,
-        email,
-        eventId: ev.id,
-        eventName: isEn ? ev.titleEN : ev.titleTH,
-        passCode,
-        isExemptHours: true,
-        registeredAt: new Date().toISOString()
-      };
-
-      try {
-        if (db) {
-          await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations', `${ev.id}_${lic}`), rec, { merge: true });
-        }
-        try { localStorage.setItem('rjcloud_onsite_last_pass', JSON.stringify(rec)); } catch (_) {}
-      } catch (err) {
-        console.warn('Onsite cloud save warning:', err);
+        ctx.fillText('Center of Excellence in Organ Transplantation • Rajavithi Hospital', 540, 1412);
+        return c;
       }
 
-      displayDigitalPass(rec);
-      submitBtn.disabled = false;
-      showToast(COPY[currentLang].toastOk);
-    });
-
-    // Retrieve Existing Pass Handler
-    document.getElementById('lookupForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const q = inpLookupQuery.value.trim().toLowerCase();
-      if (!q) return;
-      lookupMsg.classList.add('hidden');
-      const btn = document.getElementById('btnLookupSubmit');
-      btn.disabled = true;
-
-      let found = null;
-      // 1. Check local storage first
-      try {
-        const raw = localStorage.getItem('rjcloud_onsite_last_pass');
-        if (raw) {
-          const rec = JSON.parse(raw);
-          if (
-            String(rec.license || '').toLowerCase() === q ||
-            String(rec.email || '').toLowerCase() === q ||
-            String(rec.passCode || '').toLowerCase() === q
-          ) {
-            found = rec;
-          }
-        }
-      } catch (_) {}
-
-      // 2. Check Firestore cloud registry
-      if (!found && db) {
+      function downloadHdPassPng() {
+        if (!activePassRec) return;
         try {
-          const snap = await getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations'));
-          snap.forEach(d => {
-            if (found) return;
-            const v = d.data();
-            if (
-              String(v.license || '').toLowerCase() === q ||
-              String(v.email || '').toLowerCase() === q ||
-              String(v.passCode || '').toLowerCase() === q
-            ) {
-              found = v;
-            }
-          });
+          var c = renderPassToCanvas();
+          var a = document.createElement('a');
+          a.download = 'OrganCloud2027-Pass-' + activePassRec.passCode + '.png';
+          a.href = c.toDataURL('image/png', 1.0);
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast(COPY[currentLang].toastPng);
+        } catch (err) {
+          console.warn('PNG export error:', err);
+        }
+      }
+
+      function shareDigitalPass() {
+        if (!activePassRec) return;
+        var ev = EVENTS.find(function (x) { return x.id === activePassRec.eventId; }) || EVENTS[0];
+        var isEn = currentLang === 'en';
+        var summaryText = isEn
+          ? ('Organ Cloud 2.0 Event Pass\nEvent: ' + ev.titleEN + '\nDelegate: ' + (activePassRec.nameEN || activePassRec.name) + '\nPass Code: ' + activePassRec.passCode + '\nID: ' + activePassRec.license + '\nVenue: ' + ev.venueEN)
+          : ('บัตรลงทะเบียน organ cloud 2.0\nงาน: ' + ev.titleTH + '\nผู้เข้าร่วม: ' + activePassRec.name + '\nรหัส Pass: ' + activePassRec.passCode + '\nรหัสอ้างอิง: ' + activePassRec.license + '\nสถานที่: ' + ev.venueTH);
+
+        if (navigator.share) {
+          navigator.share({ title: 'Organ Cloud 2.0 Event Pass', text: summaryText }).catch(function () {});
+        } else {
+          copyFallback(summaryText, COPY[currentLang].toastShare);
+        }
+      }
+
+      function downloadCalendarIcs() {
+        if (!activePassRec) return;
+        try {
+          var ev = EVENTS.find(function (x) { return x.id === activePassRec.eventId; }) || EVENTS[0];
+          var isEn = currentLang === 'en';
+          var title = isEn ? ev.titleEN : ev.titleTH;
+          var loc = isEn ? ev.venueEN : ev.venueTH;
+          var ics = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Rajavithi Hospital//organ cloud 2.0//EN',
+            'BEGIN:VEVENT',
+            'UID:' + activePassRec.passCode + '@coerj.com',
+            'DTSTART:' + ev.icsStart,
+            'DTEND:' + ev.icsEnd,
+            'SUMMARY:' + title,
+            'LOCATION:' + loc,
+            'DESCRIPTION:Digital Pass: ' + activePassRec.passCode + ' | Delegate ID: ' + activePassRec.license + ' | 100% e-Learning Auto-Exempt Synced',
+            'END:VEVENT',
+            'END:VCALENDAR'
+          ].join('\r\n');
+          var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = ev.code + '-Rajavithi.ics';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
+          showToast(COPY[currentLang].toastCal);
         } catch (_) {}
       }
 
-      btn.disabled = false;
-      if (found) {
-        displayDigitalPass(found);
-      } else {
-        lookupMsg.textContent = COPY[currentLang].lookupNotFound;
-        lookupMsg.classList.remove('hidden');
-      }
-    });
+      function initOnsitePage() {
+        // 3D Holographic Tilt
+        if (holoPassCard) {
+          holoPassCard.addEventListener('pointermove', function (ev) {
+            var r = holoPassCard.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            var rx = ((ev.clientX - r.left) / r.width) * 100;
+            var ry = ((ev.clientY - r.top) / r.height) * 100;
+            var tiltY = ((rx - 50) / 50) * 6;
+            var tiltX = -((ry - 50) / 50) * 5;
+            holoPassCard.style.setProperty('--px', rx.toFixed(1) + '%');
+            holoPassCard.style.setProperty('--py', ry.toFixed(1) + '%');
+            holoPassCard.style.transform = 'rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg)';
+          });
+          holoPassCard.addEventListener('pointerleave', function () {
+            holoPassCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
+          });
+        }
 
-    // Bindings
-    modeTabsWrap.querySelectorAll('[data-mode-tab]').forEach(btn => {
-      btn.addEventListener('click', () => switchModeTab(btn.getAttribute('data-mode-tab')));
-    });
-    btnToggleAgenda.addEventListener('click', () => {
-      agendaExpanded = !agendaExpanded;
-      renderAgendaBox();
-    });
-    inpEmail.addEventListener('input', syncIntlAutoIdPreview);
+        // Form Submit
+        var onsiteForm = document.getElementById('onsiteForm');
+        if (onsiteForm) {
+          onsiteForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var submitBtn = document.getElementById('submitBtn');
+            var isEn = currentLang === 'en';
+            var email = inpEmail ? inpEmail.value.trim().toLowerCase() : '';
+            var lic = isEn ? generateIntlId(email) : (inpLicense ? inpLicense.value.trim().toUpperCase() : '');
+            var name = inpName ? inpName.value.trim() : '';
+            var nameEN = isEn ? name : ((inpNameEn && inpNameEn.value.trim()) || name);
+            var role = inpRole ? inpRole.value : 'พยาบาล';
+            var hospital = inpHospital ? inpHospital.value.trim() : '';
+            var regionOrCountry = inpRegionOrCountry ? inpRegionOrCountry.value : '';
+            var dietary = inpDietary ? inpDietary.value : 'standard';
+            var ev = EVENTS.find(function (x) { return x.id === selectedEventId; }) || EVENTS[0];
 
-    document.getElementById('btnOpenSavedPass').addEventListener('click', () => {
-      try {
-        const rec = JSON.parse(localStorage.getItem('rjcloud_onsite_last_pass') || 'null');
-        if (rec) displayDigitalPass(rec);
-      } catch (_) {}
-    });
-    document.getElementById('btnDownloadPassPng').addEventListener('click', downloadHdPassPng);
-    document.getElementById('btnAddCalendar').addEventListener('click', downloadCalendarIcs);
-    document.getElementById('btnCopyPassCode').addEventListener('click', () => {
-      if (!activePassRec) return;
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = activePassRec.passCode;
-        ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast(COPY[currentLang].toastCopy);
-      } catch (_) {}
-    });
-    document.getElementById('btnRegisterAnother').addEventListener('click', () => {
-      document.getElementById('onsiteForm').reset();
-      switchModeTab('register');
-      syncIntlAutoIdPreview();
-    });
+            if (!lic || !name || !hospital || !email) return;
+            if (submitBtn) submitBtn.disabled = true;
 
-    langSwitch.querySelectorAll('[data-set-lang]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentLang = btn.getAttribute('data-set-lang') === 'en' ? 'en' : 'th';
-        try { localStorage.setItem('rjcloud_lang_v2', currentLang); } catch (_) {}
+            var passCode = ev.code + '-' + lic.slice(-4) + '-' + Math.floor(100 + Math.random() * 900);
+            var rec = {
+              license: lic,
+              learnerRefCode: lic,
+              learnerTrack: isEn ? 'international' : 'thai',
+              name: name,
+              nameEN: nameEN,
+              professionGroup: role,
+              hospital: hospital,
+              regionOrCountry: regionOrCountry,
+              dietary: dietary,
+              email: email,
+              eventId: ev.id,
+              eventName: isEn ? ev.titleEN : ev.titleTH,
+              passCode: passCode,
+              isExemptHours: true,
+              registeredAt: new Date().toISOString()
+            };
+
+            try {
+              var cloud = await getCloudHandle();
+              if (cloud && cloud.db) {
+                await cloud.setDoc(
+                  cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations', ev.id + '_' + lic),
+                  rec,
+                  { merge: true }
+                );
+              }
+              try { localStorage.setItem('rjcloud_onsite_last_pass', JSON.stringify(rec)); } catch (_) {}
+            } catch (err) {
+              console.warn('Onsite cloud save warning:', err);
+            }
+
+            playSuccessChime(isEn);
+            burstCelebrationPetals();
+            displayDigitalPass(rec);
+            if (submitBtn) submitBtn.disabled = false;
+            showToast(COPY[currentLang].toastOk);
+          });
+        }
+
+        // Lookup Existing Pass
+        var lookupForm = document.getElementById('lookupForm');
+        if (lookupForm) {
+          lookupForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var q = inpLookupQuery ? inpLookupQuery.value.trim().toLowerCase() : '';
+            if (!q) return;
+            if (lookupMsg) lookupMsg.classList.add('hidden');
+            var btn = document.getElementById('btnLookupSubmit');
+            if (btn) btn.disabled = true;
+
+            var found = null;
+            try {
+              var raw = localStorage.getItem('rjcloud_onsite_last_pass');
+              if (raw) {
+                var rec = JSON.parse(raw);
+                if (
+                  String(rec.license || '').toLowerCase() === q ||
+                  String(rec.email || '').toLowerCase() === q ||
+                  String(rec.passCode || '').toLowerCase() === q
+                ) {
+                  found = rec;
+                }
+              }
+            } catch (_) {}
+
+            if (!found) {
+              try {
+                var cloud = await getCloudHandle();
+                if (cloud && cloud.db) {
+                  var snap = await cloud.getDocs(cloud.collection(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations'));
+                  snap.forEach(function (d) {
+                    if (found) return;
+                    var v = d.data();
+                    if (
+                      String(v.license || '').toLowerCase() === q ||
+                      String(v.email || '').toLowerCase() === q ||
+                      String(v.passCode || '').toLowerCase() === q
+                    ) {
+                      found = v;
+                    }
+                  });
+                }
+              } catch (_) {}
+            }
+
+            if (btn) btn.disabled = false;
+            if (found) {
+              displayDigitalPass(found);
+            } else if (lookupMsg) {
+              lookupMsg.textContent = COPY[currentLang].lookupNotFound;
+              lookupMsg.classList.remove('hidden');
+            }
+          });
+        }
+
+        if (modeTabsWrap) {
+          modeTabsWrap.querySelectorAll('[data-mode-tab]').forEach(function (btn) {
+            btn.addEventListener('click', function () { switchModeTab(btn.getAttribute('data-mode-tab')); });
+          });
+        }
+        if (btnToggleAgenda) {
+          btnToggleAgenda.addEventListener('click', function () {
+            agendaExpanded = !agendaExpanded;
+            renderAgendaBox();
+          });
+        }
+        if (inpEmail) inpEmail.addEventListener('input', syncIntlAutoIdPreview);
+
+        var btnOpenSaved = document.getElementById('btnOpenSavedPass');
+        if (btnOpenSaved) {
+          btnOpenSaved.addEventListener('click', function () {
+            try {
+              var rec = JSON.parse(localStorage.getItem('rjcloud_onsite_last_pass') || 'null');
+              if (rec) displayDigitalPass(rec);
+            } catch (_) {}
+          });
+        }
+
+        var btnPng = document.getElementById('btnDownloadPassPng');
+        if (btnPng) btnPng.addEventListener('click', downloadHdPassPng);
+
+        var btnShare = document.getElementById('btnSharePass');
+        if (btnShare) btnShare.addEventListener('click', shareDigitalPass);
+
+        var btnCal = document.getElementById('btnAddCalendar');
+        if (btnCal) btnCal.addEventListener('click', downloadCalendarIcs);
+
+        var btnCopy = document.getElementById('btnCopyPassCode');
+        if (btnCopy) {
+          btnCopy.addEventListener('click', function () {
+            if (!activePassRec) return;
+            copyFallback(activePassRec.passCode, COPY[currentLang].toastCopy);
+          });
+        }
+
+        var btnRegAnother = document.getElementById('btnRegisterAnother');
+        if (btnRegAnother) {
+          btnRegAnother.addEventListener('click', function () {
+            if (onsiteForm) onsiteForm.reset();
+            switchModeTab('register');
+            syncIntlAutoIdPreview();
+          });
+        }
+
+        if (langSwitch) {
+          langSwitch.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              currentLang = btn.getAttribute('data-set-lang') === 'en' ? 'en' : 'th';
+              try { localStorage.setItem('rjcloud_lang_v2', currentLang); } catch (_) {}
+              applyLangUi();
+            });
+          });
+        }
+
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            if (themeIcon) themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
+            try { localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
+          });
+        }
+
+        if (themeIcon) {
+          themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+        }
         applyLangUi();
-      });
-    });
+      }
 
-    themeBtn.addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
-      try { localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
-    });
-
-    themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
-    applyLangUi();
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initOnsitePage, { once: true });
+      } else {
+        initOnsitePage();
+      }
+    })();
   </script>
 </body>
 </html>
