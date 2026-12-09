@@ -41,10 +41,11 @@
 
         try {
           var loc = window.location;
+          var host = String(loc.hostname || '').toLowerCase();
           var isRealHost =
             (loc.protocol === 'https:' || loc.protocol === 'http:') &&
             loc.origin !== 'null' &&
-            !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
+            /(^|\.)(coerj\.com|github\.io)$|^(localhost|127\.0\.0\.1)$/i.test(host);
 
           window.__RJ_IS_REAL_HOST = isRealHost;
           window.__RJ_HERO_ENGINE_FAILED = false;
@@ -77,9 +78,12 @@
       })();
     </script>
 
-    <!-- 2. Tailwind CSS, QR Generator & Apple-Inspired Thai Typography -->
+    <!-- 2. Tailwind CSS, Dual-CDN QR Generator & Apple-Inspired Thai Typography -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" onerror="console.warn('QR CDN unavailable')"></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"
+      onerror="(function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';document.head.appendChild(s);})();"
+    ></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -458,7 +462,7 @@
       .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--neu-dark); border-radius: 999px; }
 
       /* ======================================================================
-         FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS UX/UI ENHANCEMENTS (v2027.102)
+         FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS UX/UI ENHANCEMENTS (v2027.105)
          ====================================================================== */
       .luxury-app-shell {
         background:
@@ -594,7 +598,7 @@
       })();
     </script>
 
-    <!-- 5. MAIN REACT APPLICATION (organ cloud 2.0 • FULL TH/EN + INTERNATIONAL TRACK) -->
+    <!-- 5. MAIN REACT APPLICATION (organ cloud 2.0 • FULL TH/EN + INTERNATIONAL TRACK + LIVE + PUBLIC CERT REGISTRY) -->
     <script type="text/babel" data-type="module" data-presets="react">
         import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
         import { createRoot } from 'react-dom/client';
@@ -776,7 +780,6 @@
             ? window.QUIZ_QUESTIONS_RAW
             : (Array.isArray(CORE.FALLBACK_QUIZ_RAW) ? CORE.FALLBACK_QUIZ_RAW : []);
 
-        // International English Clinical Assessment (10 High-Yield Evidence-Based Questions)
         const INTERNATIONAL_EN_QUESTIONS = [
             { id: 'en1', domain: 'policy_ethics', question: 'What is the primary goal of the national Organ Donation & Transplantation Service Plan?', options: ['Reduce ICU beds nationwide', 'Expand brain-dead organ donation and transplantation access for waiting patients', 'Restrict organ allocation to private hospitals', 'Replace dialysis centers completely'], answer: 1 },
             { id: 'en2', domain: 'procurement_transplant', question: 'Within how many hours after death should eye/corneal procurement ideally be completed?', options: ['Within 1 hour', 'Within 6–8 hours (with proper ocular cooling)', 'Within 48 hours', 'Within 5 days'], answer: 1 },
@@ -854,7 +857,6 @@
         function sanitizeUserPrivacy(u) {
             if (!u || typeof u !== 'object') return null;
             const clean = { ...u };
-            // คุ้มครองความเป็นส่วนตัวสูงสุด: ไม่เก็บเลข Passport ในระบบทุกกรณี
             delete clean.passport;
             delete clean.passportNo;
             delete clean.passportNumber;
@@ -910,8 +912,10 @@
             return parts[0].slice(0, Math.min(2, parts[0].length)) + '***@' + parts[1];
         }
 
-        function resolveVideoEmbedUrl(lesson) {
-            const raw = String(lesson?.videoUrl || lesson?.videoId || '').trim();
+        function resolveVideoEmbedUrl(lessonOrUrl) {
+            const raw = typeof lessonOrUrl === 'string'
+                ? lessonOrUrl.trim()
+                : String(lessonOrUrl?.videoUrl || lessonOrUrl?.videoId || '').trim();
             if (!raw) return '';
             if (/^https?:\/\//i.test(raw)) {
                 const ytMatch = raw.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
@@ -1021,7 +1025,6 @@
                 const key = `ls_${lessonNum}_${lang}`;
                 if (blobUrlCache[key]) return blobUrlCache[key];
 
-                // 1. Try static GitHub Edge Audio first (./audio/elearn-lesson-{n}-{lang}.wav)
                 if (window.__RJ_IS_REAL_HOST) {
                     try {
                         const res = await fetch(`./audio/elearn-lesson-${lessonNum}-${lang}.wav?v=202799`, { cache: 'force-cache' });
@@ -1036,7 +1039,6 @@
                     } catch (_) {}
                 }
 
-                // 2. Fallback to Cloudflare Worker (6-Key Free Pool + 30-Day Edge Cache) -> Apps Script
                 const endpoints = [gatewayUrl || DEFAULT_WORKER_URL, LEGACY_APPS_SCRIPT_URL].filter(Boolean);
                 for (let i = 0; i < endpoints.length; i++) {
                     try {
@@ -1490,7 +1492,6 @@
 
             useEffect(() => { setPreviewLang(lang); }, [lang]);
 
-            // Mount Modular Dawn Peach Engine (with Cold-Start Resilient Fallback)
             useEffect(() => {
                 const st = stageRef.current;
                 const holder = bgContainerRef.current;
@@ -1600,7 +1601,6 @@
                 };
             }, []);
 
-            // Foreground 3D Peach Petals
             useEffect(() => {
                 const canvas = petals3dRef.current;
                 if (!canvas || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
@@ -1738,7 +1738,7 @@
         }
 
         // ====================================================================
-        // 5. MAIN LEARNER APPLICATION (FULL TH/EN + INTERNATIONAL TRACK)
+        // 5. MAIN LEARNER APPLICATION (FULL TH/EN + INTERNATIONAL + LIVE + CERT REGISTRY)
         // ====================================================================
         function LearnerApp() {
             const [theme, setTheme] = useState(() => {
@@ -1755,7 +1755,6 @@
                 try { localStorage.setItem(LANG_KEY, l); } catch (_) {}
             }, []);
 
-            // Listen for language changes triggered from keynote-launch.js
             useEffect(() => {
                 const onExtLang = (ev) => {
                     const l = ev?.detail?.lang;
@@ -1790,9 +1789,17 @@
             const [thaiQuestions, setThaiQuestions] = useState(() => parseQuestionsSafe(DEFAULT_QUIZ_RAW));
             const [cneuConfig, setCneuConfig] = useState(DEFAULT_CNEU_CONFIG);
             const [certTemplate, setCertTemplate] = useState(DEFAULT_CERT_TEMPLATE);
-            const [liveConfig, setLiveConfig] = useState({ status: 'offline', url: '', topic: '' });
+            const [liveConfig, setLiveConfig] = useState({
+                status: 'offline',
+                hours: 8,
+                allowPosttest: false,
+                topic: '',
+                url: '',
+                documentUrl: ''
+            });
+            const [showLivePlayer, setShowLivePlayer] = useState(true);
 
-            // Auth & OTP States (Thai License OR International Email -> Auto INT-2027-XXXXXX, ZERO Passport)
+            // Auth & OTP States
             const [authStep, setAuthStep] = useState('lookup'); // lookup | profile | otp
             const [lookupLicense, setLookupLicense] = useState('');
             const [lookupIntlEmail, setLookupIntlEmail] = useState('');
@@ -1883,7 +1890,8 @@
                     unsubs.push(onSnapshot(doc(fbDb, ...base, 'settings'), (s) => {
                         if (!s.exists()) return;
                         const d = s.data();
-                        if (d.appsScriptUrl && !String(d.appsScriptUrl).includes('script.google.com')) setAppsScriptUrl(d.appsScriptUrl);
+                        if (d.gatewayUrl && !String(d.gatewayUrl).includes('script.google.com')) setAppsScriptUrl(d.gatewayUrl);
+                        else if (d.appsScriptUrl && !String(d.appsScriptUrl).includes('script.google.com')) setAppsScriptUrl(d.appsScriptUrl);
                         const catalogList = Array.isArray(d.courseCatalog) && d.courseCatalog.length > 0 ? d.courseCatalog : (Array.isArray(d.courses) && d.courses.length > 0 ? d.courses : null);
                         if (catalogList) setCourseCatalog(catalogList.filter(c => c.active !== false));
                         if (d.cneuConfig || d.cneu) setCneuConfig(p => ({ ...p, ...(d.cneu || {}), ...(d.cneuConfig || {}) }));
@@ -1894,7 +1902,10 @@
                         if (!s.exists()) return;
                         const d = s.data();
                         if (Array.isArray(d.lessons) && d.lessons.length > 0) setLessons(d.lessons);
-                        if (Array.isArray(d.questionSets) && d.questionSets.length > 0) setThaiQuestions(parseQuestionsSafe(d.questionSets));
+                        if (d.questionSets) {
+                            const parsedQ = parseQuestionsSafe(d.questionSets);
+                            if (parsedQ.length > 0) setThaiQuestions(parsedQ);
+                        }
                     }, () => {}));
                 });
                 return () => { active = false; unsubAuth(); unsubs.forEach(fn => { try { fn(); } catch (_) {} }); };
@@ -1910,12 +1921,12 @@
             }, [isEn, thaiQuestions]);
 
             const requiredStudySeconds = useMemo(() => {
-                const hrs = Number(activeCourse?.trainingHours || cneuConfig?.trainingHours || 8);
+                const hrs = Number(activeCourse?.trainingHours || cneuConfig?.trainingHours || liveConfig?.hours || 8);
                 return Math.max(60, Math.round(hrs * 3600 * (MIN_STUDY_PERCENT / 100)));
-            }, [activeCourse, cneuConfig]);
+            }, [activeCourse, cneuConfig, liveConfig]);
 
             const userIsIntl = isIntlUser(user);
-            const isExempt = Boolean(userIsIntl || user?.isExemptHours || user?.userType === 'สอบเทียบโอน Onsite');
+            const isExempt = Boolean(userIsIntl || user?.isExemptHours || user?.studyHoursExempt || user?.userType === 'เทียบโอน' || user?.userType === 'สอบเทียบโอน Onsite');
             const computedProgress = useMemo(() => {
                 if (isExempt) return 100;
                 return Math.min(100, Math.round((studySeconds / Math.max(1, requiredStudySeconds)) * 100));
@@ -1932,12 +1943,14 @@
 
             const videoEmbedUrl = useMemo(() => resolveVideoEmbedUrl(curLesson), [curLesson]);
             const docEmbedUrl = useMemo(() => resolveDocEmbedUrl(curLesson), [curLesson]);
+            const liveEmbedUrl = useMemo(() => resolveVideoEmbedUrl(liveConfig?.url || ''), [liveConfig?.url]);
 
             const step1PreDone = Boolean(user?.pretest && user.pretest !== '-');
             const step2HoursDone = isExempt || computedProgress >= MIN_STUDY_PERCENT;
             const step3LabDone = Boolean(user?.skillLabPassed);
-            const canEnterSkillLab = isExempt || step1PreDone;
-            const canTakePosttest = isExempt ? (step2HoursDone && step3LabDone) : (step1PreDone && step2HoursDone && step3LabDone);
+            const liveAllowsPosttest = Boolean(liveConfig?.allowPosttest);
+            const canEnterSkillLab = isExempt || step1PreDone || liveAllowsPosttest;
+            const canTakePosttest = liveAllowsPosttest || (isExempt ? (step2HoursDone && step3LabDone) : (step1PreDone && step2HoursDone && step3LabDone));
             const step4PostDone = Boolean(user?.passed || (user?.posttestPercent >= MIN_POSTTEST_PERCENT));
             const step5CertDone = Boolean(user?.certificateCode && step4PostDone);
             const skillLabLatestScore = user?.skillLabLastScore ?? user?.skillLabBestScore ?? null;
@@ -1973,6 +1986,55 @@
                 }
             }, []);
 
+            // Write PDPA-Safe Public Certificate Record into Firestore certificates/{code}
+            const syncPublicCertificateRegistry = useCallback(async (certUser) => {
+                if (!fbDb || !certUser?.certificateCode || certUser.isSandboxPreview) return;
+                const code = String(certUser.certificateCode).trim().toUpperCase();
+                if (!code) return;
+                try {
+                    const tplMerged = {
+                        ...certTemplate,
+                        courseTitleTH: activeCourse?.titleTH || certTemplate.courseTitleTH,
+                        courseTitleEN: activeCourse?.titleEN || certTemplate.courseTitleEN,
+                        trainingHours: String(activeCourse?.trainingHours || cneuConfig?.trainingHours || '8')
+                    };
+                    const payload = (typeof CERT.buildPublicCertPayload === 'function')
+                        ? CERT.buildPublicCertPayload({
+                            code,
+                            user: certUser,
+                            certTemplate: tplMerged,
+                            cneuConfig,
+                            issuedAt: certUser.certificateIssuedAt || new Date().toISOString()
+                        })
+                        : {
+                            code,
+                            name: certUser.name || '',
+                            nameEN: certUser.nameEN || '',
+                            license: certUser.learnerRefCode || certUser.license || '',
+                            learnerRefCode: certUser.learnerRefCode || certUser.license || '',
+                            learnerTrack: isIntlUser(certUser) ? 'international' : 'thai',
+                            country: isIntlUser(certUser) ? (certUser.country || 'International') : 'Thailand',
+                            professionGroup: certUser.professionGroup || 'พยาบาล',
+                            hospital: certUser.hospital || '',
+                            department: isIntlUser(certUser) ? 'International' : (certUser.department || ''),
+                            courseTitleTH: tplMerged.courseTitleTH,
+                            courseTitleEN: tplMerged.courseTitleEN,
+                            trainingHours: tplMerged.trainingHours,
+                            posttestScore: certUser.posttest || 'ผ่านเกณฑ์มาตรฐาน (≥ 80%)',
+                            skillLabBestScore: certUser.skillLabBestScore ?? certUser.skillLabLastScore ?? null,
+                            issuedAt: certUser.certificateIssuedAt || new Date().toISOString(),
+                            status: 'valid'
+                        };
+                    // ป้องกัน PII หลุดเข้าทะเบียนสาธารณะทุกกรณี
+                    delete payload.email;
+                    delete payload.phone;
+                    delete payload.passport;
+                    await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'certificates', code), payload, { merge: true });
+                } catch (err) {
+                    console.warn('Public certificate registry sync warning:', err);
+                }
+            }, [activeCourse, certTemplate, cneuConfig]);
+
             // Ingest latest AI Skill Lab result upon returning (?return=posttest)
             useEffect(() => {
                 if (!user?.id || skillLabReturnHandledRef.current) return;
@@ -2004,7 +2066,7 @@
                         try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
                     }
                     if (ret === 'posttest') {
-                        const ex = Boolean(isIntlUser(workingUser) || workingUser.isExemptHours);
+                        const ex = Boolean(isIntlUser(workingUser) || workingUser.isExemptHours || workingUser.studyHoursExempt);
                         const hasH = ex || Math.round((Number(workingUser.studySeconds || 0) / Math.max(1, requiredStudySeconds)) * 100) >= MIN_STUDY_PERCENT;
                         if (hasH && workingUser.skillLabPassed && !workingUser.passed) {
                             setQuizAnswers({});
@@ -2128,16 +2190,16 @@
                         const oSnap = await getDocs(collection(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'onsite_registrations'));
                         oSnap.forEach(d => {
                             const v = d.data();
-                            if (String(v.license || '').trim().toUpperCase() === cleanLic) onsiteMatch = v;
+                            if (String(v.license || '').trim().toUpperCase() === cleanLic && !v.revoked && !v.cancelled) onsiteMatch = v;
                         });
                     }
                 } catch (_) {}
 
                 setDetectedUser(foundUser);
-                const isOnsite = Boolean(onsiteMatch || foundUser?.isExemptHours);
+                const isOnsite = Boolean(onsiteMatch || foundUser?.isExemptHours || foundUser?.studyHoursExempt);
                 setClassification(
                     isOnsite
-                        ? { type: 'สอบเทียบโอน Onsite', labelTH: 'เทียบโอนชั่วโมงอบรม Onsite อัตโนมัติ (100%)', isExemptHours: true, matchedEventName: onsiteMatch?.eventName || '' }
+                        ? { type: 'เทียบโอน', labelTH: 'เทียบโอนชั่วโมงอบรม Onsite อัตโนมัติ (100%)', isExemptHours: true, matchedEventName: onsiteMatch?.eventName || '' }
                         : foundUser
                             ? { type: 'กลับเข้าเรียนต่อ', labelTH: 'พบประวัติผู้เรียนเดิมในระบบ (เข้าเรียนต่อได้ทันที)', isExemptHours: false }
                             : { type: 'เรียนใหม่', labelTH: 'ลงทะเบียนผู้เรียนใหม่ organ cloud 2.0', isExemptHours: false }
@@ -2249,6 +2311,7 @@
                         courseId: selectedCourseId,
                         userType: isIntlMode ? 'International' : (classification?.type || 'เรียนใหม่'),
                         isExemptHours: Boolean(isIntlMode || classification?.isExemptHours),
+                        studyHoursExempt: Boolean(isIntlMode || classification?.isExemptHours),
                         studySeconds: Number(detectedUser?.studySeconds || 0),
                         pretest: detectedUser?.pretest || '-',
                         posttest: detectedUser?.posttest || '-',
@@ -2340,23 +2403,33 @@
                 const isPostPassed = mode === 'posttest' && pct >= MIN_POSTTEST_PERCENT;
                 const patch = mode === 'pretest'
                     ? { pretest: scoreStr, pretestScore: correct, pretestPercent: pct }
-                    : { posttest: scoreStr, posttestScore: correct, posttestPercent: pct, passed: isPostPassed || Boolean(user.passed) };
+                    : {
+                        posttest: scoreStr,
+                        posttestScore: correct,
+                        posttestPercent: pct,
+                        passed: isPostPassed || Boolean(user.passed),
+                        status: (isPostPassed || Boolean(user.passed)) ? 'ผ่าน' : 'กำลังเรียน'
+                    };
 
                 if (isPostPassed && !user.certificateCode) {
                     const rnd = Math.floor(1000 + Math.random() * 9000);
                     patch.certificateCode = `${certTemplate.certPrefix || 'RJC-2027'}-${String(user.learnerRefCode || user.license).slice(-4)}-${rnd}`;
                     patch.certificateIssuedAt = new Date().toISOString();
+                    patch.certificateClaimed = true;
                 }
 
                 const updated = { ...user, ...patch, studySeconds, updatedAt: new Date().toISOString() };
                 await persistUserState(updated);
+                if (isPostPassed && updated.certificateCode) {
+                    await syncPublicCertificateRegistry(updated);
+                }
                 setQuizSubmitting(false);
 
                 if (mode === 'pretest') {
                     showToast(isEn ? `Pre-test recorded: ${scoreStr}` : `บันทึกผล Pre-test เรียบร้อย: ${scoreStr}`);
                     setView('dashboard');
                 } else if (pct >= MIN_POSTTEST_PERCENT) {
-                    showToast(isEn ? `Congratulations! Passed Post-test (${scoreStr}). Your certificate is ready!` : `ยินดีด้วยค่ะ! สอบผ่าน Post-test (${scoreStr}) พร้อมรับประกาศนียบัตรแล้วค่ะ`);
+                    showToast(isEn ? `Congratulations! Passed Post-test (${scoreStr}). Your QR certificate is verified!` : `ยินดีด้วยค่ะ! สอบผ่าน Post-test (${scoreStr}) และขึ้นทะเบียนใบประกาศฯ QR แล้วค่ะ`);
                     setView('certificate');
                 } else {
                     showToast(isEn ? `Post-test score: ${scoreStr} (Pass ≥ ${MIN_POSTTEST_PERCENT}%). You may review and retake.` : `คะแนน Post-test ${scoreStr} (เกณฑ์ผ่าน ≥ ${MIN_POSTTEST_PERCENT}%) สามารถทบทวนและสอบใหม่ได้ค่ะ`, 'error');
@@ -2366,7 +2439,11 @@
 
             const handleSaveEvaluation = async () => {
                 if (!user?.id) return;
-                await persistUserState({ ...user, evaluation: { ratings: evalRatings, comment: evalComment.trim(), submittedAt: new Date().toISOString() }, updatedAt: new Date().toISOString() });
+                const updated = { ...user, evaluation: { ratings: evalRatings, comment: evalComment.trim(), submittedAt: new Date().toISOString() }, updatedAt: new Date().toISOString() };
+                await persistUserState(updated);
+                if (updated.certificateCode) {
+                    await syncPublicCertificateRegistry(updated);
+                }
                 showToast(isEn ? 'Thank you! Your course evaluation has been saved.' : 'บันทึกแบบประเมินความพึงพอใจเรียบร้อย ขอบคุณค่ะ');
             };
 
@@ -2421,6 +2498,9 @@
             const ringCirc = 2 * Math.PI * ringR;
             const ringOffset = ringCirc * (1 - computedProgress / 100);
             const authStepNum = authStep === 'lookup' ? 1 : (authStep === 'profile' ? 2 : 3);
+            const verifyPublicHref = user?.certificateCode
+                ? `./verify.html?code=${encodeURIComponent(user.certificateCode)}&lang=${encodeURIComponent(certLang)}`
+                : `./verify.html?lang=${encodeURIComponent(certLang)}`;
 
             return (
                 <div className="luxury-app-shell min-h-dvh flex flex-col text-[var(--neu-text)]">
@@ -2453,7 +2533,6 @@
                             </header>
 
                             <section className="max-w-2xl w-full mx-auto my-auto luxury-ceramic-card p-5 sm:p-8 space-y-6">
-                                {/* 3-Stage Stepper Header */}
                                 <div className="space-y-3">
                                     <div className="grid grid-cols-3 gap-2 max-w-md mx-auto">
                                         {[
@@ -2726,6 +2805,50 @@
                             </header>
 
                             <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1 pb-safe">
+
+                                {/* REAL-TIME LIVE BROADCAST BANNER (Synced with admin.html Tab 5: liveConfig) */}
+                                {liveConfig?.status === 'live' && (
+                                    <section className="luxury-ceramic-card p-5 sm:p-6 space-y-4 border-rose-500/40">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div className="space-y-1 min-w-0">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-600 text-white font-mono text-[10px] font-bold">
+                                                        <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                                                        <span>LIVE ON AIR</span>
+                                                    </span>
+                                                    {liveAllowsPosttest && (
+                                                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-[var(--neu-teal)] font-mono text-[10px] font-bold">
+                                                            {isEn ? '✓ Live Cohort Post-Test Unlocked' : '✓ เปิดสิทธิ์สอบ Post-test พร้อมกันทั้งรุ่น'}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <h2 className="font-display font-extrabold text-base sm:text-lg text-[var(--neu-text)] m-0">
+                                                    {liveConfig.topic || (isEn ? 'Live Clinical Broadcast Session' : 'การบรรยายพิเศษถ่ายทอดสด organ cloud 2.0')}
+                                                </h2>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                                {liveConfig.documentUrl && (
+                                                    <a href={liveConfig.documentUrl} target="_blank" rel="noreferrer" className="neu-btn px-3.5 py-2 text-xs font-bold text-[var(--neu-sky)]">
+                                                        <Icon name="FileText" size={14} /> {isEn ? 'Live Slides ↗' : 'เอกสารบรรยายสด ↗'}
+                                                    </a>
+                                                )}
+                                                {liveEmbedUrl && (
+                                                    <button type="button" onClick={() => setShowLivePlayer(v => !v)} className="neu-btn px-3.5 py-2 text-xs font-bold text-[var(--neu-rose)]">
+                                                        {showLivePlayer ? (isEn ? 'Hide Stream' : 'ซ่อนจอถ่ายทอดสด') : (isEn ? 'Watch Live' : 'เปิดดูถ่ายทอดสด')}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                        {showLivePlayer && liveEmbedUrl && (
+                                            <div className="theater-bezel">
+                                                <div className="w-full aspect-video rounded-[18px] overflow-hidden bg-black">
+                                                    <iframe title={liveConfig.topic || 'Live Broadcast'} src={liveEmbedUrl} className="w-full h-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </section>
+                                )}
+
                                 {/* Flagship Learning Journey Command Card with Radial Ring */}
                                 <section className="luxury-ceramic-card p-5 sm:p-6 space-y-4">
                                     <div className="flex items-center justify-between gap-4">
@@ -2747,7 +2870,6 @@
                                             </h1>
                                         </div>
 
-                                        {/* SVG Radial Completion Ring */}
                                         <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
                                             <svg viewBox="0 0 64 64" className="w-full h-full -rotate-90">
                                                 <defs>
@@ -2841,7 +2963,6 @@
                                                 </div>
                                             )}
 
-                                            {/* Theater-Grade Video Stage */}
                                             <div className="theater-bezel">
                                                 <div className="w-full aspect-video rounded-[18px] overflow-hidden bg-slate-950 flex items-center justify-center">
                                                     {videoEmbedUrl ? (
@@ -2855,7 +2976,6 @@
                                                 </div>
                                             </div>
 
-                                            {/* Quick Prev / Next Module Bar */}
                                             <div className="flex items-center justify-between gap-2 pt-0.5">
                                                 <button
                                                     type="button"
@@ -2921,7 +3041,6 @@
                                         </div>
                                     </div>
 
-                                    {/* Smart Filterable Syllabus Sidebar */}
                                     <aside className="lg:col-span-4 luxury-ceramic-card p-4 sm:p-5 space-y-3">
                                         <div className="flex items-center justify-between">
                                             <span className="font-display font-extrabold text-sm text-[var(--neu-text)]">{isEn ? `Syllabus (${lessons.length})` : `สารบัญบทเรียน (${lessons.length})`}</span>
@@ -3101,6 +3220,9 @@
                                             <button type="button" onClick={() => setCertLang('th')} className={`app-lang-opt ${certLang === 'th' ? 'is-active' : ''}`}>ไทย</button>
                                             <button type="button" onClick={() => setCertLang('en')} className={`app-lang-opt ${certLang === 'en' ? 'is-active' : ''}`}>EN</button>
                                         </div>
+                                        <a href={verifyPublicHref} target="_blank" rel="noreferrer" className="neu-btn touch-target px-4 py-2.5 font-display font-bold text-xs sm:text-sm text-[var(--neu-sky)]">
+                                            <Icon name="QrCode" size={16} /> {isEn ? 'Verify QR ↗' : 'ตรวจ QR สาธารณะ ↗'}
+                                        </a>
                                         <button type="button" onClick={handleOpenCertLetter} className="neu-btn touch-target px-4 py-2.5 font-display font-bold text-xs sm:text-sm text-[var(--neu-teal)]">
                                             <Icon name="FileCheck2" size={16} /> {isEn ? 'Official Letter (TH/EN)' : 'หนังสือรับรอง (TH/EN)'}
                                         </button>
