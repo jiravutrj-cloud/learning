@@ -21,17 +21,19 @@
 
         try {
           const loc = window.location;
+          const host = String(loc.hostname || '').toLowerCase();
           const isRealHost =
             (loc.protocol === 'https:' || loc.protocol === 'http:') &&
             loc.origin !== 'null' &&
-            !/(googleusercontent|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(loc.href);
+            /(^|\.)(coerj\.com|github\.io)$|^(localhost|127\.0\.0\.1)$/i.test(host);
+          window.__RJ_ADMIN_REAL_HOST = isRealHost;
           if (isRealHost) {
             const manifest = document.createElement('link');
             manifest.rel = 'manifest';
             manifest.href = './manifest.json';
             document.head.appendChild(manifest);
 
-            ['./data.js', './learning-core.js?v=202793', './cert-engine.js'].forEach(function (src) {
+            ['./data.js?v=202799', './learning-core.js?v=202799', './cert-engine.js?v=202799'].forEach(function (src) {
               const s = document.createElement('script');
               s.src = src;
               s.async = false;
@@ -43,9 +45,12 @@
       })();
     </script>
 
-    <!-- Tailwind CSS, QR Generator & ฟอนต์ภาษาไทยสไตล์ Apple -->
+    <!-- Tailwind CSS, Dual-CDN QR Generator & ฟอนต์ภาษาไทยสไตล์ Apple -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" onerror="console.warn('QR CDN unavailable')"></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"
+      onerror="(function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';document.head.appendChild(s);})();"
+    ></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -151,7 +156,6 @@
       .pb-dock-safe { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
       @media (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
 
-      /* Clean matte Neumorphic canvas (suppress old dark-glass grid overlays) */
       .spatial-aura, .spatial-grid { display: none; }
 
       .spatial-card {
@@ -253,7 +257,6 @@
       }
       .spatial-thead { background: var(--thead-bg); }
 
-      /* Primary Neumorphic Teal Action Buttons (replaces old pastel pill & peach button) */
       .rjc2-pill-btn, .btn-peach-ambient {
         background: linear-gradient(145deg, #258077 0%, #1b615a 100%);
         color: #ffffff !important;
@@ -289,7 +292,6 @@
       .text-rose-adaptive { color: var(--neu-rose); }
       .text-amber-adaptive { color: var(--neu-amber); }
 
-      /* Ensure table row dividers look crisp in both Light & Dark Neumorphic themes */
       .neu-divide > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid var(--neu-divider); }
 
       html[data-theme="dark"] select option { background-color: #1c222b; color: #f4f7fb; }
@@ -406,6 +408,7 @@
         const CORE = window.RJCLOUD_CORE || window.RJLearningCore || {};
         const CERT = window.RJCLOUD_CERT || {};
 
+        const DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
         const BUILTIN_CONFIG = {
             appName: 'organ cloud',
             appId: 'rjcloud-organ-2027',
@@ -422,6 +425,7 @@
                 appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e',
                 measurementId: 'G-X5YLDTC6V4'
             },
+            gatewayUrl: DEFAULT_WORKER_URL,
             appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec'
         };
 
@@ -438,6 +442,7 @@
                 },
                 learningRules: { ...BUILTIN_CONFIG.learningRules, ...(window.RJCLOUD_CONFIG?.learningRules || {}) },
                 firebaseConfig: (window.RJCLOUD_CONFIG?.firebaseConfig?.apiKey) ? window.RJCLOUD_CONFIG.firebaseConfig : BUILTIN_CONFIG.firebaseConfig,
+                gatewayUrl: window.RJCLOUD_CONFIG?.gatewayUrl || BUILTIN_CONFIG.gatewayUrl,
                 appsScriptUrl: window.RJCLOUD_CONFIG?.appsScriptUrl || BUILTIN_CONFIG.appsScriptUrl
             };
 
@@ -692,7 +697,7 @@
             { key: 'autonomy', labelTH: 'เคารพการตัดสินใจญาติ (Autonomy)', shortTH: 'Autonomy' }
         ];
 
-        function getUserLicense(u) { return String(u?.license || u?.id || '-').trim(); }
+        function getUserLicense(u) { return String(u?.license || u?.learnerRefCode || u?.id || '-').trim(); }
         function parsePosttestScorePct(posttestStr) {
             const m = String(posttestStr || '').match(/(\d+)\s*\/\s*(\d+)/);
             return m ? Math.round((Number(m[1]) / (Number(m[2]) || 40)) * 100) : 0;
@@ -1051,7 +1056,7 @@
         }
 
         // ============================================================================
-        // 4. MAIN PRODUCTION ADMIN MISSION CONTROL APPLICATION
+        // 4. MAIN PRODUCTION ADMIN MISSION CONTROL APPLICATION (COMPLETE 7-TAB)
         // ============================================================================
         function AdminApp() {
             const [theme, setTheme] = useState(() => {
@@ -1073,14 +1078,14 @@
             }, [theme]);
             const toggleTheme = useCallback(() => setTheme(p => (p === 'dark' ? 'light' : 'dark')), []);
 
-            // Auth Session State (Production Only — No Demo Mode)
+            // Auth Session State (Production Firebase Admin Auth Only)
             const [adminSession, setAdminSession] = useState(null);
             const [loginEmail, setLoginEmail] = useState(CONFIG.contactEmail || 'rjcloud.organ@gmail.com');
             const [loginPassword, setLoginPassword] = useState('');
             const [loginBusy, setLoginBusy] = useState(false);
 
-            // Navigation State
-            const [activeTab, setActiveTab] = useState('users'); // users | onsite | cert | live | content | sync | overview
+            // Navigation State (7 Complete Tabs)
+            const [activeTab, setActiveTab] = useState('users'); // users | onsite | content | cert | live | sync | overview
             const goTab = useCallback((nextTab) => {
                 setActiveTab(nextTab);
                 try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
@@ -1108,10 +1113,13 @@
             const [cneuConfig, setCneuConfig] = useState(() => ({ ...DEFAULT_CNEU_CONFIG }));
             const [liveConfig, setLiveConfig] = useState(() => ({ ...DEFAULT_LIVE_CONFIG }));
             const [systemConfig, setSystemConfig] = useState({
+                gatewayUrl: CONFIG.gatewayUrl || DEFAULT_WORKER_URL,
                 appsScriptUrl: CONFIG.appsScriptUrl || '',
                 masterCsvUrl: '',
                 autoSyncFromSheet: false
             });
+            const [workerHealth, setWorkerHealth] = useState(null);
+            const [workerHealthBusy, setWorkerHealthBusy] = useState(false);
             const [contentConfig, setContentConfig] = useState(() => ({
                 lessons: Array.isArray(window.INITIAL_LESSONS) && window.INITIAL_LESSONS.length > 0
                     ? window.INITIAL_LESSONS
@@ -1230,6 +1238,7 @@
                         }
                         setSystemConfig(p => ({
                             ...p,
+                            gatewayUrl: data.gatewayUrl ?? p.gatewayUrl,
                             appsScriptUrl: data.appsScriptUrl ?? p.appsScriptUrl,
                             masterCsvUrl: data.masterCsvUrl ?? p.masterCsvUrl,
                             autoSyncFromSheet: data.autoSyncFromSheet ?? p.autoSyncFromSheet
@@ -1358,7 +1367,23 @@
                 }
             };
 
-            // Course Catalog Handlers (เพิ่ม / แก้ไข / เปิด-ปิด / ลบ ซิงค์สดไปหน้า index.html)
+            const handleCheckWorkerHealth = async () => {
+                const url = (systemConfig.gatewayUrl || DEFAULT_WORKER_URL).trim();
+                if (!url) return;
+                setWorkerHealthBusy(true);
+                try {
+                    const res = await fetch(url, { method: 'GET' });
+                    const data = await res.json();
+                    setWorkerHealth({ ok: res.ok && data.status === 'ok', ...data });
+                    showToast(`Cloudflare Worker ออนไลน์ • พูลคีย์ ${data.geminiKeyPoolSize || 0} คีย์ • รุ่น ${data.version || '-'}`);
+                } catch (err) {
+                    setWorkerHealth({ ok: false, error: err.message });
+                    showToast('ไม่สามารถติดต่อ Cloudflare Worker ได้ชั่วคราวค่ะ', 'error');
+                } finally {
+                    setWorkerHealthBusy(false);
+                }
+            };
+
             const handleUpdateCourseField = (idx, field, val) => {
                 setCourseCatalog(prev => prev.map((c, i) => (i === idx ? { ...c, [field]: val } : c)));
             };
@@ -1494,6 +1519,7 @@
                     userType: isExempt ? 'เทียบโอน' : 'เรียนใหม่',
                     classificationCode: isExempt ? 'CREDIT_TRANSFER' : 'NEW_LEARNER',
                     studyHoursExempt: isExempt,
+                    isExemptHours: isExempt,
                     hoursStatusLabel: isExempt ? 'เทียบโอน (ยกเว้นชั่วโมง 100%)' : 'กำลังสะสมชั่วโมง',
                     hoursActivityName: isExempt ? (manualForm.hoursActivityName.trim() || onsiteConfig.activityTitle || 'กิจกรรมอบรม Onsite') : '',
                     hoursActivityDate: isExempt ? (onsiteConfig.eventDate || '') : '',
@@ -1531,6 +1557,7 @@
                     userType: exempt ? 'เทียบโอน' : 'เรียนใหม่',
                     classificationCode: exempt ? 'CREDIT_TRANSFER' : 'NEW_LEARNER',
                     studyHoursExempt: exempt,
+                    isExemptHours: exempt,
                     progress: exempt ? 100 : Number(target.progress || 0),
                     hoursStatusLabel: exempt ? 'เทียบโอน (ยกเว้นชั่วโมง 100%)' : (Number(target.progress || 0) >= MIN_STUDY_PERCENT ? 'ชั่วโมงครบ' : 'กำลังสะสมชั่วโมง'),
                     hoursActivityName: exempt ? (transferModal.hoursActivityName.trim() || 'กิจกรรมอบรม Onsite') : '',
@@ -1574,7 +1601,7 @@
                             cneuActivityCode: isNurse ? (cneuConfig.activityCode || '') : '',
                             cneuCredits: isNurse ? (cneuConfig.cneuCredits || '') : '',
                             department: r.region || 'กรมการแพทย์', hospital: r.hospital || '', province: r.province || '',
-                            userType: 'เทียบโอน', classificationCode: 'CREDIT_TRANSFER', studyHoursExempt: true, progress: 100,
+                            userType: 'เทียบโอน', classificationCode: 'CREDIT_TRANSFER', studyHoursExempt: true, isExemptHours: true, progress: 100,
                             hoursStatusLabel: 'เทียบโอน (ยกเว้นชั่วโมง 100%)',
                             hoursActivityName: r.eventName || onsiteConfig.activityTitle,
                             hoursActivityDate: r.eventDate || onsiteConfig.eventDate,
@@ -1615,8 +1642,8 @@
                                 await setDoc(
                                     doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_users', lic),
                                     nextCancelled
-                                        ? { studyHoursExempt: false, userType: 'เรียนใหม่', classificationCode: 'NEW_LEARNER', hoursStatusLabel: 'กำลังสะสมชั่วโมง', progress: 0 }
-                                        : { studyHoursExempt: true, userType: 'เทียบโอน', classificationCode: 'CREDIT_TRANSFER', progress: 100, hoursStatusLabel: 'เทียบโอน (ยกเว้นชั่วโมง 100%)', hoursActivityName: reg.eventName || onsiteConfig.activityTitle, onsiteUnlockAt: onsiteConfig.unlockAt, onsiteForceUnlocked: Boolean(onsiteConfig.forceUnlocked) },
+                                        ? { studyHoursExempt: false, isExemptHours: false, userType: 'เรียนใหม่', classificationCode: 'NEW_LEARNER', hoursStatusLabel: 'กำลังสะสมชั่วโมง', progress: 0 }
+                                        : { studyHoursExempt: true, isExemptHours: true, userType: 'เทียบโอน', classificationCode: 'CREDIT_TRANSFER', progress: 100, hoursStatusLabel: 'เทียบโอน (ยกเว้นชั่วโมง 100%)', hoursActivityName: reg.eventName || onsiteConfig.activityTitle, onsiteUnlockAt: onsiteConfig.unlockAt, onsiteForceUnlocked: Boolean(onsiteConfig.forceUnlocked) },
                                     { merge: true }
                                 );
                             } catch (err) { showToast('อัปเดตไม่สำเร็จ: ' + err.message, 'error'); return; }
@@ -1640,7 +1667,7 @@
                         axis_decoupling_sum: 0, axis_decoupling_count: 0,
                         axis_ethics_sum: 0, axis_ethics_count: 0,
                         axis_autonomy_sum: 0, axis_autonomy_count: 0,
-                        skillLabVersion: 'v2027.93',
+                        skillLabVersion: 'v2027.105',
                         updatedAt: new Date().toISOString()
                     };
                     usersList.forEach(u => {
@@ -1734,7 +1761,7 @@
                         const delta = (lab.preEff !== null && lab.postEff !== null) ? Number((lab.postEff - lab.preEff).toFixed(2)) : '-';
                         rows.push([
                             `CASE-${String(caseNo).padStart(3, '0')}`,
-                            lab.caseId || 'nicha_v2027_93',
+                            lab.caseId || 'nicha_v2027_105',
                             lab.difficultyId || 'standard',
                             lab.lang || 'th',
                             lab.learnerRoleId || resolveProfessionGroupSafe(u),
@@ -1789,7 +1816,7 @@
             };
 
             // ============================================================================
-            // 6. COMPUTED STATS, AI SKILL LAB v2027.93 ANALYTICS, ONSITE & CNEU REPORTS
+            // 6. COMPUTED STATS, AI SKILL LAB ANALYTICS, ONSITE & CNEU REPORTS
             // ============================================================================
             const quickStats = useMemo(() => {
                 let passed = 0, lab = 0, exempt = 0, csatSum = 0, csatN = 0, susSum = 0, susN = 0;
@@ -1825,13 +1852,8 @@
                     const lab = resolveSkillLabSnapshot(u);
                     if (!lab || !lab.passed) return;
                     totalPracticed += 1;
-                    if (lab.displayScore !== null) {
-                        scoreSum += lab.displayScore;
-                        scoreCount += 1;
-                    }
-                    if (lab.decisionCode && decisions[lab.decisionCode] !== undefined) {
-                        decisions[lab.decisionCode] += 1;
-                    }
+                    if (lab.displayScore !== null) { scoreSum += lab.displayScore; scoreCount += 1; }
+                    if (lab.decisionCode && decisions[lab.decisionCode] !== undefined) { decisions[lab.decisionCode] += 1; }
                     if (lab.axes) {
                         SKILLLAB_AXIS_META.forEach(ax => {
                             const v = lab.axes[ax.key];
@@ -1845,17 +1867,7 @@
                     const rKey = lab.learnerRoleId || `prof_${resolveProfessionGroupSafe(u)}`;
                     const rLabel = lab.learnerRoleLabel || lab.learnerRoleId || resolveProfessionGroupSafe(u);
                     if (!roleMap[rKey]) {
-                        roleMap[rKey] = {
-                            roleId: rKey,
-                            label: rLabel,
-                            count: 0,
-                            scoreSum: 0,
-                            scoreCount: 0,
-                            preSum: 0,
-                            preCount: 0,
-                            postSum: 0,
-                            postCount: 0
-                        };
+                        roleMap[rKey] = { roleId: rKey, label: rLabel, count: 0, scoreSum: 0, scoreCount: 0, preSum: 0, preCount: 0, postSum: 0, postCount: 0 };
                     }
                     const bucket = roleMap[rKey];
                     bucket.count += 1;
@@ -2017,15 +2029,15 @@
             };
 
             const inspectorLinks = useMemo(() => ([
-                { id: 'elearn_home', group: 'e-Learning (learn.coerj.com)', title: 'หน้าแรกต้นดอกท้อ (index.html)', desc: 'หน้า Welcome + ฉากต้นดอกท้อ Ultra-Realism + ปุ่มเข้าสู่ระบบ', url: './index.html', icon: 'Home' },
+                { id: 'elearn_home', group: 'e-Learning (learn.coerj.com)', title: 'หน้าแรกต้นดอกท้อ (index.html)', desc: 'หน้า Welcome + ฉากต้นดอกท้อ Ultra-Realism + ปุ่มเลือกภาษา TH/EN', url: './index.html', icon: 'Home' },
                 { id: 'elearn_dash', group: 'e-Learning (learn.coerj.com)', title: 'ห้องเรียนหลัก (Classroom)', desc: 'ตรวจหน้าบทเรียน, AI สรุป 1 นาที, เอกสารประกอบการเรียน และ 5 ขั้นตอน', url: './index.html?return=dashboard', icon: 'BookOpen', requiresSession: true },
-                { id: 'elearn_lab', group: 'e-Learning (learn.coerj.com)', title: 'ห้องฝึก AI Skill Lab v2027.93', desc: 'กรณีศึกษาคุณฌิชา • ห้องรับรอง 3 มิติ อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี (8 กลุ่ม 10 สเต็ป + รายงาน 5 แกน)', url: './aiskilllab.html', icon: 'HeartPulse', requiresSession: true },
-                { id: 'elearn_onsite', group: 'e-Learning (learn.coerj.com)', title: 'ศูนย์ลงทะเบียน Onsite', desc: 'ลงทะเบียนรวมศูนย์ + บัตร Digital Onsite Pass + QR เข้าสอบ', url: './onsite.html', icon: 'ClipboardList' },
+                { id: 'elearn_lab', group: 'e-Learning (learn.coerj.com)', title: 'ห้องฝึก AI Skill Lab (Gemini 4)', desc: 'กรณีศึกษาคุณฌิชา • ห้องรับรอง 3 มิติ อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี (10 สเต็ป + รายงาน 5 แกน)', url: './aiskilllab.html', icon: 'HeartPulse', requiresSession: true },
+                { id: 'elearn_onsite', group: 'e-Learning (learn.coerj.com)', title: 'ศูนย์ลงทะเบียน Onsite', desc: 'ลงทะเบียนรวมศูนย์ + บัตร Apple Wallet Onsite Pass + QR เข้าสอบ', url: './onsite.html', icon: 'ClipboardList' },
                 { id: 'elearn_onsite_org', group: 'e-Learning (learn.coerj.com)', title: 'คลังรายชื่อ Onsite & ใบเซ็นชื่อ A4', desc: 'ตรวจรายชื่อย้อนหลังทุกรุ่นและสตูดิโอพิมพ์ใบเซ็นชื่อ PDF', url: './onsite.html?mode=organizer', icon: 'Printer' },
                 { id: 'elearn_verify', group: 'e-Learning (learn.coerj.com)', title: 'ตรวจสอบใบประกาศฯ QR', desc: 'หน้าตรวจสอบความถูกต้องประกาศนียบัตรดิจิทัลสาธารณะ', url: './verify.html', icon: 'QrCode' },
                 { id: 'elearn_exec', group: 'e-Learning (learn.coerj.com)', title: 'Dashboard ผู้บริหาร 13 เขต', desc: 'สถิติภาพรวม 13 เขตสุขภาพแบบ Zero-PII + Eco 1-Read', url: './executive.html', icon: 'BarChart3' },
-                { id: 'web_portal', group: 'Website Portal (coerj.com)', title: 'ประตูพอร์ทัล Bento 3 การ์ด', desc: 'หน้าแรก www.coerj.com พร้อมการ์ด Welcome 3D + เสียง AI ต้อนรับ', url: 'https://www.coerj.com/', icon: 'LayoutGrid' },
-                { id: 'web_beta', group: 'Website Portal (coerj.com)', title: 'เว็บใหม่ BETA organ cloud 2.0', desc: 'info-portal โฉมใหม่ + Live Dashboard 24 ชม. สภากาชาดไทย + MDT', url: 'https://www.coerj.com/website.html', icon: 'Globe' }
+                { id: 'web_portal', group: 'Website Portal (coerj.com)', title: 'ประตูพอร์ทัล Bento 3 การ์ด', desc: 'หน้าแรก www.coerj.com พร้อมการ์ด Welcome 3D + เสียง AI ต้อนรับ 2 ภาษา', url: 'https://www.coerj.com/', icon: 'LayoutGrid' },
+                { id: 'web_beta', group: 'Website Portal (coerj.com)', title: 'เว็บหลัก organ cloud 2.0', desc: 'Anatomy 3D 8 อวัยวะ + สถิติสภากาชาดไทย + NOED + MDT 2027', url: 'https://www.coerj.com/website.html', icon: 'Globe' }
             ]), []);
 
             const activePreviewPage = useMemo(
@@ -2090,9 +2102,9 @@
                     certificateCode: 'RJC-2027-ADMIN',
                     certificateIssuedAt: new Date().toISOString()
                 };
-                const gasUrl = systemConfig.appsScriptUrl || CONFIG.appsScriptUrl;
+                const gwUrl = systemConfig.gatewayUrl || systemConfig.appsScriptUrl || CONFIG.gatewayUrl;
                 if (typeof CORE.saveSyncedLearnerSession === 'function') {
-                    CORE.saveSyncedLearnerSession(mockAdminLearner, gasUrl);
+                    CORE.saveSyncedLearnerSession(mockAdminLearner, gwUrl);
                 } else {
                     const payload = JSON.stringify({ user: mockAdminLearner, savedAt: Date.now() });
                     const flatPayload = JSON.stringify(mockAdminLearner);
@@ -2100,7 +2112,7 @@
                     try { sessionStorage.setItem(SESSION_BACKUP_KEY, payload); } catch (_) {}
                     try { localStorage.setItem(USER_V2_KEY, flatPayload); } catch (_) {}
                     try { localStorage.setItem(USER_LEGACY_KEY, flatPayload); } catch (_) {}
-                    try { if (gasUrl) localStorage.setItem(GAS_URL_KEY, gasUrl); } catch (_) {}
+                    try { if (gwUrl) localStorage.setItem(GAS_URL_KEY, gwUrl); } catch (_) {}
                 }
                 try {
                     localStorage.setItem(ACTIVE_LIC_KEY, JSON.stringify({
@@ -2111,7 +2123,7 @@
                 } catch (_) {}
                 setAdminPreviewSessionActive(true);
                 setPreviewReloadKey(k => k + 1);
-                showToast('เปิดสิทธิ์ Admin Preview Session แล้ว (ซิงค์ rjcloud_user_v2 ครบ) — เข้าตรวจห้องเรียนและ AI Skill Lab v2027.93 ได้ทันทีค่ะ');
+                showToast('เปิดสิทธิ์ Admin Preview Session แล้ว — เข้าตรวจห้องเรียนและ AI Skill Lab ได้ทันทีค่ะ');
             };
 
             const navItems = [
@@ -2162,7 +2174,7 @@
             }
 
             // ============================================================================
-            // 8. MAIN PRODUCTION ADMIN WORKSPACE (NEUMORPHIC SOFT UI)
+            // 8. MAIN PRODUCTION ADMIN WORKSPACE (COMPLETE 7 TABS)
             // ============================================================================
             return (
                 <div className="min-h-dvh relative flex flex-col pt-safe pb-dock-safe lg:pb-10 bg-[var(--neu-bg)] text-primary-adaptive">
@@ -2186,9 +2198,7 @@
                                         key={item.id}
                                         type="button"
                                         onClick={() => goTab(item.id)}
-                                        className={`neu-btn px-3.5 py-2 text-xs font-display font-bold ${
-                                            activeTab === item.id ? 'is-pressed' : ''
-                                        }`}
+                                        className={`neu-btn px-3.5 py-2 text-xs font-display font-bold ${activeTab === item.id ? 'is-pressed' : ''}`}
                                     >
                                         <Icon name={item.icon} size={14} /> {item.label}
                                     </button>
@@ -2239,11 +2249,11 @@
                                     <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">ความมั่นใจ Pre→Post</span><span className="font-mono text-lg font-extrabold text-accent-adaptive">{quickStats.preEff}→{quickStats.postEff}</span></div>
                                 </div>
 
-                                {/* AI Skill Lab v2027.93 Analytics & R2R Telemetry Panel */}
+                                {/* AI Skill Lab Analytics & R2R Telemetry Panel */}
                                 <section className="spatial-card rounded-[28px] p-5 space-y-4">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div>
-                                            <span className="font-mono text-[10px] font-bold text-rose-adaptive uppercase block">AI SKILL LAB v2027.93 • กรณีศึกษาคุณฌิชา (R2R &amp; 5-AXIS RUBRIC)</span>
+                                            <span className="font-mono text-[10px] font-bold text-rose-adaptive uppercase block">AI SKILL LAB • กรณีศึกษาคุณฌิชา (R2R &amp; 5-AXIS RUBRIC)</span>
                                             <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0">สถิติผลฝึก AI Skill Lab (บันทึกครั้งล่าสุดของผู้เรียนทุกคน)</h3>
                                         </div>
                                         <div className="flex flex-wrap gap-2 text-xs font-mono">
@@ -2257,7 +2267,6 @@
                                     </div>
 
                                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start text-xs">
-                                        {/* 5-Axis Average Scores */}
                                         <div className="lg:col-span-5 neu-inset p-4 space-y-2.5">
                                             <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block">คะแนนเฉลี่ย 5 แกนสมรรถนะสื่อสาร</span>
                                             {skillLabAnalytics.axesSummary.map(ax => (
@@ -2271,17 +2280,13 @@
                                                     <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden p-[1px]">
                                                         <div
                                                             className="h-full rounded-full transition-all duration-500"
-                                                            style={{
-                                                                width: `${ax.barPct}%`,
-                                                                background: 'linear-gradient(90deg, #258077 0%, #5eead4 65%, #fda4af 100%)'
-                                                            }}
+                                                            style={{ width: `${ax.barPct}%`, background: 'linear-gradient(90deg, #258077 0%, #5eead4 65%, #fda4af 100%)' }}
                                                         />
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
 
-                                        {/* Decision Ratio: CONSENT / THINKING / DECLINE */}
                                         <div className="lg:col-span-3 neu-inset p-4 space-y-3">
                                             <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">สัดส่วนผลตัดสินใจญาติ ({skillLabAnalytics.decisionTotal} ราย)</span>
                                             {[
@@ -2305,7 +2310,6 @@
                                             })}
                                         </div>
 
-                                        {/* Pre vs Post Self-Efficacy by learnerRoleId */}
                                         <div className="lg:col-span-4 neu-inset p-4 space-y-2.5">
                                             <span className="font-mono text-[10px] font-bold text-rose-adaptive uppercase block">เทียบความมั่นใจ Pre → Post แยกตามวิชาชีพ (learnerRoleId)</span>
                                             {skillLabAnalytics.roleRows.length > 0 ? (
@@ -2322,13 +2326,9 @@
                                                         <tbody className="neu-divide">
                                                             {skillLabAnalytics.roleRows.map(r => (
                                                                 <tr key={r.roleId}>
-                                                                    <td className="py-1.5 pr-2 font-semibold text-primary-adaptive truncate max-w-[140px]" title={`${r.label} (${r.roleId})`}>
-                                                                        {r.label}
-                                                                    </td>
+                                                                    <td className="py-1.5 pr-2 font-semibold text-primary-adaptive truncate max-w-[140px]" title={`${r.label} (${r.roleId})`}>{r.label}</td>
                                                                     <td className="py-1.5 px-1.5 text-center font-mono text-secondary-adaptive">{r.count}</td>
-                                                                    <td className="py-1.5 px-1.5 text-center font-mono font-bold text-prism-adaptive">
-                                                                        {r.preAvg ?? '-'}→{r.postAvg ?? '-'}
-                                                                    </td>
+                                                                    <td className="py-1.5 px-1.5 text-center font-mono font-bold text-prism-adaptive">{r.preAvg ?? '-'}→{r.postAvg ?? '-'}</td>
                                                                     <td className={`py-1.5 pl-1.5 text-right font-mono font-extrabold ${r.delta !== null && r.delta >= 0 ? 'text-accent-adaptive' : 'text-rose-adaptive'}`}>
                                                                         {r.delta !== null ? `${r.delta >= 0 ? '+' : ''}${r.delta.toFixed(2)}` : '-'}
                                                                     </td>
@@ -2338,9 +2338,7 @@
                                                     </table>
                                                 </div>
                                             ) : (
-                                                <p className="text-[11px] text-muted-adaptive m-0 py-4 text-center">
-                                                    ยังไม่มีข้อมูลผลฝึก AI Skill Lab v2027.93 ในฐานข้อมูลค่ะ
-                                                </p>
+                                                <p className="text-[11px] text-muted-adaptive m-0 py-4 text-center">ยังไม่มีข้อมูลผลฝึก AI Skill Lab ในฐานข้อมูลค่ะ</p>
                                             )}
                                         </div>
                                     </div>
@@ -2516,7 +2514,7 @@
                             </div>
                         )}
 
-                        {/* ==================== TAB 2: ONSITE REGISTRATION HUB (TARGET COURSE + 16:00 UNLOCK + ARCHIVE) ==================== */}
+                        {/* ==================== TAB 2: ONSITE REGISTRATION HUB ==================== */}
                         {activeTab === 'onsite' && (
                             <div key="tab_onsite" className="oc-screen-enter space-y-5">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2540,7 +2538,7 @@
                                             <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">INVITATION QR &amp; DIGITAL ONSITE PASS</span>
                                             <h3 className="font-display font-extrabold text-lg text-primary-adaptive mt-0.5">ช่องทางส่งต่อให้ผู้เข้าอบรมลงทะเบียน (`onsite.html`)</h3>
                                             <p className="text-xs text-secondary-adaptive mt-1 leading-relaxed">
-                                                เมื่อผู้เข้าอบรมลงทะเบียนเสร็จ ระบบจะออก <b>บัตรเข้าสอบดิจิทัล (Digital Onsite Pass Card)</b> พร้อม QR Code และลิงก์ <b>https://learn.coerj.com</b> ให้บันทึกลงโทรศัพท์ เพื่อสแกนเข้าทำแบบทดสอบทันทีเมื่อถึงเวลาเปิดระบบ (เช่น 16:00 น.) ค่ะ
+                                                เมื่อผู้เข้าอบรมลงทะเบียนเสร็จ ระบบจะออก <b>บัตรเข้าสอบดิจิทัล (Digital Onsite Pass Card)</b> พร้อม QR Code และลิงก์ <b>https://learn.coerj.com</b> ให้บันทึกลงโทรศัพท์ เพื่อสแกนเข้าทำแบบทดสอบทันทีเมื่อถึงเวลาเปิดระบบค่ะ
                                             </p>
                                         </div>
 
@@ -2588,9 +2586,7 @@
                                                 className="touch-target spatial-input w-full px-3.5 py-2 rounded-2xl text-sm font-bold"
                                             >
                                                 {courseCatalog.map(c => (
-                                                    <option key={c.id} value={c.id}>
-                                                        {c.titleTH} ({c.code}){c.active === false ? ' [ซ่อนอยู่]' : ''}
-                                                    </option>
+                                                    <option key={c.id} value={c.id}>{c.titleTH} ({c.code}){c.active === false ? ' [ซ่อนอยู่]' : ''}</option>
                                                 ))}
                                             </select>
                                         </div>
@@ -2660,7 +2656,7 @@
                                                                 <p className="font-mono text-[11px] text-prism-adaptive">{r.license} {r.eventId ? `• ${r.eventId}` : ''}</p>
                                                             </td>
                                                             <td className="py-3 px-3 font-semibold text-secondary-adaptive">{r.professionGroup || '-'}</td>
-                                                            <td className="py-3 px-3"><p className="font-semibold text-primary-adaptive">{r.hospital}</p><p className="text-[11px] text-muted-adaptive">จ.{r.province || '-'} • {r.region || '-'}</p></td>
+                                                            <td className="py-3 px-3"><p className="font-semibold text-primary-adaptive">{r.hospital}</p><p className="text-[11px] text-muted-adaptive">จ.{r.province || '-'} • {r.region || r.regionOrCountry || '-'}</p></td>
                                                             <td className="py-3 px-3">
                                                                 <span className={`px-3 py-1 rounded-full text-[11px] font-bold bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] ${isCancel ? 'text-rose-adaptive' : 'text-accent-adaptive'}`}>
                                                                     {isCancel ? 'ยกเลิกสิทธิ์แล้ว' : 'เทียบโอน 100%'}
@@ -2716,7 +2712,6 @@
                                     )}
                                 </div>
 
-                                {/* SUB-TAB A: COURSE CATALOG MANAGEMENT */}
                                 {contentSubTab === 'courses' && (
                                     <div key="sub_courses" className="oc-step-enter space-y-4">
                                         <div className="spatial-card rounded-[28px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2771,11 +2766,7 @@
                                                                 </span>
                                                             </div>
                                                             <div className="flex items-center gap-2">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleToggleCourseActive(idx)}
-                                                                    className={`neu-btn px-3.5 py-1.5 text-xs font-bold ${isActive ? 'text-amber-adaptive' : 'text-accent-adaptive'}`}
-                                                                >
+                                                                <button type="button" onClick={() => handleToggleCourseActive(idx)} className={`neu-btn px-3.5 py-1.5 text-xs font-bold ${isActive ? 'text-amber-adaptive' : 'text-accent-adaptive'}`}>
                                                                     {isActive ? 'ปิดซ่อนหลักสูตร' : 'เปิดแสดงผล'}
                                                                 </button>
                                                                 <button type="button" onClick={() => handleDeleteCourse(c)} className="neu-btn w-8 h-8 text-rose-adaptive" title="ลบหลักสูตร">
@@ -2813,7 +2804,6 @@
                                     </div>
                                 )}
 
-                                {/* SUB-TAB B: LESSONS */}
                                 {contentSubTab === 'lessons' && (
                                     <div key="sub_lessons" className="oc-step-enter spatial-card rounded-[1.75rem] p-4 sm:p-5 space-y-3">
                                         {contentConfig.lessons.map((l, idx) => (
@@ -2830,7 +2820,6 @@
                                     </div>
                                 )}
 
-                                {/* SUB-TAB C: QUIZ */}
                                 {contentSubTab === 'quiz' && (
                                     <div key="sub_quiz" className="oc-step-enter spatial-card rounded-[1.75rem] p-4 sm:p-5 space-y-3 max-h-[600px] overflow-y-auto custom-scrollbar">
                                         {(contentConfig.questionSets[0] || []).map((q, idx) => (
@@ -2881,6 +2870,7 @@
                                             <h3 className="font-display font-bold text-base text-primary-adaptive">ตั้งค่าข้อความประกาศนียบัตร (ปรับหน่วยคะแนน/ชั่วโมงตามวิชาชีพอัตโนมัติ)</h3>
                                             <FieldInput label="รหัสนำหน้า (Prefix)" value={certTemplate.certPrefix} onChange={e => setCertTemplate(p => ({ ...p, certPrefix: e.target.value }))} />
                                             <FieldInput label="ชื่อหน่วยงาน (ไทย)" value={certTemplate.orgTitleTH} onChange={e => setCertTemplate(p => ({ ...p, orgTitleTH: e.target.value }))} />
+                                            <FieldInput label="ชื่อหน่วยงาน (อังกฤษ)" value={certTemplate.orgTitleEN || ''} onChange={e => setCertTemplate(p => ({ ...p, orgTitleEN: e.target.value }))} />
                                             <FieldInput label="ชื่อหลักสูตร (ไทย)" value={certTemplate.courseTitleTH} onChange={e => setCertTemplate(p => ({ ...p, courseTitleTH: e.target.value }))} />
                                             <FieldInput label="ชื่อหลักสูตร (อังกฤษ)" value={certTemplate.courseTitleEN} onChange={e => setCertTemplate(p => ({ ...p, courseTitleEN: e.target.value }))} />
                                             <FieldInput label="ชื่อผู้ลงนาม" value={certTemplate.signerName} onChange={e => setCertTemplate(p => ({ ...p, signerName: e.target.value }))} />
@@ -3073,26 +3063,9 @@
                                             value={liveConfig.hours}
                                             onChange={e => setLiveConfig(p => ({ ...p, hours: Number(e.target.value) || 8 }))}
                                         />
-                                        <FieldInput
-                                            className="sm:col-span-2"
-                                            label="หัวข้อการบรรยายสด"
-                                            value={liveConfig.topic}
-                                            onChange={e => setLiveConfig(p => ({ ...p, topic: e.target.value }))}
-                                        />
-                                        <FieldInput
-                                            className="sm:col-span-2"
-                                            label="Embed URL ถ่ายทอดสด (YouTube / Vimeo / Zoom Embed)"
-                                            value={liveConfig.url}
-                                            onChange={e => setLiveConfig(p => ({ ...p, url: e.target.value }))}
-                                            placeholder="https://www.youtube.com/embed/... หรือ https://player.vimeo.com/video/..."
-                                        />
-                                        <FieldInput
-                                            className="sm:col-span-2"
-                                            label="ลิงก์เอกสารประกอบการบรรยายสด (PDF / Google Drive)"
-                                            value={liveConfig.documentUrl}
-                                            onChange={e => setLiveConfig(p => ({ ...p, documentUrl: e.target.value }))}
-                                            placeholder="https://drive.google.com/file/d/.../preview"
-                                        />
+                                        <FieldInput className="sm:col-span-2" label="หัวข้อการบรรยายสด" value={liveConfig.topic} onChange={e => setLiveConfig(p => ({ ...p, topic: e.target.value }))} />
+                                        <FieldInput className="sm:col-span-2" label="Embed URL ถ่ายทอดสด (YouTube / Vimeo / Zoom Embed)" value={liveConfig.url} onChange={e => setLiveConfig(p => ({ ...p, url: e.target.value }))} placeholder="https://www.youtube.com/embed/... หรือ https://player.vimeo.com/video/..." />
+                                        <FieldInput className="sm:col-span-2" label="ลิงก์เอกสารประกอบการบรรยายสด (PDF / Google Drive)" value={liveConfig.documentUrl} onChange={e => setLiveConfig(p => ({ ...p, documentUrl: e.target.value }))} placeholder="https://drive.google.com/file/d/.../preview" />
                                     </div>
 
                                     <label className="neu-inset p-4 flex items-center justify-between gap-3 cursor-pointer">
@@ -3100,19 +3073,10 @@
                                             <p className="text-sm font-bold text-accent-adaptive m-0">เปิดสิทธิ์ให้ผู้เรียนทุกคนทำ Post-test ได้ทันที (โหมด Live / สอบพร้อมกันทั้งรุ่น)</p>
                                             <p className="text-xs text-muted-adaptive m-0 mt-0.5">หากเปิดใช้งาน ผู้เรียนที่เข้าร่วมอบรมสดจะสามารถกดเข้าทำแบบทดสอบหลังเรียนได้โดยไม่ต้องรอสะสมชั่วโมงวิดีโอ</p>
                                         </div>
-                                        <input
-                                            type="checkbox"
-                                            checked={Boolean(liveConfig.allowPosttest)}
-                                            onChange={e => setLiveConfig(p => ({ ...p, allowPosttest: e.target.checked }))}
-                                            className="w-5 h-5 accent-emerald-600 shrink-0"
-                                        />
+                                        <input type="checkbox" checked={Boolean(liveConfig.allowPosttest)} onChange={e => setLiveConfig(p => ({ ...p, allowPosttest: e.target.checked }))} className="w-5 h-5 accent-emerald-600 shrink-0" />
                                     </label>
 
-                                    <button
-                                        type="button"
-                                        onClick={() => persistSettings({ liveConfig }, 'บันทึกสถานะ Live สดและสิทธิ์สอบขึ้น Cloud เรียบร้อยค่ะ')}
-                                        className="rjc2-pill-btn touch-target w-full py-3.5 font-display font-extrabold text-sm"
-                                    >
+                                    <button type="button" onClick={() => persistSettings({ liveConfig }, 'บันทึกสถานะ Live สดและสิทธิ์สอบขึ้น Cloud เรียบร้อยค่ะ')} className="rjc2-pill-btn touch-target w-full py-3.5 font-display font-extrabold text-sm">
                                         บันทึกการตั้งค่า Live สดขึ้น Cloud
                                     </button>
 
@@ -3128,18 +3092,45 @@
                             </div>
                         )}
 
-                        {/* ==================== TAB 6: CLOUD & CENTRAL DATA CENTER SYNC ==================== */}
+                        {/* ==================== TAB 6: CLOUD, WORKER HEALTH & CENTRAL DATA CENTER SYNC ==================== */}
                         {activeTab === 'sync' && (
                             <div key="tab_sync" className="oc-screen-enter space-y-5 max-w-4xl mx-auto">
                                 <div>
-                                    <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">CLOUD INFRASTRUCTURE • GAS &amp; 1-READ TELEMETRY</span>
+                                    <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">CLOUD INFRASTRUCTURE • WORKER 6-KEY POOL, GAS &amp; 1-READ TELEMETRY</span>
                                     <h2 className="font-display text-xl sm:text-2xl font-extrabold text-primary-adaptive mt-0.5">การเชื่อมต่อ Cloud, เสียง AI 24kHz และสรุปข้อมูลผู้บริหาร</h2>
                                 </div>
 
                                 <div className="spatial-card rounded-[28px] p-5 sm:p-7 space-y-4">
                                     <div className="space-y-3">
+                                        <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+                                            <FieldInput
+                                                className="flex-1"
+                                                label="Cloudflare Worker Edge Gateway URL (Gemini 4 Hydrogen + พูล 6 คีย์ฟรี + TTS 24kHz)"
+                                                value={systemConfig.gatewayUrl}
+                                                onChange={e => setSystemConfig(p => ({ ...p, gatewayUrl: e.target.value }))}
+                                                placeholder="https://organ-cloud-api.jiravut-rj.workers.dev"
+                                            />
+                                            <button type="button" disabled={workerHealthBusy} onClick={handleCheckWorkerHealth} className="neu-btn touch-target px-4 py-2 text-xs font-bold text-accent-adaptive shrink-0">
+                                                <Icon name="Activity" size={14} /> {workerHealthBusy ? 'กำลังเช็ก...' : 'เช็กสถานะ Worker'}
+                                            </button>
+                                        </div>
+                                        {workerHealth && (
+                                            <div className="neu-inset p-3.5 text-xs font-mono space-y-1">
+                                                <div className={workerHealth.ok ? 'text-accent-adaptive font-bold' : 'text-rose-adaptive font-bold'}>
+                                                    {workerHealth.ok
+                                                        ? `✓ ONLINE • v${workerHealth.version || '-'} • Key Pool: ${workerHealth.geminiKeyPoolSize || 0} คีย์`
+                                                        : `✗ OFFLINE: ${workerHealth.error || 'ไม่สามารถเชื่อมต่อได้'}`}
+                                                </div>
+                                                {Array.isArray(workerHealth.textModels) && (
+                                                    <div className="text-[11px] text-secondary-adaptive">Text Models: {workerHealth.textModels.join(' → ')}</div>
+                                                )}
+                                                {Array.isArray(workerHealth.ttsModels) && (
+                                                    <div className="text-[11px] text-secondary-adaptive">TTS Models: {workerHealth.ttsModels.join(' → ')}</div>
+                                                )}
+                                            </div>
+                                        )}
                                         <FieldInput
-                                            label="Google Apps Script Web App URL (ส่ง OTP ทางอีเมล, Gemini AI Tutor & เสียงสตูดิโอ 24kHz)"
+                                            label="Google Apps Script Web App URL (ส่ง OTP ทางอีเมล & สำรอง)"
                                             value={systemConfig.appsScriptUrl}
                                             onChange={e => setSystemConfig(p => ({ ...p, appsScriptUrl: e.target.value }))}
                                             placeholder="https://script.google.com/macros/s/.../exec"
@@ -3157,21 +3148,17 @@
                                             <p className="text-sm font-bold text-primary-adaptive m-0">เปิดใช้งานการซิงค์อัตโนมัติจาก Master Sheet</p>
                                             <p className="text-xs text-muted-adaptive m-0 mt-0.5">ซิงค์ข้อมูลประกอบกับฐานข้อมูล Firestore กลาง (App ID: {CONFIG.appId})</p>
                                         </div>
-                                        <input
-                                            type="checkbox"
-                                            checked={Boolean(systemConfig.autoSyncFromSheet)}
-                                            onChange={e => setSystemConfig(p => ({ ...p, autoSyncFromSheet: e.target.checked }))}
-                                            className="w-5 h-5 accent-emerald-600 shrink-0"
-                                        />
+                                        <input type="checkbox" checked={Boolean(systemConfig.autoSyncFromSheet)} onChange={e => setSystemConfig(p => ({ ...p, autoSyncFromSheet: e.target.checked }))} className="w-5 h-5 accent-emerald-600 shrink-0" />
                                     </label>
 
                                     <button
                                         type="button"
                                         onClick={() => persistSettings({
+                                            gatewayUrl: systemConfig.gatewayUrl.trim(),
                                             appsScriptUrl: systemConfig.appsScriptUrl.trim(),
                                             masterCsvUrl: systemConfig.masterCsvUrl.trim(),
                                             autoSyncFromSheet: Boolean(systemConfig.autoSyncFromSheet)
-                                        }, 'บันทึกการตั้งค่า Cloud และ Apps Script URL เรียบร้อยค่ะ')}
+                                        }, 'บันทึกการตั้งค่า Cloud และ Gateway URL เรียบร้อยค่ะ')}
                                         className="rjc2-pill-btn touch-target w-full py-3.5 font-display font-extrabold text-sm"
                                     >
                                         บันทึกการตั้งค่า Cloud ขึ้น Firestore
@@ -3187,12 +3174,7 @@
                                                 ประมวลผลสถิติผู้เรียนทั้งหมด ({usersList.length} ราย) รวมคะแนน AI Skill Lab, CSAT, SUS และความมั่นใจ Pre→Post แบบไม่เก็บข้อมูลส่วนบุคคล (Zero-PII 100%) เพื่อให้หน้าผู้บริหารโหลดได้ภายใน 1 Read ค่ะ
                                             </p>
                                         </div>
-                                        <button
-                                            type="button"
-                                            disabled={rebuildingSummary}
-                                            onClick={handleRebuildGlobalSummary}
-                                            className="neu-btn touch-target px-5 py-3 text-xs font-display font-bold text-accent-adaptive shrink-0"
-                                        >
+                                        <button type="button" disabled={rebuildingSummary} onClick={handleRebuildGlobalSummary} className="neu-btn touch-target px-5 py-3 text-xs font-display font-bold text-accent-adaptive shrink-0">
                                             <Icon name="RefreshCw" size={15} className={rebuildingSummary ? 'animate-spin' : ''} />
                                             <span>{rebuildingSummary ? 'กำลังประมวลผล...' : 'อัปเดตสรุป 1-Read ทันที'}</span>
                                         </button>
@@ -3223,13 +3205,10 @@
                                 </div>
 
                                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                                    {/* Left Page Selector Rail (Col 4) */}
                                     <aside className="lg:col-span-4 spatial-card rounded-[28px] p-4 space-y-4 max-h-[760px] overflow-y-auto custom-scrollbar">
                                         {['e-Learning (learn.coerj.com)', 'Website Portal (coerj.com)'].map(groupName => (
                                             <div key={groupName} className="space-y-2">
-                                                <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block px-1">
-                                                    {groupName}
-                                                </span>
+                                                <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block px-1">{groupName}</span>
                                                 <div className="space-y-2">
                                                     {inspectorLinks.filter(x => x.group === groupName).map(it => {
                                                         const active = activePreviewPage?.id === it.id;
@@ -3265,15 +3244,11 @@
                                         ))}
                                     </aside>
 
-                                    {/* Right Live Interactive Iframe Preview Stage (Col 8) */}
                                     <section className="lg:col-span-8 spatial-card rounded-[28px] p-4 sm:p-5 space-y-4">
-                                        {/* Stage Toolbar */}
                                         <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--neu-divider)]">
                                             <div className="min-w-0">
                                                 <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">LIVE PREVIEWING</span>
-                                                <h3 className="font-display font-extrabold text-sm sm:text-base text-primary-adaptive truncate m-0">
-                                                    {activePreviewPage?.title}
-                                                </h3>
+                                                <h3 className="font-display font-extrabold text-sm sm:text-base text-primary-adaptive truncate m-0">{activePreviewPage?.title}</h3>
                                             </div>
 
                                             <div className="flex flex-wrap items-center gap-1.5">
@@ -3282,37 +3257,21 @@
                                                     { id: 'tablet', label: 'Tablet', icon: 'Tablet' },
                                                     { id: 'mobile', label: 'Mobile', icon: 'Smartphone' }
                                                 ].map(vp => (
-                                                    <button
-                                                        key={vp.id}
-                                                        type="button"
-                                                        onClick={() => setPreviewViewport(vp.id)}
-                                                        className={`neu-btn px-3 py-1.5 text-[11px] font-display font-bold ${previewViewport === vp.id ? 'is-pressed' : ''}`}
-                                                    >
+                                                    <button key={vp.id} type="button" onClick={() => setPreviewViewport(vp.id)} className={`neu-btn px-3 py-1.5 text-[11px] font-display font-bold ${previewViewport === vp.id ? 'is-pressed' : ''}`}>
                                                         <Icon name={vp.icon} size={13} />
                                                         <span className="hidden sm:inline">{vp.label}</span>
                                                     </button>
                                                 ))}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setPreviewReloadKey(k => k + 1)}
-                                                    className="neu-btn w-9 h-9 text-accent-adaptive"
-                                                    title="โหลดหน้าตัวอย่างใหม่"
-                                                >
+                                                <button type="button" onClick={() => setPreviewReloadKey(k => k + 1)} className="neu-btn w-9 h-9 text-accent-adaptive" title="โหลดหน้าตัวอย่างใหม่">
                                                     <Icon name="RefreshCw" size={14} />
                                                 </button>
-                                                <a
-                                                    href={activePreviewPage?.url || './index.html'}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="rjc2-pill-btn px-3.5 py-2 text-[11px] font-display font-bold inline-flex items-center gap-1"
-                                                >
+                                                <a href={activePreviewPage?.url || './index.html'} target="_blank" rel="noreferrer" className="rjc2-pill-btn px-3.5 py-2 text-[11px] font-display font-bold inline-flex items-center gap-1">
                                                     <span>เปิดเต็มจอ</span>
                                                     <Icon name="ExternalLink" size={13} />
                                                 </a>
                                             </div>
                                         </div>
 
-                                        {/* Responsive Viewport Frame */}
                                         <div className="neu-inset p-3 sm:p-4 flex flex-col items-center justify-center overflow-x-auto">
                                             <div
                                                 className="w-full rounded-2xl overflow-hidden bg-[var(--neu-bg)] shadow-2xl border border-[var(--neu-border)] transition-all duration-500"
@@ -3350,9 +3309,7 @@
                                         key={item.id}
                                         type="button"
                                         onClick={() => goTab(item.id)}
-                                        className={`touch-target flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[9px] font-bold transition-all active:scale-95 ${
-                                            active ? 'neu-nav-active' : 'text-secondary-adaptive'
-                                        }`}
+                                        className={`touch-target flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[9px] font-bold transition-all active:scale-95 ${active ? 'neu-nav-active' : 'text-secondary-adaptive'}`}
                                     >
                                         <Icon name={item.icon} size={16} />
                                         <span className="truncate max-w-full px-0.5">{item.label}</span>
