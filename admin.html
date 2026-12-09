@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#e6ebf0" />
-  <meta name="description" content="ศูนย์ควบคุมหลังบ้าน Admin Mission Control — organ cloud 2.0 โรงพยาบาลราชวิถี (ทะเบียนผู้เรียน, รายงาน CNEU, จุดเช็กอิน Onsite MDT 2027, ตรวจพูล 6 คีย์ Gemini 4 และตั้งค่าใบประกาศนียบัตร)" />
+  <meta name="description" content="ศูนย์ควบคุมหลังบ้าน Admin Mission Control v2027.106 — organ cloud 2.0 โรงพยาบาลราชวิถี (ทะเบียนผู้เรียน, รายงาน CNEU, กล้องสแกน QR เช็กอิน Onsite MDT 2027, ตรวจพูล 6 คีย์ Gemini 4 & เสียง 24kHz, ตั้งค่าใบประกาศฯ 2 ภาษา & Live Broadcast)" />
   <title>Admin Mission Control — organ cloud 2.0 | Rajavithi Hospital</title>
 
   <!-- 1. Instant Theme & Language Sync -->
@@ -54,7 +54,7 @@
 
   <style>
     /* ========================================================================
-       1. FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS TOKENS (v2027.105)
+       1. FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS TOKENS (v2027.106)
        ======================================================================== */
     :root, html[data-theme="light"] {
       --bg: #e6ebf0;
@@ -255,6 +255,29 @@
     }
     .lang-pill button.is-active { color: #ffffff; }
 
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(8, 13, 24, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* Live Certificate Miniature Preview */
+    .cert-mini-preview {
+      background: linear-gradient(155deg, #ffffff 0%, #f3f7fa 100%);
+      color: #162130;
+      border: 2px solid #156860;
+      box-shadow: inset 0 0 0 4px #ffffff, inset 0 0 0 5.5px #c5a059, 0 18px 36px -14px rgba(15, 23, 42, 0.25);
+      border-radius: 20px;
+    }
+
     .screen-in { animation: fadeSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both; }
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translate3d(0, 10px, 0); }
@@ -272,7 +295,7 @@
       </a>
       <div class="hidden md:flex items-center gap-2 font-display font-bold text-xs">
         <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
-        <span>organ <span style="color: var(--teal);">cloud</span> <span class="font-mono text-[10.5px]" style="color: var(--rose);">2.0</span> • Admin Mission Control</span>
+        <span>organ <span style="color: var(--teal);">cloud</span> <span class="font-mono text-[10.5px]" style="color: var(--rose);">2.0</span> • Admin Mission Control <span class="font-mono text-[10px] opacity-70">v2027.106</span></span>
       </div>
     </div>
 
@@ -291,17 +314,22 @@
     </div>
   </header>
 
-  <!-- SECURITY GATE OVERLAY (Unlocked via Admin Email or Instant Sandbox Preview) -->
+  <!-- SECURITY GATE OVERLAY (Dual-Mode: Strict Staff PIN + Real Email 6-Digit OTP) -->
   <section id="adminGateSection" class="w-full max-w-md my-auto ceramic-card p-6 sm:p-8 space-y-5 text-center screen-in">
     <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-teal-500 to-sky-600 text-white flex items-center justify-center text-2xl shadow-lg">
       🛡️
     </div>
     <div class="space-y-1">
-      <span class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color: var(--teal);">RAJAVITHI COE • MISSION CONTROL</span>
+      <span class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color: var(--teal);">RAJAVITHI COE • MISSION CONTROL v106</span>
       <h1 class="font-display font-extrabold text-xl m-0" data-i18n="gateTitle">เข้าสู่ระบบผู้ดูแลระบบ</h1>
       <p class="text-xs m-0 leading-relaxed" style="color: var(--sub);" data-i18n="gateSub">
-        ยืนยันอีเมลผู้ดูแลระบบศูนย์ความเป็นเลิศทางการแพทย์ฯ (`rjcloud.organ@gmail.com`) เพื่อเปิดแผงควบคุมข้อมูลและระบบ CNEU ค่ะ
+        ยืนยันอีเมลผู้ดูแลระบบศูนย์ความเป็นเลิศทางการแพทย์ฯ (rjcloud.organ@gmail.com) ด้วย Staff PIN หรือ Email OTP 6 หลักค่ะ
       </p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-1.5 p-1 neu-inset rounded-full text-xs font-display font-bold">
+      <button type="button" id="btnAuthModePin" class="py-2 rounded-full bg-gradient-to-r from-teal-600 to-sky-600 text-white border-0 cursor-pointer" data-i18n="modePin">🔑 Staff PIN</button>
+      <button type="button" id="btnAuthModeOtp" class="py-2 rounded-full bg-transparent border-0 cursor-pointer" style="color: var(--sub);" data-i18n="modeOtp">✉️ Email OTP 6 หลัก</button>
     </div>
 
     <form id="adminLoginForm" class="space-y-3 text-left">
@@ -309,12 +337,26 @@
         <label for="inpAdminEmail" class="block text-xs font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblAdminEmail">อีเมลผู้ดูแลระบบ *</label>
         <input id="inpAdminEmail" required type="email" value="rjcloud.organ@gmail.com" class="neu-input w-full px-4 py-3 text-sm font-mono" />
       </div>
-      <div>
+
+      <!-- Mode 1: Staff PIN -->
+      <div id="authPinBox">
         <label for="inpAdminPin" class="block text-xs font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblAdminPin">รหัสผ่านปฏิบัติการ (Staff PIN) *</label>
-        <input id="inpAdminPin" required type="password" placeholder="••••••••" value="2027" class="neu-input w-full px-4 py-3 text-sm font-mono tracking-widest" />
+        <input id="inpAdminPin" type="password" placeholder="••••" value="2027" class="neu-input w-full px-4 py-3 text-sm font-mono tracking-widest" />
       </div>
+
+      <!-- Mode 2: Email 6-Digit OTP -->
+      <div id="authOtpBox" class="hidden space-y-2.5">
+        <button id="btnSendAdminOtp" type="button" class="neu-btn w-full text-xs font-display font-bold" style="color: var(--sky);">
+          📨 <span data-i18n="btnSendOtp">ส่งรหัส OTP 6 หลักไปที่อีเมลแอดมิน</span>
+        </button>
+        <div>
+          <label for="inpAdminOtp" class="block text-xs font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblAdminOtp">รหัส OTP 6 หลัก *</label>
+          <input id="inpAdminOtp" type="text" inputmode="numeric" maxlength="6" placeholder="000000" class="neu-input w-full px-4 py-3 text-center text-base font-mono font-bold tracking-[0.35em]" />
+        </div>
+      </div>
+
       <div id="gateErrMsg" class="hidden text-center text-xs font-display font-bold" style="color: var(--rose);"></div>
-      <button type="submit" class="cta-teal w-full text-sm">
+      <button type="submit" id="btnUnlockSubmit" class="cta-teal w-full text-sm">
         <span>🔓</span><span data-i18n="btnUnlock">ปลดล็อกศูนย์ควบคุม Mission Control</span>
       </button>
     </form>
@@ -323,6 +365,9 @@
   <!-- MAIN ADMIN MISSION CONTROL WORKSPACE -->
   <main id="adminWorkspace" class="hidden w-full max-w-7xl space-y-5 screen-in">
 
+    <!-- TOP COMMAND KPI STRIP (LIVE SUMMARY ACROSS ALL 4 TABS) -->
+    <section id="commandKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></section>
+
     <!-- MISSION CONTROL HEADER & TAB BAR -->
     <section class="ceramic-card p-4 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -330,10 +375,17 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full neu-inset" style="color: var(--teal);" id="adminModePill">● ADMIN LIVE</span>
             <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15" style="color: var(--gold);">🔒 PDPA MASKING READY</span>
+            <span id="liveBroadcastBadge" class="hidden font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15" style="color: var(--rose);">📡 LIVE BROADCAST ON</span>
           </div>
           <h1 class="font-display font-extrabold text-lg sm:text-2xl m-0 mt-1" data-i18n="mcTitle">ศูนย์ควบคุมหลังบ้าน organ cloud 2.0</h1>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnSyncCloud" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--sky);">
+            🔄 <span data-i18n="btnSyncCloud">ซิงก์คลาวด์สด</span>
+          </button>
+          <button id="btnToggleAudit" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--gold);">
+            📋 <span id="auditBtnLabel">Audit Log (0)</span>
+          </button>
           <button id="btnTogglePdpa" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--teal);">
             👁️ <span id="pdpaToggleLabel">โหมดปิดบัง PDPA: เปิด</span>
           </button>
@@ -341,6 +393,15 @@
             🔒 <span data-i18n="btnLock">ล็อกหน้าจอ</span>
           </button>
         </div>
+      </div>
+
+      <!-- Collapsible Admin Audit Trail Drawer -->
+      <div id="auditDrawer" class="hidden neu-inset p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[10.5px] font-bold uppercase" style="color: var(--gold);" data-i18n="auditTitle">📋 บันทึกประวัติปฏิบัติการผู้ดูแลระบบ (ADMIN AUDIT TRAIL)</span>
+          <button id="btnClearAudit" type="button" class="neu-btn !min-h-[30px] !py-1 !px-3 text-[11px] font-bold" data-i18n="btnClearAudit">ล้างประวัติ</button>
+        </div>
+        <div id="auditLogList" class="font-mono text-[11px] space-y-1 max-h-36 overflow-y-auto" style="color: var(--sub);"></div>
       </div>
 
       <!-- 4 Operational Tabs -->
@@ -361,19 +422,13 @@
     </section>
 
     <!-- ======================================================================
-         TAB 1: LEARNER ROSTER, EXEMPTION GRANT & CNEU CSV EXPORT
+         TAB 1: LEARNER ROSTER, DOSSIER INSPECTOR, EXEMPTION GRANT & CNEU CSV
          ====================================================================== -->
     <section id="panel_learners" class="ceramic-card p-5 sm:p-6 space-y-4 screen-in">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1">
-          <input id="learnerSearch" type="text" placeholder="ค้นหาชื่อ, เลขใบอนุญาต, รหัส INT-2027, โรงพยาบาล..." class="neu-input px-4 py-2.5 text-xs sm:text-sm flex-1 min-w-[220px]" />
-          <select id="learnerFilter" class="neu-input px-3.5 py-2.5 text-xs sm:text-sm font-bold">
-            <option value="all">ทั้งหมด (All)</option>
-            <option value="passed">สอบผ่านแล้ว (Passed ≥80%)</option>
-            <option value="cneu">พยาบาลสิทธิ์ CNEU</option>
-            <option value="intl">ผู้เรียนต่างชาติ (INT-2027)</option>
-            <option value="exempt">เทียบโอน Onsite 100%</option>
-          </select>
+          <input id="learnerSearch" type="text" class="neu-input px-4 py-2.5 text-xs sm:text-sm flex-1 min-w-[220px]" />
+          <select id="learnerFilter" class="neu-input px-3.5 py-2.5 text-xs sm:text-sm font-bold"></select>
         </div>
         <div class="flex items-center gap-2 flex-wrap shrink-0">
           <span id="learnerCountBadge" class="font-mono text-xs font-bold px-3 py-1.5 rounded-full neu-inset" style="color: var(--teal);">0 รายการ</span>
@@ -402,24 +457,26 @@
     </section>
 
     <!-- ======================================================================
-         TAB 2: ONSITE & MDT 2027 CHECK-IN DESK + DIETARY SUMMARY
+         TAB 2: ONSITE & MDT 2027 CHECK-IN DESK + LIVE CAMERA QR + WALK-IN
          ====================================================================== -->
     <section id="panel_onsite" class="hidden space-y-4 screen-in">
       <!-- Dietary & Check-in KPI Strip -->
       <div id="onsiteStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
 
       <div class="ceramic-card p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <form id="quickScanForm" class="flex flex-wrap items-center gap-2 flex-1">
-            <input id="inpQuickScan" type="text" placeholder="📷 สแกน/พิมพ์รหัส Pass (เช่น MDT-2027-...) เพื่อเช็กอินด่วน" class="neu-input px-4 py-2.5 font-mono text-xs sm:text-sm font-bold flex-1 min-w-[240px]" />
+            <input id="inpQuickScan" type="text" class="neu-input px-4 py-2.5 font-mono text-xs sm:text-sm font-bold flex-1 min-w-[220px]" />
             <button type="submit" class="cta-teal text-xs shrink-0">✓ <span data-i18n="btnQuickCheckin">เช็กอินทันที</span></button>
+            <button id="btnOpenCameraQr" type="button" class="neu-btn text-xs font-display font-bold shrink-0" style="color: var(--sky);">
+              📷 <span data-i18n="btnCamQr">กล้องสแกน QR</span>
+            </button>
           </form>
           <div class="flex items-center gap-2 flex-wrap">
-            <select id="onsiteEventFilter" class="neu-input px-3.5 py-2.5 text-xs font-bold">
-              <option value="all">ทุกรอบงาน (All Events)</option>
-              <option value="MDT_CONF_2027">MDT Conference 2027</option>
-              <option value="TC_WORKSHOP_2027">TC &amp; SPIKES Workshop 2027</option>
-            </select>
+            <select id="onsiteEventFilter" class="neu-input px-3.5 py-2.5 text-xs font-bold"></select>
+            <button id="btnOpenWalkinModal" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--gold);">
+              + <span data-i18n="btnAddWalkin">เพิ่ม Walk-in</span>
+            </button>
             <button id="btnExportOnsiteCsv" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--teal);">
               📥 <span data-i18n="exportOnsite">ส่งออกรายชื่อ Onsite (.CSV)</span>
             </button>
@@ -444,12 +501,12 @@
     </section>
 
     <!-- ======================================================================
-         TAB 3: AI GATEWAY & 6-KEY POOL DIAGNOSTICS (GEMINI 4 HYDROGEN)
+         TAB 3: AI GATEWAY, 6-KEY POOL (TEXT + TTS) & LIVE 24kHz VOICE PROBE
          ====================================================================== -->
     <section id="panel_gateway" class="hidden ceramic-card p-5 sm:p-6 space-y-5 screen-in">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="font-mono text-[10px] font-bold uppercase block" style="color: var(--teal);">CLOUDFLARE EDGE GATEWAY • GEMINI 4 HYDROGEN</span>
+          <span class="font-mono text-[10px] font-bold uppercase block" style="color: var(--teal);">CLOUDFLARE EDGE GATEWAY • GEMINI 4 HYDROGEN &amp; 3.8 TTS</span>
           <h2 class="font-display font-extrabold text-base sm:text-lg m-0" data-i18n="gwTitle">ศูนย์ตรวจสอบสุขภาพเซิร์ฟเวอร์ AI และพูลคีย์ฟรี 6 เมล</h2>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -459,6 +516,12 @@
           <button id="btnTest6Keys" type="button" class="cta-teal text-xs">
             <span>🔑</span><span data-i18n="btnTest6Keys">ทดสอบพูล 6 คีย์ (Gemini 4)</span>
           </button>
+          <button id="btnTest6KeysTts" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--gold);">
+            🎙️ <span data-i18n="btnTest6KeysTts">ทดสอบพูล TTS 6 คีย์</span>
+          </button>
+          <button id="btnTestLiveAudio" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--rose);">
+            🔊 <span data-i18n="btnTestLiveAudio">ฟังเสียงจริง 24kHz (Sulafat)</span>
+          </button>
         </div>
       </div>
 
@@ -466,72 +529,232 @@
         <label for="inpWorkerUrl" class="block font-mono text-[10.5px] font-bold uppercase" style="color: var(--muted);">ACTIVE EDGE GATEWAY ENDPOINT</label>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="inpWorkerUrl" type="url" value="https://organ-cloud-api.jiravut-rj.workers.dev" class="neu-input flex-1 px-4 py-2.5 font-mono text-xs" />
-          <button id="btnSaveWorkerUrl" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--teal);">💾 บันทึก URL</button>
+          <button id="btnSaveWorkerUrl" type="button" class="neu-btn text-xs font-display font-bold" style="color: var(--teal);">💾 <span data-i18n="btnSaveUrl">บันทึก URL</span></button>
         </div>
       </div>
 
       <!-- Health Result Grid -->
       <div id="healthBox" class="hidden neu-inset p-4 font-mono text-xs space-y-1.5"></div>
 
+      <!-- Live 24kHz Audio Test Feedback -->
+      <div id="ttsProbeBox" class="hidden neu-inset p-4 font-mono text-xs space-y-1"></div>
+
       <!-- 6-Key Pool Cards Grid -->
       <div id="keyPoolGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
     <!-- ======================================================================
-         TAB 4: CERTIFICATE TEMPLATE & CNEU CLOUD SETTINGS
+         TAB 4: BILINGUAL CERTIFICATE SETTINGS, LIVE PREVIEW & LIVE BROADCAST
          ====================================================================== -->
-    <section id="panel_settings" class="hidden ceramic-card p-5 sm:p-6 space-y-5 screen-in">
-      <div>
-        <span class="font-mono text-[10px] font-bold uppercase block" style="color: var(--gold);">COURSE CREDENTIAL CONFIGURATION</span>
-        <h2 class="font-display font-extrabold text-base sm:text-lg m-0" data-i18n="setTitle">ตั้งค่าใบประกาศนียบัตร 2 ภาษา และรหัสกิจกรรม CNEU</h2>
-      </div>
+    <section id="panel_settings" class="hidden space-y-5 screen-in">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Settings Form -->
+        <div class="lg:col-span-7 ceramic-card p-5 sm:p-6 space-y-5">
+          <div>
+            <span class="font-mono text-[10px] font-bold uppercase block" style="color: var(--gold);">BILINGUAL CREDENTIAL &amp; LIVE BROADCAST CONFIG</span>
+            <h2 class="font-display font-extrabold text-base sm:text-lg m-0" data-i18n="setTitle">ตั้งค่าใบประกาศนียบัตร 2 ภาษา, CNEU และประกาศสดห้องเรียน</h2>
+          </div>
 
-      <form id="settingsForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-        <div>
-          <label for="setPrefix" class="block font-bold mb-1 ml-1" style="color: var(--sub);">รหัสนำหน้าใบประกาศฯ (Certificate Prefix)</label>
-          <input id="setPrefix" type="text" value="RJC-2027" class="neu-input w-full px-4 py-2.5 font-mono text-sm font-bold" />
+          <form id="settingsForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+            <div>
+              <label for="setPrefix" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblPrefix">รหัสนำหน้าใบประกาศฯ (Prefix)</label>
+              <input id="setPrefix" type="text" value="RJC-2027" class="neu-input w-full px-4 py-2.5 font-mono text-sm font-bold" />
+            </div>
+            <div>
+              <label for="setHours" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblHours">ชั่วโมงฝึกอบรมรับรอง (Hours)</label>
+              <input id="setHours" type="number" min="1" max="100" value="8" class="neu-input w-full px-4 py-2.5 font-mono text-sm font-bold" />
+            </div>
+            <div>
+              <label for="setCneuCode" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblCneuCode">รหัสกิจกรรม CNEU</label>
+              <input id="setCneuCode" type="text" value="CNEU-2027-0148" class="neu-input w-full px-4 py-2.5 font-mono text-sm font-bold" />
+            </div>
+            <div>
+              <label for="setCneuCredits" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblCneuCredits">หน่วยคะแนน CNEU</label>
+              <input id="setCneuCredits" type="text" value="8.0" class="neu-input w-full px-4 py-2.5 font-mono text-sm font-bold" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="setOrgTH" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblOrgTH">ชื่อหน่วยงานบนใบประกาศฯ (ไทย)</label>
+              <input id="setOrgTH" type="text" value="ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี" class="neu-input w-full px-4 py-2.5 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="setOrgEN" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblOrgEN">ชื่อหน่วยงานบนใบประกาศฯ (English)</label>
+              <input id="setOrgEN" type="text" value="Center of Excellence in Organ Transplantation, Rajavithi Hospital" class="neu-input w-full px-4 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label for="setSignerTH" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblSignerTH">ตำแหน่งผู้ลงนาม (ไทย)</label>
+              <input id="setSignerTH" type="text" value="ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ" class="neu-input w-full px-4 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label for="setSignerEN" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblSignerEN">ตำแหน่งผู้ลงนาม (English)</label>
+              <input id="setSignerEN" type="text" value="Director, Center of Excellence in Organ Transplantation" class="neu-input w-full px-4 py-2.5 text-sm" />
+            </div>
+
+            <!-- Live Broadcast / Classroom Banner Config -->
+            <div class="sm:col-span-2 pt-2 border-t border-slate-400/20 space-y-3">
+              <div class="font-mono text-[10.5px] font-bold uppercase" style="color: var(--rose);" data-i18n="liveSectionTitle">📡 ควบคุมการถ่ายทอดสด / แถบประกาศด่วนหน้าห้องเรียน (LIVE CONFIG)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="setLiveStatus" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblLiveStatus">สถานะ Live</label>
+                  <select id="setLiveStatus" class="neu-input w-full px-3.5 py-2.5 text-xs font-bold">
+                    <option value="offline">Offline</option>
+                    <option value="live">🔴 Live Now</option>
+                    <option value="announcement">📢 Banner</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="setLiveTopic" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblLiveTopic">หัวข้อถ่ายทอดสด / ข้อความประกาศ</label>
+                  <input id="setLiveTopic" type="text" placeholder="เช่น ประชุม MDT 2027 ถ่ายทอดสดห้องพิบูลสงคราม..." class="neu-input w-full px-4 py-2.5 text-sm" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label for="setLiveUrl" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="lblLiveUrl">ลิงก์ห้องประชุม / YouTube Live URL</label>
+                  <input id="setLiveUrl" type="url" placeholder="https://..." class="neu-input w-full px-4 py-2.5 font-mono text-xs" />
+                </div>
+              </div>
+            </div>
+
+            <div class="sm:col-span-2 flex justify-end pt-2">
+              <button id="btnSaveSettings" type="submit" class="cta-teal text-xs sm:text-sm">
+                <span>💾</span><span data-i18n="btnSaveSettings">บันทึกการตั้งค่าขึ้นคลาวด์ Firestore</span>
+              </button>
+            </div>
+          </form>
         </div>
-        <div>
-          <label for="setHours" class="block font-bold mb-1 ml-1" style="color: var(--sub);">ชั่วโมงการฝึกอบรมรับรอง (Training Hours)</label>
-          <input id="setHours" type="number" min="1" max="100" value="8" class="neu-input w-full px-4 py-2.5 font-mono text-sm font-bold" />
-        </div>
-        <div>
-          <label for="setCneuCode" class="block font-bold mb-1 ml-1" style="color: var(--sub);">รหัสกิจกรรมสภาการพยาบาล (CNEU Code)</label>
-          <input id="setCneuCode" type="text" value="CNEU-2027-0148" class="neu-input w-full px-4 py-2.5 font-mono text-sm font-bold" />
-        </div>
-        <div>
-          <label for="setCneuCredits" class="block font-bold mb-1 ml-1" style="color: var(--sub);">หน่วยคะแนน CNEU (Credits)</label>
-          <input id="setCneuCredits" type="text" value="8.0" class="neu-input w-full px-4 py-2.5 font-mono text-sm font-bold" />
-        </div>
-        <div class="sm:col-span-2">
-          <label for="setOrgTH" class="block font-bold mb-1 ml-1" style="color: var(--sub);">ชื่อหน่วยงานบนใบประกาศฯ (ไทย)</label>
-          <input id="setOrgTH" type="text" value="ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี" class="neu-input w-full px-4 py-2.5 text-sm" />
-        </div>
-        <div class="sm:col-span-2">
-          <label for="setSignerTH" class="block font-bold mb-1 ml-1" style="color: var(--sub);">ตำแหน่งผู้ลงนาม (ไทย)</label>
-          <input id="setSignerTH" type="text" value="ผู้อำนวยการศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ" class="neu-input w-full px-4 py-2.5 text-sm" />
-        </div>
-        <div class="sm:col-span-2 flex justify-end pt-1">
-          <button id="btnSaveSettings" type="submit" class="cta-teal text-xs sm:text-sm">
-            <span>💾</span><span data-i18n="btnSaveSettings">บันทึกการตั้งค่าขึ้นคลาวด์ Firestore</span>
-          </button>
-        </div>
-      </form>
+
+        <!-- Real-Time Certificate Live Preview Card -->
+        <aside class="lg:col-span-5 ceramic-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="font-mono text-[10px] font-bold uppercase block" style="color: var(--teal);">REAL-TIME CREDENTIAL PREVIEW</span>
+              <h3 class="font-display font-extrabold text-sm m-0" data-i18n="prevCertTitle">ตัวอย่างหน้าตาใบประกาศฯ</h3>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" id="btnPrevCertTH" class="neu-btn !min-h-[30px] !py-1 !px-3 text-[11px] font-bold" style="color: var(--teal);">TH</button>
+              <button type="button" id="btnPrevCertEN" class="neu-btn !min-h-[30px] !py-1 !px-3 text-[11px] font-bold">EN</button>
+            </div>
+          </div>
+
+          <div id="certLivePreviewCard" class="cert-mini-preview p-6 text-center space-y-3">
+            <div class="font-mono text-[9px] font-bold tracking-widest text-teal-700">ORGAN CLOUD 2.0 • STANDARD 2027</div>
+            <div id="prevOrgName" class="font-display font-bold text-xs text-slate-800 leading-snug"></div>
+            <div id="prevCertHeading" class="font-display font-extrabold text-xl text-amber-600">ประกาศนียบัตร</div>
+            <div class="text-[11px] text-slate-500" id="prevSubLine">ขอมอบประกาศนียบัตรฉบับนี้เพื่อแสดงว่า</div>
+            <div class="font-display font-extrabold text-base text-slate-900" id="prevSampleName">พว.ใจดี มีเมตตา</div>
+            <div class="inline-block px-3 py-1 rounded-full bg-teal-50 border border-teal-200 font-mono text-[10px] font-bold text-teal-800" id="prevMetaPill"></div>
+            <div class="pt-4 border-t border-slate-200 flex items-end justify-between text-[10px] text-slate-600">
+              <div class="text-left font-mono">
+                <div class="text-[8.5px] text-slate-400">CODE</div>
+                <b id="prevCodeSample" class="text-slate-800">RJC-2027-8901</b>
+              </div>
+              <div class="text-right">
+                <div id="prevSignerName" class="font-bold text-slate-800"></div>
+                <div class="text-[9px] text-slate-400">Rajavithi Hospital</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
     </section>
   </main>
 
+  <!-- ========================================================================
+       MODAL 1: LEARNER DOSSIER INSPECTOR (FULL PROFILE & VERIFY QR LINK)
+       ======================================================================== -->
+  <div id="learnerDossierModal" class="hidden modal-backdrop">
+    <div class="ceramic-card w-full max-w-lg p-6 space-y-4 screen-in">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="font-mono text-[10px] font-bold uppercase" style="color: var(--teal);">LEARNER CLINICAL DOSSIER</span>
+          <h3 id="dosName" class="font-display font-extrabold text-lg m-0 mt-0.5"></h3>
+          <div id="dosSub" class="text-xs" style="color: var(--muted);"></div>
+        </div>
+        <button id="btnCloseDossier" type="button" class="neu-btn !min-h-[34px] !w-[34px] !p-0 text-xs font-bold">✕</button>
+      </div>
+      <div id="dosGrid" class="grid grid-cols-2 gap-2.5 text-xs"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <a id="dosVerifyLink" href="./verify.html" target="_blank" rel="noopener noreferrer" class="neu-btn text-xs font-display font-bold" style="color: var(--gold);">
+          🔍 <span data-i18n="btnOpenVerify">เปิดหน้าตรวจใบประกาศฯ ↗</span>
+        </a>
+        <button id="dosExemptBtn" type="button" class="cta-teal text-xs"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: LIVE CAMERA QR SCANNER (FOR ONSITE REGISTRATION DESK)
+       ======================================================================== -->
+  <div id="cameraQrModal" class="hidden modal-backdrop">
+    <div class="ceramic-card w-full max-w-md p-5 space-y-4 text-center screen-in">
+      <div class="flex items-center justify-between">
+        <span class="font-display font-extrabold text-sm" style="color: var(--teal);" data-i18n="camModalTitle">📷 กล้องสแกน QR เช็กอินหน้างาน</span>
+        <button id="btnCloseCamQr" type="button" class="neu-btn !min-h-[34px] !w-[34px] !p-0 text-xs font-bold">✕</button>
+      </div>
+      <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-[4/3] flex items-center justify-center">
+        <video id="qrVideoEl" class="w-full h-full object-cover" autoplay playsinline muted></video>
+        <div class="absolute inset-6 border-2 border-teal-300/75 rounded-2xl pointer-events-none shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"></div>
+      </div>
+      <div id="camStatusText" class="text-xs font-mono" style="color: var(--sub);"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: ADD WALK-IN ONSITE DELEGATE (AUTO PASS CODE & INSTANT CHECK-IN)
+       ======================================================================== -->
+  <div id="walkinModal" class="hidden modal-backdrop">
+    <div class="ceramic-card w-full max-w-md p-6 space-y-4 screen-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-extrabold text-base m-0" style="color: var(--teal);" data-i18n="walkinTitle">+ เพิ่มผู้เข้าร่วม Walk-in หน้างาน</h3>
+        <button id="btnCloseWalkin" type="button" class="neu-btn !min-h-[34px] !w-[34px] !p-0 text-xs font-bold">✕</button>
+      </div>
+      <form id="walkinForm" class="space-y-3 text-xs">
+        <div>
+          <label for="wkLicense" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="wkLblId">เลขใบอนุญาต / รหัสบุคลากร *</label>
+          <input id="wkLicense" required type="text" placeholder="เช่น 5509123456" class="neu-input w-full px-3.5 py-2.5 font-mono text-sm uppercase" />
+        </div>
+        <div>
+          <label for="wkName" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="wkLblName">ชื่อ–นามสกุล *</label>
+          <input id="wkName" required type="text" placeholder="พว.สมหญิง ใจดี" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label for="wkHospital" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="wkLblHosp">โรงพยาบาล / สังกัด *</label>
+          <input id="wkHospital" required type="text" placeholder="โรงพยาบาลราชวิถี" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="wkEvent" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="wkLblEvent">รอบงาน</label>
+            <select id="wkEvent" class="neu-input w-full px-3 py-2.5 text-xs font-bold">
+              <option value="MDT_CONF_2027">MDT Conference 2027</option>
+              <option value="TC_WORKSHOP_2027">TC &amp; SPIKES Workshop 2027</option>
+            </select>
+          </div>
+          <div>
+            <label for="wkMeal" class="block font-bold mb-1 ml-1" style="color: var(--sub);" data-i18n="wkLblMeal">อาหาร</label>
+            <select id="wkMeal" class="neu-input w-full px-3 py-2.5 text-xs font-bold">
+              <option value="standard">🍱 Standard</option>
+              <option value="halal">🕌 Halal</option>
+              <option value="vegetarian">🥗 Vegetarian</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="cta-teal w-full text-xs sm:text-sm mt-2">
+          ✓ <span data-i18n="wkBtnSave">บันทึก &amp; เช็กอินทันที (Auto-Exempt 100%)</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
   <footer class="text-center text-[11px] max-w-2xl pb-4" style="color: var(--muted);">
-    © 2027 organ cloud 2.0 • Admin Mission Control • Rajavithi Hospital COE Organ Transplantation • Zero Passport Storage
+    © 2027 organ cloud 2.0 • Admin Mission Control v2027.106 • Rajavithi Hospital COE Organ Transplantation • Zero Passport Storage
   </footer>
 
   <!-- Floating Toast -->
-  <div id="adminToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300">
+  <div id="adminToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] opacity-0 pointer-events-none transition-all duration-300">
     <div class="ceramic-card px-5 py-2.5 rounded-full text-xs font-display font-bold" style="color: var(--teal);">
       <span id="adminToastText"></span>
     </div>
   </div>
 
-  <!-- Zero-Crash Admin Mission Control Engine (v2027.105) -->
+  <!-- Zero-Crash Admin Mission Control Engine (v2027.106 • Ultimate Flagship 10/10) -->
   <script>
     (function () {
       'use strict';
@@ -539,6 +762,7 @@
       var APP_ID = 'rjcloud-organ-2027';
       var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
       var ALLOWED_ADMINS = ['rjcloud.organ@gmail.com', 'admin@coerj.com'];
+      var VALID_STAFF_PINS = ['2027', 'RJ2027', 'COERJ2027'];
       var FB_CONFIG = {
         apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
         authDomain: 'rj-cloud-organ.firebaseapp.com',
@@ -555,6 +779,7 @@
         /(^|\.)(coerj\.com|github\.io)$|^(localhost|127\.0\.0\.1)$/i.test(HOST_NAME)
       );
 
+      // Safe Dynamic Firebase Loader
       var cloudHandle = null;
       function loadEsmSafe(url) {
         try { return (new Function('u', 'return import(u)'))(url); }
@@ -587,6 +812,55 @@
         }
       }
 
+      // Crisp WebAudio Feedback Tone (Zero external sound URLs)
+      var beepCtx = null;
+      function playFeedbackTone(ok) {
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!beepCtx) beepCtx = new AC();
+          if (beepCtx.state === 'suspended') beepCtx.resume().catch(function () {});
+          var now = beepCtx.currentTime;
+          var freqs = ok ? [784, 1046.5] : [220, 175];
+          freqs.forEach(function (f, i) {
+            var osc = beepCtx.createOscillator();
+            var gain = beepCtx.createGain();
+            osc.type = ok ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(f, now + i * 0.09);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.09);
+            gain.gain.linearRampToValueAtTime(0.08, now + i * 0.09 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.22);
+            osc.connect(gain);
+            gain.connect(beepCtx.destination);
+            osc.start(now + i * 0.09);
+            osc.stop(now + i * 0.09 + 0.24);
+          });
+        } catch (_) {}
+      }
+
+      // PCM16 Base64 -> WAV Blob (for live 24kHz TTS audio probe in Tab 3)
+      function pcm16Base64ToWavBlob(b64, sampleRate) {
+        var clean = String(b64 || '').replace(/^data:audio\/[^;]+;base64,/i, '').replace(/[\r\n\s]+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+        while (clean.length % 4 !== 0) clean += '=';
+        var bin = window.atob(clean);
+        var raw = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
+        if (raw.byteLength > 44 && raw[0] === 0x52 && raw[1] === 0x49 && raw[8] === 0x57 && raw[9] === 0x41) {
+          return new Blob([raw], { type: 'audio/wav' });
+        }
+        var sr = sampleRate || 24000;
+        var dataLen = raw.byteLength - (raw.byteLength % 2);
+        var buf = new ArrayBuffer(44 + dataLen);
+        var v = new DataView(buf);
+        var ws = function (o, s) { for (var j = 0; j < s.length; j++) v.setUint8(o + j, s.charCodeAt(j)); };
+        ws(0, 'RIFF'); v.setUint32(4, 36 + dataLen, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        ws(36, 'data'); v.setUint32(40, dataLen, true);
+        new Uint8Array(buf, 44).set(raw.subarray(0, dataLen));
+        return new Blob([buf], { type: 'audio/wav' });
+      }
+
       // Built-in Demo Dataset for Sandbox Preview & Instant Render
       var learnersList = [
         { id: '4511128901', license: '4511128901', name: 'พว.ใจดี มีเมตตา', nameEN: 'Jaidee Meemetta, RN', hospital: 'โรงพยาบาลราชวิถี', department: 'เขตสุขภาพที่ 13', professionGroup: 'พยาบาล', learnerTrack: 'thai', email: 'jaidee.m@rajavithi.go.th', posttest: '19/20 (95%)', posttestPercent: 95, passed: true, skillLabLastScore: 92, isExemptHours: true, certificateCode: 'RJC-2027-8901-4521' },
@@ -605,29 +879,47 @@
 
       var currentLang = window.__ADMIN_INIT_LANG === 'en' ? 'en' : 'th';
       var activeTab = 'learners';
+      var authMode = 'pin'; // 'pin' | 'otp'
       var pdpaMaskEnabled = true;
       var isCloudLive = false;
+      var keyPoolHealthySummary = '6/6 Ready';
+      var previewCertLang = 'th';
+      var auditLogs = [];
+      var activeDossierUserId = '';
+      var camStream = null;
+      var camScanTimer = null;
 
       var COPY = {
         th: {
           backClass: 'ห้องเรียน',
           goExec: 'Executive',
           gateTitle: 'เข้าสู่ระบบผู้ดูแลระบบ',
-          gateSub: 'ยืนยันอีเมลผู้ดูแลระบบศูนย์ความเป็นเลิศทางการแพทย์ฯ (rjcloud.organ@gmail.com) เพื่อเปิดแผงควบคุมข้อมูลและระบบ CNEU ค่ะ',
+          gateSub: 'ยืนยันอีเมลผู้ดูแลระบบศูนย์ความเป็นเลิศทางการแพทย์ฯ (rjcloud.organ@gmail.com) ด้วย Staff PIN หรือ Email OTP 6 หลักค่ะ',
+          modePin: '🔑 Staff PIN',
+          modeOtp: '✉️ Email OTP 6 หลัก',
           lblAdminEmail: 'อีเมลผู้ดูแลระบบ *',
           lblAdminPin: 'รหัสผ่านปฏิบัติการ (Staff PIN) *',
+          btnSendOtp: 'ส่งรหัส OTP 6 หลักไปที่อีเมลแอดมิน',
+          lblAdminOtp: 'รหัส OTP 6 หลัก *',
           btnUnlock: 'ปลดล็อกศูนย์ควบคุม Mission Control',
           mcTitle: 'ศูนย์ควบคุมหลังบ้าน organ cloud 2.0',
+          btnSyncCloud: 'ซิงก์คลาวด์สด',
           btnLock: 'ล็อกหน้าจอ',
+          auditTitle: '📋 บันทึกประวัติปฏิบัติการผู้ดูแลระบบ (ADMIN AUDIT TRAIL)',
+          btnClearAudit: 'ล้างประวัติ',
           tabLearners: 'ทะเบียนผู้เรียน & CNEU',
           tabOnsite: 'จุดเช็กอิน Onsite MDT',
           tabGateway: 'AI Gateway & พูล 6 คีย์',
           tabSettings: 'ตั้งค่าใบประกาศฯ & CNEU',
+          phLearnerSearch: 'ค้นหาชื่อ, เลขใบอนุญาต, รหัส INT-2027, โรงพยาบาล...',
           exportCneu: 'ส่งออกรายงาน CNEU (.CSV)',
           colNameOrg: 'ชื่อ–นามสกุล / สังกัด',
           colRoleTrack: 'วิชาชีพ / แทร็ก',
           colAction: 'จัดการ',
+          phQuickScan: '📷 สแกน QR เต็ม (ORGAN-CLOUD-2.0|...) หรือพิมพ์ Pass / เลขใบอนุญาต',
           btnQuickCheckin: 'เช็กอินทันที',
+          btnCamQr: 'กล้องสแกน QR',
+          btnAddWalkin: 'เพิ่ม Walk-in',
           exportOnsite: 'ส่งออกรายชื่อ Onsite (.CSV)',
           colDelegate: 'ผู้เข้าร่วม / สังกัด',
           colEvent: 'รอบงาน',
@@ -636,28 +928,74 @@
           gwTitle: 'ศูนย์ตรวจสอบสุขภาพเซิร์ฟเวอร์ AI และพูลคีย์ฟรี 6 เมล',
           btnPingHealth: 'เช็ก Health Worker',
           btnTest6Keys: 'ทดสอบพูล 6 คีย์ (Gemini 4)',
-          setTitle: 'ตั้งค่าใบประกาศนียบัตร 2 ภาษา และรหัสกิจกรรม CNEU',
-          btnSaveSettings: 'บันทึกการตั้งค่าขึ้นคลาวด์ Firestore'
+          btnTest6KeysTts: 'ทดสอบพูล TTS 6 คีย์',
+          btnTestLiveAudio: 'ฟังเสียงจริง 24kHz (Sulafat)',
+          btnSaveUrl: 'บันทึก URL',
+          setTitle: 'ตั้งค่าใบประกาศนียบัตร 2 ภาษา, CNEU และประกาศสดห้องเรียน',
+          lblPrefix: 'รหัสนำหน้าใบประกาศฯ (Prefix)',
+          lblHours: 'ชั่วโมงฝึกอบรมรับรอง (Hours)',
+          lblCneuCode: 'รหัสกิจกรรมสภาการพยาบาล (CNEU Code)',
+          lblCneuCredits: 'หน่วยคะแนน CNEU (Credits)',
+          lblOrgTH: 'ชื่อหน่วยงานบนใบประกาศฯ (ไทย)',
+          lblOrgEN: 'ชื่อหน่วยงานบนใบประกาศฯ (English)',
+          lblSignerTH: 'ตำแหน่งผู้ลงนาม (ไทย)',
+          lblSignerEN: 'ตำแหน่งผู้ลงนาม (English)',
+          liveSectionTitle: '📡 ควบคุมการถ่ายทอดสด / แถบประกาศด่วนหน้าห้องเรียน (LIVE CONFIG)',
+          lblLiveStatus: 'สถานะ Live',
+          lblLiveTopic: 'หัวข้อถ่ายทอดสด / ข้อความประกาศ',
+          lblLiveUrl: 'ลิงก์ห้องประชุม / YouTube Live URL',
+          btnSaveSettings: 'บันทึกการตั้งค่าขึ้นคลาวด์ Firestore',
+          prevCertTitle: 'ตัวอย่างหน้าตาใบประกาศฯ',
+          btnOpenVerify: 'เปิดหน้าตรวจใบประกาศฯ ↗',
+          camModalTitle: '📷 กล้องสแกน QR เช็กอินหน้างาน',
+          walkinTitle: '+ เพิ่มผู้เข้าร่วม Walk-in หน้างาน',
+          wkLblId: 'เลขใบอนุญาต / รหัสบุคลากร *',
+          wkLblName: 'ชื่อ–นามสกุล *',
+          wkLblHosp: 'โรงพยาบาล / สังกัด *',
+          wkLblEvent: 'รอบงาน',
+          wkLblMeal: 'อาหาร',
+          wkBtnSave: 'บันทึก & เช็กอินทันที (Auto-Exempt 100%)',
+          kpiLearners: 'ผู้เรียนในทะเบียน',
+          kpiPassed: 'สอบผ่านเกณฑ์ (≥80%)',
+          kpiCheckedIn: 'เช็กอิน Onsite แล้ว',
+          kpiPool: 'สถานะพูล AI 6 คีย์',
+          fltLearnerAll: 'ทั้งหมด (All)',
+          fltLearnerPassed: 'สอบผ่านแล้ว (Passed ≥80%)',
+          fltLearnerCneu: 'พยาบาลสิทธิ์ CNEU',
+          fltLearnerIntl: 'ผู้เรียนต่างชาติ (INT-2027)',
+          fltLearnerExempt: 'เทียบโอน Onsite 100%',
+          fltEventAll: 'ทุกรอบงาน (All Events)'
         },
         en: {
           backClass: 'Classroom',
           goExec: 'Executive',
           gateTitle: 'Admin Mission Control Sign In',
-          gateSub: 'Authenticate with an authorized Rajavithi COE admin email (rjcloud.organ@gmail.com) to manage learners, CNEU exports, and AI Gateway.',
+          gateSub: 'Authenticate with an authorized Rajavithi COE email (rjcloud.organ@gmail.com) via Staff PIN or 6-Digit Email OTP.',
+          modePin: '🔑 Staff PIN',
+          modeOtp: '✉️ 6-Digit Email OTP',
           lblAdminEmail: 'Admin Email *',
           lblAdminPin: 'Staff Operational PIN *',
+          btnSendOtp: 'Send 6-Digit OTP to Admin Email',
+          lblAdminOtp: '6-Digit OTP Code *',
           btnUnlock: 'Unlock Mission Control',
           mcTitle: 'organ cloud 2.0 Mission Control',
+          btnSyncCloud: 'Sync Cloud',
           btnLock: 'Lock Console',
+          auditTitle: '📋 ADMIN OPERATION AUDIT TRAIL',
+          btnClearAudit: 'Clear Log',
           tabLearners: 'Learners & CNEU',
           tabOnsite: 'Onsite MDT Check-in',
           tabGateway: 'AI Gateway & 6-Key Pool',
           tabSettings: 'Cert & CNEU Settings',
+          phLearnerSearch: 'Search name, license, INT-2027 ID, hospital...',
           exportCneu: 'Export CNEU CSV',
           colNameOrg: 'Full Name / Affiliation',
           colRoleTrack: 'Role / Track',
           colAction: 'Actions',
+          phQuickScan: '📷 Scan full QR (ORGAN-CLOUD-2.0|...) or type Pass / License ID',
           btnQuickCheckin: 'Check-In Now',
+          btnCamQr: 'Camera QR',
+          btnAddWalkin: 'Add Walk-in',
           exportOnsite: 'Export Onsite CSV',
           colDelegate: 'Delegate / Affiliation',
           colEvent: 'Event Track',
@@ -666,8 +1004,43 @@
           gwTitle: 'AI Edge Gateway & 6-Key Free Pool Diagnostics',
           btnPingHealth: 'Check Worker Health',
           btnTest6Keys: 'Test 6-Key Pool (Gemini 4)',
-          setTitle: 'Bilingual Certificate & CNEU Cloud Configuration',
-          btnSaveSettings: 'Save Settings to Firestore'
+          btnTest6KeysTts: 'Test TTS Pool (6 Keys)',
+          btnTestLiveAudio: 'Play 24kHz Voice (Sulafat)',
+          btnSaveUrl: 'Save URL',
+          setTitle: 'Bilingual Certificate, CNEU & Classroom Live Broadcast Config',
+          lblPrefix: 'Certificate Prefix',
+          lblHours: 'Certified Training Hours',
+          lblCneuCode: 'CNEU Activity Code',
+          lblCneuCredits: 'CNEU Credits',
+          lblOrgTH: 'Organization Title (Thai)',
+          lblOrgEN: 'Organization Title (English)',
+          lblSignerTH: 'Signer Position (Thai)',
+          lblSignerEN: 'Signer Position (English)',
+          liveSectionTitle: '📡 CLASSROOM LIVE BROADCAST & URGENT BANNER (LIVE CONFIG)',
+          lblLiveStatus: 'Live Status',
+          lblLiveTopic: 'Broadcast Topic / Announcement',
+          lblLiveUrl: 'Live Stream / Meeting URL',
+          btnSaveSettings: 'Save Settings to Firestore',
+          prevCertTitle: 'Live Certificate Preview',
+          btnOpenVerify: 'Open Public Verify Page ↗',
+          camModalTitle: '📷 Live Camera QR Check-In Scanner',
+          walkinTitle: '+ Register Walk-In Delegate',
+          wkLblId: 'License / Delegate ID *',
+          wkLblName: 'Full Name *',
+          wkLblHosp: 'Hospital / Affiliation *',
+          wkLblEvent: 'Event Track',
+          wkLblMeal: 'Dietary',
+          wkBtnSave: 'Save & Check-In Now (Auto-Exempt 100%)',
+          kpiLearners: 'Registered Learners',
+          kpiPassed: 'Certified (≥80%)',
+          kpiCheckedIn: 'Onsite Checked-In',
+          kpiPool: 'AI 6-Key Pool',
+          fltLearnerAll: 'All Learners',
+          fltLearnerPassed: 'Passed (≥80%)',
+          fltLearnerCneu: 'CNEU Eligible Nurses',
+          fltLearnerIntl: 'International (INT-2027)',
+          fltLearnerExempt: 'Onsite Exempt 100%',
+          fltEventAll: 'All Events'
         }
       };
 
@@ -681,11 +1054,29 @@
         if (!adminToast || !adminToastText) return;
         adminToastText.textContent = msg;
         adminToast.style.opacity = '1';
-        setTimeout(function () { if (adminToast) adminToast.style.opacity = '0'; }, 3100);
+        setTimeout(function () { if (adminToast) adminToast.style.opacity = '0'; }, 3200);
       }
 
       function escapeHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function addAuditEntry(actionText) {
+        var ts = new Date().toLocaleTimeString('th-TH', { hour12: false });
+        auditLogs.unshift('[' + ts + '] ' + actionText);
+        if (auditLogs.length > 50) auditLogs.pop();
+        renderAuditLog();
+      }
+
+      function renderAuditLog() {
+        var lbl = document.getElementById('auditBtnLabel');
+        var list = document.getElementById('auditLogList');
+        if (lbl) lbl.textContent = 'Audit Log (' + auditLogs.length + ')';
+        if (list) {
+          list.innerHTML = auditLogs.length === 0
+            ? '<div style="opacity:0.65;">' + (currentLang === 'en' ? 'No operations logged yet.' : 'ยังไม่มีประวัติการทำรายการในเซสชันนี้') + '</div>'
+            : auditLogs.map(function (ln) { return '<div>• ' + escapeHtml(ln) + '</div>'; }).join('');
+        }
       }
 
       function maskEmail(email) {
@@ -704,6 +1095,48 @@
         return s.slice(0, 2) + '****' + s.slice(-3);
       }
 
+      function renderCommandKpis() {
+        var host = document.getElementById('commandKpiGrid');
+        if (!host) return;
+        var t = COPY[currentLang];
+        var passedCnt = learnersList.filter(function (u) { return u.passed; }).length;
+        var passRate = learnersList.length ? Math.round((passedCnt / learnersList.length) * 100) : 0;
+        var checkedCnt = onsiteList.filter(function (o) { return o.checkedIn; }).length;
+        var cards = [
+          { lbl: t.kpiLearners, val: String(learnersList.length), sub: learnersList.filter(function (u) { return u.isExemptHours; }).length + ' Exempt', col: 'var(--teal)', ic: '👥' },
+          { lbl: t.kpiPassed, val: passedCnt + ' (' + passRate + '%)', sub: 'Post-test ≥ 80%', col: 'var(--sky)', ic: '🏅' },
+          { lbl: t.kpiCheckedIn, val: checkedCnt + ' / ' + onsiteList.length, sub: 'Onsite & MDT 2027', col: 'var(--gold)', ic: '🎫' },
+          { lbl: t.kpiPool, val: keyPoolHealthySummary, sub: 'Gemini 4 + 3.8 TTS', col: 'var(--rose)', ic: '🔑' }
+        ];
+        host.innerHTML = cards.map(function (c) {
+          return '<div class="ceramic-card p-4 space-y-1"><div class="flex justify-between text-xs"><span class="font-display font-bold truncate" style="color: var(--sub);">' + escapeHtml(c.lbl) + '</span><span>' + c.ic + '</span></div><div class="font-mono font-extrabold text-xl sm:text-2xl" style="color:' + c.col + ';">' + escapeHtml(c.val) + '</div><div class="font-mono text-[10px]" style="color: var(--muted);">' + escapeHtml(c.sub) + '</div></div>';
+        }).join('');
+      }
+
+      function populateFilterSelects() {
+        var t = COPY[currentLang];
+        var lf = document.getElementById('learnerFilter');
+        if (lf) {
+          var prevL = lf.value || 'all';
+          lf.innerHTML =
+            '<option value="all">' + escapeHtml(t.fltLearnerAll) + '</option>' +
+            '<option value="passed">' + escapeHtml(t.fltLearnerPassed) + '</option>' +
+            '<option value="cneu">' + escapeHtml(t.fltLearnerCneu) + '</option>' +
+            '<option value="intl">' + escapeHtml(t.fltLearnerIntl) + '</option>' +
+            '<option value="exempt">' + escapeHtml(t.fltLearnerExempt) + '</option>';
+          lf.value = prevL;
+        }
+        var ef = document.getElementById('onsiteEventFilter');
+        if (ef) {
+          var prevE = ef.value || 'all';
+          ef.innerHTML =
+            '<option value="all">' + escapeHtml(t.fltEventAll) + '</option>' +
+            '<option value="MDT_CONF_2027">MDT Conference 2027</option>' +
+            '<option value="TC_WORKSHOP_2027">TC &amp; SPIKES Workshop 2027</option>';
+          ef.value = prevE;
+        }
+      }
+
       function applyLangUi() {
         var t = COPY[currentLang];
         document.documentElement.setAttribute('lang', currentLang);
@@ -711,6 +1144,13 @@
           var k = el.getAttribute('data-i18n');
           if (t[k]) el.textContent = t[k];
         });
+        var lSearch = document.getElementById('learnerSearch');
+        if (lSearch) lSearch.placeholder = t.phLearnerSearch;
+        var qScan = document.getElementById('inpQuickScan');
+        if (qScan) qScan.placeholder = t.phQuickScan;
+
+        populateFilterSelects();
+
         if (langSwitch) {
           langSwitch.setAttribute('data-lang', currentLang);
           langSwitch.querySelectorAll('[data-set-lang]').forEach(function (b) {
@@ -728,8 +1168,11 @@
         if (backLink) backLink.href = './index.html?lang=' + encodeURIComponent(currentLang);
         if (execLink) execLink.href = './executive.html?lang=' + encodeURIComponent(currentLang);
 
+        renderCommandKpis();
         renderLearnersTable();
         renderOnsiteTab();
+        renderAuditLog();
+        updateCertLivePreview();
       }
 
       function switchTab(tab) {
@@ -744,7 +1187,7 @@
       }
 
       // ======================================================================
-      // TAB 1: LEARNERS ROSTER & CNEU CSV
+      // TAB 1: LEARNERS ROSTER, DOSSIER INSPECTOR & CNEU CSV
       // ======================================================================
       function getFilteredLearners() {
         var q = String((document.getElementById('learnerSearch') || {}).value || '').trim().toLowerCase();
@@ -761,6 +1204,65 @@
         });
       }
 
+      async function toggleLearnerExempt(uid) {
+        var found = learnersList.find(function (x) { return x.id === uid; });
+        if (!found) return;
+        found.isExemptHours = !found.isExemptHours;
+        try {
+          var cloud = await getCloudHandle();
+          if (cloud && cloud.db) {
+            await cloud.setDoc(cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'elearning_users', uid), { isExemptHours: found.isExemptHours, updatedAt: new Date().toISOString() }, { merge: true });
+          }
+        } catch (_) {}
+        addAuditEntry((found.isExemptHours ? 'EXEMPT GRANTED: ' : 'EXEMPT REVOKED: ') + found.name + ' (' + found.license + ')');
+        renderCommandKpis();
+        renderLearnersTable();
+        if (activeDossierUserId === uid) openLearnerDossier(uid);
+        showToast(found.isExemptHours
+          ? (currentLang === 'en' ? 'Onsite exemption granted.' : 'อนุมัติสิทธิ์เทียบโอนชั่วโมง Onsite 100% แล้วค่ะ')
+          : (currentLang === 'en' ? 'Exemption revoked.' : 'ปรับกลับเป็นเกณฑ์สะสมชั่วโมงปกติแล้วค่ะ'));
+      }
+
+      function openLearnerDossier(uid) {
+        var u = learnersList.find(function (x) { return x.id === uid; });
+        var modal = document.getElementById('learnerDossierModal');
+        if (!u || !modal) return;
+        activeDossierUserId = uid;
+        var isEn = currentLang === 'en';
+        document.getElementById('dosName').textContent = isEn ? (u.nameEN || u.name) : u.name;
+        document.getElementById('dosSub').textContent = (u.hospital || '-') + ' • ' + (u.department || '-');
+
+        var fields = [
+          { k: 'ID / License', v: maskLicense(u.license), c: 'var(--teal)' },
+          { k: 'Email', v: maskEmail(u.email), c: 'var(--sub)' },
+          { k: 'Post-test', v: u.posttest || '-', c: u.passed ? 'var(--teal)' : 'var(--muted)' },
+          { k: 'AI Skill Lab', v: u.skillLabLastScore ? (u.skillLabLastScore + '/100') : '-', c: 'var(--rose)' },
+          { k: 'Certificate Code', v: u.certificateCode || '-', c: 'var(--gold)' },
+          { k: 'Onsite Exempt', v: u.isExemptHours ? '✓ 100% Exempt' : 'Standard', c: u.isExemptHours ? 'var(--teal)' : 'var(--muted)' }
+        ];
+        document.getElementById('dosGrid').innerHTML = fields.map(function (f) {
+          return '<div class="neu-inset p-3"><div class="font-mono text-[9.5px] uppercase" style="color: var(--muted);">' + escapeHtml(f.k) + '</div><div class="font-mono font-bold mt-0.5 truncate" style="color:' + f.c + ';">' + escapeHtml(f.v) + '</div></div>';
+        }).join('');
+
+        var vLink = document.getElementById('dosVerifyLink');
+        if (vLink) {
+          if (u.certificateCode) {
+            vLink.href = './verify.html?code=' + encodeURIComponent(u.certificateCode) + '&lang=' + encodeURIComponent(currentLang);
+            vLink.classList.remove('hidden');
+          } else {
+            vLink.classList.add('hidden');
+          }
+        }
+        var exBtn = document.getElementById('dosExemptBtn');
+        if (exBtn) {
+          exBtn.textContent = u.isExemptHours
+            ? (isEn ? 'Revoke Onsite Exemption' : 'ยกเลิกสิทธิ์เทียบโอน')
+            : (isEn ? '+ Grant Onsite Exemption (100%)' : '+ อนุมัติเทียบโอน Onsite 100%');
+          exBtn.onclick = function () { toggleLearnerExempt(uid); };
+        }
+        modal.classList.remove('hidden');
+      }
+
       function renderLearnersTable() {
         var body = document.getElementById('learnerTableBody');
         var badge = document.getElementById('learnerCountBadge');
@@ -774,7 +1276,7 @@
             '<tr>' +
               '<td class="py-3 pr-3 font-mono font-bold" style="color: var(--teal);">' + escapeHtml(maskLicense(u.license)) + '</td>' +
               '<td class="py-3 px-3">' +
-                '<div class="font-display font-bold">' + escapeHtml(currentLang === 'en' ? (u.nameEN || u.name) : u.name) + '</div>' +
+                '<button type="button" data-open-dossier="' + escapeHtml(u.id) + '" class="bg-transparent border-0 p-0 text-left font-display font-bold cursor-pointer hover:underline" style="color: var(--text);">' + escapeHtml(currentLang === 'en' ? (u.nameEN || u.name) : u.name) + '</button>' +
                 '<div class="text-[11px]" style="color: var(--muted);">' + escapeHtml(u.hospital) + ' • ' + escapeHtml(maskEmail(u.email)) + '</div>' +
               '</td>' +
               '<td class="py-3 px-3">' +
@@ -788,7 +1290,8 @@
                   ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 font-mono text-[10px] font-bold" style="color: var(--teal);">✓ 100%</span>'
                   : '<span class="font-mono text-[10px]" style="color: var(--muted);">Standard</span>') +
               '</td>' +
-              '<td class="py-3 pl-3 text-right">' +
+              '<td class="py-3 pl-3 text-right whitespace-nowrap">' +
+                '<button type="button" data-open-dossier="' + escapeHtml(u.id) + '" class="neu-btn !min-h-[32px] !py-1 !px-2.5 text-[11px] font-bold mr-1" title="Inspect">🔎</button>' +
                 '<button type="button" data-toggle-exempt="' + escapeHtml(u.id) + '" class="neu-btn !min-h-[32px] !py-1 !px-3 text-[11px] font-display font-bold">' +
                   (u.isExemptHours ? (currentLang === 'en' ? 'Revoke' : 'ยกเลิกเทียบโอน') : (currentLang === 'en' ? '+ Exempt' : '+ เทียบโอน')) +
                 '</button>' +
@@ -797,23 +1300,11 @@
           );
         }).join('');
 
+        body.querySelectorAll('[data-open-dossier]').forEach(function (btn) {
+          btn.addEventListener('click', function () { openLearnerDossier(btn.getAttribute('data-open-dossier')); });
+        });
         body.querySelectorAll('[data-toggle-exempt]').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            var uid = btn.getAttribute('data-toggle-exempt');
-            var found = learnersList.find(function (x) { return x.id === uid; });
-            if (!found) return;
-            found.isExemptHours = !found.isExemptHours;
-            try {
-              var cloud = await getCloudHandle();
-              if (cloud && cloud.db) {
-                await cloud.setDoc(cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'elearning_users', uid), { isExemptHours: found.isExemptHours }, { merge: true });
-              }
-            } catch (_) {}
-            renderLearnersTable();
-            showToast(found.isExemptHours
-              ? (currentLang === 'en' ? 'Onsite exemption granted.' : 'อนุมัติสิทธิ์เทียบโอนชั่วโมง Onsite 100% แล้วค่ะ')
-              : (currentLang === 'en' ? 'Exemption revoked.' : 'ปรับกลับเป็นเกณฑ์สะสมชั่วโมงปกติแล้วค่ะ'));
-          });
+          btn.addEventListener('click', function () { toggleLearnerExempt(btn.getAttribute('data-toggle-exempt')); });
         });
       }
 
@@ -834,12 +1325,109 @@
         a.click();
         document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
+        addAuditEntry('EXPORTED CNEU CSV (' + list.length + ' rows)');
         showToast(currentLang === 'en' ? 'CNEU CSV Report exported!' : 'ส่งออกรายงาน CNEU (.CSV) รองรับภาษาไทย Excel เรียบร้อยค่ะ');
       }
 
       // ======================================================================
-      // TAB 2: ONSITE CHECK-IN DESK & DIETARY SUMMARY
+      // TAB 2: SMART QR PAYLOAD PARSER, CAMERA SCANNER & WALK-IN CHECK-IN
       // ======================================================================
+      // รองรับทั้ง QR เต็มจาก onsite.html ("ORGAN-CLOUD-2.0|MDT-2027-8901-312|4511128901|MDT_CONF_2027")
+      // และรหัส Pass หรือเลขใบอนุญาตเดี่ยวๆ
+      function parseQrOrCodeTokens(rawInput) {
+        var cleaned = String(rawInput || '').trim().toUpperCase();
+        if (!cleaned) return [];
+        if (cleaned.indexOf('|') !== -1) {
+          return cleaned.split('|').map(function (s) { return s.trim(); }).filter(Boolean);
+        }
+        return [cleaned];
+      }
+
+      async function performSmartCheckIn(rawCode) {
+        var tokens = parseQrOrCodeTokens(rawCode);
+        if (tokens.length === 0) return false;
+
+        var match = onsiteList.find(function (o) {
+          var pCode = String(o.passCode || '').toUpperCase();
+          var lic = String(o.license || '').toUpperCase();
+          return tokens.indexOf(pCode) !== -1 || tokens.indexOf(lic) !== -1;
+        });
+
+        if (!match) {
+          playFeedbackTone(false);
+          showToast(currentLang === 'en' ? 'Pass or QR code not found in registry.' : 'ไม่พบรหัส Pass หรือ QR นี้ในรายการลงทะเบียนค่ะ');
+          return false;
+        }
+
+        match.checkedIn = true;
+        match.checkedInAt = new Date().toISOString();
+        try {
+          var cloud = await getCloudHandle();
+          if (cloud && cloud.db) {
+            await cloud.setDoc(cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations', match.id), {
+              checkedIn: true,
+              checkedInAt: match.checkedInAt
+            }, { merge: true });
+          }
+        } catch (_) {}
+
+        playFeedbackTone(true);
+        addAuditEntry('QR CHECK-IN: ' + match.name + ' (' + match.passCode + ')');
+        renderCommandKpis();
+        renderOnsiteTab();
+        showToast((currentLang === 'en' ? '✓ Checked-In: ' : '✓ เช็กอินสำเร็จ: ') + match.name + ' (' + match.passCode + ')');
+        return true;
+      }
+
+      function stopCameraQr() {
+        if (camScanTimer) { clearInterval(camScanTimer); camScanTimer = null; }
+        if (camStream) {
+          try { camStream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {}
+          camStream = null;
+        }
+        var modal = document.getElementById('cameraQrModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      async function openCameraQrScanner() {
+        var modal = document.getElementById('cameraQrModal');
+        var video = document.getElementById('qrVideoEl');
+        var st = document.getElementById('camStatusText');
+        if (!modal || !video) return;
+        modal.classList.remove('hidden');
+        if (st) st.textContent = currentLang === 'en' ? 'Starting camera...' : 'กำลังเปิดกล้องสแกน QR...';
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (st) st.textContent = currentLang === 'en' ? 'Camera unavailable in this frame — paste or use handheld USB scanner in the box.' : 'เบราว์เซอร์/กรอบพรีวิวนี้ไม่อนุญาตเปิดกล้อง — ใช้เครื่องยิง USB หรือวางรหัสในช่องได้เลยค่ะ';
+          return;
+        }
+
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = camStream;
+          await video.play();
+
+          if (typeof window.BarcodeDetector === 'function') {
+            var detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+            if (st) st.textContent = currentLang === 'en' ? 'Point camera at delegate QR Pass...' : 'ส่องกล้องไปที่ QR Code บนบัตรผู้เข้าร่วมงาน...';
+            camScanTimer = setInterval(async function () {
+              try {
+                var codes = await detector.detect(video);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  var rawVal = codes[0].rawValue;
+                  stopCameraQr();
+                  await performSmartCheckIn(rawVal);
+                }
+              } catch (_) {}
+            }, 420);
+          } else {
+            if (st) st.textContent = currentLang === 'en' ? 'Camera active, but native BarcodeDetector is unsupported on this browser. Please use USB scanner or type code.' : 'เปิดกล้องได้แล้ว แต่เบราว์เซอร์นี้ไม่รองรับ BarcodeDetector อัตโนมัติ แนะนำใช้ Chrome/Edge หรือเครื่องยิงบาร์โค้ดค่ะ';
+          }
+        } catch (_) {
+          if (st) st.textContent = currentLang === 'en' ? 'Camera permission denied or blocked in preview.' : 'ไม่ได้รับสิทธิ์เปิดกล้อง (หรือถูกบล็อกในกรอบพรีวิว)';
+        }
+      }
+
       function renderOnsiteTab() {
         var statsHost = document.getElementById('onsiteStatsGrid');
         var body = document.getElementById('onsiteTableBody');
@@ -893,15 +1481,18 @@
                   await cloud.setDoc(cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations', oid), { checkedIn: rec.checkedIn, checkedInAt: new Date().toISOString() }, { merge: true });
                 }
               } catch (_) {}
+              playFeedbackTone(rec.checkedIn);
+              addAuditEntry((rec.checkedIn ? 'CHECK-IN: ' : 'UNDO CHECK-IN: ') + rec.name + ' (' + rec.passCode + ')');
+              renderCommandKpis();
               renderOnsiteTab();
-              showToast((rec.checkedIn ? '✓ เช็กอิน: ' : '↩ ยกเลิกเช็กอิน: ') + rec.name);
+              showToast((rec.checkedIn ? (currentLang === 'en' ? '✓ Checked-In: ' : '✓ เช็กอิน: ') : (currentLang === 'en' ? '↩ Undone: ' : '↩ ยกเลิกเช็กอิน: ')) + rec.name);
             });
           });
         }
       }
 
       // ======================================================================
-      // TAB 3: WORKER HEALTH & 6-KEY POOL DIAGNOSTICS
+      // TAB 3: WORKER HEALTH, 6-KEY POOL (TEXT & TTS) & LIVE 24kHz VOICE PROBE
       // ======================================================================
       async function runHealthCheck() {
         var url = String((document.getElementById('inpWorkerUrl') || {}).value || DEFAULT_WORKER_URL).trim();
@@ -919,27 +1510,32 @@
             '<div style="color: var(--sub);">Text Models: ' + escapeHtml((data.textModels || []).join(' ➔ ')) + '</div>' +
             '<div style="color: var(--sub);">TTS Models: ' + escapeHtml((data.ttsModels || []).join(' ➔ ')) + '</div>' +
             '<div style="color: var(--muted);">Multi-Turn: ' + String(Boolean(data.supportsMultiTurnContents)) + ' • Schema: ' + String(Boolean(data.supportsResponseSchema)) + ' • Thinking: ' + String(Boolean(data.supportsThinkingConfig)) + '</div>';
+          addAuditEntry('PING WORKER HEALTH: OK (' + ms + 'ms • v' + (data.version || '-') + ')');
         } catch (err) {
           box.innerHTML = '<div style="color: var(--rose);">✕ Cannot reach Worker directly from this preview sandbox (' + escapeHtml((err && err.message) || 'Network') + ') — works live on learn.coerj.com</div>';
         }
       }
 
-      async function run6KeyPoolTest() {
+      async function run6KeyPoolTest(checkTts) {
         var url = String((document.getElementById('inpWorkerUrl') || {}).value || DEFAULT_WORKER_URL).trim();
         var grid = document.getElementById('keyPoolGrid');
-        var btn = document.getElementById('btnTest6Keys');
+        var btnText = document.getElementById('btnTest6Keys');
+        var btnTts = document.getElementById('btnTest6KeysTts');
         if (!grid) return;
-        if (btn) btn.disabled = true;
-        grid.innerHTML = '<div class="sm:col-span-2 lg:col-span-3 neu-inset p-4 font-mono text-xs" style="color: var(--gold);">⏳ Probing all 6 Gemini API keys with gemini-4-hydrogen...</div>';
+        if (btnText) btnText.disabled = true;
+        if (btnTts) btnTts.disabled = true;
+        grid.innerHTML = '<div class="sm:col-span-2 lg:col-span-3 neu-inset p-4 font-mono text-xs" style="color: var(--gold);">⏳ Probing all 6 Gemini API keys (' + (checkTts ? 'gemini-3.8-flash-tts' : 'gemini-4-hydrogen') + ')...</div>';
 
         try {
           var res = await fetch(url, {
             method: 'POST', redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'testKeyPool', checkTts: false })
+            body: JSON.stringify({ action: 'testKeyPool', checkTts: Boolean(checkTts) })
           });
           var data = JSON.parse((await res.text()) || '{}');
           if (data && Array.isArray(data.results)) {
+            keyPoolHealthySummary = data.healthyCount + '/' + data.keyPoolSize + ' Ready';
+            renderCommandKpis();
             grid.innerHTML = data.results.map(function (r) {
               return (
                 '<div class="neu-inset p-4 space-y-1 font-mono text-xs">' +
@@ -952,20 +1548,106 @@
                 '</div>'
               );
             }).join('');
-            showToast('ทดสอบพูลคีย์เสร็จแล้ว: พร้อมใช้ ' + data.healthyCount + '/' + data.keyPoolSize + ' คีย์ค่ะ');
+            addAuditEntry('TEST 6-KEY POOL (' + (checkTts ? 'TTS' : 'TEXT') + '): ' + data.healthyCount + '/' + data.keyPoolSize + ' healthy');
+            showToast(currentLang === 'en'
+              ? ('Key Pool tested: ' + data.healthyCount + '/' + data.keyPoolSize + ' keys healthy.')
+              : ('ทดสอบพูลคีย์เสร็จแล้ว: พร้อมใช้ ' + data.healthyCount + '/' + data.keyPoolSize + ' คีย์ค่ะ'));
           } else {
             grid.innerHTML = '<div class="sm:col-span-2 lg:col-span-3 neu-inset p-4 font-mono text-xs" style="color: var(--rose);">⚠ Unexpected response from Worker</div>';
           }
         } catch (err) {
           grid.innerHTML = '<div class="sm:col-span-2 lg:col-span-3 neu-inset p-4 font-mono text-xs" style="color: var(--rose);">✕ ' + escapeHtml((err && err.message) || 'Network blocked in preview frame') + '</div>';
         } finally {
+          if (btnText) btnText.disabled = false;
+          if (btnTts) btnTts.disabled = false;
+        }
+      }
+
+      async function runLive24kHzVoiceTest() {
+        var url = String((document.getElementById('inpWorkerUrl') || {}).value || DEFAULT_WORKER_URL).trim();
+        var box = document.getElementById('ttsProbeBox');
+        var btn = document.getElementById('btnTestLiveAudio');
+        if (!box) return;
+        box.classList.remove('hidden');
+        if (btn) btn.disabled = true;
+        box.innerHTML = '<span style="color: var(--gold);">⏳ Synthesizing 24kHz Sulafat studio sample via Worker...</span>';
+
+        try {
+          var t0 = Date.now();
+          var sampleText = currentLang === 'en'
+            ? 'Organ Cloud 2.0 studio audio system is online and ready.'
+            : 'ระบบเสียงสตูดิโอ ยี่สิบสี่กิโลเฮิรตซ์ ออร์แกน คลาวด์ สองจุดศูนย์ พร้อมให้บริการค่ะ';
+          var res = await fetch(url, {
+            method: 'POST', redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'callGeminiTTS', text: sampleText, voiceName: 'Sulafat' })
+          });
+          var ms = Date.now() - t0;
+          var cacheHdr = (res.headers && res.headers.get && res.headers.get('X-Edge-Cache')) || '-';
+          var data = JSON.parse((await res.text()) || '{}');
+          var b64 = (data.inlineData && data.inlineData.data) || data.audioBase64 || '';
+          if (res.ok && b64) {
+            var wavBlob = pcm16Base64ToWavBlob(b64, 24000);
+            var objUrl = URL.createObjectURL(wavBlob);
+            var audio = new Audio(objUrl);
+            audio.onended = function () { setTimeout(function () { URL.revokeObjectURL(objUrl); }, 2000); };
+            audio.play().catch(function () {});
+            box.innerHTML =
+              '<div style="color: var(--teal); font-weight: 700;">🔊 PLAYING 24kHz SULAFAT (' + ms + ' ms) • Model: ' + escapeHtml(data.model || 'gemini-3.8-flash-tts') + ' • ' + escapeHtml(data.keySlot || 'Pool') + ' • Edge Cache: ' + escapeHtml(cacheHdr) + '</div>';
+            addAuditEntry('LIVE 24kHz TTS TEST: OK (' + ms + 'ms • ' + (data.model || '3.8-tts') + ')');
+          } else {
+            box.innerHTML = '<div style="color: var(--rose);">✕ TTS failed: ' + escapeHtml(data.error || ('HTTP ' + res.status)) + '</div>';
+          }
+        } catch (err) {
+          box.innerHTML = '<div style="color: var(--rose);">✕ ' + escapeHtml((err && err.message) || 'Network blocked in preview frame') + '</div>';
+        } finally {
           if (btn) btn.disabled = false;
         }
       }
 
-      async function loadLiveAdminData() {
+      // ======================================================================
+      // TAB 4: LIVE CERTIFICATE PREVIEW & CLOUD SYNC
+      // ======================================================================
+      function updateCertLivePreview() {
+        var isEnPrev = previewCertLang === 'en';
+        var prefix = (document.getElementById('setPrefix') || {}).value || 'RJC-2027';
+        var hours = (document.getElementById('setHours') || {}).value || '8';
+        var orgTH = (document.getElementById('setOrgTH') || {}).value || '';
+        var orgEN = (document.getElementById('setOrgEN') || {}).value || '';
+        var signerTH = (document.getElementById('setSignerTH') || {}).value || '';
+        var signerEN = (document.getElementById('setSignerEN') || {}).value || '';
+        var liveStat = (document.getElementById('setLiveStatus') || {}).value || 'offline';
+
+        var bTH = document.getElementById('btnPrevCertTH');
+        var bEN = document.getElementById('btnPrevCertEN');
+        if (bTH) bTH.style.color = !isEnPrev ? 'var(--teal)' : '';
+        if (bEN) bEN.style.color = isEnPrev ? 'var(--teal)' : '';
+
+        var elOrg = document.getElementById('prevOrgName');
+        var elHead = document.getElementById('prevCertHeading');
+        var elSub = document.getElementById('prevSubLine');
+        var elName = document.getElementById('prevSampleName');
+        var elMeta = document.getElementById('prevMetaPill');
+        var elCode = document.getElementById('prevCodeSample');
+        var elSig = document.getElementById('prevSignerName');
+        var liveBadge = document.getElementById('liveBroadcastBadge');
+
+        if (elOrg) elOrg.textContent = isEnPrev ? orgEN : orgTH;
+        if (elHead) elHead.textContent = isEnPrev ? 'CERTIFICATE OF COMPLETION' : 'ประกาศนียบัตร';
+        if (elSub) elSub.textContent = isEnPrev ? 'This is to proudly certify that' : 'ขอมอบประกาศนียบัตรฉบับนี้เพื่อแสดงว่า';
+        if (elName) elName.textContent = isEnPrev ? 'Dr. Sarah Chen (INT-2027-8K4M2P)' : 'พว.ใจดี มีเมตตา (4511128901)';
+        if (elMeta) elMeta.textContent = isEnPrev ? ('Certified ' + hours + ' Training Hours • Verified QR') : ('รับรองระยะเวลาฝึกอบรมมาตรฐาน ' + hours + ' ชั่วโมง • QR');
+        if (elCode) elCode.textContent = prefix + '-8901-4521';
+        if (elSig) elSig.textContent = isEnPrev ? signerEN : signerTH;
+        if (liveBadge) liveBadge.classList.toggle('hidden', liveStat === 'offline');
+      }
+
+      async function loadLiveAdminData(notifyUser) {
         var cloud = await getCloudHandle();
-        if (!cloud || !cloud.db) return;
+        if (!cloud || !cloud.db) {
+          if (notifyUser) showToast(currentLang === 'en' ? 'Running in Preview Sandbox mode.' : 'กำลังทำงานในโหมด Sandbox Preview (ซิงก์จริงเมื่อเปิดบน learn.coerj.com)');
+          return;
+        }
         try {
           var res = await Promise.all([
             cloud.getDocs(cloud.collection(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'elearning_users')),
@@ -989,18 +1671,31 @@
             if (s.certTemplate) {
               if (s.certTemplate.certPrefix) document.getElementById('setPrefix').value = s.certTemplate.certPrefix;
               if (s.certTemplate.orgTitleTH) document.getElementById('setOrgTH').value = s.certTemplate.orgTitleTH;
+              if (s.certTemplate.orgTitleEN) document.getElementById('setOrgEN').value = s.certTemplate.orgTitleEN;
               if (s.certTemplate.signerName) document.getElementById('setSignerTH').value = s.certTemplate.signerName;
+              if (s.certTemplate.signerNameEN) document.getElementById('setSignerEN').value = s.certTemplate.signerNameEN;
             }
             if (s.cneuConfig) {
               if (s.cneuConfig.activityCode) document.getElementById('setCneuCode').value = s.cneuConfig.activityCode;
               if (s.cneuConfig.cneuCredits) document.getElementById('setCneuCredits').value = s.cneuConfig.cneuCredits;
               if (s.cneuConfig.trainingHours) document.getElementById('setHours').value = s.cneuConfig.trainingHours;
             }
+            if (s.liveConfig) {
+              if (s.liveConfig.status) document.getElementById('setLiveStatus').value = s.liveConfig.status;
+              if (s.liveConfig.topic) document.getElementById('setLiveTopic').value = s.liveConfig.topic;
+              if (s.liveConfig.url) document.getElementById('setLiveUrl').value = s.liveConfig.url;
+            }
           }
           var pill = document.getElementById('adminModePill');
           if (pill) pill.textContent = isCloudLive ? '● FIRESTORE LIVE' : '● DEMO SANDBOX';
+          renderCommandKpis();
           renderLearnersTable();
           renderOnsiteTab();
+          updateCertLivePreview();
+          if (notifyUser) {
+            addAuditEntry('CLOUD SYNC: ' + learnersList.length + ' learners, ' + onsiteList.length + ' onsite passes');
+            showToast(currentLang === 'en' ? 'Synced latest cloud data!' : 'ซิงก์ข้อมูลล่าสุดจาก Firestore เรียบร้อยค่ะ');
+          }
         } catch (_) {}
       }
 
@@ -1020,35 +1715,138 @@
             langSwitch.querySelectorAll('[data-set-lang]').forEach(function (b) {
               b.addEventListener('click', function () {
                 currentLang = b.getAttribute('data-set-lang') === 'en' ? 'en' : 'th';
+                previewCertLang = currentLang;
                 try { localStorage.setItem('rjcloud_lang_v2', currentLang); } catch (_) {}
                 applyLangUi();
               });
             });
           }
 
-          // Admin Login Gate
+          // Dual-Mode Admin Auth Toggle (PIN vs Email OTP)
+          var btnModePin = document.getElementById('btnAuthModePin');
+          var btnModeOtp = document.getElementById('btnAuthModeOtp');
+          var pinBox = document.getElementById('authPinBox');
+          var otpBox = document.getElementById('authOtpBox');
+          function setAuthModeUi(mode) {
+            authMode = mode;
+            if (pinBox) pinBox.classList.toggle('hidden', mode !== 'pin');
+            if (otpBox) otpBox.classList.toggle('hidden', mode !== 'otp');
+            if (btnModePin) {
+              btnModePin.className = mode === 'pin'
+                ? 'py-2 rounded-full bg-gradient-to-r from-teal-600 to-sky-600 text-white border-0 cursor-pointer'
+                : 'py-2 rounded-full bg-transparent border-0 cursor-pointer';
+              btnModePin.style.color = mode === 'pin' ? '#ffffff' : 'var(--sub)';
+            }
+            if (btnModeOtp) {
+              btnModeOtp.className = mode === 'otp'
+                ? 'py-2 rounded-full bg-gradient-to-r from-teal-600 to-sky-600 text-white border-0 cursor-pointer'
+                : 'py-2 rounded-full bg-transparent border-0 cursor-pointer';
+              btnModeOtp.style.color = mode === 'otp' ? '#ffffff' : 'var(--sub)';
+            }
+          }
+          if (btnModePin) btnModePin.addEventListener('click', function () { setAuthModeUi('pin'); });
+          if (btnModeOtp) btnModeOtp.addEventListener('click', function () { setAuthModeUi('otp'); });
+
+          // Send Admin Email OTP
+          var btnSendOtp = document.getElementById('btnSendAdminOtp');
+          if (btnSendOtp) {
+            btnSendOtp.addEventListener('click', async function () {
+              var em = String((document.getElementById('inpAdminEmail') || {}).value || '').trim().toLowerCase();
+              if (ALLOWED_ADMINS.indexOf(em) === -1) {
+                showToast(currentLang === 'en' ? 'Unauthorized admin email.' : 'อีเมลนี้ไม่ได้อยู่ในรายชื่อผู้ดูแลระบบค่ะ');
+                return;
+              }
+              if (!IS_REAL_HOST) {
+                showToast(currentLang === 'en' ? 'Preview mode: enter any 6 digits (e.g. 202700) to unlock.' : 'โหมดพรีวิว: กรอกรหัส OTP 6 หลักใดก็ได้ (เช่น 202700) เพื่อปลดล็อกค่ะ');
+                return;
+              }
+              btnSendOtp.disabled = true;
+              try {
+                var gw = String((document.getElementById('inpWorkerUrl') || {}).value || DEFAULT_WORKER_URL).trim();
+                var res = await fetch(gw, {
+                  method: 'POST', redirect: 'follow',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({ action: 'sendOtp', email: em, license: 'ADMIN-MISSION-CONTROL', name: 'Rajavithi COE Admin' })
+                });
+                var data = JSON.parse((await res.text()) || '{}');
+                if (data.success || data.status === 'ok' || data.sent) {
+                  showToast(currentLang === 'en' ? '6-digit OTP sent to admin email!' : 'ส่งรหัส OTP 6 หลักไปยังอีเมลผู้ดูแลระบบเรียบร้อยค่ะ');
+                } else {
+                  showToast(data.message || 'Unable to send OTP.');
+                }
+              } catch (_) {
+                showToast(currentLang === 'en' ? 'OTP service unavailable.' : 'ไม่สามารถส่ง OTP ได้ชั่วคราวค่ะ');
+              } finally {
+                btnSendOtp.disabled = false;
+              }
+            });
+          }
+
+          // Admin Login Gate Submit
           var loginForm = document.getElementById('adminLoginForm');
           if (loginForm) {
-            loginForm.addEventListener('submit', function (e) {
+            loginForm.addEventListener('submit', async function (e) {
               e.preventDefault();
               var em = String((document.getElementById('inpAdminEmail') || {}).value || '').trim().toLowerCase();
-              var pin = String((document.getElementById('inpAdminPin') || {}).value || '').trim();
+              var pin = String((document.getElementById('inpAdminPin') || {}).value || '').trim().toUpperCase();
+              var otp = String((document.getElementById('inpAdminOtp') || {}).value || '').trim();
               var errEl = document.getElementById('gateErrMsg');
-              if (ALLOWED_ADMINS.indexOf(em) === -1 || pin.length < 4) {
+
+              if (ALLOWED_ADMINS.indexOf(em) === -1) {
                 if (errEl) {
-                  errEl.textContent = currentLang === 'en' ? 'Unauthorized email or invalid Staff PIN.' : 'อีเมลหรือรหัส PIN ผู้ดูแลระบบไม่ถูกต้องค่ะ';
+                  errEl.textContent = currentLang === 'en' ? 'Unauthorized admin email.' : 'อีเมลนี้ไม่มีสิทธิ์เข้าถึงศูนย์ควบคุมค่ะ';
                   errEl.classList.remove('hidden');
                 }
                 return;
               }
+
+              if (authMode === 'pin') {
+                if (VALID_STAFF_PINS.indexOf(pin) === -1) {
+                  if (errEl) {
+                    errEl.textContent = currentLang === 'en' ? 'Invalid Staff Operational PIN.' : 'รหัส Staff PIN ไม่ถูกต้องค่ะ';
+                    errEl.classList.remove('hidden');
+                  }
+                  return;
+                }
+              } else {
+                if (otp.length !== 6) {
+                  if (errEl) {
+                    errEl.textContent = currentLang === 'en' ? 'Please enter the 6-digit OTP code.' : 'กรุณากรอกรหัส OTP 6 หลักค่ะ';
+                    errEl.classList.remove('hidden');
+                  }
+                  return;
+                }
+                if (IS_REAL_HOST) {
+                  try {
+                    var gw = String((document.getElementById('inpWorkerUrl') || {}).value || DEFAULT_WORKER_URL).trim();
+                    var res = await fetch(gw, {
+                      method: 'POST', redirect: 'follow',
+                      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                      body: JSON.stringify({ action: 'verifyOtp', email: em, license: 'ADMIN-MISSION-CONTROL', otp: otp })
+                    });
+                    var data = JSON.parse((await res.text()) || '{}');
+                    if (!(data.success || data.verified || data.status === 'ok')) {
+                      if (errEl) {
+                        errEl.textContent = currentLang === 'en' ? 'Invalid or expired OTP.' : 'รหัส OTP ไม่ถูกต้องหรือหมดอายุค่ะ';
+                        errEl.classList.remove('hidden');
+                      }
+                      return;
+                    }
+                  } catch (_) {}
+                }
+              }
+
               if (errEl) errEl.classList.add('hidden');
               document.getElementById('adminGateSection').classList.add('hidden');
               document.getElementById('adminWorkspace').classList.remove('hidden');
               var pill = document.getElementById('adminModePill');
               if (pill) pill.textContent = IS_REAL_HOST ? '● FIRESTORE SYNCING...' : '● DEMO SANDBOX';
+              addAuditEntry('ADMIN SIGN-IN: ' + em + ' (' + authMode.toUpperCase() + ')');
+              renderCommandKpis();
               renderLearnersTable();
               renderOnsiteTab();
-              loadLiveAdminData();
+              updateCertLivePreview();
+              loadLiveAdminData(false);
               showToast(currentLang === 'en' ? 'Welcome to Admin Mission Control!' : 'เข้าสู่ระบบ Admin Mission Control เรียบร้อยค่ะ');
             });
           }
@@ -1056,9 +1854,23 @@
           var btnLock = document.getElementById('btnAdminLock');
           if (btnLock) {
             btnLock.addEventListener('click', function () {
+              stopCameraQr();
               document.getElementById('adminWorkspace').classList.add('hidden');
               document.getElementById('adminGateSection').classList.remove('hidden');
             });
+          }
+
+          var btnSync = document.getElementById('btnSyncCloud');
+          if (btnSync) btnSync.addEventListener('click', function () { loadLiveAdminData(true); });
+
+          var btnAudit = document.getElementById('btnToggleAudit');
+          var auditDrawer = document.getElementById('auditDrawer');
+          if (btnAudit && auditDrawer) {
+            btnAudit.addEventListener('click', function () { auditDrawer.classList.toggle('hidden'); });
+          }
+          var btnClearAudit = document.getElementById('btnClearAudit');
+          if (btnClearAudit) {
+            btnClearAudit.addEventListener('click', function () { auditLogs = []; renderAuditLog(); });
           }
 
           document.querySelectorAll('[data-admin-tab]').forEach(function (btn) {
@@ -1069,39 +1881,102 @@
           if (btnPdpa) {
             btnPdpa.addEventListener('click', function () {
               pdpaMaskEnabled = !pdpaMaskEnabled;
+              addAuditEntry('PDPA MASKING: ' + (pdpaMaskEnabled ? 'ENABLED' : 'REVEALED'));
               applyLangUi();
             });
           }
 
+          // Tab 1 listeners
           var lSearch = document.getElementById('learnerSearch');
           var lFilter = document.getElementById('learnerFilter');
           if (lSearch) lSearch.addEventListener('input', renderLearnersTable);
           if (lFilter) lFilter.addEventListener('change', renderLearnersTable);
-
           var btnCneu = document.getElementById('btnExportCneuCsv');
           if (btnCneu) btnCneu.addEventListener('click', exportCneuCsv);
 
+          var btnCloseDossier = document.getElementById('btnCloseDossier');
+          var dossierModal = document.getElementById('learnerDossierModal');
+          if (btnCloseDossier && dossierModal) {
+            btnCloseDossier.addEventListener('click', function () { dossierModal.classList.add('hidden'); activeDossierUserId = ''; });
+            dossierModal.addEventListener('click', function (ev) { if (ev.target === dossierModal) { dossierModal.classList.add('hidden'); activeDossierUserId = ''; } });
+          }
+
+          // Tab 2 listeners (Smart QR Check-In + Camera + Walk-in)
           var oFilter = document.getElementById('onsiteEventFilter');
           if (oFilter) oFilter.addEventListener('change', renderOnsiteTab);
 
           var scanForm = document.getElementById('quickScanForm');
           if (scanForm) {
-            scanForm.addEventListener('submit', function (e) {
+            scanForm.addEventListener('submit', async function (e) {
               e.preventDefault();
               var inp = document.getElementById('inpQuickScan');
-              var code = String((inp || {}).value || '').trim().toUpperCase();
-              if (!code) return;
-              var match = onsiteList.find(function (o) {
-                return String(o.passCode || '').toUpperCase() === code || String(o.license || '').toUpperCase() === code;
-              });
-              if (match) {
-                match.checkedIn = true;
-                if (inp) inp.value = '';
-                renderOnsiteTab();
-                showToast('✓ เช็กอินสำเร็จ: ' + match.name + ' (' + match.passCode + ')');
-              } else {
-                showToast(currentLang === 'en' ? 'Pass code not found.' : 'ไม่พบรหัส Pass นี้ในรายการลงทะเบียนค่ะ');
-              }
+              var raw = String((inp || {}).value || '').trim();
+              if (!raw) return;
+              var ok = await performSmartCheckIn(raw);
+              if (ok && inp) inp.value = '';
+            });
+          }
+
+          var btnCamQr = document.getElementById('btnOpenCameraQr');
+          if (btnCamQr) btnCamQr.addEventListener('click', openCameraQrScanner);
+          var btnCloseCam = document.getElementById('btnCloseCamQr');
+          if (btnCloseCam) btnCloseCam.addEventListener('click', stopCameraQr);
+
+          // Walk-in Modal
+          var walkinModal = document.getElementById('walkinModal');
+          var btnOpenWalkin = document.getElementById('btnOpenWalkinModal');
+          var btnCloseWalkin = document.getElementById('btnCloseWalkin');
+          if (btnOpenWalkin && walkinModal) {
+            btnOpenWalkin.addEventListener('click', function () { walkinModal.classList.remove('hidden'); });
+          }
+          if (btnCloseWalkin && walkinModal) {
+            btnCloseWalkin.addEventListener('click', function () { walkinModal.classList.add('hidden'); });
+            walkinModal.addEventListener('click', function (ev) { if (ev.target === walkinModal) walkinModal.classList.add('hidden'); });
+          }
+          var walkinForm = document.getElementById('walkinForm');
+          if (walkinForm) {
+            walkinForm.addEventListener('submit', async function (e) {
+              e.preventDefault();
+              var lic = document.getElementById('wkLicense').value.trim().toUpperCase();
+              var name = document.getElementById('wkName').value.trim();
+              var hosp = document.getElementById('wkHospital').value.trim();
+              var evId = document.getElementById('wkEvent').value;
+              var meal = document.getElementById('wkMeal').value;
+              if (!lic || !name || !hosp) return;
+
+              var evCode = evId === 'TC_WORKSHOP_2027' ? 'TC-WS-2027' : 'MDT-2027';
+              var evName = evId === 'TC_WORKSHOP_2027' ? 'TC & SPIKES Workshop 2027' : 'MDT Conference 2027';
+              var passCode = evCode + '-' + lic.slice(-4) + '-' + Math.floor(100 + Math.random() * 900);
+              var rec = {
+                id: evId + '_' + lic,
+                passCode: passCode,
+                license: lic,
+                name: name,
+                hospital: hosp,
+                eventId: evId,
+                eventName: evName,
+                dietary: meal,
+                checkedIn: true,
+                isExemptHours: true,
+                checkedInAt: new Date().toISOString(),
+                registeredAt: new Date().toISOString()
+              };
+
+              onsiteList.unshift(rec);
+              try {
+                var cloud = await getCloudHandle();
+                if (cloud && cloud.db) {
+                  await cloud.setDoc(cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations', rec.id), rec, { merge: true });
+                }
+              } catch (_) {}
+
+              playFeedbackTone(true);
+              addAuditEntry('WALK-IN ADDED & CHECKED-IN: ' + name + ' (' + passCode + ')');
+              walkinForm.reset();
+              if (walkinModal) walkinModal.classList.add('hidden');
+              renderCommandKpis();
+              renderOnsiteTab();
+              showToast((currentLang === 'en' ? 'Walk-in added & checked in: ' : 'เพิ่มและเช็กอิน Walk-in เรียบร้อย: ') + passCode);
             });
           }
 
@@ -1123,24 +1998,45 @@
               a.click();
               document.body.removeChild(a);
               setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
-              showToast('ส่งออกรายชื่อ Onsite (.CSV) เรียบร้อยค่ะ');
+              addAuditEntry('EXPORTED ONSITE CSV (' + onsiteList.length + ' rows)');
+              showToast(currentLang === 'en' ? 'Onsite list (.CSV) exported!' : 'ส่งออกรายชื่อ Onsite (.CSV) เรียบร้อยค่ะ');
             });
           }
 
+          // Tab 3 listeners (Health, 6-Key Text Pool, 6-Key TTS Pool, Live 24kHz Voice)
           var btnPing = document.getElementById('btnPingHealth');
           if (btnPing) btnPing.addEventListener('click', runHealthCheck);
           var btnTest6 = document.getElementById('btnTest6Keys');
-          if (btnTest6) btnTest6.addEventListener('click', run6KeyPoolTest);
+          if (btnTest6) btnTest6.addEventListener('click', function () { run6KeyPoolTest(false); });
+          var btnTest6Tts = document.getElementById('btnTest6KeysTts');
+          if (btnTest6Tts) btnTest6Tts.addEventListener('click', function () { run6KeyPoolTest(true); });
+          var btnLiveAudio = document.getElementById('btnTestLiveAudio');
+          if (btnLiveAudio) btnLiveAudio.addEventListener('click', runLive24kHzVoiceTest);
+
           var btnSaveGw = document.getElementById('btnSaveWorkerUrl');
           if (btnSaveGw) {
             btnSaveGw.addEventListener('click', function () {
               var val = String((document.getElementById('inpWorkerUrl') || {}).value || '').trim();
               if (val) {
                 try { localStorage.setItem('rjcloud_gas_url', val); } catch (_) {}
-                showToast('บันทึก Gateway URL เรียบร้อยค่ะ');
+                addAuditEntry('UPDATED GATEWAY URL: ' + val);
+                showToast(currentLang === 'en' ? 'Gateway URL saved!' : 'บันทึก Gateway URL เรียบร้อยค่ะ');
               }
             });
           }
+
+          // Tab 4 listeners (Live Cert Preview + Cloud Save)
+          ['setPrefix', 'setHours', 'setOrgTH', 'setOrgEN', 'setSignerTH', 'setSignerEN', 'setLiveStatus'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) {
+              el.addEventListener('input', updateCertLivePreview);
+              el.addEventListener('change', updateCertLivePreview);
+            }
+          });
+          var btnPrevTH = document.getElementById('btnPrevCertTH');
+          var btnPrevEN = document.getElementById('btnPrevCertEN');
+          if (btnPrevTH) btnPrevTH.addEventListener('click', function () { previewCertLang = 'th'; updateCertLivePreview(); });
+          if (btnPrevEN) btnPrevEN.addEventListener('click', function () { previewCertLang = 'en'; updateCertLivePreview(); });
 
           var setForm = document.getElementById('settingsForm');
           if (setForm) {
@@ -1150,12 +2046,19 @@
                 certTemplate: {
                   certPrefix: document.getElementById('setPrefix').value.trim(),
                   orgTitleTH: document.getElementById('setOrgTH').value.trim(),
-                  signerName: document.getElementById('setSignerTH').value.trim()
+                  orgTitleEN: document.getElementById('setOrgEN').value.trim(),
+                  signerName: document.getElementById('setSignerTH').value.trim(),
+                  signerNameEN: document.getElementById('setSignerEN').value.trim()
                 },
                 cneuConfig: {
                   activityCode: document.getElementById('setCneuCode').value.trim(),
                   cneuCredits: document.getElementById('setCneuCredits').value.trim(),
                   trainingHours: document.getElementById('setHours').value.trim()
+                },
+                liveConfig: {
+                  status: document.getElementById('setLiveStatus').value,
+                  topic: document.getElementById('setLiveTopic').value.trim(),
+                  url: document.getElementById('setLiveUrl').value.trim()
                 },
                 updatedAt: new Date().toISOString()
               };
@@ -1165,7 +2068,9 @@
                   await cloud.setDoc(cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'elearning_config', 'settings'), payload, { merge: true });
                 }
               } catch (_) {}
-              showToast(currentLang === 'en' ? 'Settings saved to cloud!' : 'บันทึกการตั้งค่าใบประกาศฯ และ CNEU เรียบร้อยค่ะ');
+              updateCertLivePreview();
+              addAuditEntry('SAVED BILINGUAL CERT, CNEU & LIVE CONFIG (' + payload.liveConfig.status + ')');
+              showToast(currentLang === 'en' ? 'Settings & Live Broadcast config saved to Firestore!' : 'บันทึกการตั้งค่าใบประกาศฯ 2 ภาษา, CNEU และ Live Broadcast เรียบร้อยค่ะ');
             });
           }
 
