@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#e6ebf0" />
-  <meta name="description" content="ลงทะเบียนอบรม Onsite & MDT Conference 2027 พร้อมบัตร Apple Wallet Digital Event Pass (HD PNG + Calendar .ics + Share) และสิทธิ์เทียบโอนชั่วโมงอัตโนมัติในระบบ e-Learning organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="ลงทะเบียนอบรม Onsite & MDT Conference 2027 พร้อมบัตร Apple Wallet Multi-Pass Stack (HD PNG + QR Check-in Lightbox + Share LINE + Calendar .ics) และสิทธิ์เทียบโอนชั่วโมงอัตโนมัติในระบบ e-Learning organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>Onsite &amp; MDT 2027 Registration — organ cloud 2.0 | Rajavithi Hospital</title>
 
   <!-- 1. Instant Theme & Language Sync (?theme= & ?lang=th|en) -->
@@ -28,9 +28,12 @@
     })();
   </script>
 
-  <!-- 2. Tailwind CSS, QR Generator & Premium Typography -->
+  <!-- 2. Tailwind CSS, Dual-CDN QR Generator & Premium Typography -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" onerror="console.warn('QR CDN unavailable')"></script>
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"
+    onerror="(function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';document.head.appendChild(s);})();"
+  ></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -55,13 +58,13 @@
 
   <style>
     /* ========================================================================
-       1. FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS TOKENS (v2027.104)
+       1. FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS TOKENS (v2027.105)
        ======================================================================== */
     :root, html[data-theme="light"] {
       --bg: #e6ebf0;
       --card: rgba(255, 255, 255, 0.88);
       --card-end: rgba(232, 238, 244, 0.96);
-      --nav-bg: rgba(244, 247, 251, 0.82);
+      --nav-bg: rgba(244, 247, 251, 0.84);
       --border: rgba(255, 255, 255, 0.94);
       --border-soft: rgba(148, 163, 184, 0.24);
       --text: #162130;
@@ -253,6 +256,30 @@
       transform: none;
     }
 
+    /* Apple Wallet Multi-Pass Stack Chips */
+    .wallet-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-family: 'JetBrains Mono', 'Prompt', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--sub);
+      box-shadow: var(--shadow-out);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .wallet-chip.is-active {
+      background: linear-gradient(135deg, #1b7d74 0%, #0284c7 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.35);
+    }
+
     /* ========================================================================
        2. APPLE WALLET-STYLE HOLOGRAPHIC 3D DIGITAL EVENT PASS
        ======================================================================== */
@@ -292,7 +319,6 @@
     }
     @keyframes passHoloRun { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 
-    /* Responsive Boarding Pass Perforation Notches (Mobile & Desktop) */
     .pass-tear-line {
       position: relative;
       border-top: 1.5px dashed rgba(255, 255, 255, 0.22);
@@ -311,6 +337,16 @@
     @media (min-width: 640px) {
       .pass-tear-line::before { left: -44px; }
       .pass-tear-line::after { right: -44px; }
+    }
+
+    /* Interactive QR Tap Target */
+    .qr-tap-box {
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    .qr-tap-box:hover {
+      transform: scale(1.04);
+      box-shadow: 0 18px 40px rgba(94, 234, 212, 0.35);
     }
 
     /* Celebration Petal Burst */
@@ -366,6 +402,22 @@
       from { opacity: 0; transform: translate3d(0, 14px, 0); }
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
+
+    /* Print Clean Boarding Pass Only */
+    @media print {
+      body { background: #ffffff !important; padding: 0 !important; }
+      header, footer, #modeTabsWrap, #savedPassBanner, #walletStackBar, .no-print, #qrLightbox, #onsiteToast, #petalBurstHost {
+        display: none !important;
+      }
+      #passSection { display: block !important; margin: 0 auto !important; max-width: 680px !important; }
+      .pass-ticket {
+        box-shadow: none !important;
+        border: 2px solid #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        transform: none !important;
+      }
+    }
   </style>
 </head>
 <body class="px-3.5 sm:px-6 py-4 sm:py-8 flex flex-col items-center justify-between gap-6">
@@ -403,7 +455,7 @@
       <button type="button" data-mode-tab="lookup" data-i18n="tabLookup">🎫 ค้นหาบัตร Pass เดิม</button>
     </div>
 
-    <!-- SAVED PASS QUICK-RESUME BANNER -->
+    <!-- APPLE WALLET MULTI-PASS QUICK-RESUME BANNER -->
     <div id="savedPassBanner" class="hidden ceramic-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-teal-500/30">
       <div class="flex items-center gap-2.5 text-xs sm:text-sm min-w-0">
         <span class="text-lg">🎫</span>
@@ -413,7 +465,7 @@
         </div>
       </div>
       <button id="btnOpenSavedPass" type="button" class="neu-btn !min-h-[38px] !py-1.5 text-xs font-display font-bold" style="color: var(--teal);" data-i18n="openSavedPass">
-        เปิดบัตร Pass ของฉัน →
+        เปิดบัตรใน Wallet →
       </button>
     </div>
 
@@ -433,12 +485,23 @@
         </p>
       </div>
 
-      <!-- 1. Select Event Track + Live Seat Capacity + Agenda Preview + Countdown -->
+      <!-- 1-Click Auto-Fill Banner (Appears when e-Learning profile is detected in localStorage) -->
+      <div id="autoFillBanner" class="hidden neu-inset px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 border-teal-500/30">
+        <div class="flex items-center gap-2 text-xs min-w-0">
+          <span>⚡</span>
+          <span id="autoFillDesc" class="font-display font-bold truncate" style="color: var(--teal);"></span>
+        </div>
+        <button id="btnAutoFillProfile" type="button" class="neu-btn !min-h-[36px] !py-1 !px-3.5 text-[11.5px] font-display font-bold" style="color: var(--teal);" data-i18n="autoFillBtn">
+          กรอกข้อมูลอัตโนมัติ (1 แตะ)
+        </button>
+      </div>
+
+      <!-- 1. Select Event Track + Live Seat Capacity + Agenda Preview + Ticking Countdown -->
       <div class="space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-display font-bold" style="color: var(--sub);" data-i18n="selectEvent">1. เลือกรอบการอบรม / ประชุมวิชาการ</div>
-          <div class="flex items-center gap-3">
-            <span id="eventCountdownPill" class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-full neu-inset" style="color: var(--gold);"></span>
+          <div class="flex items-center gap-2.5">
+            <span id="eventCountdownPill" class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-full neu-inset tabular-nums" style="color: var(--gold);"></span>
             <button id="btnToggleAgenda" type="button" class="bg-transparent border-0 text-[11.5px] font-display font-bold cursor-pointer" style="color: var(--teal);" data-i18n="viewAgenda">
               📋 ดูกำหนดการย่อ ▾
             </button>
@@ -534,8 +597,11 @@
       <div id="lookupMsg" class="hidden text-center text-xs font-display font-bold" style="color: var(--rose);"></div>
     </section>
 
-    <!-- SECTION C: APPLE WALLET HOLOGRAPHIC 3D DIGITAL EVENT PASS -->
+    <!-- SECTION C: APPLE WALLET MULTI-PASS STACK & HOLOGRAPHIC 3D PASS -->
     <section id="passSection" class="hidden space-y-4 screen-in">
+      <!-- Apple Wallet Multi-Pass Switcher Bar -->
+      <div id="walletStackBar" class="hidden flex flex-wrap items-center justify-center gap-2"></div>
+
       <div class="pass-stage">
         <article id="holoPassCard" class="pass-ticket p-6 sm:p-8">
           <div class="pass-shimmer-bar" aria-hidden="true"></div>
@@ -557,7 +623,7 @@
 
           <div class="pass-tear-line" aria-hidden="true"></div>
 
-          <!-- Middle Attendee + High-Contrast Scannable QR -->
+          <!-- Middle Attendee + Tappable High-Contrast QR -->
           <div class="relative z-10 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
             <div class="sm:col-span-8 space-y-2.5 text-xs sm:text-sm">
               <div>
@@ -582,10 +648,15 @@
             </div>
 
             <div class="sm:col-span-4 flex flex-col items-center">
-              <div class="p-3 rounded-2xl bg-white shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
+              <button
+                type="button"
+                id="btnOpenQrLightbox"
+                class="qr-tap-box p-3 rounded-2xl bg-white shadow-[0_14px_34px_rgba(0,0,0,0.45)] border-0"
+                title="Tap to enlarge QR for bright check-in"
+              >
                 <canvas id="passQrCanvas" width="136" height="136" class="block"></canvas>
-              </div>
-              <span class="font-mono text-[9.5px] text-amber-200/90 mt-2 tracking-[0.22em]">FAST CHECK-IN QR</span>
+              </button>
+              <span class="font-mono text-[9.5px] text-amber-200/90 mt-2 tracking-[0.16em]" data-i18n="tapQrZoom">🔍 แตะ QR ขยายเต็มจอสแกนด่วน</span>
             </div>
           </div>
 
@@ -597,31 +668,34 @@
         </article>
       </div>
 
-      <!-- Flagship Pass Action Bar: Download HD PNG + Share + Calendar + Maps + Classroom -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <!-- Flagship Pass Action Bar: HD PNG + Share PNG + Calendar + Print + Maps + Classroom -->
+      <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button id="btnDownloadPassPng" type="button" class="cta-teal w-full text-xs sm:text-sm">
           <span>🖼️</span><span data-i18n="downloadPng">บันทึกบัตร HD (PNG)</span>
         </button>
         <button id="btnSharePass" type="button" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" style="color: var(--teal);">
-          <span>📤</span><span data-i18n="sharePass">แชร์บัตร / LINE</span>
+          <span>📤</span><span data-i18n="sharePass">แชร์รูปบัตร / LINE</span>
         </button>
         <button id="btnAddCalendar" type="button" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" style="color: var(--teal);">
           <span>📅</span><span data-i18n="addCal">เพิ่มลงปฏิทิน (.ics)</span>
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="no-print grid grid-cols-1 sm:grid-cols-4 gap-3">
         <a id="goClassroomBtn" href="./index.html" class="neu-btn sm:col-span-2 w-full text-xs sm:text-sm font-display font-bold" style="color: var(--gold);">
-          <span>🎓</span><span data-i18n="goClassroom">เข้าห้องเรียน e-Learning (เทียบโอน 100%) →</span>
+          <span>🎓</span><span data-i18n="goClassroom">เข้าห้องเรียน (เทียบโอน 100%) →</span>
         </a>
+        <button id="btnPrintPass" type="button" class="neu-btn w-full text-xs sm:text-sm font-display font-bold">
+          <span>🖨️</span><span data-i18n="printPass">พิมพ์บัตร</span>
+        </button>
         <a href="https://maps.google.com/?q=Rajavithi+Hospital+Bangkok" target="_blank" rel="noopener noreferrer" class="neu-btn w-full text-xs sm:text-sm font-display font-bold" style="color: var(--rose);">
-          <span>🗺️</span><span data-i18n="openMap">นำทางไป รพ.ราชวิถี ↗</span>
+          <span>🗺️</span><span data-i18n="openMap">นำทาง รพ.ราชวิถี ↗</span>
         </a>
       </div>
 
-      <div class="text-center pt-1">
+      <div class="no-print text-center pt-1">
         <button id="btnRegisterAnother" type="button" class="neu-btn text-xs font-display font-bold" data-i18n="regAnother">
-          + ลงทะเบียนท่านอื่นเพิ่มเติม
+          + ลงทะเบียนรอบอื่น / ท่านอื่นเพิ่มเติม
         </button>
       </div>
     </section>
@@ -631,6 +705,22 @@
     © 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • organ cloud 2.0 • PDPA Privacy-by-Design
   </footer>
 
+  <!-- HIGH-BRIGHTNESS FULLSCREEN QR CHECK-IN LIGHTBOX -->
+  <div id="qrLightbox" class="hidden fixed inset-0 z-[140] bg-white text-slate-900 flex flex-col items-center justify-center p-6 text-center gap-4">
+    <span class="font-mono text-[11px] font-bold tracking-[0.22em] text-teal-700 uppercase">FAST CHECK-IN MODE • ORGAN CLOUD 2.0</span>
+    <div class="p-4 rounded-3xl bg-white border-2 border-slate-200 shadow-2xl">
+      <canvas id="qrLightboxCanvas" width="280" height="280" class="block"></canvas>
+    </div>
+    <div class="space-y-1 max-w-sm">
+      <div id="qrLightboxName" class="font-display font-extrabold text-xl text-slate-900"></div>
+      <div id="qrLightboxCode" class="font-mono font-bold text-base text-teal-700"></div>
+      <div id="qrLightboxMeta" class="text-xs font-medium text-slate-600"></div>
+    </div>
+    <button id="btnCloseQrLightbox" type="button" class="cta-teal px-8 mt-2 text-sm" data-i18n="closeQrZoom">
+      ✕ ปิดหน้าจอสแกนด่วน
+    </button>
+  </div>
+
   <!-- Floating Toast & Celebration Host -->
   <div id="petalBurstHost" class="petal-burst-host" aria-hidden="true"></div>
   <div id="onsiteToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300">
@@ -639,12 +729,13 @@
     </div>
   </div>
 
-  <!-- Self-Healing Zero-Crash Script + Dynamic Cloud Sync -->
+  <!-- Self-Healing Zero-Crash Script (v2027.105 • Strictly Allowlisted Cloud Sync) -->
   <script>
     (function () {
       'use strict';
 
       var APP_ID = 'rjcloud-organ-2027';
+      var WALLET_STORAGE_KEY = 'rjcloud_onsite_wallet_v2';
       var FB_CONFIG = {
         apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
         authDomain: 'rj-cloud-organ.firebaseapp.com',
@@ -654,29 +745,47 @@
         appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
       };
 
-      var IS_REAL_HOST =
-        (location.protocol === 'https:' || location.protocol === 'http:') &&
-        location.origin !== 'null' &&
-        !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(location.href);
+      // Strict allowlist so sandboxed preview frames never trigger external ESM fetches
+      var HOST_NAME = String((window.location && window.location.hostname) || '').toLowerCase();
+      var IS_REAL_HOST = Boolean(
+        window.location &&
+        (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+        /(^|\.)(coerj\.com|github\.io)$|^(localhost|127\.0\.0\.1)$/i.test(HOST_NAME)
+      );
 
-      // Safe Dynamic Firebase Loader (Never blocks UI if offline/sandboxed)
+      // Safe Dynamic Firebase Loader (Avoids static import() syntax in classic <script>)
       var cloudHandle = null;
+      function loadEsmSafe(url) {
+        try {
+          return (new Function('u', 'return import(u)'))(url);
+        } catch (_) {
+          return Promise.resolve(null);
+        }
+      }
+
       async function getCloudHandle() {
         if (!IS_REAL_HOST) return null;
         if (cloudHandle) return cloudHandle;
         try {
           var results = await Promise.all([
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+            loadEsmSafe('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+            loadEsmSafe('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+            loadEsmSafe('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
           ]);
           var appMod = results[0], authMod = results[1], fsMod = results[2];
+          if (!appMod || !authMod || !fsMod) return null;
           var app = appMod.getApps().length === 0 ? appMod.initializeApp(FB_CONFIG) : appMod.getApp();
           var auth = authMod.getAuth(app);
           if (!auth.currentUser) {
             await authMod.signInAnonymously(auth).catch(function () {});
           }
-          cloudHandle = { db: fsMod.getFirestore(app), doc: fsMod.doc, setDoc: fsMod.setDoc, collection: fsMod.collection, getDocs: fsMod.getDocs };
+          cloudHandle = {
+            db: fsMod.getFirestore(app),
+            doc: fsMod.doc,
+            setDoc: fsMod.setDoc,
+            collection: fsMod.collection,
+            getDocs: fsMod.getDocs
+          };
           return cloudHandle;
         } catch (_) {
           return null;
@@ -761,6 +870,7 @@
           isoDate: '2027-03-15T08:30:00+07:00',
           icsStart: '20270315T013000Z',
           icsEnd: '20270315T093000Z',
+          baseSeatsUsed: 184,
           seatsUsed: 184,
           seatsMax: 250,
           hours: '8.0',
@@ -789,7 +899,8 @@
           isoDate: '2027-04-22T08:30:00+07:00',
           icsStart: '20270422T013000Z',
           icsEnd: '20270422T093000Z',
-          seatsUsed: 76,
+          baseSeatsUsed: 86,
+          seatsUsed: 86,
           seatsMax: 100,
           hours: '8.0',
           agendaTH: [
@@ -849,10 +960,13 @@
           backClass: 'กลับหน้าห้องเรียน',
           tabRegister: '✨ ลงทะเบียนใหม่',
           tabLookup: '🎫 ค้นหาบัตร Pass เดิม',
-          openSavedPass: 'เปิดบัตร Pass ของฉัน →',
+          openSavedPass: 'เปิดบัตรใน Wallet →',
           heroBadge: 'AUTO-EXEMPT E-LEARNING SYNC • RAJAVITHI HOSPITAL',
           title: 'ลงทะเบียนอบรม Onsite & ประชุมวิชาการ MDT 2027',
           subtitle: 'รับบัตร Digital Event Pass พร้อม QR Check-in ทันที และเชื่อมสิทธิ์ “เทียบโอนชั่วโมงอบรม Onsite 100%” เข้าห้องเรียน e-Learning อัตโนมัติค่ะ',
+          autoFillBtn: 'กรอกข้อมูลอัตโนมัติ (1 แตะ)',
+          autoFillFound: 'พบโปรไฟล์ห้องเรียนของคุณ: ',
+          autoFillDone: 'กรอกข้อมูลจากโปรไฟล์ห้องเรียนให้ครบเรียบร้อยแล้วค่ะ',
           selectEvent: '1. เลือกรอบการอบรม / ประชุมวิชาการ',
           viewAgenda: '📋 ดูกำหนดการย่อ ▾',
           hideAgenda: '📋 ซ่อนกำหนดการ ▴',
@@ -880,30 +994,36 @@
           lookupNotFound: 'ไม่พบข้อมูลลงทะเบียนสำหรับรหัสหรืออีเมลนี้ กรุณาตรวจสอบอีกครั้งหรือลงทะเบียนใหม่ค่ะ',
           passName: 'ผู้เข้าร่วมอบรม',
           passOrg: 'สังกัด / วิชาชีพ',
+          tapQrZoom: '🔍 แตะ QR ขยายเต็มจอสแกนด่วน',
+          closeQrZoom: '✕ ปิดหน้าจอสแกนด่วน',
           downloadPng: 'บันทึกบัตร HD (PNG)',
-          sharePass: 'แชร์บัตร / LINE',
+          sharePass: 'แชร์รูปบัตร / LINE',
           addCal: 'เพิ่มลงปฏิทิน (.ics)',
-          goClassroom: 'เข้าห้องเรียน e-Learning (เทียบโอน 100%) →',
-          openMap: 'นำทางไป รพ.ราชวิถี ↗',
-          regAnother: '+ ลงทะเบียนท่านอื่นเพิ่มเติม',
+          goClassroom: 'เข้าห้องเรียน (เทียบโอน 100%) →',
+          printPass: 'พิมพ์บัตร',
+          openMap: 'นำทาง รพ.ราชวิถี ↗',
+          regAnother: '+ ลงทะเบียนรอบอื่น / ท่านอื่นเพิ่มเติม',
           footerNote: '© 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • organ cloud 2.0 • PDPA Privacy-by-Design',
-          toastOk: 'ลงทะเบียนสำเร็จ! ออกบัตร Digital Event Pass และซิงก์สิทธิ์เทียบโอน 100% เรียบร้อยค่ะ',
+          toastOk: 'ลงทะเบียนสำเร็จ! เพิ่มบัตรลง Apple Wallet และซิงก์สิทธิ์เทียบโอน 100% เรียบร้อยค่ะ',
           toastPng: 'บันทึกบัตร Digital Event Pass (HD PNG) ลงเครื่องเรียบร้อยค่ะ',
           toastCal: 'ดาวน์โหลดไฟล์ปฏิทิน (.ics) เรียบร้อยแล้วค่ะ',
           toastCopy: 'คัดลอกรหัส Pass เรียบร้อยค่ะ',
           toastShare: 'คัดลอกรายละเอียดบัตร Pass พร้อมส่งเข้า LINE เรียบร้อยค่ะ',
           seatsLeft: 'ว่างอีก',
           seatsUnit: 'ที่นั่ง',
-          daysLeftPrefix: 'อีก '
+          almostFull: '🔥 ใกล้เต็มแล้ว'
         },
         en: {
           backClass: 'Classroom',
           tabRegister: '✨ New Registration',
           tabLookup: '🎫 Retrieve My Pass',
-          openSavedPass: 'Open My Pass →',
+          openSavedPass: 'Open My Wallet →',
           heroBadge: 'AUTO-EXEMPT E-LEARNING SYNC • PRIVACY-SAFE INTERNATIONAL TRACK',
           title: 'Onsite Workshop & MDT Conference 2027 Registration',
           subtitle: 'Receive your Apple Wallet-style Digital Event Pass with QR check-in and 100% automatic e-Learning hour exemption.',
+          autoFillBtn: 'Auto-Fill (1 Tap)',
+          autoFillFound: 'Classroom profile found: ',
+          autoFillDone: 'Form auto-filled from your e-Learning profile!',
           selectEvent: '1. Select Conference / Workshop Track',
           viewAgenda: '📋 View Agenda Highlights ▾',
           hideAgenda: '📋 Hide Agenda ▴',
@@ -931,21 +1051,24 @@
           lookupNotFound: 'No registration found for this ID or email. Please check again or register above.',
           passName: 'Delegate',
           passOrg: 'Affiliation / Role',
+          tapQrZoom: '🔍 Tap QR for Bright Check-in',
+          closeQrZoom: '✕ Close Check-in Screen',
           downloadPng: 'Save HD Pass (PNG)',
-          sharePass: 'Share Pass',
+          sharePass: 'Share HD Pass',
           addCal: 'Add to Calendar (.ics)',
-          goClassroom: 'Enter e-Learning (Auto-Exempt 100%) →',
+          goClassroom: 'Enter Classroom (Exempt 100%) →',
+          printPass: 'Print Pass',
           openMap: 'Google Maps ↗',
-          regAnother: '+ Register Another Delegate',
+          regAnother: '+ Register Another Track / Delegate',
           footerNote: '© 2027 Center of Excellence in Organ Transplantation • Rajavithi Hospital • organ cloud 2.0 • Privacy-by-Design',
-          toastOk: 'Registration confirmed! Digital Event Pass issued & synced.',
+          toastOk: 'Confirmed! Pass added to Wallet & synced for 100% auto-exempt.',
           toastPng: 'HD Digital Event Pass (PNG) saved to your device!',
           toastCal: 'Calendar invitation (.ics) downloaded!',
           toastCopy: 'Pass code copied to clipboard!',
           toastShare: 'Pass details copied to clipboard for sharing!',
           seatsLeft: 'Seats open:',
           seatsUnit: '',
-          daysLeftPrefix: 'In '
+          almostFull: '🔥 Filling Fast'
         }
       };
 
@@ -954,11 +1077,16 @@
       var selectedEventId = EVENTS[0].id;
       var agendaExpanded = false;
       var activePassRec = null;
+      var detectedProfile = null;
+      var countdownTimer = null;
 
       var modeTabsWrap = document.getElementById('modeTabsWrap');
       var savedPassBanner = document.getElementById('savedPassBanner');
       var savedBannerTitle = document.getElementById('savedBannerTitle');
       var savedBannerSub = document.getElementById('savedBannerSub');
+      var autoFillBanner = document.getElementById('autoFillBanner');
+      var autoFillDesc = document.getElementById('autoFillDesc');
+      var walletStackBar = document.getElementById('walletStackBar');
       var eventListEl = document.getElementById('eventList');
       var agendaBox = document.getElementById('agendaBox');
       var btnToggleAgenda = document.getElementById('btnToggleAgenda');
@@ -970,6 +1098,7 @@
       var lookupSection = document.getElementById('lookupSection');
       var passSection = document.getElementById('passSection');
       var holoPassCard = document.getElementById('holoPassCard');
+      var qrLightbox = document.getElementById('qrLightbox');
       var onsiteToast = document.getElementById('onsiteToast');
       var onsiteToastText = document.getElementById('onsiteToastText');
       var fieldNameEnWrap = document.getElementById('fieldNameEnWrap');
@@ -1011,32 +1140,161 @@
         } catch (_) {}
       }
 
+      // ======================================================================
+      // APPLE WALLET MULTI-PASS STORAGE (rjcloud_onsite_wallet_v2)
+      // ======================================================================
+      function loadWalletPasses() {
+        var list = [];
+        try {
+          var raw = localStorage.getItem(WALLET_STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) list = parsed.filter(function (x) { return x && x.passCode; });
+          }
+          if (list.length === 0) {
+            var legacy = localStorage.getItem('rjcloud_onsite_last_pass');
+            if (legacy) {
+              var legObj = JSON.parse(legacy);
+              if (legObj && legObj.passCode) list.push(legObj);
+            }
+          }
+        } catch (_) {}
+        return list;
+      }
+
+      function savePassToWallet(rec) {
+        if (!rec || !rec.passCode) return;
+        try {
+          var list = loadWalletPasses().filter(function (item) {
+            return !(item.eventId === rec.eventId && String(item.license || '') === String(rec.license || ''));
+          });
+          list.unshift(rec);
+          localStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify(list.slice(0, 8)));
+          localStorage.setItem('rjcloud_onsite_last_pass', JSON.stringify(rec));
+        } catch (_) {}
+      }
+
+      // ======================================================================
+      // 1-CLICK AUTO-FILL FROM E-LEARNING SESSION PROFILE
+      // ======================================================================
+      function detectClassroomProfile() {
+        try {
+          var raw = localStorage.getItem('rjcloud_user_v2') || localStorage.getItem('rjcloud_organ_state_v2027');
+          if (!raw) return null;
+          var parsed = JSON.parse(raw);
+          var u = (parsed && parsed.user) ? parsed.user : parsed;
+          if (u && (u.name || u.email || u.license)) return u;
+        } catch (_) {}
+        return null;
+      }
+
+      function updateAutoFillBanner() {
+        if (!autoFillBanner || !autoFillDesc) return;
+        if (!detectedProfile) {
+          autoFillBanner.classList.add('hidden');
+          return;
+        }
+        var dispName = currentLang === 'en' ? (detectedProfile.nameEN || detectedProfile.name || detectedProfile.email) : (detectedProfile.name || detectedProfile.email);
+        autoFillDesc.textContent = COPY[currentLang].autoFillFound + dispName;
+        autoFillBanner.classList.remove('hidden');
+      }
+
+      function applyProfileAutoFill() {
+        if (!detectedProfile) return;
+        var isEn = currentLang === 'en';
+        if (inpEmail && detectedProfile.email) inpEmail.value = detectedProfile.email;
+        if (inpName) inpName.value = isEn ? (detectedProfile.nameEN || detectedProfile.name || '') : (detectedProfile.name || '');
+        if (inpNameEn && detectedProfile.nameEN) inpNameEn.value = detectedProfile.nameEN;
+        if (inpHospital && detectedProfile.hospital) inpHospital.value = detectedProfile.hospital;
+        if (inpRole && detectedProfile.professionGroup) inpRole.value = detectedProfile.professionGroup;
+        if (!isEn && inpLicense && detectedProfile.license) inpLicense.value = detectedProfile.license;
+        if (inpRegionOrCountry) {
+          var targetVal = isEn ? (detectedProfile.country || 'Thailand') : (detectedProfile.department || '');
+          if (targetVal) {
+            for (var i = 0; i < inpRegionOrCountry.options.length; i++) {
+              if (inpRegionOrCountry.options[i].value === targetVal) {
+                inpRegionOrCountry.selectedIndex = i;
+                break;
+              }
+            }
+          }
+        }
+        syncIntlAutoIdPreview();
+        showToast(COPY[currentLang].autoFillDone);
+      }
+
+      // ======================================================================
+      // LIVE TICKING COUNTDOWN & FIRESTORE REAL SEAT CAPACITY SYNC
+      // ======================================================================
       function updateCountdownBadge() {
         if (!eventCountdownPill) return;
         var ev = EVENTS.find(function (x) { return x.id === selectedEventId; }) || EVENTS[0];
-        var diffMs = new Date(ev.isoDate).getTime() - Date.now();
-        var days = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+        var diffSec = Math.max(0, Math.floor((new Date(ev.isoDate).getTime() - Date.now()) / 1000));
+        var d = Math.floor(diffSec / 86400);
+        var h = Math.floor((diffSec % 86400) / 3600);
+        var m = Math.floor((diffSec % 3600) / 60);
+        var s = diffSec % 60;
+        var pad = function (n) { return n < 10 ? '0' + n : String(n); };
         eventCountdownPill.textContent = currentLang === 'en'
-          ? ('⏳ ' + days + ' days left')
-          : ('⏳ อีก ' + days + ' วัน');
+          ? ('⏳ ' + d + 'd ' + pad(h) + ':' + pad(m) + ':' + pad(s))
+          : ('⏳ อีก ' + d + ' วัน ' + pad(h) + ':' + pad(m) + ':' + pad(s));
+      }
+
+      async function syncLiveSeatsFromCloud() {
+        try {
+          var cloud = await getCloudHandle();
+          if (!cloud || !cloud.db) return;
+          var snap = await cloud.getDocs(cloud.collection(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations'));
+          var counts = {};
+          snap.forEach(function (d) {
+            var v = d.data();
+            if (v && v.eventId) counts[v.eventId] = (counts[v.eventId] || 0) + 1;
+          });
+          EVENTS.forEach(function (ev) {
+            var extra = counts[ev.id] || 0;
+            ev.seatsUsed = Math.min(ev.seatsMax, ev.baseSeatsUsed + extra);
+          });
+          renderEventCards();
+        } catch (_) {}
       }
 
       function updateSavedPassBanner() {
         if (!savedPassBanner) return;
-        try {
-          var raw = localStorage.getItem('rjcloud_onsite_last_pass');
-          if (!raw || (passSection && !passSection.classList.contains('hidden'))) {
-            savedPassBanner.classList.add('hidden');
-            return;
-          }
-          var rec = JSON.parse(raw);
-          if (!rec || !rec.passCode) { savedPassBanner.classList.add('hidden'); return; }
-          if (savedBannerTitle) savedBannerTitle.textContent = currentLang === 'en' ? (rec.nameEN || rec.name) : rec.name;
-          if (savedBannerSub) savedBannerSub.textContent = rec.passCode + ' • ' + rec.license;
-          savedPassBanner.classList.remove('hidden');
-        } catch (_) {
+        var passes = loadWalletPasses();
+        if (passes.length === 0 || (passSection && !passSection.classList.contains('hidden'))) {
           savedPassBanner.classList.add('hidden');
+          return;
         }
+        var latest = passes[0];
+        if (savedBannerTitle) {
+          var labelName = currentLang === 'en' ? (latest.nameEN || latest.name) : latest.name;
+          savedBannerTitle.textContent = labelName + (passes.length > 1 ? (' (' + passes.length + ' Passes)') : '');
+        }
+        if (savedBannerSub) savedBannerSub.textContent = latest.passCode + ' • ' + latest.license;
+        savedPassBanner.classList.remove('hidden');
+      }
+
+      function renderWalletStackBar() {
+        if (!walletStackBar) return;
+        var passes = loadWalletPasses();
+        if (passes.length <= 1) {
+          walletStackBar.classList.add('hidden');
+          return;
+        }
+        walletStackBar.classList.remove('hidden');
+        walletStackBar.innerHTML = passes.map(function (p, idx) {
+          var ev = EVENTS.find(function (x) { return x.id === p.eventId; }) || EVENTS[0];
+          var isAct = activePassRec && activePassRec.passCode === p.passCode;
+          return '<button type="button" data-wallet-idx="' + idx + '" class="wallet-chip ' + (isAct ? 'is-active' : '') + '">🎫 ' + escapeHtml(ev.code) + ' • ' + escapeHtml(p.passCode.slice(-3)) + '</button>';
+        }).join('');
+
+        walletStackBar.querySelectorAll('[data-wallet-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var i = parseInt(btn.getAttribute('data-wallet-idx'), 10);
+            var list = loadWalletPasses();
+            if (list[i]) displayDigitalPass(list[i]);
+          });
+        });
       }
 
       function renderEventCards() {
@@ -1047,13 +1305,18 @@
           var active = ev.id === selectedEventId;
           var pct = Math.min(100, Math.round((ev.seatsUsed / ev.seatsMax) * 100));
           var remain = Math.max(0, ev.seatsMax - ev.seatsUsed);
+          var hot = pct >= 85;
+          var barGrad = hot ? 'from-amber-500 to-rose-500' : 'from-teal-500 to-sky-500';
           return (
             '<button type="button" data-ev="' + ev.id + '" class="event-card ' + (active ? 'is-selected' : '') + ' p-4 text-left space-y-2.5">' +
               '<div class="flex items-center justify-between gap-2">' +
-                '<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--teal-soft); color: var(--teal);">' + ev.code + ' • ' + ev.hours + ' HRS</span>' +
+                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                  '<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--teal-soft); color: var(--teal);">' + ev.code + ' • ' + ev.hours + ' HRS</span>' +
+                  (hot ? '<span class="font-display text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15" style="color: var(--rose);">' + t.almostFull + '</span>' : '') +
+                '</div>' +
                 (active
-                  ? '<span class="w-5 h-5 rounded-full bg-teal-600 text-white inline-flex items-center justify-center text-[11px] font-bold shadow">✓</span>'
-                  : '<span class="w-5 h-5 rounded-full border border-slate-400/40 inline-block"></span>') +
+                  ? '<span class="w-5 h-5 rounded-full bg-teal-600 text-white inline-flex items-center justify-center text-[11px] font-bold shadow shrink-0">✓</span>'
+                  : '<span class="w-5 h-5 rounded-full border border-slate-400/40 inline-block shrink-0"></span>') +
               '</div>' +
               '<div class="space-y-1">' +
                 '<div class="font-display font-extrabold text-xs sm:text-sm leading-snug">' + escapeHtml(isEn ? ev.titleEN : ev.titleTH) + '</div>' +
@@ -1062,11 +1325,11 @@
               '</div>' +
               '<div class="space-y-1 pt-0.5">' +
                 '<div class="flex items-center justify-between font-mono text-[10px]" style="color: var(--muted);">' +
-                  '<span>' + t.seatsLeft + ' <b style="color: var(--teal);">' + remain + '</b> ' + t.seatsUnit + '</span>' +
+                  '<span>' + t.seatsLeft + ' <b style="color: ' + (hot ? 'var(--rose)' : 'var(--teal)') + ';">' + remain + '</b> ' + t.seatsUnit + '</span>' +
                   '<span>' + pct + '%</span>' +
                 '</div>' +
                 '<div class="h-1.5 rounded-full bg-slate-400/20 overflow-hidden">' +
-                  '<div class="h-full rounded-full bg-gradient-to-r from-teal-500 to-sky-500" style="width:' + pct + '%"></div>' +
+                  '<div class="h-full rounded-full bg-gradient-to-r ' + barGrad + '" style="width:' + pct + '%"></div>' +
                 '</div>' +
               '</div>' +
             '</button>'
@@ -1162,6 +1425,7 @@
 
         populateLocalizedSelects();
         syncIntlAutoIdPreview();
+        updateAutoFillBanner();
         renderEventCards();
         renderAgendaBox();
         updateCountdownBadge();
@@ -1195,6 +1459,7 @@
       function drawQrToCanvas(cv, text, fg) {
         if (!cv) return;
         var ctx = cv.getContext('2d');
+        if (!ctx) return;
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, cv.width, cv.height);
         if (typeof window.qrcode === 'function') {
@@ -1203,7 +1468,7 @@
             qr.addData(text);
             qr.make();
             var cnt = qr.getModuleCount();
-            var pad = 6;
+            var pad = Math.max(6, Math.round(cv.width * 0.04));
             var cell = (cv.width - pad * 2) / cnt;
             ctx.fillStyle = fg || '#0f172a';
             for (var r = 0; r < cnt; r++) {
@@ -1213,8 +1478,17 @@
                 }
               }
             }
+            return;
           } catch (_) {}
         }
+        // Fallback crisp matrix badge if offline
+        ctx.strokeStyle = fg || '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(10, 10, cv.width - 20, cv.height - 20);
+        ctx.fillStyle = fg || '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('PASS QR READY', cv.width / 2, cv.height / 2 + 4);
       }
 
       function getDietaryDisplayLabel(val, lang) {
@@ -1249,6 +1523,7 @@
         if (elDiet) elDiet.textContent = getDietaryDisplayLabel(rec.dietary || 'standard', currentLang);
 
         drawQrToCanvas(document.getElementById('passQrCanvas'), 'ORGAN-CLOUD-2.0|' + rec.passCode + '|' + rec.license + '|' + ev.id);
+        renderWalletStackBar();
 
         if (formSection) formSection.classList.add('hidden');
         if (lookupSection) lookupSection.classList.add('hidden');
@@ -1256,21 +1531,53 @@
         if (passSection) passSection.classList.remove('hidden');
       }
 
-      // Word-Wrapped HD Apple Wallet Collector Pass PNG (1080x1520)
-      function wrapCanvasLines(ctx, text, maxW) {
-        var words = String(text || '').split(/\s+/);
+      // High-Brightness Fullscreen QR Lightbox
+      function openQrLightbox() {
+        if (!activePassRec || !qrLightbox) return;
+        var ev = EVENTS.find(function (x) { return x.id === activePassRec.eventId; }) || EVENTS[0];
+        var isEn = currentLang === 'en';
+        var elName = document.getElementById('qrLightboxName');
+        var elCode = document.getElementById('qrLightboxCode');
+        var elMeta = document.getElementById('qrLightboxMeta');
+        if (elName) elName.textContent = isEn ? (activePassRec.nameEN || activePassRec.name) : activePassRec.name;
+        if (elCode) elCode.textContent = activePassRec.passCode + '  •  ' + activePassRec.license;
+        if (elMeta) elMeta.textContent = (isEn ? ev.titleEN : ev.titleTH) + ' • 🍽️ ' + getDietaryDisplayLabel(activePassRec.dietary || 'standard', currentLang);
+        drawQrToCanvas(document.getElementById('qrLightboxCanvas'), 'ORGAN-CLOUD-2.0|' + activePassRec.passCode + '|' + activePassRec.license + '|' + ev.id, '#091426');
+        qrLightbox.classList.remove('hidden');
+      }
+
+      function closeQrLightbox() {
+        if (qrLightbox) qrLightbox.classList.add('hidden');
+      }
+
+      // Intl.Segmenter Thai & English Smart Line Wrapping for HD PNG (1080x1520)
+      function wrapCanvasLines(ctx, text, maxW, isEn) {
+        var str = String(text || '').trim();
+        var tokens = [];
+        try {
+          if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+            var seg = new Intl.Segmenter(isEn ? 'en' : 'th', { granularity: 'word' });
+            var iter = seg.segment(str);
+            var step;
+            while (!(step = iter.next()).done) {
+              tokens.push(step.value.segment);
+            }
+          }
+        } catch (_) {}
+        if (tokens.length === 0) tokens = str.split(/(\s+)/);
+
         var lines = [];
         var cur = '';
-        for (var i = 0; i < words.length; i++) {
-          var test = cur ? (cur + ' ' + words[i]) : words[i];
-          if (ctx.measureText(test).width > maxW && cur) {
-            lines.push(cur);
-            cur = words[i];
+        for (var i = 0; i < tokens.length; i++) {
+          var test = cur + tokens[i];
+          if (ctx.measureText(test).width > maxW && cur.trim()) {
+            lines.push(cur.trim());
+            cur = tokens[i].trimStart();
           } else {
             cur = test;
           }
         }
-        if (cur) lines.push(cur);
+        if (cur.trim()) lines.push(cur.trim());
         return lines.slice(0, 2);
       }
 
@@ -1282,7 +1589,6 @@
         c.height = 1520;
         var ctx = c.getContext('2d');
 
-        // Rounded Card Base
         ctx.fillStyle = '#070b14';
         ctx.fillRect(0, 0, 1080, 1520);
 
@@ -1296,19 +1602,17 @@
         else ctx.rect(24, 24, 1032, 1472);
         ctx.fill();
 
-        // Outer Gold Border
         ctx.strokeStyle = 'rgba(253, 230, 138, 0.50)';
         ctx.lineWidth = 3.5;
         ctx.stroke();
 
-        // Header
         ctx.fillStyle = '#fde68a';
         ctx.font = 'bold 25px "JetBrains Mono", monospace';
         ctx.fillText('ORGAN CLOUD 2.0 • OFFICIAL DIGITAL EVENT PASS', 82, 118);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 42px "Prompt", "Inter", sans-serif';
-        var titleLines = wrapCanvasLines(ctx, isEn ? ev.titleEN : ev.titleTH, 916);
+        var titleLines = wrapCanvasLines(ctx, isEn ? ev.titleEN : ev.titleTH, 916, isEn);
         titleLines.forEach(function (ln, idx) {
           ctx.fillText(ln, 82, 188 + idx * 54, 916);
         });
@@ -1317,7 +1621,6 @@
         ctx.font = '600 25px "Anuphan", "Inter", sans-serif';
         ctx.fillText((isEn ? ev.dateEN : ev.dateTH) + '  •  ' + (isEn ? ev.venueEN : ev.venueTH), 82, 316, 916);
 
-        // Boarding Pass Perforation Notches & Dashed Line
         ctx.setLineDash([14, 10]);
         ctx.strokeStyle = 'rgba(255,255,255,0.28)';
         ctx.lineWidth = 2.5;
@@ -1331,7 +1634,6 @@
         ctx.beginPath(); ctx.arc(24, 376, 26, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(1056, 376, 26, 0, Math.PI * 2); ctx.fill();
 
-        // Attendee Info
         ctx.fillStyle = '#94a3b8';
         ctx.font = 'bold 21px "JetBrains Mono", monospace';
         ctx.fillText(isEn ? 'DELEGATE' : 'ผู้เข้าร่วมอบรม', 82, 442);
@@ -1344,7 +1646,6 @@
         ctx.font = '500 27px "Anuphan", "Inter", sans-serif';
         ctx.fillText(activePassRec.hospital + (activePassRec.regionOrCountry ? ' • ' + activePassRec.regionOrCountry : ''), 82, 564, 916);
 
-        // Badges (ID + PASS + DIETARY)
         ctx.fillStyle = 'rgba(255,255,255,0.10)';
         ctx.fillRect(82, 614, 430, 88);
         ctx.fillRect(538, 614, 460, 88);
@@ -1362,7 +1663,6 @@
         ctx.font = '600 22px "Anuphan", "Inter", sans-serif';
         ctx.fillText('🍽️ ' + getDietaryDisplayLabel(activePassRec.dietary || 'standard', currentLang), 82, 748, 916);
 
-        // White QR Container
         var qrSize = 370;
         var qx = (1080 - qrSize) / 2;
         var qy = 804;
@@ -1408,6 +1708,7 @@
         }
       }
 
+      // Web Share Level 2: Share actual HD PNG image file to LINE / AirDrop (with text fallback)
       function shareDigitalPass() {
         if (!activePassRec) return;
         var ev = EVENTS.find(function (x) { return x.id === activePassRec.eventId; }) || EVENTS[0];
@@ -1416,11 +1717,24 @@
           ? ('Organ Cloud 2.0 Event Pass\nEvent: ' + ev.titleEN + '\nDelegate: ' + (activePassRec.nameEN || activePassRec.name) + '\nPass Code: ' + activePassRec.passCode + '\nID: ' + activePassRec.license + '\nVenue: ' + ev.venueEN)
           : ('บัตรลงทะเบียน organ cloud 2.0\nงาน: ' + ev.titleTH + '\nผู้เข้าร่วม: ' + activePassRec.name + '\nรหัส Pass: ' + activePassRec.passCode + '\nรหัสอ้างอิง: ' + activePassRec.license + '\nสถานที่: ' + ev.venueTH);
 
-        if (navigator.share) {
-          navigator.share({ title: 'Organ Cloud 2.0 Event Pass', text: summaryText }).catch(function () {});
-        } else {
-          copyFallback(summaryText, COPY[currentLang].toastShare);
-        }
+        try {
+          var canvas = renderPassToCanvas();
+          if (navigator.share && canvas && typeof canvas.toBlob === 'function') {
+            canvas.toBlob(function (blob) {
+              if (blob && typeof File === 'function') {
+                var imgFile = new File([blob], 'OrganCloud2027-Pass-' + activePassRec.passCode + '.png', { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [imgFile] })) {
+                  navigator.share({ title: 'Organ Cloud 2.0 Event Pass', text: summaryText, files: [imgFile] }).catch(function () {});
+                  return;
+                }
+              }
+              navigator.share({ title: 'Organ Cloud 2.0 Event Pass', text: summaryText }).catch(function () {});
+            }, 'image/png', 1.0);
+            return;
+          }
+        } catch (_) {}
+
+        copyFallback(summaryText, COPY[currentLang].toastShare);
       }
 
       function downloadCalendarIcs() {
@@ -1458,213 +1772,238 @@
       }
 
       function initOnsitePage() {
-        // 3D Holographic Tilt
-        if (holoPassCard) {
-          holoPassCard.addEventListener('pointermove', function (ev) {
-            var r = holoPassCard.getBoundingClientRect();
-            if (!r.width || !r.height) return;
-            var rx = ((ev.clientX - r.left) / r.width) * 100;
-            var ry = ((ev.clientY - r.top) / r.height) * 100;
-            var tiltY = ((rx - 50) / 50) * 6;
-            var tiltX = -((ry - 50) / 50) * 5;
-            holoPassCard.style.setProperty('--px', rx.toFixed(1) + '%');
-            holoPassCard.style.setProperty('--py', ry.toFixed(1) + '%');
-            holoPassCard.style.transform = 'rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg)';
-          });
-          holoPassCard.addEventListener('pointerleave', function () {
-            holoPassCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
-          });
-        }
+        try {
+          detectedProfile = detectClassroomProfile();
 
-        // Form Submit
-        var onsiteForm = document.getElementById('onsiteForm');
-        if (onsiteForm) {
-          onsiteForm.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            var submitBtn = document.getElementById('submitBtn');
-            var isEn = currentLang === 'en';
-            var email = inpEmail ? inpEmail.value.trim().toLowerCase() : '';
-            var lic = isEn ? generateIntlId(email) : (inpLicense ? inpLicense.value.trim().toUpperCase() : '');
-            var name = inpName ? inpName.value.trim() : '';
-            var nameEN = isEn ? name : ((inpNameEn && inpNameEn.value.trim()) || name);
-            var role = inpRole ? inpRole.value : 'พยาบาล';
-            var hospital = inpHospital ? inpHospital.value.trim() : '';
-            var regionOrCountry = inpRegionOrCountry ? inpRegionOrCountry.value : '';
-            var dietary = inpDietary ? inpDietary.value : 'standard';
-            var ev = EVENTS.find(function (x) { return x.id === selectedEventId; }) || EVENTS[0];
+          // 3D Holographic Tilt
+          if (holoPassCard) {
+            holoPassCard.addEventListener('pointermove', function (ev) {
+              var r = holoPassCard.getBoundingClientRect();
+              if (!r.width || !r.height) return;
+              var rx = ((ev.clientX - r.left) / r.width) * 100;
+              var ry = ((ev.clientY - r.top) / r.height) * 100;
+              var tiltY = ((rx - 50) / 50) * 6;
+              var tiltX = -((ry - 50) / 50) * 5;
+              holoPassCard.style.setProperty('--px', rx.toFixed(1) + '%');
+              holoPassCard.style.setProperty('--py', ry.toFixed(1) + '%');
+              holoPassCard.style.transform = 'rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg)';
+            });
+            holoPassCard.addEventListener('pointerleave', function () {
+              holoPassCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            });
+          }
 
-            if (!lic || !name || !hospital || !email) return;
-            if (submitBtn) submitBtn.disabled = true;
+          // Form Submit
+          var onsiteForm = document.getElementById('onsiteForm');
+          if (onsiteForm) {
+            onsiteForm.addEventListener('submit', async function (e) {
+              e.preventDefault();
+              var submitBtn = document.getElementById('submitBtn');
+              var isEn = currentLang === 'en';
+              var email = inpEmail ? inpEmail.value.trim().toLowerCase() : '';
+              var lic = isEn ? generateIntlId(email) : (inpLicense ? inpLicense.value.trim().toUpperCase() : '');
+              var name = inpName ? inpName.value.trim() : '';
+              var nameEN = isEn ? name : ((inpNameEn && inpNameEn.value.trim()) || name);
+              var role = inpRole ? inpRole.value : 'พยาบาล';
+              var hospital = inpHospital ? inpHospital.value.trim() : '';
+              var regionOrCountry = inpRegionOrCountry ? inpRegionOrCountry.value : '';
+              var dietary = inpDietary ? inpDietary.value : 'standard';
+              var ev = EVENTS.find(function (x) { return x.id === selectedEventId; }) || EVENTS[0];
 
-            var passCode = ev.code + '-' + lic.slice(-4) + '-' + Math.floor(100 + Math.random() * 900);
-            var rec = {
-              license: lic,
-              learnerRefCode: lic,
-              learnerTrack: isEn ? 'international' : 'thai',
-              name: name,
-              nameEN: nameEN,
-              professionGroup: role,
-              hospital: hospital,
-              regionOrCountry: regionOrCountry,
-              dietary: dietary,
-              email: email,
-              eventId: ev.id,
-              eventName: isEn ? ev.titleEN : ev.titleTH,
-              passCode: passCode,
-              isExemptHours: true,
-              registeredAt: new Date().toISOString()
-            };
+              if (!lic || !name || !hospital || !email) return;
+              if (submitBtn) submitBtn.disabled = true;
 
-            try {
-              var cloud = await getCloudHandle();
-              if (cloud && cloud.db) {
-                await cloud.setDoc(
-                  cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations', ev.id + '_' + lic),
-                  rec,
-                  { merge: true }
-                );
-              }
-              try { localStorage.setItem('rjcloud_onsite_last_pass', JSON.stringify(rec)); } catch (_) {}
-            } catch (err) {
-              console.warn('Onsite cloud save warning:', err);
-            }
+              var passCode = ev.code + '-' + lic.slice(-4) + '-' + Math.floor(100 + Math.random() * 900);
+              var rec = {
+                license: lic,
+                learnerRefCode: lic,
+                learnerTrack: isEn ? 'international' : 'thai',
+                name: name,
+                nameEN: nameEN,
+                professionGroup: role,
+                hospital: hospital,
+                regionOrCountry: regionOrCountry,
+                dietary: dietary,
+                email: email,
+                eventId: ev.id,
+                eventName: isEn ? ev.titleEN : ev.titleTH,
+                passCode: passCode,
+                isExemptHours: true,
+                registeredAt: new Date().toISOString()
+              };
 
-            playSuccessChime(isEn);
-            burstCelebrationPetals();
-            displayDigitalPass(rec);
-            if (submitBtn) submitBtn.disabled = false;
-            showToast(COPY[currentLang].toastOk);
-          });
-        }
-
-        // Lookup Existing Pass
-        var lookupForm = document.getElementById('lookupForm');
-        if (lookupForm) {
-          lookupForm.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            var q = inpLookupQuery ? inpLookupQuery.value.trim().toLowerCase() : '';
-            if (!q) return;
-            if (lookupMsg) lookupMsg.classList.add('hidden');
-            var btn = document.getElementById('btnLookupSubmit');
-            if (btn) btn.disabled = true;
-
-            var found = null;
-            try {
-              var raw = localStorage.getItem('rjcloud_onsite_last_pass');
-              if (raw) {
-                var rec = JSON.parse(raw);
-                if (
-                  String(rec.license || '').toLowerCase() === q ||
-                  String(rec.email || '').toLowerCase() === q ||
-                  String(rec.passCode || '').toLowerCase() === q
-                ) {
-                  found = rec;
-                }
-              }
-            } catch (_) {}
-
-            if (!found) {
               try {
                 var cloud = await getCloudHandle();
                 if (cloud && cloud.db) {
-                  var snap = await cloud.getDocs(cloud.collection(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations'));
-                  snap.forEach(function (d) {
-                    if (found) return;
-                    var v = d.data();
-                    if (
-                      String(v.license || '').toLowerCase() === q ||
-                      String(v.email || '').toLowerCase() === q ||
-                      String(v.passCode || '').toLowerCase() === q
-                    ) {
-                      found = v;
-                    }
-                  });
+                  await cloud.setDoc(
+                    cloud.doc(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations', ev.id + '_' + lic),
+                    rec,
+                    { merge: true }
+                  );
                 }
-              } catch (_) {}
-            }
+              } catch (err) {
+                console.warn('Onsite cloud save warning:', err);
+              }
 
-            if (btn) btn.disabled = false;
-            if (found) {
-              displayDigitalPass(found);
-            } else if (lookupMsg) {
-              lookupMsg.textContent = COPY[currentLang].lookupNotFound;
-              lookupMsg.classList.remove('hidden');
-            }
-          });
-        }
-
-        if (modeTabsWrap) {
-          modeTabsWrap.querySelectorAll('[data-mode-tab]').forEach(function (btn) {
-            btn.addEventListener('click', function () { switchModeTab(btn.getAttribute('data-mode-tab')); });
-          });
-        }
-        if (btnToggleAgenda) {
-          btnToggleAgenda.addEventListener('click', function () {
-            agendaExpanded = !agendaExpanded;
-            renderAgendaBox();
-          });
-        }
-        if (inpEmail) inpEmail.addEventListener('input', syncIntlAutoIdPreview);
-
-        var btnOpenSaved = document.getElementById('btnOpenSavedPass');
-        if (btnOpenSaved) {
-          btnOpenSaved.addEventListener('click', function () {
-            try {
-              var rec = JSON.parse(localStorage.getItem('rjcloud_onsite_last_pass') || 'null');
-              if (rec) displayDigitalPass(rec);
-            } catch (_) {}
-          });
-        }
-
-        var btnPng = document.getElementById('btnDownloadPassPng');
-        if (btnPng) btnPng.addEventListener('click', downloadHdPassPng);
-
-        var btnShare = document.getElementById('btnSharePass');
-        if (btnShare) btnShare.addEventListener('click', shareDigitalPass);
-
-        var btnCal = document.getElementById('btnAddCalendar');
-        if (btnCal) btnCal.addEventListener('click', downloadCalendarIcs);
-
-        var btnCopy = document.getElementById('btnCopyPassCode');
-        if (btnCopy) {
-          btnCopy.addEventListener('click', function () {
-            if (!activePassRec) return;
-            copyFallback(activePassRec.passCode, COPY[currentLang].toastCopy);
-          });
-        }
-
-        var btnRegAnother = document.getElementById('btnRegisterAnother');
-        if (btnRegAnother) {
-          btnRegAnother.addEventListener('click', function () {
-            if (onsiteForm) onsiteForm.reset();
-            switchModeTab('register');
-            syncIntlAutoIdPreview();
-          });
-        }
-
-        if (langSwitch) {
-          langSwitch.querySelectorAll('[data-set-lang]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              currentLang = btn.getAttribute('data-set-lang') === 'en' ? 'en' : 'th';
-              try { localStorage.setItem('rjcloud_lang_v2', currentLang); } catch (_) {}
-              applyLangUi();
+              ev.seatsUsed = Math.min(ev.seatsMax, ev.seatsUsed + 1);
+              savePassToWallet(rec);
+              playSuccessChime(isEn);
+              burstCelebrationPetals();
+              displayDigitalPass(rec);
+              if (submitBtn) submitBtn.disabled = false;
+              showToast(COPY[currentLang].toastOk);
             });
-          });
-        }
+          }
 
-        if (themeBtn) {
-          themeBtn.addEventListener('click', function () {
-            var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            if (themeIcon) themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
-            try { localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
-          });
-        }
+          // Lookup Existing Pass (Checks Multi-Pass Wallet + Firestore)
+          var lookupForm = document.getElementById('lookupForm');
+          if (lookupForm) {
+            lookupForm.addEventListener('submit', async function (e) {
+              e.preventDefault();
+              var q = inpLookupQuery ? inpLookupQuery.value.trim().toLowerCase() : '';
+              if (!q) return;
+              if (lookupMsg) lookupMsg.classList.add('hidden');
+              var btn = document.getElementById('btnLookupSubmit');
+              if (btn) btn.disabled = true;
 
-        if (themeIcon) {
-          themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+              var found = null;
+              var wallet = loadWalletPasses();
+              for (var i = 0; i < wallet.length; i++) {
+                var item = wallet[i];
+                if (
+                  String(item.license || '').toLowerCase() === q ||
+                  String(item.email || '').toLowerCase() === q ||
+                  String(item.passCode || '').toLowerCase() === q
+                ) {
+                  found = item;
+                  break;
+                }
+              }
+
+              if (!found) {
+                try {
+                  var cloud = await getCloudHandle();
+                  if (cloud && cloud.db) {
+                    var snap = await cloud.getDocs(cloud.collection(cloud.db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations'));
+                    snap.forEach(function (d) {
+                      if (found) return;
+                      var v = d.data();
+                      if (
+                        String(v.license || '').toLowerCase() === q ||
+                        String(v.email || '').toLowerCase() === q ||
+                        String(v.passCode || '').toLowerCase() === q
+                      ) {
+                        found = v;
+                      }
+                    });
+                  }
+                } catch (_) {}
+              }
+
+              if (btn) btn.disabled = false;
+              if (found) {
+                savePassToWallet(found);
+                displayDigitalPass(found);
+              } else if (lookupMsg) {
+                lookupMsg.textContent = COPY[currentLang].lookupNotFound;
+                lookupMsg.classList.remove('hidden');
+              }
+            });
+          }
+
+          if (modeTabsWrap) {
+            modeTabsWrap.querySelectorAll('[data-mode-tab]').forEach(function (btn) {
+              btn.addEventListener('click', function () { switchModeTab(btn.getAttribute('data-mode-tab')); });
+            });
+          }
+          if (btnToggleAgenda) {
+            btnToggleAgenda.addEventListener('click', function () {
+              agendaExpanded = !agendaExpanded;
+              renderAgendaBox();
+            });
+          }
+          if (inpEmail) inpEmail.addEventListener('input', syncIntlAutoIdPreview);
+
+          var btnAutoFill = document.getElementById('btnAutoFillProfile');
+          if (btnAutoFill) btnAutoFill.addEventListener('click', applyProfileAutoFill);
+
+          var btnOpenSaved = document.getElementById('btnOpenSavedPass');
+          if (btnOpenSaved) {
+            btnOpenSaved.addEventListener('click', function () {
+              var passes = loadWalletPasses();
+              if (passes.length > 0) displayDigitalPass(passes[0]);
+            });
+          }
+
+          var btnQrZoom = document.getElementById('btnOpenQrLightbox');
+          if (btnQrZoom) btnQrZoom.addEventListener('click', openQrLightbox);
+          var btnCloseQr = document.getElementById('btnCloseQrLightbox');
+          if (btnCloseQr) btnCloseQr.addEventListener('click', closeQrLightbox);
+          if (qrLightbox) {
+            qrLightbox.addEventListener('click', function (ev) {
+              if (ev.target === qrLightbox) closeQrLightbox();
+            });
+          }
+
+          var btnPng = document.getElementById('btnDownloadPassPng');
+          if (btnPng) btnPng.addEventListener('click', downloadHdPassPng);
+
+          var btnShare = document.getElementById('btnSharePass');
+          if (btnShare) btnShare.addEventListener('click', shareDigitalPass);
+
+          var btnCal = document.getElementById('btnAddCalendar');
+          if (btnCal) btnCal.addEventListener('click', downloadCalendarIcs);
+
+          var btnPrint = document.getElementById('btnPrintPass');
+          if (btnPrint) btnPrint.addEventListener('click', function () { window.print(); });
+
+          var btnCopy = document.getElementById('btnCopyPassCode');
+          if (btnCopy) {
+            btnCopy.addEventListener('click', function () {
+              if (!activePassRec) return;
+              copyFallback(activePassRec.passCode, COPY[currentLang].toastCopy);
+            });
+          }
+
+          var btnRegAnother = document.getElementById('btnRegisterAnother');
+          if (btnRegAnother) {
+            btnRegAnother.addEventListener('click', function () {
+              if (onsiteForm) onsiteForm.reset();
+              switchModeTab('register');
+              syncIntlAutoIdPreview();
+            });
+          }
+
+          if (langSwitch) {
+            langSwitch.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                currentLang = btn.getAttribute('data-set-lang') === 'en' ? 'en' : 'th';
+                try { localStorage.setItem('rjcloud_lang_v2', currentLang); } catch (_) {}
+                applyLangUi();
+              });
+            });
+          }
+
+          if (themeBtn) {
+            themeBtn.addEventListener('click', function () {
+              var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+              document.documentElement.setAttribute('data-theme', next);
+              if (themeIcon) themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
+              try { localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
+            });
+          }
+
+          if (themeIcon) {
+            themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+          }
+
+          applyLangUi();
+          if (countdownTimer) clearInterval(countdownTimer);
+          countdownTimer = setInterval(updateCountdownBadge, 1000);
+          syncLiveSeatsFromCloud();
+        } catch (err) {
+          console.warn('Onsite init error:', err);
         }
-        applyLangUi();
       }
 
       if (document.readyState === 'loading') {
