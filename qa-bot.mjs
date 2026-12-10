@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.108)
+ * ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.109)
  * File: qa-bot.mjs (Standalone Node.js + Playwright Runner)
  *
- * อัปเกรดใน v2027.108:
+ * อัปเกรดใน v2027.109:
+ * 0. Strict #app-root Scoped Selectors — เจาะจงปุ่ม submit, aside, Send และ canvas
+ *    ให้อยู่เฉพาะภายใน #app-root ป้องกัน Playwright strict mode ชนกับ #ocMentorDrawer
  * 1. Comment-Safe Static Audit — ตัดคอมเมนต์ HTML/JS ออกก่อนตรวจ alert()/confirm()
  *    ป้องกัน False Positive จากคอมเมนต์ เช่น <!-- Zero alert()/confirm() -->
  * 2. Keynote Overlay Auto-Dismiss — กดปิดการ์ดต้อนรับ #rjKeynoteWelcomeOverlay
@@ -479,7 +481,7 @@ function createTestCollector(reportDir) {
 // ============================================================================
 async function main() {
   console.log('\n🤖 ==============================================================');
-  console.log('   ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.108)');
+  console.log('   ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.109)');
   console.log('==============================================================\n');
 
   let playwright;
@@ -595,7 +597,7 @@ async function main() {
             await page.waitForSelector('input[type="email"][placeholder="name@hospital.org"]', { state: 'visible' });
 
             await page.fill('input[type="email"][placeholder="name@hospital.org"]', 'qa.intl.bot@hospital.org');
-            await page.locator('button[type="submit"]').click();
+            await page.locator('#app-root button[type="submit"]').click();
 
             await page.waitForSelector('input[placeholder*="Dr. Sarah Chen"]', { state: 'visible' });
 
@@ -609,13 +611,13 @@ async function main() {
 
             await page.fill('input[placeholder*="Dr. Sarah Chen"]', 'Dr. QA Automation');
             await page.fill('input[placeholder*="Singapore General Hospital"]', 'Singapore General Hospital');
-            await page.locator('button[type="submit"]').click();
+            await page.locator('#app-root button[type="submit"]').click();
 
             await page.waitForSelector('input[aria-label="OTP digit 1"]', { state: 'visible' });
             for (let i = 1; i <= 6; i++) {
               await page.fill(`input[aria-label="OTP digit ${i}"]`, String(i));
             }
-            await page.locator('button[type="submit"]').click();
+            await page.locator('#app-root button[type="submit"]').click();
 
             await page.waitForSelector('text=LESSON 1 /', { state: 'visible' });
 
@@ -635,20 +637,20 @@ async function main() {
           'E2E-EN-03',
           'ห้องเรียน (EN): ทดสอบค้นหาสารบัญ, ตัวกรองหมวด, ปุ่ม 1-Min Briefing และถาม AI Tutor',
           async () => {
-            await page.locator('button.syllabus-chip', { hasText: 'Brain Death' }).click();
-            await page.fill('input[placeholder="Search module or number..."]', '12');
-            const visibleItemsText = await page.locator('aside').innerText();
+            await page.locator('#app-root button.syllabus-chip', { hasText: 'Brain Death' }).click();
+            await page.fill('#app-root input[placeholder="Search module or number..."]', '12');
+            const visibleItemsText = await page.locator('#app-root aside').innerText();
             collector.assert(visibleItemsText.includes('Brain Death') || visibleItemsText.includes('12'), 'การค้นหาบทที่ 12 ไม่แสดงผล');
 
-            await page.fill('input[placeholder="Search module or number..."]', '');
-            await page.locator('button.syllabus-chip', { hasText: 'All' }).click();
-            await page.locator('header button', { hasText: 'AI Tutor' }).click();
-            await page.waitForSelector('input[placeholder="Ask any clinical question..."]', { state: 'visible' });
-            await page.fill('input[placeholder="Ask any clinical question..."]', 'What is kidney cold chain temperature?');
-            await page.locator('form button[type="submit"]', { hasText: 'Send' }).click();
+            await page.fill('#app-root input[placeholder="Search module or number..."]', '');
+            await page.locator('#app-root button.syllabus-chip', { hasText: 'All' }).click();
+            await page.locator('#app-root header button', { hasText: 'AI Tutor' }).click();
+            await page.waitForSelector('#app-root input[placeholder="Ask any clinical question..."]', { state: 'visible' });
+            await page.fill('#app-root input[placeholder="Ask any clinical question..."]', 'What is kidney cold chain temperature?');
+            await page.locator('#app-root form button[type="submit"]', { hasText: 'Send' }).click();
             await page.waitForSelector('text=2–4°C', { timeout: 10000 });
 
-            await page.locator('div.fixed button.neu-btn').first().click();
+            await page.locator('#app-root div.fixed button.neu-btn').first().click();
             return 'สารบัญ, ตัวกรองหมวด และ AI Tutor Modal ทำงานครบถ้วน (ใช้ Mock Gemini = 0 โควต้า)';
           },
           page
@@ -700,13 +702,13 @@ async function main() {
             for (let qi = 0; qi < EN_CORRECT_ANSWERS.length; qi++) {
               await page.locator(`#qcard_${qi} button.neu-step-pill`).nth(EN_CORRECT_ANSWERS[qi]).click();
             }
-            await page.locator('button', { hasText: 'Submit Post-Test' }).click();
+            await page.locator('#app-root button', { hasText: 'Submit Post-Test' }).click();
 
-            await page.waitForSelector('canvas', { state: 'visible' });
+            await page.waitForSelector('#app-root canvas', { state: 'visible' });
             await page.waitForTimeout(450);
 
             const canvasInfo = await page.evaluate(() => {
-              const cv = document.querySelector('canvas');
+              const cv = document.querySelector('#app-root canvas');
               if (!cv) return { ok: false, w: 0, h: 0 };
               const ctx = cv.getContext('2d');
               const data = ctx.getImageData(0, 0, Math.min(200, cv.width), Math.min(200, cv.height)).data;
@@ -761,19 +763,19 @@ async function main() {
 
           await mPage.waitForSelector('input[placeholder="เช่น 4511128901"]', { state: 'visible' });
           await mPage.fill('input[placeholder="เช่น 4511128901"]', '4511998877');
-          await mPage.locator('button[type="submit"]').tap();
+          await mPage.locator('#app-root button[type="submit"]').tap();
 
           await mPage.waitForSelector('input[placeholder="เช่น พว.ใจดี มีเมตตา"]', { state: 'visible' });
           await mPage.fill('input[placeholder="เช่น พว.ใจดี มีเมตตา"]', 'พว.ทดสอบ อัตโนมัติ');
           await mPage.fill('input[placeholder="เช่น รพ.ราชวิถี"]', 'โรงพยาบาลราชวิถี');
           await mPage.fill('input[placeholder="name@hospital.go.th"]', 'qa.thai@rajavithi.go.th');
-          await mPage.locator('button[type="submit"]').tap();
+          await mPage.locator('#app-root button[type="submit"]').tap();
 
           await mPage.waitForSelector('input[aria-label="OTP digit 1"]', { state: 'visible' });
           for (let i = 1; i <= 6; i++) {
             await mPage.fill(`input[aria-label="OTP digit ${i}"]`, '9');
           }
-          await mPage.locator('button[type="submit"]').tap();
+          await mPage.locator('#app-root button[type="submit"]').tap();
           await mPage.waitForSelector('text=สารบัญบทเรียน', { state: 'visible' });
 
           const overflow = await mPage.evaluate(
