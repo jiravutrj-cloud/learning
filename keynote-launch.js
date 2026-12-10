@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.102-spatial-glass-keynote';
+  var VERSION = '2027.103-spatial-glass-keynote';
   if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === VERSION) {
     return;
   }
@@ -803,34 +803,49 @@
   // 4. STYLES (VISIONOS SPATIAL GLASS + CHAMPAGNE CAPSULE + MENTOR FAB GUARD)
   // ==========================================================================
   function injectStylesOnce() {
-    if (document.getElementById('rj-keynote-v102-style')) return;
-    ['rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style', 'rj-keynote-v53-style', 'rj-keynote-v99-style'].forEach(function (id) {
+    if (document.getElementById('rj-keynote-v103-style')) return;
+    ['rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style', 'rj-keynote-v53-style', 'rj-keynote-v99-style', 'rj-keynote-v102-style'].forEach(function (id) {
       var old = document.getElementById(id);
       if (old) old.remove();
     });
     var st = document.createElement('style');
-    st.id = 'rj-keynote-v102-style';
+    st.id = 'rj-keynote-v103-style';
     st.textContent = [
       'body.rj-on-hero-launch #ocMentorFab, body.rj-on-hero-launch #ocMentorDrawer { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }',
       '.kn-orig-enter-hidden { display: none !important; }',
 
-      '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.35rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(94vw,580px);pointer-events:none;font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .35s ease;}',
+      '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.15rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(95vw,580px);pointer-events:none;font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .35s ease;}',
       '#rjKeynoteDock.is-hidden{opacity:0;pointer-events:none;}',
-      '#rjKeynoteDock .kn-row{display:inline-flex;align-items:center;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:center;padding:5px 7px;border-radius:9999px;background:rgba(10,16,30,0.44);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(22px) saturate(175%);-webkit-backdrop-filter:blur(22px) saturate(175%);box-shadow:0 14px 36px -10px rgba(4,8,20,0.56),inset 0 1px 0 rgba(255,255,255,0.22);}',
-      '#rjKeynoteDock .kn-btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 15px;border-radius:9999px;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.24);color:#ffffff;text-shadow:0 1px 6px rgba(6,12,28,0.58);font-size:11.5px;font-weight:700;cursor:pointer;user-select:none;transition:transform .18s cubic-bezier(.22,1,.36,1),background .2s ease,border-color .2s ease,box-shadow .2s ease;}',
+      '#rjKeynoteDock .kn-row{display:inline-flex;align-items:center;gap:6px;pointer-events:auto;flex-wrap:nowrap;justify-content:center;max-width:100%;padding:4px 6px;border-radius:9999px;background:rgba(10,16,30,0.46);border:1px solid rgba(255,255,255,0.20);backdrop-filter:blur(22px) saturate(175%);-webkit-backdrop-filter:blur(22px) saturate(175%);box-shadow:0 14px 36px -10px rgba(4,8,20,0.56),inset 0 1px 0 rgba(255,255,255,0.22);}',
+      '#rjKeynoteDock .kn-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 13px;border-radius:9999px;white-space:nowrap;flex-shrink:0;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.24);color:#ffffff;text-shadow:0 1px 6px rgba(6,12,28,0.58);font-size:11.5px;font-weight:700;line-height:1.15;cursor:pointer;user-select:none;transition:transform .18s cubic-bezier(.22,1,.36,1),background .2s ease,border-color .2s ease,box-shadow .2s ease;}',
       '#rjKeynoteDock .kn-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,0.20);border-color:rgba(253,230,138,0.75);}',
       '#rjKeynoteDock .kn-btn.is-on{background:linear-gradient(135deg,rgba(20,184,166,0.34),rgba(253,230,138,0.22));border-color:rgba(253,230,138,0.88);box-shadow:0 0 18px rgba(253,230,138,0.28),inset 0 1px 0 rgba(255,255,255,0.42);}',
+      '#rjKeynoteDock .kn-lbl-short{display:none;}',
       '.kn-eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;}',
       '.kn-eq span{width:2.5px;height:100%;border-radius:999px;background:linear-gradient(180deg,#fde68a,#5eead4);animation:knEqBounce .68s ease-in-out infinite;transform-origin:bottom;}',
       '.kn-eq span:nth-child(2){animation-delay:.15s;}',
       '.kn-eq span:nth-child(3){animation-delay:.30s;}',
       '@keyframes knEqBounce{0%,100%{transform:scaleY(.28);}50%{transform:scaleY(1);}}',
 
-      '.kn-mini-lang{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;min-height:36px;min-width:86px;border-radius:9999px;background:rgba(10,14,26,0.58);border:1px solid rgba(253,230,138,0.46);user-select:none;}',
+      '.kn-mini-lang{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;min-height:34px;min-width:80px;flex-shrink:0;border-radius:9999px;background:rgba(10,14,26,0.58);border:1px solid rgba(253,230,138,0.46);user-select:none;}',
       '.kn-mini-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9999px;background:linear-gradient(180deg,#fffdf8 0%,#f6e9d5 100%);box-shadow:0 4px 12px rgba(0,0,0,0.32);transform:translate3d(0%,0,0);transition:transform .44s cubic-bezier(.22,1,.36,1);pointer-events:none;z-index:1;}',
       '.kn-mini-lang[data-lang="en"] .kn-mini-thumb{transform:translate3d(100%,0,0);}',
       '.kn-mini-opt{position:relative;z-index:2;border:none;background:transparent;padding:4px 9px;font-family:"JetBrains Mono","Prompt",sans-serif;font-size:10.5px;font-weight:700;color:rgba(255,255,255,0.88);cursor:pointer;transition:color .32s ease;}',
       '.kn-mini-opt.is-active{color:#1c1917;}',
+
+      '@media (max-width: 639px){',
+        '#rjKeynoteDock{top:calc(4.05rem + env(safe-area-inset-top,0px));max-width:96vw;}',
+        '#rjKeynoteDock .kn-row{gap:5px;padding:4px 5px;}',
+        '#rjKeynoteDock .kn-btn{min-height:32px;padding:4px 10px;font-size:10.5px;gap:4px;}',
+        '#rjKeynoteDock .kn-lbl-full{display:none;}',
+        '#rjKeynoteDock .kn-lbl-short{display:inline;}',
+        '.kn-mini-lang{min-height:32px;min-width:68px;padding:2.5px;}',
+        '.kn-mini-thumb{top:2.5px;bottom:2.5px;left:2.5px;width:calc(50% - 2.5px);}',
+        '.kn-mini-opt{padding:3px 7px;font-size:10px;}',
+      '}',
+      '@media (max-width: 340px){',
+        '#rjKeynoteDock .kn-row{flex-wrap:wrap;border-radius:20px;padding:6px;}',
+      '}',
 
       '.kn-split-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin:4px auto 2px;}',
       '.kn-split-hint{font-family:"JetBrains Mono","Anuphan",sans-serif;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(254,243,199,0.88);text-shadow:0 1px 8px rgba(8,10,18,0.82);}',
@@ -866,16 +881,20 @@
       var active = voicePlaying || voiceLoading;
       btnVoiceEl.classList.toggle('is-on', active);
       btnVoiceEl.innerHTML = active
-        ? '<span class="kn-eq" aria-hidden="true"><span></span><span></span><span></span></span><span>' +
-            (isEn ? 'Stop AI Voice' : 'หยุดเสียง AI') + '</span>'
-        : '<span>🔊</span><span>' +
-            (isEn ? 'Listen Keynote (EN)' : 'ฟังแนะนำ e-Learning (ไทย)') + '</span>';
+        ? '<span class="kn-eq" aria-hidden="true"><span></span><span></span><span></span></span>' +
+            '<span class="kn-lbl-full">' + (isEn ? 'Stop AI Voice' : 'หยุดเสียง AI') + '</span>' +
+            '<span class="kn-lbl-short">' + (isEn ? 'Stop' : 'หยุดเสียง') + '</span>'
+        : '<span>🔊</span>' +
+            '<span class="kn-lbl-full">' + (isEn ? 'Listen Keynote (EN)' : 'ฟังแนะนำ e-Learning (ไทย)') + '</span>' +
+            '<span class="kn-lbl-short">' + (isEn ? 'AI Voice' : 'เสียง AI') + '</span>';
     }
     if (btnMusicEl) {
       btnMusicEl.classList.toggle('is-on', musicOn);
-      btnMusicEl.textContent = musicOn
-        ? (isEn ? '♪ Dawn Score: On' : '♪ เพลงอรุณรุ่ง: เปิด')
-        : (isEn ? '♪ Dawn Score: Off' : '♪ เพลงอรุณรุ่ง: ปิด');
+      btnMusicEl.innerHTML = musicOn
+        ? '<span class="kn-lbl-full">' + (isEn ? '♪ Dawn Score: On' : '♪ เพลงอรุณรุ่ง: เปิด') + '</span>' +
+            '<span class="kn-lbl-short">' + (isEn ? '♪ Score: On' : '♪ เพลง: เปิด') + '</span>'
+        : '<span class="kn-lbl-full">' + (isEn ? '♪ Dawn Score: Off' : '♪ เพลงอรุณรุ่ง: ปิด') + '</span>' +
+            '<span class="kn-lbl-short">' + (isEn ? '♪ Score: Off' : '♪ เพลง: ปิด') + '</span>';
     }
   }
 
