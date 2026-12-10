@@ -1,28 +1,30 @@
 #!/usr/bin/env node
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.106)
+ * ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.107)
  * File: qa-bot.mjs (Standalone Node.js + Playwright Runner)
  *
  * คุณสมบัติหลัก:
  * 1. Built-in Local Static Server — เปิดเซิร์ฟเวอร์จำลองในตัวอัตโนมัติ (หรือรับ --url= เพื่อเทสต์เว็บจริง)
- * 2. Static Code Integrity Audit — ตรวจจับตัวคั่น "... existing code ...", โค้ดแหว่ง และเช็กโครงสร้างไฟล์
- * 3. Zero-Pollution & Zero-Quota Shield — ดักจับ (Intercept) คำขอไปยัง Firestore, Apps Script OTP
+ * 2. Smart Domain-Aware Suite — แยกชุดหน้าทดสอบอัตโนมัติระหว่าง learn.coerj.com (ห้อง B)
+ *    และ www.coerj.com (ห้อง A) ไม่เกิด 404 ข้ามโดเมน
+ * 3. Static Code Integrity Audit — ตรวจจับตัวคั่น "... existing code ...", โค้ดแหว่ง และเช็กโครงสร้างไฟล์
+ * 4. Zero-Pollution & Zero-Quota Shield — ดักจับ (Intercept) คำขอไปยัง Firestore, Apps Script OTP
  *    และ Cloudflare Worker Gemini/TTS ทำให้ไม่เขียนข้อมูลขยะขึ้นฐานข้อมูลจริงและไม่กินโควต้า 6 คีย์ฟรี
- * 4. Full 5-Step E2E Testing สำหรับ learning-index.html / index.html:
+ * 5. Full 5-Step E2E Testing สำหรับ learning-index.html / index.html:
  *    - ทดสอบหน้า Hero ต้นดอกท้อ + แคปซูลเลือกภาษา บน Desktop (1440×900) และ Mobile (390×844)
  *    - ทดสอบ International Track (EN): ออกรหัส INT-2027-XXXXXX อัตโนมัติ, ตรวจ PDPA ไร้เลข Passport,
  *      Mock OTP, ห้องเรียน + สารบัญ + AI Tutor, Pre-test, จำลองกลับจาก AI Skill Lab, Post-test ≥80%,
  *      ตรวจพิกเซล Canvas ใบประกาศฯ 2 ภาษา และลิงก์ Verify QR
  *    - ทดสอบ Thai Clinical Track (TH): เลขใบประกอบวิชาชีพไทย, Mock OTP, ห้องเรียนภาษาไทย, Pre-test
- * 5. Multi-Page Smoke Guard — ตรวจจับอาการจอขาว & Console Error อัตโนมัติสำหรับทุกไฟล์ HTML ในโปรเจกต์
- * 6. HTML Visual Report — สร้างไฟล์รายงานสวยพร้อมภาพหน้าจอที่ ./qa-report/index.html
+ * 6. Multi-Page Smoke Guard + HTML Visual Report (./qa-report/index.html)
  *
  * วิธีรันในเครื่อง (หรือใน GitHub Actions):
  *   npm install --no-save playwright && npx playwright install chromium
  *   node qa-bot.mjs                          # ทดสอบไฟล์ในโฟลเดอร์ปัจจุบัน
  *   node qa-bot.mjs --file=learning-index.html
  *   node qa-bot.mjs --url=https://learn.coerj.com --smoke-only
+ *   node qa-bot.mjs --url=https://www.coerj.com --smoke-only
  * ============================================================================
  */
 
@@ -95,7 +97,6 @@ function startStaticServer(rootDir) {
         if (relPath === '/' || relPath === '') relPath = '/index.html';
 
         const fullPath = path.resolve(rootDir, '.' + relPath);
-        // ป้องกัน Directory Traversal
         if (!fullPath.startsWith(rootDir)) {
           res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
           res.end('Forbidden');
@@ -122,7 +123,6 @@ function startStaticServer(rootDir) {
     });
 
     server.on('error', reject);
-    // พอร์ต 0 ให้ระบบสุ่มพอร์ตว่างบน 127.0.0.1 (ตรงกับ Allowlist ของ organ cloud 2.0)
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
       resolve({
@@ -151,12 +151,10 @@ function runStaticCodeAudit(rootDir) {
       const content = fs.readFileSync(fullPath, 'utf8');
       scannedFiles.push(fileName);
 
-      // 1. ตรวจจับตัวคั่นโค้ดแหว่ง "... existing code ..."
       if (/\.{3}\s*existing\s+code\s*\.{3}/i.test(content)) {
         findings.push(`${fileName}: พบตัวคั่น "... existing code ..." ค้างอยู่ในไฟล์ (โค้ดอาจแหว่ง!)`);
       }
 
-      // 2. ตรวจความสมบูรณ์แท็กปิดของไฟล์ HTML
       if (fileName.endsWith('.html')) {
         if (!/<!DOCTYPE\s+html>/i.test(content)) {
           findings.push(`${fileName}: ไม่พบ <!DOCTYPE html> ที่ส่วนหัวไฟล์`);
@@ -166,12 +164,10 @@ function runStaticCodeAudit(rootDir) {
         }
       }
 
-      // 3. ตรวจห้ามใช้ alert() / confirm() ในซอร์สโค้ด
       if (/\b(?:window\.)?(alert|confirm)\s*\(/.test(content)) {
         findings.push(`${fileName}: พบการใช้ alert() หรือ confirm() ซึ่งอาจติดข้อจำกัดเบราว์เซอร์/iFrame`);
       }
 
-      // 4. ตรวจคลิปซ้ำในเครื่องมือสร้างเสียง
       if (/audio_studio_exporter/i.test(fileName)) {
         const idMatches = content.match(/\bid:\s*['"]([a-z0-9_]+)['"]/gi) || [];
         const seen = new Set();
@@ -204,7 +200,6 @@ async function attachZeroPollutionNetworkShield(page) {
     mockedTtsCalls: 0
   };
 
-  // 1. บล็อกการเขียนข้อมูลขึ้น Firestore & Firebase Auth จริง (ป้องกันข้อมูลขยะ)
   await page.route('**/*firestore.googleapis.com/**', async (route) => {
     telemetry.blockedWrites += 1;
     await route.abort('blockedbyclient');
@@ -214,7 +209,6 @@ async function attachZeroPollutionNetworkShield(page) {
     await route.abort('blockedbyclient');
   });
 
-  // 2. จำลองคำตอบของ Cloudflare Worker & Google Apps Script (OTP + AI + TTS)
   const gatewayHandler = async (route) => {
     const req = route.request();
     if (req.method() !== 'POST') {
@@ -440,10 +434,9 @@ function createTestCollector(reportDir) {
 // ============================================================================
 async function main() {
   console.log('\n🤖 ==============================================================');
-  console.log('   ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.106)');
+  console.log('   ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.107)');
   console.log('==============================================================\n');
 
-  // โหลด Playwright แบบไดนามิกพร้อมแจ้งวิธีติดตั้งชัดเจนหากยังไม่มีในเครื่อง
   let playwright;
   try {
     playwright = await import('playwright');
@@ -458,7 +451,11 @@ async function main() {
   let staticServer = null;
   let baseUrl = OPTS.url;
 
-  // ค้นหาไฟล์หน้าห้องเรียนอัตโนมัติ (learning-index.html หรือ index.html)
+  // ตรวจจับว่าเป็นฝั่งเว็บไซต์หลัก coerj.com (ห้อง A) หรือฝั่งห้องเรียน learn.coerj.com (ห้อง B)
+  const isPortalDomainTarget = Boolean(
+    OPTS.url && /^https?:\/\/(www\.)?coerj\.com(\/|$)/i.test(OPTS.url)
+  );
+
   const detectedClassroomFile =
     OPTS.classroomFile ||
     (fs.existsSync(path.join(OPTS.dir, 'learning-index.html')) ? 'learning-index.html' : 'index.html');
@@ -488,7 +485,7 @@ async function main() {
     const browser = await playwright.chromium.launch({ headless: OPTS.headless });
 
     // ========================================================================
-    // SUITE 2: INTERNATIONAL TRACK (EN) — FULL 5-STEP E2E + PDPA AUDIT
+    // SUITE 2: PORTAL (coerj.com) OR CLASSROOM (learn.coerj.com) E2E
     // ========================================================================
     const desktopCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -501,186 +498,190 @@ async function main() {
     page.on('pageerror', (err) => pageErrors.push(err.message || String(err)));
 
     const shieldTelemetry = await attachZeroPollutionNetworkShield(page);
-    const classroomUrl = `${baseUrl}/${detectedClassroomFile}`;
 
-    // TEST 2.1: Hero Stage Render & Zero White Screen
-    await collector.runCase(
-      'E2E-EN-01',
-      'หน้า Hero ต้นดอกท้อโหลดสมบูรณ์ (ไม่จอขาว, ไร้ Uncaught Error, ปุ่ม TH/EN ครบ)',
-      async () => {
-        await page.goto(classroomUrl, { waitUntil: 'networkidle' });
-        await page.waitForSelector('#app-root[data-mounted="true"]', { timeout: 20000 });
-        await page.waitForSelector('.hero-lang-capsule', { state: 'visible' });
-
-        const hasOverflow = await page.evaluate(
-          () => document.documentElement.scrollWidth > window.innerWidth + 2
-        );
-        collector.assert(!hasOverflow, 'พบอาการล้นจอด้านข้าง (Horizontal Overflow) บน Desktop');
-        collector.assert(pageErrors.length === 0, 'พบ JS PageError: ' + pageErrors.join(' | '));
-        return 'Mounted #app-root เรียบร้อย ไร้ Error และปุ่มเลือกภาษาชัดเจน';
-      },
-      page
-    );
-
-    if (!OPTS.smokeOnly) {
-      let issuedIntlRefId = '';
-
-      // TEST 2.2: Select English -> Email Lookup -> Auto INT-2027-XXXXXX -> PDPA Zero-Passport Audit
+    if (isPortalDomainTarget) {
+      // โหมดตรวจเว็บหลัก coerj.com (ห้อง A)
       await collector.runCase(
-        'E2E-EN-02',
-        'เส้นทางต่างชาติ (EN): ออกรหัส INT-2027-XXXXXX อัตโนมัติ + ตรวจ PDPA ไม่มีช่อง Passport',
+        'SMOKE-PORTAL',
+        'หน้า Gateway Portal (coerj.com) โหลดครบทั้ง 3 การ์ด ไร้ Error',
         async () => {
-          await page.locator('.hero-lang-capsule button', { hasText: 'English' }).click();
-          await page.waitForSelector('input[type="email"][placeholder="name@hospital.org"]', { state: 'visible' });
+          const res = await page.goto(`${baseUrl}/?view=cards`, { waitUntil: 'networkidle' });
+          collector.assert(res && res.status() < 400, `HTTP Status ${res ? res.status() : 'N/A'}`);
+          await page.waitForSelector('#welcomeCard', { state: 'visible' });
+          await page.waitForSelector('#videoPortalCard', { state: 'visible' });
+          await page.waitForSelector('#moonlitBentoCard', { state: 'visible' });
+          collector.assert(pageErrors.length === 0, 'พบ JS PageError: ' + pageErrors.join(' | '));
+          return 'HTTP 200 • ครบทั้ง 3 การ์ด (#welcomeCard, #videoPortalCard, #moonlitBentoCard) • 0 PageErrors';
+        },
+        page
+      );
+    } else {
+      const classroomUrl = `${baseUrl}/${detectedClassroomFile}`;
 
-          await page.fill('input[type="email"][placeholder="name@hospital.org"]', 'qa.intl.bot@hospital.org');
-          await page.locator('button[type="submit"]').click();
+      // TEST 2.1: Hero Stage Render & Zero White Screen
+      await collector.runCase(
+        'E2E-EN-01',
+        'หน้า Hero ต้นดอกท้อโหลดสมบูรณ์ (ไม่จอขาว, ไร้ Uncaught Error, ปุ่ม TH/EN ครบ)',
+        async () => {
+          await page.goto(classroomUrl, { waitUntil: 'networkidle' });
+          await page.waitForSelector('#app-root[data-mounted="true"]', { timeout: 20000 });
+          await page.waitForSelector('.hero-lang-capsule', { state: 'visible' });
 
-          // รอเข้าสู่หน้า Profile
-          await page.waitForSelector('input[placeholder*="Dr. Sarah Chen"]', { state: 'visible' });
-
-          // ตรวจ PDPA: ต้องไม่มีช่องกรอกเลข Passport ใน DOM เด็ดขาด
-          const passportInputs = await page.locator('input[name*="passport" i], input[placeholder*="passport" i]').count();
-          collector.assert(passportInputs === 0, 'ละเมิด PDPA: พบช่องกรอกเลข Passport ในหน้าลงทะเบียนต่างชาติ!');
-
-          // ตรวจรหัสอ้างอิง INT-2027-XXXXXX
-          const bodyText = await page.locator('body').innerText();
-          const mRef = bodyText.match(/INT-2027-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}/);
-          collector.assert(Boolean(mRef), 'ไม่พบรหัสประจำตัวผู้เรียนอัตโนมัติรูปแบบ INT-2027-XXXXXX');
-          issuedIntlRefId = mRef[0];
-
-          await page.fill('input[placeholder*="Dr. Sarah Chen"]', 'Dr. QA Automation');
-          await page.fill('input[placeholder*="Singapore General Hospital"]', 'Singapore General Hospital');
-          await page.locator('button[type="submit"]').click();
-
-          // รอเข้าสู่หน้า OTP 6 หลัก (ผ่าน Network Shield Mock)
-          await page.waitForSelector('input[aria-label="OTP digit 1"]', { state: 'visible' });
-          for (let i = 1; i <= 6; i++) {
-            await page.fill(`input[aria-label="OTP digit ${i}"]`, String(i));
-          }
-          await page.locator('button[type="submit"]').click();
-
-          // ยืนยันเข้าห้องเรียนสำเร็จ
-          await page.waitForSelector('text=LESSON 1 /', { state: 'visible' });
-
-          // ตรวจ localStorage ว่าไม่มี key passport ปะปน
-          const leakedPassport = await page.evaluate(() => {
-            const raw = localStorage.getItem('rjcloud_user_v2') || '';
-            return /passport/i.test(raw);
-          });
-          collector.assert(!leakedPassport, 'พบคำว่า passport หลุดเข้าไปใน localStorage!');
-
-          return `ออกรหัส ${issuedIntlRefId} สำเร็จ • Mock OTP ผ่าน • ตรวจ PDPA ผ่าน 100%`;
+          const hasOverflow = await page.evaluate(
+            () => document.documentElement.scrollWidth > window.innerWidth + 2
+          );
+          collector.assert(!hasOverflow, 'พบอาการล้นจอด้านข้าง (Horizontal Overflow) บน Desktop');
+          collector.assert(pageErrors.length === 0, 'พบ JS PageError: ' + pageErrors.join(' | '));
+          return 'Mounted #app-root เรียบร้อย ไร้ Error และปุ่มเลือกภาษาชัดเจน';
         },
         page
       );
 
-      // TEST 2.3: Classroom Syllabus Search, Filter, Briefing & AI Tutor Modal
-      await collector.runCase(
-        'E2E-EN-03',
-        'ห้องเรียน (EN): ทดสอบค้นหาสารบัญ, ตัวกรองหมวด, ปุ่ม 1-Min Briefing และถาม AI Tutor',
-        async () => {
-          await page.locator('button.syllabus-chip', { hasText: 'Brain Death' }).click();
-          await page.fill('input[placeholder="Search module or number..."]', '12');
-          const visibleItemsText = await page.locator('aside').innerText();
-          collector.assert(visibleItemsText.includes('Brain Death') || visibleItemsText.includes('12'), 'การค้นหาบทที่ 12 ไม่แสดงผล');
+      if (!OPTS.smokeOnly) {
+        let issuedIntlRefId = '';
 
-          // ล้างช่องค้นหาและลองเปิด AI Tutor Modal
-          await page.fill('input[placeholder="Search module or number..."]', '');
-          await page.locator('button.syllabus-chip', { hasText: 'All' }).click();
-          await page.locator('header button', { hasText: 'AI Tutor' }).click();
-          await page.waitForSelector('input[placeholder="Ask any clinical question..."]', { state: 'visible' });
-          await page.fill('input[placeholder="Ask any clinical question..."]', 'What is kidney cold chain temperature?');
-          await page.locator('form button[type="submit"]', { hasText: 'Send' }).click();
-          await page.waitForSelector('text=2–4°C', { timeout: 10000 });
+        // TEST 2.2: Select English -> Email Lookup -> Auto INT-2027-XXXXXX -> PDPA Zero-Passport Audit
+        await collector.runCase(
+          'E2E-EN-02',
+          'เส้นทางต่างชาติ (EN): ออกรหัส INT-2027-XXXXXX อัตโนมัติ + ตรวจ PDPA ไม่มีช่อง Passport',
+          async () => {
+            await page.locator('.hero-lang-capsule button', { hasText: 'English' }).click();
+            await page.waitForSelector('input[type="email"][placeholder="name@hospital.org"]', { state: 'visible' });
 
-          // ปิดหน้าต่าง AI Tutor
-          await page.locator('div.fixed button.neu-btn').first().click();
-          return 'สารบัญ, ตัวกรองหมวด และ AI Tutor Modal ทำงานครบถ้วน (ใช้ Mock Gemini = 0 โควต้า)';
-        },
-        page
-      );
+            await page.fill('input[type="email"][placeholder="name@hospital.org"]', 'qa.intl.bot@hospital.org');
+            await page.locator('button[type="submit"]').click();
 
-      // TEST 2.4: Pre-test Validation Guard & Submission
-      await collector.runCase(
-        'E2E-EN-04',
-        'STEP 1 Pre-test: ตรวจการแจ้งเตือนเมื่อตอบไม่ครบ และส่งข้อสอบครบ 10 ข้อ',
-        async () => {
-          await page.locator('button.neu-step-pill', { hasText: 'Pre-test' }).click();
-          await page.waitForSelector('#qcard_0', { state: 'visible' });
+            await page.waitForSelector('input[placeholder*="Dr. Sarah Chen"]', { state: 'visible' });
 
-          // กดส่งตอนยังไม่ตอบ -> ต้องไม่ยอมส่งและแสดง Toast เตือน
-          await page.locator('button', { hasText: 'Submit Pre-Test' }).click();
-          await page.waitForSelector('text=Please answer Question 1', { timeout: 5000 });
+            const passportInputs = await page.locator('input[name*="passport" i], input[placeholder*="passport" i]').count();
+            collector.assert(passportInputs === 0, 'ละเมิด PDPA: พบช่องกรอกเลข Passport ในหน้าลงทะเบียนต่างชาติ!');
 
-          // ตอบครบทั้ง 10 ข้อ
-          for (let qi = 0; qi < EN_CORRECT_ANSWERS.length; qi++) {
-            await page.locator(`#qcard_${qi} button.neu-step-pill`).nth(EN_CORRECT_ANSWERS[qi]).click();
-          }
-          await page.locator('button', { hasText: 'Submit Pre-Test' }).click();
-          await page.waitForSelector('text=LESSON 1 /', { state: 'visible' });
-          return 'ระบบดักจับการตอบไม่ครบทำงานถูกต้อง และบันทึกคะแนน Pre-test 10/10 (100%) สำเร็จ';
-        },
-        page
-      );
+            const bodyText = await page.locator('body').innerText();
+            const mRef = bodyText.match(/INT-2027-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}/);
+            collector.assert(Boolean(mRef), 'ไม่พบรหัสประจำตัวผู้เรียนอัตโนมัติรูปแบบ INT-2027-XXXXXX');
+            issuedIntlRefId = mRef[0];
 
-      // TEST 2.5: Simulate AI Skill Lab Return -> Post-test ≥80% -> Bilingual Certificate Canvas & QR Link
-      await collector.runCase(
-        'E2E-EN-05',
-        'STEP 3➔5: จำลองกลับจาก AI Skill Lab ➔ สอบ Post-test 100% ➔ ตรวจ Canvas ใบประกาศฯ 2 ภาษา & Verify QR',
-        async () => {
-          // จำลองผลฝึก AI Skill Lab ใน localStorage แล้วเปิดพารามิเตอร์ ?return=posttest ตาม Flow จริง
-          await page.evaluate((refId) => {
-            localStorage.setItem(
-              'rjcloud_skilllab_history_v2',
-              JSON.stringify([
-                {
-                  score: 94,
-                  license: refId,
-                  decisionCode: 'CONSENT',
-                  timestamp: new Date().toISOString()
-                }
-              ])
-            );
-          }, issuedIntlRefId);
+            await page.fill('input[placeholder*="Dr. Sarah Chen"]', 'Dr. QA Automation');
+            await page.fill('input[placeholder*="Singapore General Hospital"]', 'Singapore General Hospital');
+            await page.locator('button[type="submit"]').click();
 
-          await page.goto(`${classroomUrl}?return=posttest&lang=en`, { waitUntil: 'networkidle' });
-          await page.waitForSelector('#qcard_0', { state: 'visible' });
-
-          // ตอบข้อสอบ Post-test ถูกครบ 10 ข้อ
-          for (let qi = 0; qi < EN_CORRECT_ANSWERS.length; qi++) {
-            await page.locator(`#qcard_${qi} button.neu-step-pill`).nth(EN_CORRECT_ANSWERS[qi]).click();
-          }
-          await page.locator('button', { hasText: 'Submit Post-Test' }).click();
-
-          // รอเปิดหน้า Certificate Studio
-          await page.waitForSelector('canvas', { state: 'visible' });
-          await page.waitForTimeout(450);
-
-          // ตรวจว่า Canvas ใบประกาศนียบัตรวาดพิกเซลจริง (ไม่ว่างเปล่า)
-          const canvasInfo = await page.evaluate(() => {
-            const cv = document.querySelector('canvas');
-            if (!cv) return { ok: false, w: 0, h: 0 };
-            const ctx = cv.getContext('2d');
-            const data = ctx.getImageData(0, 0, Math.min(200, cv.width), Math.min(200, cv.height)).data;
-            let nonWhite = 0;
-            for (let i = 0; i < data.length; i += 4) {
-              if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) nonWhite += 1;
+            await page.waitForSelector('input[aria-label="OTP digit 1"]', { state: 'visible' });
+            for (let i = 1; i <= 6; i++) {
+              await page.fill(`input[aria-label="OTP digit ${i}"]`, String(i));
             }
-            return { ok: cv.width >= 1000 && nonWhite > 50, w: cv.width, h: cv.height, nonWhite };
-          });
-          collector.assert(canvasInfo.ok, `Canvas ใบประกาศฯ ไม่ได้วาดภาพจริง (${JSON.stringify(canvasInfo)})`);
+            await page.locator('button[type="submit"]').click();
 
-          // ทดสอบสลับภาษาใบประกาศฯ เป็นฉบับไทย และตรวจลิงก์ Verify QR
-          await page.locator('[aria-label="Switch certificate language"] button', { hasText: 'ไทย' }).click();
-          await page.waitForTimeout(250);
-          const verifyHref = await page.locator('a', { hasText: 'Verify QR' }).getAttribute('href');
-          collector.assert(Boolean(verifyHref && verifyHref.includes('verify.html?code=RJC-2027-')), `ลิงก์ตรวจ QR ไม่ถูกต้อง: ${verifyHref}`);
+            await page.waitForSelector('text=LESSON 1 /', { state: 'visible' });
 
-          return `Post-test ผ่าน 100% • Canvas วาดสมบูรณ์ (${canvasInfo.w}×${canvasInfo.h}px) • ลิงก์ ${verifyHref}`;
-        },
-        page
-      );
+            const leakedPassport = await page.evaluate(() => {
+              const raw = localStorage.getItem('rjcloud_user_v2') || '';
+              return /passport/i.test(raw);
+            });
+            collector.assert(!leakedPassport, 'พบคำว่า passport หลุดเข้าไปใน localStorage!');
+
+            return `ออกรหัส ${issuedIntlRefId} สำเร็จ • Mock OTP ผ่าน • ตรวจ PDPA ผ่าน 100%`;
+          },
+          page
+        );
+
+        // TEST 2.3: Classroom Syllabus Search, Filter, Briefing & AI Tutor Modal
+        await collector.runCase(
+          'E2E-EN-03',
+          'ห้องเรียน (EN): ทดสอบค้นหาสารบัญ, ตัวกรองหมวด, ปุ่ม 1-Min Briefing และถาม AI Tutor',
+          async () => {
+            await page.locator('button.syllabus-chip', { hasText: 'Brain Death' }).click();
+            await page.fill('input[placeholder="Search module or number..."]', '12');
+            const visibleItemsText = await page.locator('aside').innerText();
+            collector.assert(visibleItemsText.includes('Brain Death') || visibleItemsText.includes('12'), 'การค้นหาบทที่ 12 ไม่แสดงผล');
+
+            await page.fill('input[placeholder="Search module or number..."]', '');
+            await page.locator('button.syllabus-chip', { hasText: 'All' }).click();
+            await page.locator('header button', { hasText: 'AI Tutor' }).click();
+            await page.waitForSelector('input[placeholder="Ask any clinical question..."]', { state: 'visible' });
+            await page.fill('input[placeholder="Ask any clinical question..."]', 'What is kidney cold chain temperature?');
+            await page.locator('form button[type="submit"]', { hasText: 'Send' }).click();
+            await page.waitForSelector('text=2–4°C', { timeout: 10000 });
+
+            await page.locator('div.fixed button.neu-btn').first().click();
+            return 'สารบัญ, ตัวกรองหมวด และ AI Tutor Modal ทำงานครบถ้วน (ใช้ Mock Gemini = 0 โควต้า)';
+          },
+          page
+        );
+
+        // TEST 2.4: Pre-test Validation Guard & Submission
+        await collector.runCase(
+          'E2E-EN-04',
+          'STEP 1 Pre-test: ตรวจการแจ้งเตือนเมื่อตอบไม่ครบ และส่งข้อสอบครบ 10 ข้อ',
+          async () => {
+            await page.locator('button.neu-step-pill', { hasText: 'Pre-test' }).click();
+            await page.waitForSelector('#qcard_0', { state: 'visible' });
+
+            await page.locator('button', { hasText: 'Submit Pre-Test' }).click();
+            await page.waitForSelector('text=Please answer Question 1', { timeout: 5000 });
+
+            for (let qi = 0; qi < EN_CORRECT_ANSWERS.length; qi++) {
+              await page.locator(`#qcard_${qi} button.neu-step-pill`).nth(EN_CORRECT_ANSWERS[qi]).click();
+            }
+            await page.locator('button', { hasText: 'Submit Pre-Test' }).click();
+            await page.waitForSelector('text=LESSON 1 /', { state: 'visible' });
+            return 'ระบบดักจับการตอบไม่ครบทำงานถูกต้อง และบันทึกคะแนน Pre-test 10/10 (100%) สำเร็จ';
+          },
+          page
+        );
+
+        // TEST 2.5: Simulate AI Skill Lab Return -> Post-test ≥80% -> Bilingual Certificate Canvas & QR Link
+        await collector.runCase(
+          'E2E-EN-05',
+          'STEP 3➔5: จำลองกลับจาก AI Skill Lab ➔ สอบ Post-test 100% ➔ ตรวจ Canvas ใบประกาศฯ 2 ภาษา & Verify QR',
+          async () => {
+            await page.evaluate((refId) => {
+              localStorage.setItem(
+                'rjcloud_skilllab_history_v2',
+                JSON.stringify([
+                  {
+                    score: 94,
+                    license: refId,
+                    decisionCode: 'CONSENT',
+                    timestamp: new Date().toISOString()
+                  }
+                ])
+              );
+            }, issuedIntlRefId);
+
+            await page.goto(`${classroomUrl}?return=posttest&lang=en`, { waitUntil: 'networkidle' });
+            await page.waitForSelector('#qcard_0', { state: 'visible' });
+
+            for (let qi = 0; qi < EN_CORRECT_ANSWERS.length; qi++) {
+              await page.locator(`#qcard_${qi} button.neu-step-pill`).nth(EN_CORRECT_ANSWERS[qi]).click();
+            }
+            await page.locator('button', { hasText: 'Submit Post-Test' }).click();
+
+            await page.waitForSelector('canvas', { state: 'visible' });
+            await page.waitForTimeout(450);
+
+            const canvasInfo = await page.evaluate(() => {
+              const cv = document.querySelector('canvas');
+              if (!cv) return { ok: false, w: 0, h: 0 };
+              const ctx = cv.getContext('2d');
+              const data = ctx.getImageData(0, 0, Math.min(200, cv.width), Math.min(200, cv.height)).data;
+              let nonWhite = 0;
+              for (let i = 0; i < data.length; i += 4) {
+                if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) nonWhite += 1;
+              }
+              return { ok: cv.width >= 1000 && nonWhite > 50, w: cv.width, h: cv.height, nonWhite };
+            });
+            collector.assert(canvasInfo.ok, `Canvas ใบประกาศฯ ไม่ได้วาดภาพจริง (${JSON.stringify(canvasInfo)})`);
+
+            await page.locator('[aria-label="Switch certificate language"] button', { hasText: 'ไทย' }).click();
+            await page.waitForTimeout(250);
+            const verifyHref = await page.locator('a', { hasText: 'Verify QR' }).getAttribute('href');
+            collector.assert(Boolean(verifyHref && verifyHref.includes('verify.html?code=RJC-2027-')), `ลิงก์ตรวจ QR ไม่ถูกต้อง: ${verifyHref}`);
+
+            return `Post-test ผ่าน 100% • Canvas วาดสมบูรณ์ (${canvasInfo.w}×${canvasInfo.h}px) • ลิงก์ ${verifyHref}`;
+          },
+          page
+        );
+      }
     }
 
     await desktopCtx.close();
@@ -688,7 +689,8 @@ async function main() {
     // ========================================================================
     // SUITE 3: THAI CLINICAL TRACK ON MOBILE VIEWPORT (390×844)
     // ========================================================================
-    if (!OPTS.smokeOnly) {
+    if (!OPTS.smokeOnly && !isPortalDomainTarget) {
+      const classroomUrl = `${baseUrl}/${detectedClassroomFile}`;
       const mobileCtx = await browser.newContext({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
@@ -740,9 +742,17 @@ async function main() {
     }
 
     // ========================================================================
-    // SUITE 4: MULTI-PAGE ECOSYSTEM SMOKE GUARD (AUTO-DETECT HTML FILES)
+    // SUITE 4: SMART DOMAIN-AWARE MULTI-PAGE SMOKE GUARD
     // ========================================================================
-    const candidatePages = ['onsite.html', 'verify.html', 'aiskilllab.html', 'executive.html', 'admin.html', 'website.html'];
+    let candidatePages = ['onsite.html', 'verify.html', 'aiskilllab.html', 'executive.html', 'admin.html', 'website.html'];
+    if (OPTS.url) {
+      if (isPortalDomainTarget) {
+        candidatePages = ['website.html'];
+      } else if (/learn\.coerj\.com/i.test(OPTS.url)) {
+        candidatePages = ['onsite.html', 'verify.html', 'aiskilllab.html', 'executive.html', 'admin.html'];
+      }
+    }
+
     const smokeCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 
     for (const fileName of candidatePages) {
