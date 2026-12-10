@@ -1,23 +1,19 @@
 #!/usr/bin/env node
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.107)
+ * ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.108)
  * File: qa-bot.mjs (Standalone Node.js + Playwright Runner)
  *
- * คุณสมบัติหลัก:
- * 1. Built-in Local Static Server — เปิดเซิร์ฟเวอร์จำลองในตัวอัตโนมัติ (หรือรับ --url= เพื่อเทสต์เว็บจริง)
- * 2. Smart Domain-Aware Suite — แยกชุดหน้าทดสอบอัตโนมัติระหว่าง learn.coerj.com (ห้อง B)
- *    และ www.coerj.com (ห้อง A) ไม่เกิด 404 ข้ามโดเมน
- * 3. Static Code Integrity Audit — ตรวจจับตัวคั่น "... existing code ...", โค้ดแหว่ง และเช็กโครงสร้างไฟล์
- * 4. Zero-Pollution & Zero-Quota Shield — ดักจับ (Intercept) คำขอไปยัง Firestore, Apps Script OTP
- *    และ Cloudflare Worker Gemini/TTS ทำให้ไม่เขียนข้อมูลขยะขึ้นฐานข้อมูลจริงและไม่กินโควต้า 6 คีย์ฟรี
- * 5. Full 5-Step E2E Testing สำหรับ learning-index.html / index.html:
- *    - ทดสอบหน้า Hero ต้นดอกท้อ + แคปซูลเลือกภาษา บน Desktop (1440×900) และ Mobile (390×844)
- *    - ทดสอบ International Track (EN): ออกรหัส INT-2027-XXXXXX อัตโนมัติ, ตรวจ PDPA ไร้เลข Passport,
- *      Mock OTP, ห้องเรียน + สารบัญ + AI Tutor, Pre-test, จำลองกลับจาก AI Skill Lab, Post-test ≥80%,
- *      ตรวจพิกเซล Canvas ใบประกาศฯ 2 ภาษา และลิงก์ Verify QR
- *    - ทดสอบ Thai Clinical Track (TH): เลขใบประกอบวิชาชีพไทย, Mock OTP, ห้องเรียนภาษาไทย, Pre-test
- * 6. Multi-Page Smoke Guard + HTML Visual Report (./qa-report/index.html)
+ * อัปเกรดใน v2027.108:
+ * 1. Comment-Safe Static Audit — ตัดคอมเมนต์ HTML/JS ออกก่อนตรวจ alert()/confirm()
+ *    ป้องกัน False Positive จากคอมเมนต์ เช่น <!-- Zero alert()/confirm() -->
+ * 2. Keynote Overlay Auto-Dismiss — กดปิดการ์ดต้อนรับ #rjKeynoteWelcomeOverlay
+ *    (#rjKeynoteSkipBtn) อัตโนมัติก่อนคลิก .hero-lang-capsule ทั้งบน Desktop และ Mobile
+ * 3. Instant Zero-Hang Firestore ESM Mock — จำลอง firebase-firestore.js ในตัวบอท
+ *    ทำให้ setDoc/getDoc ไม่ค้างรอเครือข่ายและไม่เขียนข้อมูลขยะขึ้น Firestore จริง 100%
+ * 4. Smart Domain-Aware Suite — แยกชุดทดสอบอัตโนมัติระหว่าง learn.coerj.com และ coerj.com
+ * 5. Full 5-Step E2E Testing (EN + TH Mobile 390×844) + PDPA Zero-Passport Audit
+ *    + Multi-Page Smoke Guard + HTML Visual Report (./qa-report/index.html)
  *
  * วิธีรันในเครื่อง (หรือใน GitHub Actions):
  *   npm install --no-save playwright && npx playwright install chromium
@@ -68,6 +64,24 @@ const EN_CORRECT_ANSWERS = [1, 1, 2, 1, 1, 0, 1, 1, 1, 0];
 // ไฟล์เสียง WAV เงียบขนาด 0.2 วินาที (Base64) สำหรับ Mock ระบบ TTS 24kHz โดยไม่เสียโควต้า
 const MOCK_SILENT_WAV_B64 =
   'UklGRiQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQAAAAA=';
+
+// โมดูล Mock สำหรับ firebase-firestore.js เพื่อให้ทุกคำสั่งอ่าน/เขียนจบทันทีโดยไม่แตะฐานข้อมูลจริง
+const MOCK_FIRESTORE_ESM = `
+export function getFirestore() { return { __qaMockDb: true }; }
+export function collection() { return { __qaMockCol: true }; }
+export function doc() { return { __qaMockDoc: true }; }
+export function query() { return { __qaMockQuery: true }; }
+export function where() { return { __qaMockWhere: true }; }
+export function orderBy() { return { __qaMockOrderBy: true }; }
+export function limit() { return { __qaMockLimit: true }; }
+export async function getDoc() { return { exists: () => false, data: () => ({}), id: '' }; }
+export async function getDocs() { return { empty: true, docs: [], forEach: () => {} }; }
+export async function setDoc() { return undefined; }
+export async function updateDoc() { return undefined; }
+export async function addDoc() { return { id: 'qa-mock-id' }; }
+export async function deleteDoc() { return undefined; }
+export function onSnapshot() { return () => {}; }
+`;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -134,8 +148,15 @@ function startStaticServer(rootDir) {
 }
 
 // ============================================================================
-// 3. STATIC CODE INTEGRITY AUDIT (CATCH TRUNCATION / ELLIPSIS / BROKEN FILES)
+// 3. STATIC CODE INTEGRITY AUDIT (COMMENT-SAFE • CATCH TRUNCATION / ELLIPSIS)
 // ============================================================================
+function stripCodeComments(rawText) {
+  return String(rawText || '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:\\])\/\/[^\r\n]*/g, '$1');
+}
+
 function runStaticCodeAudit(rootDir) {
   const findings = [];
   const scannedFiles = [];
@@ -164,8 +185,9 @@ function runStaticCodeAudit(rootDir) {
         }
       }
 
-      if (/\b(?:window\.)?(alert|confirm)\s*\(/.test(content)) {
-        findings.push(`${fileName}: พบการใช้ alert() หรือ confirm() ซึ่งอาจติดข้อจำกัดเบราว์เซอร์/iFrame`);
+      const codeWithoutComments = stripCodeComments(content);
+      if (/\b(?:window\.)?(alert|confirm)\s*\(/.test(codeWithoutComments)) {
+        findings.push(`${fileName}: พบการเรียกใช้ alert() หรือ confirm() จริงในโค้ด`);
       }
 
       if (/audio_studio_exporter/i.test(fileName)) {
@@ -190,7 +212,7 @@ function runStaticCodeAudit(rootDir) {
 }
 
 // ============================================================================
-// 4. NETWORK SHIELD (MOCK OTP / GEMINI / TTS + BLOCK FIRESTORE WRITES)
+// 4. NETWORK SHIELD (MOCK FIRESTORE / OTP / GEMINI / TTS — ZERO POLLUTION)
 // ============================================================================
 async function attachZeroPollutionNetworkShield(page) {
   const telemetry = {
@@ -199,6 +221,16 @@ async function attachZeroPollutionNetworkShield(page) {
     mockedAiCalls: 0,
     mockedTtsCalls: 0
   };
+
+  // จำลอง firebase-firestore.js ในตัวเพื่อให้ setDoc/getDoc ไม่ค้างรอและไม่เขียนลง DB จริง 100%
+  await page.route('**/*firebase-firestore.js*', async (route) => {
+    telemetry.blockedWrites += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/javascript; charset=utf-8',
+      body: MOCK_FIRESTORE_ESM
+    });
+  });
 
   await page.route('**/*firestore.googleapis.com/**', async (route) => {
     telemetry.blockedWrites += 1;
@@ -284,6 +316,19 @@ async function attachZeroPollutionNetworkShield(page) {
   await page.route('**/*script.google.com/macros/s/**', gatewayHandler);
 
   return telemetry;
+}
+
+// ปิดการ์ดต้อนรับ Keynote (#rjKeynoteWelcomeOverlay) อัตโนมัติหากเปิดซ้อนอยู่บนหน้า Hero
+async function dismissKeynoteWelcomeOverlayIfVisible(page) {
+  try {
+    await page.waitForTimeout(350);
+    const skipBtn = page.locator('#rjKeynoteSkipBtn');
+    if (await skipBtn.isVisible({ timeout: 1200 }).catch(() => false)) {
+      await skipBtn.click({ force: true });
+      await page.locator('#rjKeynoteWelcomeOverlay').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(150);
+    }
+  } catch (_) {}
 }
 
 // ============================================================================
@@ -434,7 +479,7 @@ function createTestCollector(reportDir) {
 // ============================================================================
 async function main() {
   console.log('\n🤖 ==============================================================');
-  console.log('   ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.107)');
+  console.log('   ORGAN CLOUD 2.0 — AUTOMATED QA & E2E TESTING BOT (v2027.108)');
   console.log('==============================================================\n');
 
   let playwright;
@@ -451,7 +496,6 @@ async function main() {
   let staticServer = null;
   let baseUrl = OPTS.url;
 
-  // ตรวจจับว่าเป็นฝั่งเว็บไซต์หลัก coerj.com (ห้อง A) หรือฝั่งห้องเรียน learn.coerj.com (ห้อง B)
   const isPortalDomainTarget = Boolean(
     OPTS.url && /^https?:\/\/(www\.)?coerj\.com(\/|$)/i.test(OPTS.url)
   );
@@ -500,18 +544,18 @@ async function main() {
     const shieldTelemetry = await attachZeroPollutionNetworkShield(page);
 
     if (isPortalDomainTarget) {
-      // โหมดตรวจเว็บหลัก coerj.com (ห้อง A)
       await collector.runCase(
         'SMOKE-PORTAL',
-        'หน้า Gateway Portal (coerj.com) โหลดครบทั้ง 3 การ์ด ไร้ Error',
+        'หน้า Gateway Portal (coerj.com) โหลดครบทั้ง 4 การ์ด ไร้ Error',
         async () => {
           const res = await page.goto(`${baseUrl}/?view=cards`, { waitUntil: 'networkidle' });
           collector.assert(res && res.status() < 400, `HTTP Status ${res ? res.status() : 'N/A'}`);
           await page.waitForSelector('#welcomeCard', { state: 'visible' });
+          await page.waitForSelector('#dashboardBentoCard', { state: 'visible' });
           await page.waitForSelector('#videoPortalCard', { state: 'visible' });
           await page.waitForSelector('#moonlitBentoCard', { state: 'visible' });
           collector.assert(pageErrors.length === 0, 'พบ JS PageError: ' + pageErrors.join(' | '));
-          return 'HTTP 200 • ครบทั้ง 3 การ์ด (#welcomeCard, #videoPortalCard, #moonlitBentoCard) • 0 PageErrors';
+          return 'HTTP 200 • ครบทั้ง 4 การ์ด • 0 PageErrors';
         },
         page
       );
@@ -525,6 +569,7 @@ async function main() {
         async () => {
           await page.goto(classroomUrl, { waitUntil: 'networkidle' });
           await page.waitForSelector('#app-root[data-mounted="true"]', { timeout: 20000 });
+          await dismissKeynoteWelcomeOverlayIfVisible(page);
           await page.waitForSelector('.hero-lang-capsule', { state: 'visible' });
 
           const hasOverflow = await page.evaluate(
@@ -545,6 +590,7 @@ async function main() {
           'E2E-EN-02',
           'เส้นทางต่างชาติ (EN): ออกรหัส INT-2027-XXXXXX อัตโนมัติ + ตรวจ PDPA ไม่มีช่อง Passport',
           async () => {
+            await dismissKeynoteWelcomeOverlayIfVisible(page);
             await page.locator('.hero-lang-capsule button', { hasText: 'English' }).click();
             await page.waitForSelector('input[type="email"][placeholder="name@hospital.org"]', { state: 'visible' });
 
@@ -708,6 +754,8 @@ async function main() {
         'เส้นทางบุคลากรไทย (TH) บนจอมือถือ 390×844: เลขใบประกอบฯ ➔ OTP ➔ เข้าห้องเรียน ไร้ล้นจอ',
         async () => {
           await mPage.goto(classroomUrl, { waitUntil: 'networkidle' });
+          await mPage.waitForSelector('#app-root[data-mounted="true"]', { timeout: 20000 });
+          await dismissKeynoteWelcomeOverlayIfVisible(mPage);
           await mPage.waitForSelector('.hero-lang-capsule', { state: 'visible' });
           await mPage.locator('.hero-lang-capsule button', { hasText: 'ภาษาไทย' }).tap();
 
