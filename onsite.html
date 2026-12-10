@@ -558,9 +558,33 @@
       <form id="onsiteForm" class="space-y-5">
         <!-- Step 1: Select Event -->
         <div class="space-y-2.5">
-          <label class="block text-xs font-display font-bold" style="color: var(--teal);" data-i18n="stepEvent">
-            1. เลือกกิจกรรม / การประชุมที่เข้าร่วม
-          </label>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-xs font-display font-bold" style="color: var(--teal);" data-i18n="stepEvent">
+              1. เลือกกิจกรรม / การประชุมที่เข้าร่วม
+            </label>
+            <button type="button" id="btnToggleOnsiteDocAdmin" class="neu-btn !min-h-[32px] !py-1 !px-3 text-[11px] font-display" style="color: var(--gold);">
+              📎 แนบลิงก์หนังสือเชิญ/กำหนดการ (Admin)
+            </button>
+          </div>
+
+          <!-- Inline Admin PDF Link Attachment Panel for Onsite Events -->
+          <div id="onsiteDocAdminBox" class="hidden neu-inset p-4 space-y-3 border border-amber-400/35 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-display" style="color: var(--gold);">📎 แนบลิงก์หนังสือเชิญ &amp; กำหนดการ (PDF) สำหรับโครงการที่เลือก</span>
+              <button type="button" id="btnCloseOnsiteDocAdmin" class="neu-btn !min-h-[28px] !w-7 !p-0 text-xs">✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="onsiteAdminPin" type="password" inputmode="numeric" placeholder="รหัส Admin (2027)" class="neu-inset px-3 py-2 font-mono text-xs outline-none" style="color: var(--text);" />
+              <input id="onsiteAdmInvUrl" type="url" placeholder="ลิงก์ PDF หนังสือเชิญ (https://...)" class="neu-inset px-3 py-2 font-mono text-xs outline-none" style="color: var(--text);" />
+              <input id="onsiteAdmSchUrl" type="url" placeholder="ลิงก์ PDF กำหนดการ (https://...)" class="neu-inset px-3 py-2 font-mono text-xs outline-none" style="color: var(--text);" />
+            </div>
+            <div class="flex justify-end">
+              <button type="button" id="btnSaveOnsiteDocLinks" class="cta-primary !min-h-[36px] !py-1.5 !px-4 text-xs">
+                💾 บันทึกลิงก์เอกสาร PDF
+              </button>
+            </div>
+          </div>
+
           <div id="eventCardsHost" class="grid grid-cols-1 gap-3"></div>
         </div>
 
@@ -793,31 +817,19 @@
 
     const EVENTS = [
       {
-        id: 'MDT_CONF_2027',
-        titleTH: 'การประชุมวิชาการสหวิชาชีพด้านปลูกถ่ายอวัยวะ (MDT Conference 2027)',
-        titleEN: 'Multidisciplinary Organ Transplantation Conference 2027',
-        dateTH: '24 มกราคม 2570 • 08:30–16:00 น.',
-        dateEN: 'Jan 24, 2027 • 08:30–16:00 ICT',
-        isoStart: '20270124T013000Z',
-        isoEnd: '20270124T090000Z',
-        venueTH: 'โรงพยาบาลราชวิถี กรมการแพทย์',
-        venueEN: 'Rajavithi Hospital, Bangkok',
-        seatsTotal: 250,
-        seatsUsed: 184,
-        exemptOnlineHours: true
-      },
-      {
-        id: 'TC_WORKSHOP_2027',
-        titleTH: 'อบรมเชิงปฏิบัติการผู้ประสานงานการรับบริจาคอวัยวะ (TC Workshop)',
-        titleEN: 'Transplant Coordinator Clinical Workshop',
-        dateTH: '14 กุมภาพันธ์ 2570 • 09:00–15:30 น.',
-        dateEN: 'Feb 14, 2027 • 09:00–15:30 ICT',
-        isoStart: '20270214T020000Z',
-        isoEnd: '20270214T083000Z',
-        venueTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ฯ รพ.ราชวิถี',
-        venueEN: 'COE Organ Transplantation, Rajavithi Hospital',
-        seatsTotal: 100,
-        seatsUsed: 76,
+        id: 'CONF-2570-ODT01',
+        titleTH: 'โครงการอบรมเชิงปฏิบัติการการรับบริจาคอวัยวะและดวงตา โรงพยาบาลราชวิถี ประจำปี 2570',
+        titleEN: 'Organ and Eye Donation Clinical Training Workshop 2027 — Rajavithi Hospital',
+        dateTH: 'เดือนมิถุนายน 2570',
+        dateEN: 'June 2027',
+        isoStart: '20270601T013000Z',
+        isoEnd: '20270602T093000Z',
+        venueTH: 'โรงพยาบาลราชวิถี',
+        venueEN: 'Rajavithi Hospital',
+        invitationUrl: '',
+        scheduleUrl: '',
+        seatsTotal: 150,
+        seatsUsed: 0,
         exemptOnlineHours: true
       }
     ];
@@ -1195,10 +1207,16 @@
                   ${isAlmostFull ? `<span class="font-mono text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15" style="color: var(--gold);">🔥 ${t.almostFull}</span>` : ''}
                 </div>
                 <div class="font-display font-extrabold text-sm sm:text-base">${escapeHtml(isEn ? ev.titleEN : ev.titleTH)}</div>
-                <div class="text-xs" style="color: var(--muted);">${escapeHtml(isEn ? ev.venueEN : ev.venueTH)}</div>
+                <div class="text-xs" style="color: var(--muted);">📍 ${escapeHtml(isEn ? ev.venueEN : ev.venueTH)}</div>
               </div>
               <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isSel ? 'bg-teal-600 text-white' : 'border border-slate-400/40'}">${isSel ? '✓' : ''}</span>
             </div>
+            ${(ev.invitationUrl || ev.scheduleUrl) ? `
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                ${ev.invitationUrl ? `<a href="${escapeHtml(ev.invitationUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="neu-btn !min-h-[32px] !py-1 !px-3 text-[11px] font-display" style="color: var(--teal);">📄 ${isEn ? 'Invitation (PDF) ↗' : 'หนังสือเชิญ (PDF) ↗'}</a>` : ''}
+                ${ev.scheduleUrl ? `<a href="${escapeHtml(ev.scheduleUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="neu-btn !min-h-[32px] !py-1 !px-3 text-[11px] font-display" style="color: var(--sky);">🗓️ ${isEn ? 'Schedule (PDF) ↗' : 'กำหนดการ (PDF) ↗'}</a>` : ''}
+              </div>
+            ` : ''}
             <div class="space-y-1">
               <div class="flex justify-between font-mono text-[10.5px]" style="color: var(--sub);">
                 <span>${isEn ? `${remain} ${t.seatsLeft} (${used}/${ev.seatsTotal})` : `${t.seatsLeft} ${remain} ${t.seatUnit} (${used}/${ev.seatsTotal})`}</span>
@@ -1217,6 +1235,7 @@
           selectedEventId = el.getAttribute('data-pick-event');
           renderEventCards();
           updateLiveCountdown();
+          syncDocAdminInputs();
         });
       });
     }
@@ -1385,32 +1404,108 @@
         if (navigator.share) { await navigator.share({ title: passObj.passCode, text: summary }); return; }
       } catch (_) {}
 
-      const ta = document.createElement('textarea');
-      ta.value = summary; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-      showToast(COPY[currentLang].toastCopied);
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = summary;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(COPY[currentLang].toastCopied);
+      } catch (_) {}
     }
 
     function downloadCalendarIcs(passObj) {
       const ev = EVENTS.find(x => x.id === passObj.eventId) || EVENTS[0];
       const ics = [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rajavithi COE//Organ Cloud 2.0//TH',
-        'BEGIN:VEVENT', `UID:${passObj.passCode}@coerj.com`, `DTSTART:${ev.isoStart}`, `DTEND:${ev.isoEnd}`,
-        `SUMMARY:${ev.titleTH}`, `LOCATION:${ev.venueTH}`,
-        `DESCRIPTION:Pass Code: ${passObj.passCode} | Attendee: ${passObj.name} (${passObj.license})`,
-        'END:VEVENT', 'END:VCALENDAR'
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Rajavithi COE//organ cloud 2.0//TH',
+        'BEGIN:VEVENT',
+        `UID:${passObj.passCode}@coerj.com`,
+        `DTSTART:${ev.isoStart || '20270601T013000Z'}`,
+        `DTEND:${ev.isoEnd || '20270602T093000Z'}`,
+        `SUMMARY:${ev.titleTH}`,
+        `LOCATION:${ev.venueTH}`,
+        `DESCRIPTION:Pass Code: ${passObj.passCode} | Attendee: ${passObj.name}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
       ].join('\r\n');
       const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `${passObj.passCode}.ics`;
+      const a = document.createElement('a');
+      a.href = url; a.download = `${passObj.passCode}.ics`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
-    // Load live registration counts from Firestore to update seat counters
+    function syncDocAdminInputs() {
+      const ev = EVENTS.find(x => x.id === selectedEventId) || EVENTS[0];
+      const invEl = document.getElementById('onsiteAdmInvUrl');
+      const schEl = document.getElementById('onsiteAdmSchUrl');
+      if (ev && invEl) invEl.value = ev.invitationUrl || '';
+      if (ev && schEl) schEl.value = ev.scheduleUrl || '';
+    }
+
+    function mergeConferenceProgramIntoEvents(p) {
+      if (!p || !p.id) return;
+      const existing = EVENTS.find(e => e.id === p.id);
+      if (existing) {
+        if (p.titleTH) existing.titleTH = p.titleTH;
+        if (p.titleEN) existing.titleEN = p.titleEN;
+        if (p.dateTimeTH) existing.dateTH = p.dateTimeTH;
+        if (p.dateTimeEN) existing.dateEN = p.dateTimeEN;
+        if (p.venueTH) existing.venueTH = p.venueTH;
+        if (p.venueEN) existing.venueEN = p.venueEN;
+        if (p.seatsTotal) existing.seatsTotal = Number(p.seatsTotal) || existing.seatsTotal;
+        if (p.invitationUrl !== undefined) existing.invitationUrl = p.invitationUrl || '';
+        if (p.scheduleUrl !== undefined) existing.scheduleUrl = p.scheduleUrl || '';
+      } else {
+        EVENTS.unshift({
+          id: p.id,
+          titleTH: p.titleTH || p.id,
+          titleEN: p.titleEN || p.titleTH || p.id,
+          dateTH: p.dateTimeTH || 'เดือนมิถุนายน 2570',
+          dateEN: p.dateTimeEN || p.dateTimeTH || 'June 2027',
+          isoStart: '20270601T013000Z',
+          isoEnd: '20270602T093000Z',
+          venueTH: p.venueTH || 'โรงพยาบาลราชวิถี',
+          venueEN: p.venueEN || p.venueTH || 'Rajavithi Hospital',
+          invitationUrl: p.invitationUrl || '',
+          scheduleUrl: p.scheduleUrl || '',
+          seatsTotal: Number(p.seatsTotal || 150),
+          seatsUsed: 0,
+          exemptOnlineHours: true
+        });
+      }
+    }
+
+    // Load live registration counts & dynamic conference_programs (including PDF links) from Firestore + localStorage
     async function syncLiveSeatCounts() {
+      try {
+        const localProgs = JSON.parse(localStorage.getItem('rjcloud_conference_programs_v3') || '[]');
+        if (Array.isArray(localProgs)) localProgs.forEach(mergeConferenceProgramIntoEvents);
+      } catch (_) {}
+
+      const qp = new URLSearchParams(window.location.search);
+      const qEv = qp.get('eventId');
+      const qInv = qp.get('invUrl');
+      const qSch = qp.get('schUrl');
+      if (qEv && EVENTS.some(e => e.id === qEv)) selectedEventId = qEv;
+      const curEv = EVENTS.find(e => e.id === selectedEventId);
+      if (curEv) {
+        if (qInv) curEv.invitationUrl = qInv;
+        if (qSch) curEv.scheduleUrl = qSch;
+      }
+      renderEventCards();
+      syncDocAdminInputs();
+
       if (!db) return;
       try {
+        const progSnap = await getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'conference_programs'));
+        progSnap.forEach(d => mergeConferenceProgramIntoEvents(d.data()));
+        if (qEv && EVENTS.some(e => e.id === qEv)) selectedEventId = qEv;
+
         const snap = await getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations'));
         const counts = {};
         snap.forEach(d => {
@@ -1421,6 +1516,7 @@
         });
         liveEventCounts = counts;
         renderEventCards();
+        syncDocAdminInputs();
       } catch (_) {}
     }
 
@@ -1512,6 +1608,56 @@
     // UI Bindings
     tabRegister.addEventListener('click', () => setModeTab('register'));
     tabLookup.addEventListener('click', () => setModeTab('lookup'));
+    document.getElementById('btnToggleOnsiteDocAdmin').addEventListener('click', () => {
+      const box = document.getElementById('onsiteDocAdminBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) syncDocAdminInputs();
+    });
+    document.getElementById('btnCloseOnsiteDocAdmin').addEventListener('click', () => {
+      document.getElementById('onsiteDocAdminBox').classList.add('hidden');
+    });
+    document.getElementById('btnSaveOnsiteDocLinks').addEventListener('click', async () => {
+      const pin = document.getElementById('onsiteAdminPin').value.trim();
+      if (pin.length < 4) {
+        showToast('กรุณากรอกรหัส Admin (2027) ก่อนบันทึกลิงก์เอกสารค่ะ');
+        return;
+      }
+      const ev = EVENTS.find(x => x.id === selectedEventId);
+      if (!ev) return;
+      ev.invitationUrl = document.getElementById('onsiteAdmInvUrl').value.trim();
+      ev.scheduleUrl = document.getElementById('onsiteAdmSchUrl').value.trim();
+
+      // Sync to localStorage & Firestore conference_programs so conference.html & onsite.html stay 100% synced
+      try {
+        const localProgs = JSON.parse(localStorage.getItem('rjcloud_conference_programs_v3') || '[]');
+        const idx = Array.isArray(localProgs) ? localProgs.findIndex(p => p.id === ev.id) : -1;
+        if (idx >= 0) {
+          localProgs[idx].invitationUrl = ev.invitationUrl;
+          localProgs[idx].scheduleUrl = ev.scheduleUrl;
+          localStorage.setItem('rjcloud_conference_programs_v3', JSON.stringify(localProgs));
+        }
+      } catch (_) {}
+      if (db) {
+        try {
+          await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'conference_programs', ev.id), {
+            id: ev.id,
+            titleTH: ev.titleTH,
+            titleEN: ev.titleEN,
+            dateTimeTH: ev.dateTH,
+            dateTimeEN: ev.dateEN,
+            venueTH: ev.venueTH,
+            venueEN: ev.venueEN,
+            seatsTotal: ev.seatsTotal,
+            invitationUrl: ev.invitationUrl,
+            scheduleUrl: ev.scheduleUrl
+          }, { merge: true });
+        } catch (_) {}
+      }
+
+      document.getElementById('onsiteDocAdminBox').classList.add('hidden');
+      renderEventCards();
+      showToast('บันทึกลิงก์หนังสือเชิญและกำหนดการ (PDF) เรียบร้อยแล้วค่ะ');
+    });
     document.getElementById('btnOpenSavedPass').addEventListener('click', () => {
       if (walletList.length > 0) openPassView(walletList[0]);
     });
@@ -1643,6 +1789,11 @@
     function initOnsitePage() {
       try {
         themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+        const qp = new URLSearchParams(window.location.search);
+        const qEventId = qp.get('eventId');
+        if (qEventId && EVENTS.some(e => e.id === qEventId)) {
+          selectedEventId = qEventId;
+        }
         populateRegions();
         loadWalletFromStorage();
         initClassroomAutoFill();
@@ -1652,7 +1803,6 @@
         setInterval(updateLiveCountdown, 1000);
         syncLiveSeatCounts();
 
-        const qp = new URLSearchParams(window.location.search);
         if (qp.get('mode') === 'lookup') setModeTab('lookup');
         const qCode = qp.get('code') || qp.get('pass');
         if (qCode) {
