@@ -471,7 +471,7 @@
 
   <!-- TOP FLOATING CERAMIC NAVIGATION -->
   <header class="w-full max-w-3xl floating-nav px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 sticky top-3 z-40">
-    <a id="backClassLink" href="./index.html" class="neu-btn !min-h-[38px] !py-1.5 !px-3.5 text-xs font-display font-bold">
+    <a id="backClassLink" href="https://coerj.com/?view=cards" class="neu-btn !min-h-[38px] !py-1.5 !px-3.5 text-xs font-display font-bold">
       ← <span data-i18n="backClass">กลับหน้าหลัก</span>
     </a>
     <div class="flex items-center gap-2">
@@ -789,6 +789,7 @@
 
     const APP_ID = 'rjcloud-organ-2027';
     const WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+    const WELCOME_PORTAL_URL = 'https://coerj.com/';
     const WALLET_STORAGE_KEY = 'rjcloud_onsite_wallet_v2';
     const LEGACY_PASS_KEY = 'rjcloud_onsite_last_pass';
     const FB_CONFIG = {
@@ -1257,8 +1258,16 @@
 
     function populateRegions() {
       const sel = document.getElementById('selRegion');
+      if (!sel) return;
       sel.innerHTML = REGIONS.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
-      sel.value = 'เขตสุขภาพที่ 13 (กรุงเทพมหานคร / กรมการแพทย์)';
+      sel.value = REGIONS[12] || REGIONS[0];
+    }
+
+    function updateBackWelcomeHref() {
+      const backLink = document.getElementById('backClassLink');
+      if (!backLink) return;
+      const curTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      backLink.href = `${WELCOME_PORTAL_URL}?view=cards&lang=${encodeURIComponent(currentLang)}&theme=${encodeURIComponent(curTheme)}`;
     }
 
     function applyLanguage() {
@@ -1274,6 +1283,7 @@
           b.classList.toggle('is-active', b.getAttribute('data-set-lang') === currentLang);
         });
       }
+      updateBackWelcomeHref();
       renderEventCards();
       renderProfButtons();
       renderWalletUi();
@@ -1693,6 +1703,7 @@
       document.documentElement.setAttribute('data-theme', next);
       themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
       try { localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
+      updateBackWelcomeHref();
     });
 
     function initOnsiteScrollLights() {
