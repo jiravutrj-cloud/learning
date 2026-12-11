@@ -603,7 +603,7 @@
         import * as LucideIcons from 'lucide-react';
         import { initializeApp, getApps, getApp } from 'firebase/app';
         import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
-        import { getFirestore, collection, doc, getDoc, getDocs, setDoc, onSnapshot } from 'firebase/firestore';
+        import { getFirestore, collection, doc, getDoc, getDocs, setDoc, onSnapshot, increment } from 'firebase/firestore';
 
         // ====================================================================
         // 1. CONFIGURATION, CONSTANTS, FIREBASE & INTERNATIONAL IDENTITY HELPERS
@@ -1774,26 +1774,47 @@
                             ctx.fill();
                         });
                     };
+
                     fallbackRaf = requestAnimationFrame(draw);
                 };
 
-                if (window.RJCLOUD_HERO_PEACH && typeof window.RJCLOUD_HERO_PEACH.mount === 'function') {
-                    try {
-                        const cv = document.createElement('canvas');
-                        cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
-                        host.innerHTML = '';
-                        host.appendChild(cv);
-                        controller = window.RJCLOUD_HERO_PEACH.mount({ stage: host, canvas: cv, autoCycle: true, windPower: 0.9 });
-                    } catch (_) {
-                        mountBuiltInDawnTree();
+                const tryExternalPeach = () => {
+                    if (window.RJCLOUD_HERO_PEACH && typeof window.RJCLOUD_HERO_PEACH.mount === 'function') {
+                        try {
+                            const cv = document.createElement('canvas');
+                            cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+                            host.innerHTML = '';
+                            host.appendChild(cv);
+                            controller = window.RJCLOUD_HERO_PEACH.mount({ stage: host, canvas: cv, autoCycle: true, windPower: 0.9 });
+                            return true;
+                        } catch (_) {}
                     }
-                } else {
-                    mountBuiltInDawnTree();
+                    return false;
+                };
+
+                let pollTimer = null;
+                if (!tryExternalPeach()) {
+                    if (!window.__RJ_IS_REAL_HOST || window.__RJ_HERO_ENGINE_FAILED) {
+                        mountBuiltInDawnTree();
+                    } else {
+                        let tries = 0;
+                        pollTimer = setInterval(() => {
+                            tries += 1;
+                            if (tryExternalPeach() || window.__RJ_HERO_ENGINE_FAILED || tries >= 24) {
+                                clearInterval(pollTimer);
+                                pollTimer = null;
+                                if (!controller) mountBuiltInDawnTree();
+                            }
+                        }, 150);
+                    }
                 }
 
                 return () => {
+                    if (pollTimer) clearInterval(pollTimer);
                     if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
-                    if (controller && typeof controller.destroy === 'function') controller.destroy();
+                    if (controller && typeof controller.destroy === 'function') {
+                        try { controller.destroy(); } catch (_) {}
+                    }
                 };
             }, []);
 
@@ -2238,31 +2259,45 @@
                 document.documentElement.setAttribute('data-theme', theme);
                 const meta = document.querySelector('meta[name="theme-color"]');
                 if (meta) meta.setAttribute('content', theme === 'dark' ? '#1c222b' : '#e6ebf0');
-                try { localStorage.setItem(THEME_KEY, theme); localStorage.setItem('rjcloud_theme_v3', theme); } catch (_) {}
+                try {
+                    localStorage.setItem(THEME_KEY, theme);
+                    localStorage.setItem('rjcloud_theme_v3', theme);
+                } catch (_) {}
             }, [theme]);
 
             useEffect(() => {
                 document.documentElement.setAttribute('lang', lang);
                 try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
-                setCertLang(lang);
             }, [lang]);
 
-            // Sync Skill Lab History from localStorage (when returning from aiskilllab.html)
+            // Anonymous Firebase Auth & Unified Ecosystem Visit Telemetry on Real Host
             useEffect(() => {
-                if (!user) return;
-                const latestSl = readLatestSkillLabHistory();
-                if (latestSl && typeof latestSl.score === 'number' && !user.skillLabPassed) {
-                    const updated = { ...user, skillLabPassed: true, skillLabLastScore: latestSl.score, skillLabBestScore: Math.max(Number(user.skillLabBestScore || 0), latestSl.score) };
-                    setUser(updated);
-                    saveSessionTwoLayer(updated);
-                }
-            }, [view, user]);
-
-            // Anonymous Firebase Auth on Real Host
-            useEffect(() => {
-                if (fbAuth && window.__RJ_IS_REAL_HOST) {
-                    signInAnonymously(fbAuth).catch(() => {});
-                }
+                if (!fbAuth || !window.__RJ_IS_REAL_HOST) return;
+                signInAnonymously(fbAuth)
+                    .then(() => {
+                        if (!fbDb) return;
+                        const KEY = 'rjcloud_elearn_visit_counted_v1';
+                        try {
+                            if (sessionStorage.getItem(KEY) === '1') return;
+                            sessionStorage.setItem(KEY, '1');
+                        } catch (_) {}
+                        const bkk = new Date(Date.now() + 7 * 3600 * 1000);
+                        const dayKey = `day_${bkk.getUTCFullYear()}_${String(bkk.getUTCMonth() + 1).padStart(2, '0')}_${String(bkk.getUTCDate()).padStart(2, '0')}`;
+                        const payload = {
+                            totalVisits: increment(1),
+                            learningVisits: increment(1),
+                            lastVisitAt: new Date().toISOString(),
+                            [dayKey]: increment(1)
+                        };
+                        if (window.__RJ_INIT_LANG === 'en') payload.enVisits = increment(1);
+                        else payload.thVisits = increment(1);
+                        setDoc(
+                            doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'site_analytics', 'portal_welcome'),
+                            payload,
+                            { merge: true }
+                        ).catch(() => {});
+                    })
+                    .catch(() => {});
             }, []);
 
             // Persist user profile to Firestore (non-blocking)
