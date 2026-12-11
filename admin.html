@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#e6ebf0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Admin Mission Control — organ cloud 2.0 (v2027.116)</title>
+    <title>Admin Mission Control — organ cloud 2.0 (v2027.118)</title>
 
     <!-- ซิงค์ธีมสว่างมาตรฐาน/มืดทันที + โหลดไฟล์โมดูลกลางเฉพาะบนโดเมนจริง (Zero-Build GitHub Pages) -->
     <script>
@@ -471,7 +471,7 @@
       @media print {
         @page { size: A4 portrait; margin: 12mm 10mm; }
         html, body { background: #ffffff !important; color: #0f172a !important; }
-        .no-print, .spatial-aura, .spatial-grid, #scrollLightStage, #scrollProgressRail { display: none !important; }
+        .no-print, .spatial-aura, .spatial-grid, #scrollLightStage, #scrollProgressRail, #adminArcDockFloat { display: none !important; }
         #cneu-print-root { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
         .cneu-table thead { display: table-header-group; }
         .cneu-table tr, .signature-block { page-break-inside: avoid; break-inside: avoid; }
@@ -493,8 +493,119 @@
         100% { opacity: 1; transform: translate3d(0, 0, 0); }
       }
       @keyframes adminSpin { to { transform: rotate(360deg); } }
+
+      /* ======================================================================
+       * SPARKLE SUN–MOON THEME SWITCH (HEADER & LOGIN GATE VARIANT)
+       * ====================================================================== */
+      .sparkle-switch {
+        --sw-w: 64px; --sw-h: 34px; --sw-pad: 3.5px;
+        position: relative; width: var(--sw-w); height: var(--sw-h); padding: 0; border-radius: 12px;
+        border: 1.5px solid rgba(255, 255, 255, 0.92); background: linear-gradient(180deg, #dde4ed 0%, #eef2f7 100%);
+        box-shadow: inset 0 3px 8px rgba(15, 23, 42, 0.12), 0 8px 20px -6px rgba(245, 158, 11, 0.34);
+        cursor: pointer; outline: none; overflow: visible; flex-shrink: 0; touch-action: manipulation;
+        transition: background 0.42s ease, border-color 0.42s ease, box-shadow 0.42s ease, transform 0.18s ease;
+      }
+      .sparkle-switch:active { transform: scale(0.96); }
+      html[data-theme="dark"] .sparkle-switch {
+        border-color: rgba(148, 163, 184, 0.28); background: linear-gradient(180deg, #0b101d 0%, #151e32 100%);
+        box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.72), 0 10px 24px -6px rgba(99, 102, 241, 0.46);
+      }
+      .sw-aura {
+        position: absolute; top: 50%; left: calc(var(--sw-w) - var(--sw-h) * 0.5);
+        width: calc(var(--sw-h) * 1.55); height: calc(var(--sw-h) * 1.55); transform: translate(-50%, -50%);
+        border-radius: 9999px; background: radial-gradient(circle, rgba(251, 191, 36, 0.55) 0%, rgba(251, 146, 60, 0.16) 50%, transparent 74%);
+        filter: blur(8px); pointer-events: none; z-index: 0; transition: left 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.42s ease;
+      }
+      html[data-theme="dark"] .sw-aura { left: calc(var(--sw-h) * 0.5); background: radial-gradient(circle, rgba(129, 140, 248, 0.62) 0%, rgba(56, 189, 248, 0.22) 50%, transparent 74%); }
+      .sw-thumb {
+        position: absolute; top: var(--sw-pad); left: var(--sw-pad);
+        width: calc(var(--sw-h) - var(--sw-pad) * 2); height: calc(var(--sw-h) - var(--sw-pad) * 2);
+        border-radius: 9px; display: flex; align-items: center; justify-content: center; z-index: 2;
+        background: linear-gradient(145deg, #fffdf7 0%, #fef3c7 52%, #fde68a 100%);
+        border: 1px solid rgba(255, 255, 255, 0.96);
+        box-shadow: 0 5px 12px -3px rgba(217, 119, 6, 0.42), 0 0 14px rgba(251, 191, 36, 0.36), inset 0 1px 0 #ffffff;
+        transform: translate3d(calc(var(--sw-w) - var(--sw-h)), 0, 0);
+        transition: transform 0.50s cubic-bezier(0.22, 1, 0.36, 1), background 0.42s ease, box-shadow 0.42s ease, border-color 0.42s ease;
+      }
+      html[data-theme="dark"] .sw-thumb {
+        transform: translate3d(0, 0, 0); background: linear-gradient(145deg, #312e81 0%, #1e1b4b 55%, #0f172a 100%);
+        border-color: rgba(165, 180, 252, 0.55); box-shadow: 0 6px 14px -3px rgba(0, 0, 0, 0.78), 0 0 16px rgba(129, 140, 248, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      }
+      .sw-icon-sun, .sw-icon-moon { position: absolute; display: flex; align-items: center; justify-content: center; transition: opacity 0.34s ease, transform 0.50s cubic-bezier(0.22, 1, 0.36, 1); }
+      .sw-icon-sun { color: #b45309; opacity: 1; transform: rotate(0deg) scale(1); }
+      .sw-icon-moon { color: #e0e7ff; opacity: 0; transform: rotate(-80deg) scale(0.45); }
+      html[data-theme="dark"] .sw-icon-sun { opacity: 0; transform: rotate(80deg) scale(0.45); }
+      html[data-theme="dark"] .sw-icon-moon { opacity: 1; transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 6px rgba(165, 180, 252, 0.85)); }
+      .sw-spark-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 6; }
+      .sw-spark-dot { position: absolute; border-radius: 9999px; pointer-events: none; will-change: transform, opacity; animation: swSparkFly var(--dur, 0.62s) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      @keyframes swSparkFly { 0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.1); } 100% { opacity: 0; transform: translate3d(var(--tx, 0px), var(--ty, -32px), 0) scale(0.15); } }
+
+      /* ======================================================================
+       * FLOATING LIQUID GLASS PARABOLIC ARC LIGHT-JUMP DOCK (7 ADMIN TABS)
+       * ====================================================================== */
+      .admin-arc-float {
+        position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        transform: translate3d(-50%, 0, 0); z-index: 65; width: min(96vw, 560px); overflow: visible;
+      }
+      .admin-arc-flight-svg { position: absolute; inset: -105px 0 0 0; width: 100%; height: calc(100% + 105px); pointer-events: none; overflow: visible; z-index: 8; }
+      .admin-arc-orb {
+        position: absolute; top: 0; left: 0; width: 13px; height: 13px; margin-left: -6.5px; margin-top: -6.5px; border-radius: 9999px;
+        background: radial-gradient(circle, #ffffff 20%, var(--arc-color, #2dd4bf) 66%, transparent 100%);
+        box-shadow: 0 0 11px 3px #ffffff, 0 0 22px 6px var(--arc-color, #2dd4bf), 0 0 38px 9px var(--arc-cone-top, rgba(45, 212, 191, 0.45));
+        pointer-events: none; z-index: 12; opacity: 0; will-change: transform, opacity;
+      }
+      .admin-arc-dock {
+        position: relative; z-index: 4; width: 100%; padding: 9px 5px 8px; border-radius: 26px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.50) 0%, rgba(244, 248, 253, 0.32) 100%);
+        backdrop-filter: blur(28px) saturate(195%); -webkit-backdrop-filter: blur(28px) saturate(195%);
+        border: 1px solid rgba(255, 255, 255, 0.80);
+        box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.18), 0 4px 14px -4px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.34);
+        display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; user-select: none; touch-action: none; cursor: grab;
+        transition: background 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease;
+      }
+      html[data-theme="dark"] .admin-arc-dock {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+        border-color: rgba(255, 255, 255, 0.24);
+        box-shadow: 0 20px 46px -12px rgba(0, 0, 0, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+      }
+      .admin-arc-dock.is-dragging { cursor: grabbing; }
+      .admin-arc-ring-holder {
+        position: absolute; top: 0; left: 0; width: 38px; height: 38px; margin-left: -19px; margin-top: -19px;
+        pointer-events: none; z-index: 2; will-change: transform, opacity; transition: opacity 0.2s ease;
+      }
+      .admin-arc-ring-circle {
+        position: absolute; inset: 0; border-radius: 9999px; border: 1.5px solid var(--arc-color, #14b8a6);
+        background: radial-gradient(circle, var(--arc-cone-mid, rgba(45, 212, 191, 0.24)) 0%, rgba(255, 255, 255, 0.42) 74%);
+        box-shadow: 0 0 16px -2px var(--arc-cone-top, rgba(45, 212, 191, 0.48)), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      html[data-theme="dark"] .admin-arc-ring-circle {
+        border-color: var(--arc-ring, rgba(94, 234, 212, 0.82));
+        background: radial-gradient(circle, var(--arc-cone-mid, rgba(45, 212, 191, 0.24)) 0%, rgba(255, 255, 255, 0.06) 72%);
+        box-shadow: 0 0 18px -2px var(--arc-cone-top, rgba(45, 212, 191, 0.55)), inset 0 0 10px var(--arc-cone-mid, rgba(45, 212, 191, 0.28));
+      }
+      .admin-arc-ring-holder.is-in-flight { opacity: 0.14; }
+      .admin-arc-ring-holder.is-in-flight .admin-arc-ring-circle { transform: scale(0.75); }
+      .admin-arc-dock.is-dragging .admin-arc-ring-circle { transform: scale(1.08); }
+      .admin-arc-icon-bloom { position: absolute; inset: -11px; border-radius: 9999px; background: radial-gradient(circle, var(--arc-cone-top, rgba(45, 212, 191, 0.36)) 0%, transparent 68%); filter: blur(8px); opacity: 0.85; pointer-events: none; }
+      .admin-arc-land-ripple { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--arc-color, #2dd4bf); opacity: 0; pointer-events: none; }
+      .admin-arc-land-ripple.is-pulsing { animation: adminArcLand 0.54s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      @keyframes adminArcLand { 0% { transform: scale(0.75); opacity: 0.95; } 100% { transform: scale(1.65); opacity: 0; } }
+      .admin-arc-btn {
+        position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        padding: 6px 1px 2px; border: none; background: transparent; color: rgba(15, 23, 42, 0.62); cursor: pointer; outline: none;
+        text-shadow: 0 1px 6px rgba(255, 255, 255, 0.72); transition: color 0.22s ease; min-width: 0;
+      }
+      html[data-theme="dark"] .admin-arc-btn { color: rgba(226, 232, 240, 0.70); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55); }
+      .admin-arc-btn .arc-ico { width: 19px; height: 19px; display: flex; align-items: center; justify-content: center; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease; }
+      .admin-arc-btn .arc-lbl { font-size: 9px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 2px; }
+      .admin-arc-btn.is-active { color: #0f172a; font-weight: 600; }
+      .admin-arc-btn.is-active .arc-ico { color: #0f172a; transform: scale(1.1); filter: drop-shadow(0 0 8px var(--arc-color, #2dd4bf)); }
+      html[data-theme="dark"] .admin-arc-btn.is-active { color: #ffffff; }
+      html[data-theme="dark"] .admin-arc-btn.is-active .arc-ico { color: #ffffff; filter: drop-shadow(0 0 8px var(--arc-color, #2dd4bf)); }
+
       @media (prefers-reduced-motion: reduce) {
-        .oc-screen-enter, .oc-step-enter, .scroll-orb { animation: none !important; }
+        .oc-screen-enter, .oc-step-enter, .scroll-orb, .admin-arc-land-ripple.is-pulsing, .sw-spark-dot { animation: none !important; }
       }
     </style>
 
@@ -1129,13 +1240,354 @@
             return Comp ? <Comp size={size} className={className} /> : null;
         }
 
-        function ThemeToggleButton({ theme, onToggle, compact = false }) {
+        function ThemeToggleButton({ theme, onToggle }) {
+            const btnRef = useRef(null);
             const isDark = theme === 'dark';
+
+            const handleToggleWithSparkle = () => {
+                const nextDark = !isDark;
+                onToggle();
+                const btnEl = btnRef.current;
+                if (!btnEl) return;
+                const layer = btnEl.querySelector('.sw-spark-layer');
+                if (!layer) return;
+                const rect = btnEl.getBoundingClientRect();
+                const originX = nextDark ? (rect.height * 0.5) : (rect.width - rect.height * 0.5);
+                const originY = rect.height * 0.5;
+                const palette = nextDark
+                    ? ['#e0e7ff', '#a5b4fc', '#7dd3fc', '#ffffff']
+                    : ['#fef08a', '#fbbf24', '#fb923c', '#ffffff'];
+                for (let i = 0; i < 11; i++) {
+                    const dot = document.createElement('span');
+                    dot.className = 'sw-spark-dot';
+                    const angle = (Math.PI * 2 * i) / 11 + (Math.random() - 0.5) * 0.45;
+                    const dist = 22 + Math.random() * 22;
+                    const size = 2.8 + Math.random() * 2.4;
+                    const col = palette[i % palette.length];
+                    dot.style.left = `${originX}px`;
+                    dot.style.top = `${originY}px`;
+                    dot.style.width = `${size.toFixed(1)}px`;
+                    dot.style.height = `${size.toFixed(1)}px`;
+                    dot.style.background = col;
+                    dot.style.boxShadow = `0 0 8px ${col}`;
+                    dot.style.setProperty('--tx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+                    dot.style.setProperty('--ty', `${(Math.sin(angle) * dist).toFixed(1)}px`);
+                    dot.style.setProperty('--dur', `${(0.46 + Math.random() * 0.30).toFixed(2)}s`);
+                    layer.appendChild(dot);
+                    setTimeout(() => { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 850);
+                }
+            };
+
             return (
-                <button type="button" onClick={onToggle} aria-label="สลับโหมดมืดหรือสว่าง" className="neu-btn px-3 py-2 font-display font-bold text-xs shrink-0">
-                    <span>{isDark ? '☀️' : '🌙'}</span>
-                    {!compact && <span className="hidden sm:inline">{isDark ? 'โหมดสว่าง' : 'โหมดมืด'}</span>}
+                <button
+                    ref={btnRef}
+                    type="button"
+                    onClick={handleToggleWithSparkle}
+                    aria-label="สลับโหมดมืดหรือสว่าง"
+                    aria-pressed={isDark ? 'true' : 'false'}
+                    className="sparkle-switch"
+                >
+                    <span className="sw-aura" aria-hidden="true" />
+                    <span className="sw-thumb" aria-hidden="true">
+                        <span className="sw-icon-sun">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="12" cy="12" r="4" />
+                                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                            </svg>
+                        </span>
+                        <span className="sw-icon-moon">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                            </svg>
+                        </span>
+                    </span>
+                    <span className="sw-spark-layer" aria-hidden="true" />
                 </button>
+            );
+        }
+
+        function AdminArcDock({ navItems, activeTab, onSelectTab }) {
+            const wrapRef = useRef(null);
+            const dockRef = useRef(null);
+            const ringRef = useRef(null);
+            const rippleRef = useRef(null);
+            const orbRef = useRef(null);
+            const haloRef = useRef(null);
+            const coreRef = useRef(null);
+            const onSelectRef = useRef(onSelectTab);
+            onSelectRef.current = onSelectTab;
+
+            const ARC_PALETTE = useMemo(() => ([
+                { color: '#2dd4bf', coneTop: 'rgba(45, 212, 191, 0.50)', coneMid: 'rgba(45, 212, 191, 0.22)', ring: 'rgba(94, 234, 212, 0.80)' },
+                { color: '#38bdf8', coneTop: 'rgba(56, 189, 248, 0.52)', coneMid: 'rgba(56, 189, 248, 0.22)', ring: 'rgba(125, 211, 252, 0.82)' },
+                { color: '#fbbf24', coneTop: 'rgba(251, 191, 36, 0.52)', coneMid: 'rgba(251, 191, 36, 0.22)', ring: 'rgba(253, 230, 138, 0.86)' },
+                { color: '#fb7185', coneTop: 'rgba(251, 113, 133, 0.52)', coneMid: 'rgba(251, 113, 133, 0.22)', ring: 'rgba(253, 164, 175, 0.84)' },
+                { color: '#f43f5e', coneTop: 'rgba(244, 63, 94, 0.54)',  coneMid: 'rgba(244, 63, 94, 0.22)',  ring: 'rgba(251, 113, 133, 0.86)' },
+                { color: '#a78bfa', coneTop: 'rgba(167, 139, 250, 0.54)', coneMid: 'rgba(167, 139, 250, 0.22)', ring: 'rgba(196, 181, 253, 0.86)' },
+                { color: '#34d399', coneTop: 'rgba(52, 211, 153, 0.52)', coneMid: 'rgba(52, 211, 153, 0.22)', ring: 'rgba(110, 231, 183, 0.84)' }
+            ]), []);
+
+            const tabIdx = Math.max(0, navItems.findIndex(item => item.id === activeTab));
+            const activeIdxRef = useRef(tabIdx);
+            const [visualIdx, setVisualIdx] = useState(tabIdx);
+
+            useEffect(() => {
+                const wrap = wrapRef.current, dock = dockRef.current, ring = ringRef.current;
+                const orb = orbRef.current, halo = haloRef.current, core = coreRef.current, ripple = rippleRef.current;
+                if (!wrap || !dock || !ring) return;
+
+                const tabs = Array.prototype.slice.call(dock.querySelectorAll('.admin-arc-btn'));
+                const SVG_TOP_OFFSET = 105;
+                let curX = 0, baseY = 23, isDown = false, isDrag = false, pId = null, downX = 0, dragX = 0, dragRaf = 0, flightRaf = 0;
+
+                const getCenter = (idx) => {
+                    const btn = tabs[idx];
+                    if (!btn) return { x: 36, y: 23 };
+                    const dr = dock.getBoundingClientRect();
+                    const ico = btn.querySelector('.arc-ico') || btn;
+                    const ir = ico.getBoundingClientRect();
+                    return { x: ir.left - dr.left + ir.width * 0.5, y: ir.top - dr.top + ir.height * 0.5 };
+                };
+
+                const applyColors = (idx) => {
+                    const it = ARC_PALETTE[idx % ARC_PALETTE.length] || ARC_PALETTE[0];
+                    wrap.style.setProperty('--arc-color', it.color);
+                    wrap.style.setProperty('--arc-cone-top', it.coneTop);
+                    wrap.style.setProperty('--arc-cone-mid', it.coneMid);
+                    wrap.style.setProperty('--arc-ring', it.ring);
+                };
+
+                const placeRing = (x, y) => {
+                    curX = x; baseY = y;
+                    ring.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+                };
+
+                const pulseRipple = () => {
+                    if (!ripple) return;
+                    ripple.classList.remove('is-pulsing');
+                    void ripple.offsetWidth;
+                    ripple.classList.add('is-pulsing');
+                };
+
+                const clearFlight = () => {
+                    if (flightRaf) { cancelAnimationFrame(flightRaf); flightRaf = 0; }
+                    if (orb) orb.style.opacity = '0';
+                    if (halo) halo.setAttribute('opacity', '0');
+                    if (core) core.setAttribute('opacity', '0');
+                    ring.classList.remove('is-in-flight');
+                };
+
+                const launchJump = (fromIdx, toIdx, triggerAction) => {
+                    clearFlight();
+                    const fromPt = getCenter(fromIdx);
+                    const toPt = getCenter(toIdx);
+                    const hops = Math.abs(toIdx - fromIdx);
+                    if (hops === 0) {
+                        placeRing(toPt.x, toPt.y);
+                        pulseRipple();
+                        if (triggerAction && onSelectRef.current && navItems[toIdx]) onSelectRef.current(navItems[toIdx].id);
+                        return;
+                    }
+
+                    applyColors(toIdx);
+                    ring.classList.add('is-in-flight');
+
+                    const sx = fromPt.x, ex = toPt.x, y0 = fromPt.y;
+                    const mx = (sx + ex) * 0.5;
+                    const cy = y0 - (30 + Math.min(4, hops) * 14) * 2;
+                    const d = `M ${sx.toFixed(1)} ${(y0 + SVG_TOP_OFFSET).toFixed(1)} Q ${mx.toFixed(1)} ${(cy + SVG_TOP_OFFSET).toFixed(1)} ${ex.toFixed(1)} ${(y0 + SVG_TOP_OFFSET).toFixed(1)}`;
+                    halo.setAttribute('d', d);
+                    core.setAttribute('d', d);
+                    let totalLen = Math.abs(ex - sx) * 1.4;
+                    try { totalLen = core.getTotalLength(); } catch (_) {}
+                    const tailLen = Math.max(30, totalLen * 0.44);
+                    halo.style.strokeDasharray = `${tailLen.toFixed(1)} ${(totalLen + tailLen).toFixed(1)}`;
+                    core.style.strokeDasharray = `${(tailLen * 0.82).toFixed(1)} ${(totalLen + tailLen).toFixed(1)}`;
+
+                    const dur = 320 + Math.min(5, hops) * 42;
+                    const t0 = performance.now();
+                    let swapped = false;
+
+                    const step = (now) => {
+                        const rawT = Math.min(1, (now - t0) / dur);
+                        const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+                        const inv = 1 - t;
+                        const px = inv * inv * sx + 2 * inv * t * mx + t * t * ex;
+                        const py = inv * inv * y0 + 2 * inv * t * cy + t * t * y0;
+                        const dx = 2 * inv * (mx - sx) + 2 * t * (ex - mx);
+                        const dy = 2 * inv * (cy - y0) + 2 * t * (y0 - cy);
+                        const ang = Math.atan2(dy, dx) * (180 / Math.PI);
+                        const st = 1 + Math.sin(rawT * Math.PI) * 0.40;
+                        const al = rawT < 0.08 ? rawT / 0.08 : (rawT > 0.88 ? (1 - rawT) / 0.12 : 1);
+
+                        orb.style.opacity = al.toFixed(3);
+                        orb.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) rotate(${ang.toFixed(1)}deg) scale(${st.toFixed(3)}, ${(1 / Math.sqrt(st)).toFixed(3)})`;
+                        const dashOff = tailLen - t * (totalLen + tailLen * 0.45);
+                        const tOp = Math.sin(rawT * Math.PI);
+                        halo.style.strokeDashoffset = dashOff.toFixed(1);
+                        core.style.strokeDashoffset = (dashOff - tailLen * 0.12).toFixed(1);
+                        halo.setAttribute('opacity', (tOp * 0.72).toFixed(3));
+                        core.setAttribute('opacity', (tOp * 0.92).toFixed(3));
+
+                        if (!swapped && rawT >= 0.55) {
+                            swapped = true;
+                            activeIdxRef.current = toIdx;
+                            setVisualIdx(toIdx);
+                            placeRing(ex, y0);
+                        }
+                        if (rawT < 1) {
+                            flightRaf = requestAnimationFrame(step);
+                        } else {
+                            flightRaf = 0;
+                            orb.style.opacity = '0';
+                            halo.setAttribute('opacity', '0');
+                            core.setAttribute('opacity', '0');
+                            placeRing(ex, y0);
+                            ring.classList.remove('is-in-flight');
+                            if (!swapped) { activeIdxRef.current = toIdx; setVisualIdx(toIdx); }
+                            pulseRipple();
+                            if (triggerAction && onSelectRef.current && navItems[toIdx]) onSelectRef.current(navItems[toIdx].id);
+                        }
+                    };
+                    flightRaf = requestAnimationFrame(step);
+                };
+
+                const nearestTab = (clientX) => {
+                    const dr = dock.getBoundingClientRect();
+                    const x = clientX - dr.left;
+                    let best = 0, bestD = Infinity;
+                    for (let i = 0; i < tabs.length; i++) {
+                        const d = Math.abs(x - getCenter(i).x);
+                        if (d < bestD) { bestD = d; best = i; }
+                    }
+                    return best;
+                };
+
+                const dragTick = () => {
+                    dragRaf = 0;
+                    curX += (dragX - curX) * 0.34;
+                    placeRing(curX, baseY);
+                    orb.style.opacity = '0.92';
+                    orb.style.transform = `translate3d(${curX.toFixed(2)}px, ${baseY.toFixed(2)}px, 0) scale(0.95)`;
+                    const dr = dock.getBoundingClientRect();
+                    const near = nearestTab(dr.left + curX);
+                    if (near !== activeIdxRef.current) {
+                        activeIdxRef.current = near;
+                        applyColors(near);
+                        setVisualIdx(near);
+                    }
+                    if (isDrag || Math.abs(dragX - curX) > 0.4) {
+                        dragRaf = requestAnimationFrame(dragTick);
+                    } else {
+                        orb.style.opacity = '0';
+                    }
+                };
+
+                const onDown = (ev) => {
+                    isDown = true; isDrag = false; pId = ev.pointerId; downX = ev.clientX;
+                    try { dock.setPointerCapture(ev.pointerId); } catch (_) {}
+                };
+                const onMove = (ev) => {
+                    if (!isDown || ev.pointerId !== pId) return;
+                    if (!isDrag && Math.abs(ev.clientX - downX) > 7) {
+                        isDrag = true; clearFlight(); dock.classList.add('is-dragging');
+                    }
+                    if (isDrag) {
+                        const dr = dock.getBoundingClientRect();
+                        dragX = Math.max(getCenter(0).x, Math.min(getCenter(tabs.length - 1).x, ev.clientX - dr.left));
+                        if (!dragRaf) dragRaf = requestAnimationFrame(dragTick);
+                    }
+                };
+                const onUp = (ev) => {
+                    if (!isDown || (ev && ev.pointerId !== pId)) return;
+                    const wasDrag = isDrag;
+                    isDown = false; isDrag = false; pId = null;
+                    dock.classList.remove('is-dragging');
+                    const target = nearestTab(ev.clientX);
+                    if (wasDrag) {
+                        dragX = getCenter(target).x;
+                        activeIdxRef.current = target;
+                        applyColors(target);
+                        setVisualIdx(target);
+                        if (!dragRaf) dragRaf = requestAnimationFrame(dragTick);
+                        pulseRipple();
+                        if (onSelectRef.current && navItems[target]) onSelectRef.current(navItems[target].id);
+                    } else {
+                        launchJump(activeIdxRef.current, target, true);
+                    }
+                };
+
+                const syncLayout = () => {
+                    applyColors(activeIdxRef.current);
+                    const c = getCenter(activeIdxRef.current);
+                    placeRing(c.x, c.y);
+                };
+
+                dock.addEventListener('pointerdown', onDown);
+                dock.addEventListener('pointermove', onMove);
+                dock.addEventListener('pointerup', onUp);
+                dock.addEventListener('pointercancel', onUp);
+                window.addEventListener('resize', syncLayout, { passive: true });
+                requestAnimationFrame(syncLayout);
+
+                wrap.__syncToIdx = (idx) => {
+                    if (idx === activeIdxRef.current) return;
+                    launchJump(activeIdxRef.current, idx, false);
+                };
+
+                return () => {
+                    clearFlight();
+                    if (dragRaf) cancelAnimationFrame(dragRaf);
+                    dock.removeEventListener('pointerdown', onDown);
+                    dock.removeEventListener('pointermove', onMove);
+                    dock.removeEventListener('pointerup', onUp);
+                    dock.removeEventListener('pointercancel', onUp);
+                    window.removeEventListener('resize', syncLayout);
+                };
+            }, [ARC_PALETTE, navItems]);
+
+            useEffect(() => {
+                if (wrapRef.current && typeof wrapRef.current.__syncToIdx === 'function') {
+                    wrapRef.current.__syncToIdx(tabIdx);
+                }
+            }, [tabIdx]);
+
+            return (
+                <nav id="adminArcDockFloat" ref={wrapRef} className="admin-arc-float no-print" aria-label="แถบนำทางลัด Admin Mission Control">
+                    <svg className="admin-arc-flight-svg" aria-hidden="true">
+                        <defs>
+                            <filter id="adminArcTrailGlow" x="-30%" y="-30%" width="160%" height="160%">
+                                <feGaussianBlur stdDeviation="3.2" result="blur" />
+                                <feMerge>
+                                    <feMergeNode in="blur" />
+                                    <feMergeNode in="SourceGraphic" />
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <path ref={haloRef} d="" fill="none" stroke="var(--arc-color, #2dd4bf)" strokeWidth="5.5" strokeLinecap="round" opacity="0" filter="url(#adminArcTrailGlow)" />
+                        <path ref={coreRef} d="" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" opacity="0" />
+                    </svg>
+                    <div ref={orbRef} className="admin-arc-orb" aria-hidden="true" />
+                    <div ref={dockRef} className="admin-arc-dock" role="tablist">
+                        <div ref={ringRef} className="admin-arc-ring-holder" aria-hidden="true">
+                            <div className="admin-arc-icon-bloom" />
+                            <div className="admin-arc-ring-circle" />
+                            <div ref={rippleRef} className="admin-arc-land-ripple" />
+                        </div>
+                        {navItems.map((item, idx) => (
+                            <button
+                                key={item.id}
+                                type="button"
+                                className={`admin-arc-btn ${visualIdx === idx ? 'is-active' : ''}`}
+                                role="tab"
+                                aria-selected={visualIdx === idx}
+                            >
+                                <span className="arc-ico"><Icon name={item.icon} size={17} /></span>
+                                <span className="arc-lbl">{item.label}</span>
+                            </button>
+                        ))}
+                    </div>
+                </nav>
             );
         }
 
@@ -2453,7 +2905,7 @@
             // 8. MAIN PRODUCTION ADMIN WORKSPACE (COMPLETE 7 TABS)
             // ============================================================================
             return (
-                <div className="min-h-dvh relative flex flex-col pt-safe pb-dock-safe lg:pb-10 text-primary-adaptive">
+                <div className="min-h-dvh relative flex flex-col pt-safe pb-24 lg:pb-28 text-primary-adaptive">
 
                     {/* Top Neumorphic Navigation Bar */}
                     <header className="no-print sticky top-0 z-30 spatial-header">
@@ -3575,25 +4027,8 @@
                         )}
                     </main>
 
-                    {/* Mobile Bottom Neumorphic Dock (ครบทั้ง 7 เมนู) */}
-                    <nav className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 spatial-dock px-1.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
-                        <div className="grid grid-cols-7 gap-1 max-w-xl mx-auto">
-                            {navItems.map(item => {
-                                const active = activeTab === item.id;
-                                return (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => goTab(item.id)}
-                                        className={`touch-target flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[9px] font-bold transition-all active:scale-95 ${active ? 'neu-nav-active' : 'text-secondary-adaptive'}`}
-                                    >
-                                        <Icon name={item.icon} size={16} />
-                                        <span className="truncate max-w-full px-0.5">{item.label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </nav>
+                    {/* Floating Liquid Glass Parabolic ARC Light-Jump Dock (ครบทั้ง 7 แท็บ) */}
+                    <AdminArcDock navItems={navItems} activeTab={activeTab} onSelectTab={goTab} />
 
                     {/* Modal มอบสิทธิ์เทียบโอนรายบุคคล */}
                     {transferModal.open && transferModal.user && (
