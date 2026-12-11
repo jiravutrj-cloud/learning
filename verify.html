@@ -12,16 +12,24 @@
     (function () {
       try {
         var params = new URLSearchParams(window.location.search);
-        var savedTheme = params.get('theme') || localStorage.getItem('rjcloud_theme_v2') || localStorage.getItem('rjcloud_theme_v3');
+        var paramTheme = params.get('theme');
+        var savedTheme = paramTheme || localStorage.getItem('rjcloud_theme_v2') || localStorage.getItem('rjcloud_theme_v3');
         var mode = savedTheme === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', mode);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', mode === 'dark' ? '#141a24' : '#e6ebf0');
+        if (paramTheme === 'light' || paramTheme === 'dark') {
+          localStorage.setItem('rjcloud_theme_v2', mode);
+          localStorage.setItem('rjcloud_theme_v3', mode);
+        }
 
         var pLang = String(params.get('lang') || '').toLowerCase();
         var lang = (pLang === 'en' || pLang === 'th') ? pLang : (localStorage.getItem('rjcloud_lang_v2') || 'th');
         document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'th');
         window.__VERIFY_INIT_LANG = lang === 'en' ? 'en' : 'th';
+        if (pLang === 'en' || pLang === 'th') {
+          localStorage.setItem('rjcloud_lang_v2', window.__VERIFY_INIT_LANG);
+        }
       } catch (_) {
         window.__VERIFY_INIT_LANG = 'th';
       }
@@ -54,7 +62,7 @@
 
   <style>
     /* ========================================================================
-       1. FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS TOKENS (v2027.116)
+       1. FLAGSHIP MEDICAL LUXURY & SPATIAL GLASS TOKENS (v2027.118)
        ======================================================================== */
     :root, html[data-theme="light"] {
       --bg: #e6ebf0;
@@ -119,8 +127,7 @@
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Anuphan', sans-serif;
       letter-spacing: -0.022em;
     }
-    .font-extrabold { font-weight: 400 !important; }
-    .font-bold { font-weight: 400 !important; }
+    .font-extrabold, .font-bold { font-weight: 400 !important; }
     .font-semibold { font-weight: 300 !important; }
     b, strong { font-weight: 500; }
     .font-mono { font-variant-numeric: tabular-nums; }
@@ -238,6 +245,7 @@
       box-shadow: 0 24px 56px -18px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
       backdrop-filter: blur(20px) saturate(155%);
       -webkit-backdrop-filter: blur(20px) saturate(155%);
+      transition: box-shadow 0.24s ease, border-color 0.24s ease;
     }
     @media (min-width: 640px) {
       .ceramic-card { border-radius: 30px; }
@@ -380,17 +388,130 @@
     }
     .lang-pill button.is-active { color: #ffffff; font-weight: 500; }
 
+    /* ========================================================================
+       4. SPARKLE SUN–MOON THEME SWITCH (HEADER COMPACT VARIANT)
+       ======================================================================== */
+    .sparkle-switch {
+      --sw-w: 64px; --sw-h: 34px; --sw-pad: 3.5px;
+      position: relative; width: var(--sw-w); height: var(--sw-h); padding: 0; border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.92); background: linear-gradient(180deg, #dde4ed 0%, #eef2f7 100%);
+      box-shadow: inset 0 3px 8px rgba(15, 23, 42, 0.12), 0 8px 20px -6px rgba(245, 158, 11, 0.34);
+      cursor: pointer; outline: none; overflow: visible; flex-shrink: 0; touch-action: manipulation;
+      transition: background 0.42s ease, border-color 0.42s ease, box-shadow 0.42s ease, transform 0.18s ease;
+    }
+    .sparkle-switch:active { transform: scale(0.96); }
+    html[data-theme="dark"] .sparkle-switch {
+      border-color: rgba(148, 163, 184, 0.28); background: linear-gradient(180deg, #0b101d 0%, #151e32 100%);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.72), 0 10px 24px -6px rgba(99, 102, 241, 0.46);
+    }
+    .sw-aura {
+      position: absolute; top: 50%; left: calc(var(--sw-w) - var(--sw-h) * 0.5);
+      width: calc(var(--sw-h) * 1.55); height: calc(var(--sw-h) * 1.55); transform: translate(-50%, -50%);
+      border-radius: 9999px; background: radial-gradient(circle, rgba(251, 191, 36, 0.55) 0%, rgba(251, 146, 60, 0.16) 50%, transparent 74%);
+      filter: blur(8px); pointer-events: none; z-index: 0; transition: left 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.42s ease;
+    }
+    html[data-theme="dark"] .sw-aura { left: calc(var(--sw-h) * 0.5); background: radial-gradient(circle, rgba(129, 140, 248, 0.62) 0%, rgba(56, 189, 248, 0.22) 50%, transparent 74%); }
+    .sw-thumb {
+      position: absolute; top: var(--sw-pad); left: var(--sw-pad);
+      width: calc(var(--sw-h) - var(--sw-pad) * 2); height: calc(var(--sw-h) - var(--sw-pad) * 2);
+      border-radius: 9px; display: flex; align-items: center; justify-content: center; z-index: 2;
+      background: linear-gradient(145deg, #fffdf7 0%, #fef3c7 52%, #fde68a 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 5px 12px -3px rgba(217, 119, 6, 0.42), 0 0 14px rgba(251, 191, 36, 0.36), inset 0 1px 0 #ffffff;
+      transform: translate3d(calc(var(--sw-w) - var(--sw-h)), 0, 0);
+      transition: transform 0.50s cubic-bezier(0.22, 1, 0.36, 1), background 0.42s ease, box-shadow 0.42s ease, border-color 0.42s ease;
+    }
+    html[data-theme="dark"] .sw-thumb {
+      transform: translate3d(0, 0, 0); background: linear-gradient(145deg, #312e81 0%, #1e1b4b 55%, #0f172a 100%);
+      border-color: rgba(165, 180, 252, 0.55); box-shadow: 0 6px 14px -3px rgba(0, 0, 0, 0.78), 0 0 16px rgba(129, 140, 248, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .sw-icon-sun, .sw-icon-moon { position: absolute; display: flex; align-items: center; justify-content: center; transition: opacity 0.34s ease, transform 0.50s cubic-bezier(0.22, 1, 0.36, 1); }
+    .sw-icon-sun { color: #b45309; opacity: 1; transform: rotate(0deg) scale(1); }
+    .sw-icon-moon { color: #e0e7ff; opacity: 0; transform: rotate(-80deg) scale(0.45); }
+    html[data-theme="dark"] .sw-icon-sun { opacity: 0; transform: rotate(80deg) scale(0.45); }
+    html[data-theme="dark"] .sw-icon-moon { opacity: 1; transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 6px rgba(165, 180, 252, 0.85)); }
+    .sw-spark-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 6; }
+    .sw-spark-dot { position: absolute; border-radius: 9999px; pointer-events: none; will-change: transform, opacity; animation: swSparkFly var(--dur, 0.62s) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes swSparkFly { 0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.1); } 100% { opacity: 0; transform: translate3d(var(--tx, 0px), var(--ty, -32px), 0) scale(0.15); } }
+
+    /* ========================================================================
+       5. FLOATING LIQUID GLASS PARABOLIC ARC LIGHT-JUMP DOCK (5 VERIFY ACTIONS)
+       ======================================================================== */
+    .verify-arc-float {
+      position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      transform: translate3d(-50%, 0, 0); z-index: 65; width: min(94vw, 468px); overflow: visible;
+    }
+    .verify-arc-flight-svg { position: absolute; inset: -105px 0 0 0; width: 100%; height: calc(100% + 105px); pointer-events: none; overflow: visible; z-index: 8; }
+    .verify-arc-orb {
+      position: absolute; top: 0; left: 0; width: 13px; height: 13px; margin-left: -6.5px; margin-top: -6.5px; border-radius: 9999px;
+      background: radial-gradient(circle, #ffffff 20%, var(--arc-color, #2dd4bf) 66%, transparent 100%);
+      box-shadow: 0 0 11px 3px #ffffff, 0 0 22px 6px var(--arc-color, #2dd4bf), 0 0 38px 9px var(--arc-cone-top, rgba(45, 212, 191, 0.45));
+      pointer-events: none; z-index: 12; opacity: 0; will-change: transform, opacity;
+    }
+    .verify-arc-dock {
+      position: relative; z-index: 4; width: 100%; padding: 10px 6px 9px; border-radius: 26px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(244, 248, 253, 0.30) 100%);
+      backdrop-filter: blur(28px) saturate(195%); -webkit-backdrop-filter: blur(28px) saturate(195%);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.18), 0 4px 14px -4px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.34);
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; user-select: none; touch-action: none; cursor: grab;
+      transition: background 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease;
+    }
+    html[data-theme="dark"] .verify-arc-dock {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 20px 46px -12px rgba(0, 0, 0, 0.52), inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .verify-arc-dock.is-dragging { cursor: grabbing; }
+    .verify-arc-ring-holder {
+      position: absolute; top: 0; left: 0; width: 42px; height: 42px; margin-left: -21px; margin-top: -21px;
+      pointer-events: none; z-index: 2; will-change: transform, opacity; transition: opacity 0.2s ease;
+    }
+    .verify-arc-ring-circle {
+      position: absolute; inset: 0; border-radius: 9999px; border: 1.5px solid var(--arc-color, #14b8a6);
+      background: radial-gradient(circle, var(--arc-cone-mid, rgba(45, 212, 191, 0.24)) 0%, rgba(255, 255, 255, 0.42) 74%);
+      box-shadow: 0 0 16px -2px var(--arc-cone-top, rgba(45, 212, 191, 0.48)), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="dark"] .verify-arc-ring-circle {
+      border-color: var(--arc-ring, rgba(94, 234, 212, 0.82));
+      background: radial-gradient(circle, var(--arc-cone-mid, rgba(45, 212, 191, 0.24)) 0%, rgba(255, 255, 255, 0.06) 72%);
+      box-shadow: 0 0 18px -2px var(--arc-cone-top, rgba(45, 212, 191, 0.55)), inset 0 0 10px var(--arc-cone-mid, rgba(45, 212, 191, 0.28));
+    }
+    .verify-arc-ring-holder.is-in-flight { opacity: 0.14; }
+    .verify-arc-ring-holder.is-in-flight .verify-arc-ring-circle { transform: scale(0.75); }
+    .verify-arc-dock.is-dragging .verify-arc-ring-circle { transform: scale(1.08); }
+    .verify-arc-icon-bloom { position: absolute; inset: -12px; border-radius: 9999px; background: radial-gradient(circle, var(--arc-cone-top, rgba(45, 212, 191, 0.36)) 0%, transparent 68%); filter: blur(8px); opacity: 0.85; pointer-events: none; }
+    .verify-arc-land-ripple { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--arc-color, #2dd4bf); opacity: 0; pointer-events: none; }
+    .verify-arc-land-ripple.is-pulsing { animation: verifyArcLand 0.54s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes verifyArcLand { 0% { transform: scale(0.75); opacity: 0.95; } 100% { transform: scale(1.65); opacity: 0; } }
+    .verify-arc-btn {
+      position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      padding: 7px 2px 2px; border: none; background: transparent; color: rgba(15, 23, 42, 0.62); cursor: pointer; outline: none;
+      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.72); transition: color 0.22s ease;
+    }
+    html[data-theme="dark"] .verify-arc-btn { color: rgba(226, 232, 240, 0.70); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55); }
+    .verify-arc-btn .arc-ico { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease; }
+    .verify-arc-btn .arc-lbl { font-size: 9.5px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
+    .verify-arc-btn.is-active { color: #0f172a; font-weight: 600; }
+    .verify-arc-btn.is-active .arc-ico { color: #0f172a; transform: scale(1.1); filter: drop-shadow(0 0 8px var(--arc-color, #2dd4bf)); }
+    html[data-theme="dark"] .verify-arc-btn.is-active { color: #ffffff; }
+    html[data-theme="dark"] .verify-arc-btn.is-active .arc-ico { color: #ffffff; filter: drop-shadow(0 0 8px var(--arc-color, #2dd4bf)); }
+    .is-arc-focused {
+      box-shadow: 0 0 0 2.5px rgba(94, 234, 212, 0.68), 0 24px 56px -18px rgba(15, 23, 42, 0.22) !important;
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .scroll-orb, .verified-seal { animation: none !important; }
+      .scroll-orb, .verified-seal, .verify-arc-land-ripple.is-pulsing, .sw-spark-dot { animation: none !important; }
     }
     @media print {
       body { background: #ffffff !important; padding: 12px !important; }
-      header, footer, #verifyToast, #scrollLightStage, #scrollProgressRail { display: none !important; }
+      header, footer, #verifyToast, #scrollLightStage, #scrollProgressRail, #verifyArcDockFloat { display: none !important; }
       .ceramic-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
     }
   </style>
 </head>
-<body class="px-3.5 sm:px-6 py-4 sm:py-8 flex flex-col items-center justify-between gap-6">
+<body class="px-3.5 sm:px-6 py-4 sm:py-8 pb-24 sm:pb-28 flex flex-col items-center justify-between gap-6">
   <!-- TOP LUMINOUS SCROLL PROGRESS FILAMENT -->
   <div id="scrollProgressRail" class="scroll-progress-rail" aria-hidden="true">
     <div id="scrollProgressBeam" class="scroll-progress-beam"></div>
@@ -420,8 +541,22 @@
         <button type="button" data-set-lang="th" class="is-active">TH</button>
         <button type="button" data-set-lang="en">EN</button>
       </div>
-      <button id="themeBtn" type="button" class="neu-btn !min-h-[38px] !w-[38px] !p-0 text-xs" aria-label="Toggle theme">
-        <span id="themeIcon">🌙</span>
+      <button id="themeBtn" type="button" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด">
+        <span class="sw-aura" aria-hidden="true"></span>
+        <span class="sw-thumb" aria-hidden="true">
+          <span class="sw-icon-sun">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </span>
+          <span class="sw-icon-moon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </span>
+        </span>
+        <span class="sw-spark-layer" aria-hidden="true"></span>
       </button>
     </div>
   </header>
@@ -429,7 +564,7 @@
   <!-- MAIN VERIFICATION STUDIO -->
   <main class="relative z-10 w-full max-w-2xl space-y-5 my-auto">
     <!-- Search / Header Card -->
-    <section class="ceramic-card p-5 sm:p-8 space-y-5">
+    <section id="verifySearchCard" class="ceramic-card p-5 sm:p-8 space-y-5">
       <div class="text-center space-y-2">
         <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full neu-inset font-mono text-[10px] font-normal" style="color: var(--teal);">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -476,19 +611,89 @@
     © 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • ไม่เปิดเผยอีเมล เบอร์โทร หรือเลขพาสปอร์ตในทะเบียนสาธารณะ
   </footer>
 
+  <!-- Floating Liquid Glass Parabolic ARC Light-Jump Dock (5 Verify Actions) -->
+  <nav id="verifyArcDockFloat" class="verify-arc-float" aria-label="แถบนำทางลัดตรวจสอบใบประกาศฯ">
+    <svg id="verifyArcFlightSvg" class="verify-arc-flight-svg" aria-hidden="true">
+      <defs>
+        <filter id="verifyArcTrailGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <path id="verifyArcTrailHalo" d="" fill="none" stroke="var(--arc-color, #2dd4bf)" stroke-width="5.5" stroke-linecap="round" opacity="0" filter="url(#verifyArcTrailGlow)" />
+      <path id="verifyArcTrailCore" d="" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0" />
+    </svg>
+    <div id="verifyArcOrb" class="verify-arc-orb" aria-hidden="true"></div>
+    <div id="verifyArcDock" class="verify-arc-dock" role="tablist">
+      <div id="verifyArcRingHolder" class="verify-arc-ring-holder" aria-hidden="true">
+        <div class="verify-arc-icon-bloom"></div>
+        <div class="verify-arc-ring-circle"></div>
+        <div id="verifyArcLandRipple" class="verify-arc-land-ripple"></div>
+      </div>
+
+      <button type="button" class="verify-arc-btn is-active" data-verify-arc="0" role="tab" aria-selected="true">
+        <span class="arc-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </span>
+        <span class="arc-lbl">Search</span>
+      </button>
+
+      <button type="button" class="verify-arc-btn" data-verify-arc="1" role="tab" aria-selected="false">
+        <span class="arc-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </span>
+        <span class="arc-lbl">Demo TH</span>
+      </button>
+
+      <button type="button" class="verify-arc-btn" data-verify-arc="2" role="tab" aria-selected="false">
+        <span class="arc-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+          </svg>
+        </span>
+        <span class="arc-lbl">Demo EN</span>
+      </button>
+
+      <button type="button" class="verify-arc-btn" data-verify-arc="3" role="tab" aria-selected="false">
+        <span class="arc-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+          </svg>
+        </span>
+        <span class="arc-lbl">Result</span>
+      </button>
+
+      <button type="button" class="verify-arc-btn" data-verify-arc="4" role="tab" aria-selected="false">
+        <span class="arc-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+        </span>
+        <span class="arc-lbl">Print</span>
+      </button>
+    </div>
+  </nav>
+
   <!-- Toast Banner (Zero alert()/confirm()) -->
-  <div id="verifyToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300">
+  <div id="verifyToast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300">
     <div class="ceramic-card px-5 py-2.5 rounded-full text-xs font-display" style="color: var(--teal);">
       <span id="verifyToastText"></span>
     </div>
   </div>
 
-  <!-- Firebase 11 ESM Verification Engine + Scroll-Reactive Ambient Lights -->
+  <!-- Dynamic Firebase 11 ESM Verification Engine + Scroll Lights + Liquid Glass ARC Dock -->
   <script type="module">
-    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import { getFirestore, doc, getDoc, collection, query, where, getDocs } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-
     const APP_ID = 'rjcloud-organ-2027';
     const WELCOME_PORTAL_URL = 'https://coerj.com/';
     const CLASSROOM_URL = 'https://learn.coerj.com/index.html';
@@ -507,13 +712,24 @@
       !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(location.href);
 
     let db = null;
-    if (IS_REAL_HOST) {
+    let fsApi = null;
+
+    async function initCloudDb() {
+      if (!IS_REAL_HOST) return;
       try {
-        const app = getApps().length === 0 ? initializeApp(FB_CONFIG) : getApp();
-        const auth = getAuth(app);
-        signInAnonymously(auth).catch(() => {});
-        db = getFirestore(app);
-      } catch (e) { console.warn('Verify Firebase init:', e); }
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+        ]);
+        fsApi = fsMod;
+        const app = appMod.getApps().length === 0 ? appMod.initializeApp(FB_CONFIG) : appMod.getApp();
+        const auth = authMod.getAuth(app);
+        if (!auth.currentUser) await authMod.signInAnonymously(auth).catch(() => {});
+        db = fsMod.getFirestore(app);
+      } catch (e) {
+        console.warn('Verify Firebase init:', e);
+      }
     }
 
     const DEMO_CERTS = {
@@ -577,7 +793,8 @@
         lblExam: 'ผลการประเมิน Post-test & AI Skill Lab',
         lblIssued: 'วันที่ออกประกาศนียบัตร',
         copyLink: 'คัดลอกลิงก์ตรวจสอบ',
-        copied: 'คัดลอกลิงก์ตรวจสอบเรียบร้อยค่ะ'
+        copied: 'คัดลอกลิงก์ตรวจสอบเรียบร้อยค่ะ',
+        printNeedResult: 'กรุณาตรวจสอบรหัสประกาศนียบัตรก่อนสั่งพิมพ์ค่ะ'
       },
       en: {
         backWelcome: 'Welcome',
@@ -600,18 +817,20 @@
         lblExam: 'Post-Test & 3D AI Skill Lab',
         lblIssued: 'Date Issued',
         copyLink: 'Copy Verification Link',
-        copied: 'Verification link copied!'
+        copied: 'Verification link copied!',
+        printNeedResult: 'Please verify a certificate code before printing.'
       }
     };
 
     let currentLang = window.__VERIFY_INIT_LANG === 'en' ? 'en' : 'th';
     let lastLookupState = null;
+    let toastTimer = null;
+    let syncVerifyArcVisual = () => {};
 
     const codeInput = document.getElementById('codeInput');
     const resultContainer = document.getElementById('resultContainer');
     const langSwitch = document.getElementById('langSwitch');
     const themeBtn = document.getElementById('themeBtn');
-    const themeIcon = document.getElementById('themeIcon');
     const verifyToast = document.getElementById('verifyToast');
     const verifyToastText = document.getElementById('verifyToastText');
 
@@ -619,7 +838,8 @@
       if (!verifyToast || !verifyToastText) return;
       verifyToastText.textContent = msg;
       verifyToast.style.opacity = '1';
-      setTimeout(() => { verifyToast.style.opacity = '0'; }, 2800);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { verifyToast.style.opacity = '0'; }, 2800);
     }
 
     function escapeHtml(s) {
@@ -768,7 +988,7 @@
       if (typeof window.__REFRESH_VERIFY_LIGHTS === 'function') window.__REFRESH_VERIFY_LIGHTS();
     }
 
-    async function verifyCode(rawCode) {
+    async function verifyCode(rawCode, fromArc = false) {
       const code = String(rawCode || '').trim().toUpperCase();
       if (!code) return;
       codeInput.value = code;
@@ -779,6 +999,8 @@
       // 1. Check built-in Demo codes
       if (DEMO_CERTS[code]) {
         renderResult({ found: true, record: DEMO_CERTS[code], code });
+        if (!fromArc) syncVerifyArcVisual(code === 'RJC-2027-INTL-EN' ? 2 : 1);
+        resultContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
 
@@ -807,41 +1029,50 @@
                 issuedAt: u.certificateIssuedAt || u.updatedAt
               }
             });
+            if (!fromArc) syncVerifyArcVisual(3);
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
           }
         }
       } catch (_) {}
 
       // 3. Query Firestore public certificates registry & fallback elearning_users
-      if (db) {
+      if (db && fsApi) {
         try {
-          const certSnap = await getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'certificates', code));
+          const certSnap = await fsApi.getDoc(fsApi.doc(db, 'artifacts', APP_ID, 'public', 'data', 'certificates', code));
           if (certSnap.exists()) {
             renderResult({ found: true, record: { code, ...certSnap.data() }, code });
+            if (!fromArc) syncVerifyArcVisual(3);
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
           }
-          const qRef = query(collection(db, 'artifacts', APP_ID, 'public', 'data', 'elearning_users'), where('certificateCode', '==', code));
-          const qSnap = await getDocs(qRef);
-          if (!qSnap.empty) {
-            const d = qSnap.docs[0].data();
+          const qSnap = await fsApi.getDocs(fsApi.collection(db, 'artifacts', APP_ID, 'public', 'data', 'elearning_users'));
+          let hit = null;
+          qSnap.forEach(docSnap => {
+            const d = docSnap.data();
+            if (!hit && d && String(d.certificateCode || '').toUpperCase() === code) hit = d;
+          });
+          if (hit) {
             renderResult({
               found: true,
               code,
               record: {
-                code: d.certificateCode,
-                name: d.name,
-                nameEN: d.nameEN,
-                learnerRefCode: d.learnerRefCode || d.license,
-                hospital: d.hospital,
-                country: d.country || 'Thailand',
+                code: hit.certificateCode,
+                name: hit.name,
+                nameEN: hit.nameEN,
+                learnerRefCode: hit.learnerRefCode || hit.license,
+                hospital: hit.hospital,
+                country: hit.country || 'Thailand',
                 courseTitleTH: 'หลักสูตรการพยาบาลและการประสานงานการรับบริจาคและปลูกถ่ายอวัยวะ',
                 courseTitleEN: 'Organ Donation & Transplantation Clinical Coordination Program',
                 trainingHours: '8',
-                posttestScore: d.posttest,
-                skillLabBestScore: d.skillLabBestScore ?? d.skillLabLastScore,
-                issuedAt: d.certificateIssuedAt || d.updatedAt
+                posttestScore: hit.posttest,
+                skillLabBestScore: hit.skillLabBestScore ?? hit.skillLabLastScore,
+                issuedAt: hit.certificateIssuedAt || hit.updatedAt
               }
             });
+            if (!fromArc) syncVerifyArcVisual(3);
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
           }
         } catch (err) {
@@ -850,6 +1081,38 @@
       }
 
       renderResult({ found: false, record: null, code });
+      if (!fromArc) syncVerifyArcVisual(3);
+    }
+
+    function spawnThemeSparkleBurst(btnEl, toDark) {
+      if (!btnEl) return;
+      const layer = btnEl.querySelector('.sw-spark-layer');
+      if (!layer) return;
+      const rect = btnEl.getBoundingClientRect();
+      const originX = toDark ? (rect.height * 0.5) : (rect.width - rect.height * 0.5);
+      const originY = rect.height * 0.5;
+      const palette = toDark
+        ? ['#e0e7ff', '#a5b4fc', '#7dd3fc', '#ffffff']
+        : ['#fef08a', '#fbbf24', '#fb923c', '#ffffff'];
+      for (let i = 0; i < 11; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'sw-spark-dot';
+        const angle = (Math.PI * 2 * i) / 11 + (Math.random() - 0.5) * 0.45;
+        const dist = 22 + Math.random() * 22;
+        const size = 2.8 + Math.random() * 2.4;
+        const col = palette[i % palette.length];
+        dot.style.left = `${originX}px`;
+        dot.style.top = `${originY}px`;
+        dot.style.width = `${size.toFixed(1)}px`;
+        dot.style.height = `${size.toFixed(1)}px`;
+        dot.style.background = col;
+        dot.style.boxShadow = `0 0 8px ${col}`;
+        dot.style.setProperty('--tx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+        dot.style.setProperty('--ty', `${(Math.sin(angle) * dist).toFixed(1)}px`);
+        dot.style.setProperty('--dur', `${(0.46 + Math.random() * 0.30).toFixed(2)}s`);
+        layer.appendChild(dot);
+        setTimeout(() => { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 850);
+      }
     }
 
     // ========================================================================
@@ -921,17 +1184,16 @@
         }
 
         const vh = window.innerHeight || 800;
-        const activeCards = document.querySelectorAll('.ceramic-card');
-        for (let i = 0; i < activeCards.length; i++) {
-          const card = activeCards[i], rect = card.getBoundingClientRect();
-          if (rect.bottom < -120 || rect.top > vh + 120) continue;
+        document.querySelectorAll('.ceramic-card').forEach(card => {
+          const rect = card.getBoundingClientRect();
+          if (rect.bottom < -120 || rect.top > vh + 120) return;
           const ratio = (vh - rect.top) / (vh + rect.height);
           const sheenPct = Math.max(0, Math.min(100, ratio * 110 - 5 + smoothVel * 0.35));
           card.style.setProperty('--sheen-pos', sheenPct.toFixed(1) + '%');
           card.style.setProperty('--sheen-o', (0.14 + energy * 0.40).toFixed(2));
           card.style.setProperty('--rim-top', (dir > 0 ? (0.12 + energy * 0.36) : (0.06 + energy * 0.10)).toFixed(2));
           card.style.setProperty('--rim-bot', (dir < 0 ? (0.12 + energy * 0.38) : (0.05 + energy * 0.10)).toFixed(2));
-        }
+        });
 
         if (Math.abs(curY - smoothY) > 0.35 || Math.abs(smoothVel) > 0.12 || energy > 0.015) {
           rafId = requestAnimationFrame(tick);
@@ -950,13 +1212,249 @@
       wake();
     }
 
+    // ========================================================================
+    // FLOATING LIQUID GLASS PARABOLIC ARC LIGHT-JUMP DOCK
+    // ========================================================================
+    function initVerifyArcDock() {
+      const wrap = document.getElementById('verifyArcDockFloat');
+      const dock = document.getElementById('verifyArcDock');
+      const ringHolder = document.getElementById('verifyArcRingHolder');
+      const landRipple = document.getElementById('verifyArcLandRipple');
+      const orb = document.getElementById('verifyArcOrb');
+      const trailHalo = document.getElementById('verifyArcTrailHalo');
+      const trailCore = document.getElementById('verifyArcTrailCore');
+      if (!wrap || !dock || !ringHolder) return;
+
+      const ARC_META = [
+        { action: 'search',  color: '#2dd4bf', coneTop: 'rgba(45, 212, 191, 0.50)', coneMid: 'rgba(45, 212, 191, 0.22)', ring: 'rgba(94, 234, 212, 0.80)' },
+        { action: 'demo_th', color: '#38bdf8', coneTop: 'rgba(56, 189, 248, 0.52)', coneMid: 'rgba(56, 189, 248, 0.22)', ring: 'rgba(125, 211, 252, 0.82)' },
+        { action: 'demo_en', color: '#fbbf24', coneTop: 'rgba(251, 191, 36, 0.52)', coneMid: 'rgba(251, 191, 36, 0.22)', ring: 'rgba(253, 230, 138, 0.86)' },
+        { action: 'result',  color: '#fb7185', coneTop: 'rgba(251, 113, 133, 0.52)', coneMid: 'rgba(251, 113, 133, 0.22)', ring: 'rgba(253, 164, 175, 0.84)' },
+        { action: 'print',   color: '#a78bfa', coneTop: 'rgba(167, 139, 250, 0.54)', coneMid: 'rgba(167, 139, 250, 0.22)', ring: 'rgba(196, 181, 253, 0.86)' }
+      ];
+
+      const tabs = Array.prototype.slice.call(dock.querySelectorAll('.verify-arc-btn'));
+      const SVG_TOP_OFFSET = 105;
+      let activeIdx = 0, currentX = 0, baseY = 26;
+      let isPointerDown = false, isDragging = false, pointerId = null, downClientX = 0, dragTargetX = 0, dragRaf = 0, flightRaf = 0, focusTimer = null;
+
+      const getIconCenter = (idx) => {
+        const btn = tabs[idx];
+        if (!btn) return { x: 40, y: 26 };
+        const dr = dock.getBoundingClientRect();
+        const ico = btn.querySelector('.arc-ico') || btn;
+        const ir = ico.getBoundingClientRect();
+        return { x: ir.left - dr.left + ir.width * 0.5, y: ir.top - dr.top + ir.height * 0.5 };
+      };
+
+      const applyColors = (idx) => {
+        const it = ARC_META[idx] || ARC_META[0];
+        wrap.style.setProperty('--arc-color', it.color);
+        wrap.style.setProperty('--arc-cone-top', it.coneTop);
+        wrap.style.setProperty('--arc-cone-mid', it.coneMid);
+        wrap.style.setProperty('--arc-ring', it.ring);
+      };
+
+      const setActiveVisual = (idx) => {
+        activeIdx = Math.max(0, Math.min(ARC_META.length - 1, idx));
+        applyColors(activeIdx);
+        tabs.forEach((btn, i) => {
+          const act = i === activeIdx;
+          btn.classList.toggle('is-active', act);
+          btn.setAttribute('aria-selected', act ? 'true' : 'false');
+        });
+      };
+
+      const placeRingAt = (x, y) => {
+        currentX = x; baseY = y;
+        ringHolder.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+      };
+
+      const triggerLandingRipple = () => {
+        if (!landRipple) return;
+        landRipple.classList.remove('is-pulsing');
+        void landRipple.offsetWidth;
+        landRipple.classList.add('is-pulsing');
+      };
+
+      const clearFlight = () => {
+        if (flightRaf) { cancelAnimationFrame(flightRaf); flightRaf = 0; }
+        orb.style.opacity = '0';
+        trailHalo.setAttribute('opacity', '0');
+        trailCore.setAttribute('opacity', '0');
+        ringHolder.classList.remove('is-in-flight');
+      };
+
+      const pulseFocus = (el) => {
+        if (!el) return;
+        document.querySelectorAll('.is-arc-focused').forEach(c => c.classList.remove('is-arc-focused'));
+        el.classList.add('is-arc-focused');
+        clearTimeout(focusTimer);
+        focusTimer = setTimeout(() => el.classList.remove('is-arc-focused'), 1100);
+      };
+
+      const runArcAction = (idx) => {
+        const meta = ARC_META[idx];
+        if (!meta) return;
+        const searchCard = document.getElementById('verifySearchCard');
+        if (meta.action === 'search') {
+          searchCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          pulseFocus(searchCard);
+          setTimeout(() => codeInput?.focus(), 220);
+        } else if (meta.action === 'demo_th') {
+          currentLang = 'th';
+          applyLangUi();
+          verifyCode('RJC-2027-DEMO-TH', true);
+        } else if (meta.action === 'demo_en') {
+          currentLang = 'en';
+          applyLangUi();
+          verifyCode('RJC-2027-INTL-EN', true);
+        } else if (meta.action === 'result') {
+          if (lastLookupState && !resultContainer.classList.contains('hidden')) {
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const card = resultContainer.querySelector('.ceramic-card');
+            if (card) pulseFocus(card);
+          } else {
+            verifyCode(currentLang === 'en' ? 'RJC-2027-INTL-EN' : 'RJC-2027-DEMO-TH', true);
+          }
+        } else if (meta.action === 'print') {
+          if (lastLookupState && lastLookupState.found) {
+            window.print();
+          } else {
+            showToast(COPY[currentLang].printNeedResult);
+          }
+        }
+      };
+
+      const launchArcJump = (fromIdx, toIdx, shouldRunAction) => {
+        clearFlight();
+        const fromPt = getIconCenter(fromIdx);
+        const toPt = getIconCenter(toIdx);
+        const hops = Math.abs(toIdx - fromIdx);
+        if (hops === 0) {
+          placeRingAt(toPt.x, toPt.y);
+          triggerLandingRipple();
+          if (shouldRunAction) runArcAction(toIdx);
+          return;
+        }
+        applyColors(toIdx);
+        ringHolder.classList.add('is-in-flight');
+        const sx = fromPt.x, ex = toPt.x, y0 = fromPt.y, mx = (sx + ex) * 0.5, cy = y0 - (34 + hops * 16) * 2;
+        const d = `M ${sx.toFixed(1)} ${(y0 + SVG_TOP_OFFSET).toFixed(1)} Q ${mx.toFixed(1)} ${(cy + SVG_TOP_OFFSET).toFixed(1)} ${ex.toFixed(1)} ${(y0 + SVG_TOP_OFFSET).toFixed(1)}`;
+        trailHalo.setAttribute('d', d);
+        trailCore.setAttribute('d', d);
+        let totalLen = Math.abs(ex - sx) * 1.4;
+        try { totalLen = trailCore.getTotalLength(); } catch (_) {}
+        const tailLen = Math.max(32, totalLen * 0.44);
+        trailHalo.style.strokeDasharray = `${tailLen.toFixed(1)} ${(totalLen + tailLen).toFixed(1)}`;
+        trailCore.style.strokeDasharray = `${(tailLen * 0.82).toFixed(1)} ${(totalLen + tailLen).toFixed(1)}`;
+        const dur = 340 + hops * 50, t0 = performance.now();
+        let swapped = false;
+
+        const step = (now) => {
+          const rawT = Math.min(1, (now - t0) / dur);
+          const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+          const inv = 1 - t;
+          const px = inv * inv * sx + 2 * inv * t * mx + t * t * ex;
+          const py = inv * inv * y0 + 2 * inv * t * cy + t * t * y0;
+          const dx = 2 * inv * (mx - sx) + 2 * t * (ex - mx), dy = 2 * inv * (cy - y0) + 2 * t * (y0 - cy);
+          const ang = Math.atan2(dy, dx) * (180 / Math.PI), st = 1 + Math.sin(rawT * Math.PI) * 0.40;
+          const al = rawT < 0.08 ? (rawT / 0.08) : (rawT > 0.88 ? (1 - rawT) / 0.12 : 1);
+          orb.style.opacity = al.toFixed(3);
+          orb.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) rotate(${ang.toFixed(1)}deg) scale(${st.toFixed(3)}, ${(1 / Math.sqrt(st)).toFixed(3)})`;
+          const dashOff = tailLen - t * (totalLen + tailLen * 0.45), tOp = Math.sin(rawT * Math.PI);
+          trailHalo.style.strokeDashoffset = dashOff.toFixed(1);
+          trailCore.style.strokeDashoffset = (dashOff - tailLen * 0.12).toFixed(1);
+          trailHalo.setAttribute('opacity', (tOp * 0.72).toFixed(3));
+          trailCore.setAttribute('opacity', (tOp * 0.92).toFixed(3));
+          if (!swapped && rawT >= 0.55) { swapped = true; placeRingAt(ex, y0); setActiveVisual(toIdx); }
+          if (rawT < 1) { flightRaf = requestAnimationFrame(step); }
+          else {
+            flightRaf = 0; orb.style.opacity = '0'; trailHalo.setAttribute('opacity', '0'); trailCore.setAttribute('opacity', '0');
+            placeRingAt(ex, y0); ringHolder.classList.remove('is-in-flight');
+            if (!swapped) setActiveVisual(toIdx);
+            triggerLandingRipple();
+            if (shouldRunAction) runArcAction(toIdx);
+          }
+        };
+        flightRaf = requestAnimationFrame(step);
+      };
+
+      const nearestTab = (clientX) => {
+        const dr = dock.getBoundingClientRect(), x = clientX - dr.left;
+        let best = 0, bestD = Infinity;
+        for (let i = 0; i < tabs.length; i++) {
+          const d = Math.abs(x - getIconCenter(i).x);
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
+      };
+
+      const dragTick = () => {
+        dragRaf = 0;
+        currentX += (dragTargetX - currentX) * 0.34;
+        placeRingAt(currentX, baseY);
+        orb.style.opacity = '0.92';
+        orb.style.transform = `translate3d(${currentX.toFixed(2)}px, ${baseY.toFixed(2)}px, 0) scale(0.95)`;
+        const near = nearestTab(dock.getBoundingClientRect().left + currentX);
+        if (near !== activeIdx) setActiveVisual(near);
+        if (isDragging || Math.abs(dragTargetX - currentX) > 0.4) dragRaf = requestAnimationFrame(dragTick);
+        else orb.style.opacity = '0';
+      };
+
+      dock.addEventListener('pointerdown', (ev) => {
+        isPointerDown = true; isDragging = false; pointerId = ev.pointerId; downClientX = ev.clientX;
+        try { dock.setPointerCapture(ev.pointerId); } catch (_) {}
+      });
+      dock.addEventListener('pointermove', (ev) => {
+        if (!isPointerDown || ev.pointerId !== pointerId) return;
+        if (!isDragging && Math.abs(ev.clientX - downClientX) > 7) { isDragging = true; clearFlight(); dock.classList.add('is-dragging'); }
+        if (isDragging) {
+          const dr = dock.getBoundingClientRect();
+          dragTargetX = Math.max(getIconCenter(0).x, Math.min(getIconCenter(tabs.length - 1).x, ev.clientX - dr.left));
+          if (!dragRaf) dragRaf = requestAnimationFrame(dragTick);
+        }
+      });
+      const finishPointer = (ev) => {
+        if (!isPointerDown || (ev && ev.pointerId !== pointerId)) return;
+        const wasDrag = isDragging; isPointerDown = false; isDragging = false; pointerId = null; dock.classList.remove('is-dragging');
+        const target = nearestTab(ev.clientX);
+        if (wasDrag) {
+          dragTargetX = getIconCenter(target).x; setActiveVisual(target);
+          if (!dragRaf) dragRaf = requestAnimationFrame(dragTick);
+          triggerLandingRipple(); runArcAction(target);
+        } else {
+          launchArcJump(activeIdx, target, true);
+        }
+      };
+      dock.addEventListener('pointerup', finishPointer);
+      dock.addEventListener('pointercancel', finishPointer);
+
+      syncVerifyArcVisual = (idx) => {
+        if (idx === activeIdx) return;
+        launchArcJump(activeIdx, idx, false);
+      };
+
+      const syncLayout = () => { const c = getIconCenter(activeIdx); placeRingAt(c.x, c.y); };
+      window.addEventListener('resize', syncLayout, { passive: true });
+      setActiveVisual(0);
+      requestAnimationFrame(syncLayout);
+    }
+
     function initVerifyPage() {
       try {
+        if (themeBtn) {
+          themeBtn.setAttribute('aria-pressed', document.documentElement.getAttribute('data-theme') === 'dark' ? 'true' : 'false');
+        }
         document.getElementById('verifyForm').addEventListener('submit', e => {
           e.preventDefault();
           verifyCode(codeInput.value);
         });
-        document.getElementById('btnTryDemoTh').addEventListener('click', () => verifyCode('RJC-2027-DEMO-TH'));
+        document.getElementById('btnTryDemoTh').addEventListener('click', () => {
+          currentLang = 'th';
+          applyLangUi();
+          verifyCode('RJC-2027-DEMO-TH');
+        });
         document.getElementById('btnTryDemoEn').addEventListener('click', () => {
           currentLang = 'en';
           applyLangUi();
@@ -974,14 +1472,16 @@
           document.documentElement.setAttribute('data-theme', next);
           const meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', next === 'dark' ? '#141a24' : '#e6ebf0');
-          themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
+          themeBtn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
+          spawnThemeSparkleBurst(themeBtn, next === 'dark');
           try { localStorage.setItem('rjcloud_theme_v2', next); localStorage.setItem('rjcloud_theme_v3', next); } catch (_) {}
           updateNavHrefs();
         });
 
-        themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
         applyLangUi();
         initVerifyScrollLights();
+        initVerifyArcDock();
+        initCloudDb();
 
         const initialCode = new URLSearchParams(window.location.search).get('code');
         if (initialCode) verifyCode(initialCode);
