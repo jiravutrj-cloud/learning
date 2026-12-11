@@ -1,25 +1,21 @@
 /* ============================================================================
  * organ cloud 2.0 — e-Learning Keynote Launch, Language-First Entry & Cinema Audio
  * File: keynote-launch.js (Drop-in Production Module for learn.coerj.com)
- * Version: 2027.102-spatial-glass-keynote (Complete Full-File Edition)
+ * Version: 2027.104-spatial-glass-keynote (Always Welcome Card + Instant Audio Unlock)
  * Public Export: window.RJCLOUD_KEYNOTE
- * Features:
- *   1. Language-First Champagne Frosted Split Capsule (ภาษาไทย | English) with
- *      Liquid-Champagne Sliding Thumb on Welcome Card & Dawn Peach Hero Stage
- *   2. Global Language Sync (?lang=th|en <-> localStorage rjcloud_lang_v2) +
- *      CustomEvent 'rjcloud:lang-change' for instant classroom localization
- *   3. Single-Language Keynote Narration (TH: 1–3 only | EN: 4–6 only) via
- *      Bit-Transparent Native OS Audio + Static ./audio/ + Worker 24kHz TTS + IDB
- *   4. 60 BPM Stereo Hall Reverb Cinema Score (Pure-Sine Silk Pad + Felt Piano +
- *      Vocal-Pocket EQ + Silk Auto-Ducking + Spatial Crystal Chime)
- *   5. Auto-hides floating Mentor FAB (#ocMentorFab) while on .hero-dawn-stage
- *      so RAJAVITHI HOSPITAL signature remains 100% crisp and unobstructed
+ * Fixes in v2027.104:
+ *   1. Always mounts Welcome Card Overlay (#rjKeynoteWelcomeOverlay) on .hero-dawn-stage
+ *      even when arriving from coerj.com 4-card portal (?lang=th|en), guaranteeing a
+ *      fresh user gesture on learn.coerj.com so AI Keynote Voice ALWAYS auto-plays.
+ *   2. Unlocks Native OS Audio & WebAudio synchronously inside the tap/click event
+ *      (eliminating iOS Safari / Android Chrome setTimeout autoplay blocks).
+ *   3. Retains Mobile Single-Row Pill Dock fix (v2027.103) and Mentor FAB guard.
  * ============================================================================ */
 
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.103-spatial-glass-keynote';
+  var VERSION = '2027.104-spatial-glass-keynote';
   if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === VERSION) {
     return;
   }
@@ -142,7 +138,6 @@
     var heroStage = document.querySelector('.hero-dawn-stage');
     if (!heroStage) return;
 
-    // Sync either built-in .hero-lang-capsule (v2027.102) or injected #rjKeynoteHeroLangCapsule
     var capsules = heroStage.querySelectorAll('.hero-lang-capsule, #rjKeynoteHeroLangCapsule');
     for (var i = 0; i < capsules.length; i++) {
       var cap = capsules[i];
@@ -328,7 +323,6 @@
     if (blobPromiseCache[seg.id]) return blobPromiseCache[seg.id];
 
     blobPromiseCache[seg.id] = (async function () {
-      // 1. Static GitHub Edge WAV (./audio/keynote-*.wav)
       var staticCandidates = isRealHost()
         ? [AUDIO_BASE_DIR + encodeURIComponent(seg.file) + '?v=' + AUDIO_VER]
         : ['https://learn.coerj.com/audio/' + encodeURIComponent(seg.file) + '?v=' + AUDIO_VER];
@@ -350,7 +344,6 @@
         } catch (_) {}
       }
 
-      // 2. IndexedDB Cache
       var cached = await idbGetBlob(seg.id);
       if (cached) {
         var cachedUrl = URL.createObjectURL(cached);
@@ -358,7 +351,6 @@
         return cachedUrl;
       }
 
-      // 3. Cloudflare Worker 24kHz TTS (Sulafat) -> Apps Script Fallback
       var endpoints = [DEFAULT_GATEWAY_URL, LEGACY_GAS_URL];
       for (var e = 0; e < endpoints.length; e++) {
         try {
@@ -803,13 +795,13 @@
   // 4. STYLES (VISIONOS SPATIAL GLASS + CHAMPAGNE CAPSULE + MENTOR FAB GUARD)
   // ==========================================================================
   function injectStylesOnce() {
-    if (document.getElementById('rj-keynote-v103-style')) return;
-    ['rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style', 'rj-keynote-v53-style', 'rj-keynote-v99-style', 'rj-keynote-v102-style'].forEach(function (id) {
+    if (document.getElementById('rj-keynote-v104-style')) return;
+    ['rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style', 'rj-keynote-v53-style', 'rj-keynote-v99-style', 'rj-keynote-v102-style', 'rj-keynote-v103-style'].forEach(function (id) {
       var old = document.getElementById(id);
       if (old) old.remove();
     });
     var st = document.createElement('style');
-    st.id = 'rj-keynote-v103-style';
+    st.id = 'rj-keynote-v104-style';
     st.textContent = [
       'body.rj-on-hero-launch #ocMentorFab, body.rj-on-hero-launch #ocMentorDrawer { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }',
       '.kn-orig-enter-hidden { display: none !important; }',
@@ -865,9 +857,9 @@
       '.kn-split-sub{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.78;font-family:"JetBrains Mono","Anuphan",sans-serif;font-weight:600;transition:color .40s ease,opacity .36s ease;}',
       '.kn-split-btn.is-selected .kn-split-sub{color:#854d0e !important;opacity:.98;}',
 
-      '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 85% 75% at 50% 45%,rgba(14,22,44,0.56) 0%,rgba(8,13,28,0.80) 100%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .46s cubic-bezier(.22,1,.36,1),transform .46s cubic-bezier(.22,1,.36,1);}',
+      '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 85% 75% at 50% 45%,rgba(14,22,44,0.56) 0%,rgba(8,13,28,0.82) 100%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .46s cubic-bezier(.22,1,.36,1),transform .46s cubic-bezier(.22,1,.36,1);}',
       '#rjKeynoteWelcomeOverlay.is-leaving{opacity:0;transform:scale(1.03);pointer-events:none;}',
-      '#rjKeynoteWelcomeCard{position:relative;width:min(92vw,470px);border-radius:32px;padding:30px 24px 26px;text-align:center;color:#ffffff;user-select:none;background:linear-gradient(155deg,rgba(255,255,255,0.18) 0%,rgba(255,244,248,0.10) 48%,rgba(16,24,48,0.54) 100%);border:1px solid rgba(253,230,138,0.44);backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%);box-shadow:0 32px 80px -20px rgba(4,8,24,0.78),inset 0 1px 1px rgba(255,255,255,0.52);}',
+      '#rjKeynoteWelcomeCard{position:relative;width:min(92vw,470px);border-radius:32px;padding:30px 24px 26px;text-align:center;color:#ffffff;user-select:none;background:linear-gradient(155deg,rgba(255,255,255,0.18) 0%,rgba(255,244,248,0.10) 48%,rgba(16,24,48,0.56) 100%);border:1px solid rgba(253,230,138,0.48);backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%);box-shadow:0 32px 80px -20px rgba(4,8,24,0.78),inset 0 1px 1px rgba(255,255,255,0.52);}',
       '#rjKeynoteWelcomeCard .kw-word{font-size:clamp(44px,9vw,60px);font-weight:500;line-height:1;letter-spacing:-0.025em;margin:8px 0 6px;background:linear-gradient(100deg,#ffffff 0%,#fffbeb 32%,#fde68a 58%,#fbcfe8 82%,#ffffff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px rgba(8,12,32,0.55));}',
       '#rjKeynoteWelcomeCard .kw-skip{position:absolute;top:14px;right:16px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);border-radius:9999px;color:rgba(255,255,255,0.86);font-size:11px;font-weight:600;padding:4px 12px;cursor:pointer;}',
       '#rjKeynoteWelcomeCard .kw-skip:hover{background:rgba(255,255,255,0.24);color:#ffffff;}'
@@ -990,7 +982,7 @@
     syncHeroStageCopy(currentLang);
   }
 
-  function dismissWelcomeCard(shouldPlayAudio, chosenLang) {
+  function dismissWelcomeCard(shouldPlayAudio, chosenLang, fadeDelayMs) {
     if (welcomeDismissed) return;
     var nextLang = (chosenLang === 'en' || chosenLang === 'th') ? chosenLang : currentLang;
     welcomeDismissed = true;
@@ -998,6 +990,7 @@
 
     setLanguage(nextLang, { syncVoice: false });
 
+    // ปลดล็อกเสียงและเริ่มเล่นทันทีภายใน Synchronous Click Gesture เพื่อไม่ให้ iOS/Chrome บล็อก Autoplay
     if (shouldPlayAudio) {
       unlockNativeVoiceEl();
       playSpatialChime(nextLang === 'en');
@@ -1005,13 +998,21 @@
       startKeynoteNarration(nextLang);
     }
 
-    if (welcomeOverlayEl) {
-      var el = welcomeOverlayEl;
-      welcomeOverlayEl = null;
-      el.classList.add('is-leaving');
-      setTimeout(function () {
-        if (el && el.parentNode) el.parentNode.removeChild(el);
-      }, 480);
+    var removeOverlay = function () {
+      if (welcomeOverlayEl) {
+        var el = welcomeOverlayEl;
+        welcomeOverlayEl = null;
+        el.classList.add('is-leaving');
+        setTimeout(function () {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 460);
+      }
+    };
+
+    if (fadeDelayMs && fadeDelayMs > 0) {
+      setTimeout(removeOverlay, fadeDelayMs);
+    } else {
+      removeOverlay();
     }
   }
 
@@ -1034,14 +1035,14 @@
       '<div style="font-size:38px;margin-top:12px;filter:drop-shadow(0 4px 14px rgba(251,182,206,0.65));">🌸</div>' +
       '<div class="kw-word">welcome</div>' +
       '<p style="margin:4px 0 0;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#fef3c7;font-weight:600;">RAJAVITHI HOSPITAL • STANDARD 2027</p>' +
-      '<p style="margin:6px 0 16px;font-size:13px;color:rgba(255,255,255,0.92);line-height:1.5;">ระบบอีเลิร์นนิงการรับบริจาคและปลูกถ่ายอวัยวะ<br/>1 Donor Saves 8 Lives • เลือกภาษาเพื่อเริ่มต้น</p>' +
+      '<p style="margin:6px 0 16px;font-size:13px;color:rgba(255,255,255,0.92);line-height:1.5;">ระบบอีเลิร์นนิงการรับบริจาคและปลูกถ่ายอวัยวะ<br/>1 Donor Saves 8 Lives • แตะเลือกภาษาเพื่อเปิดเสียง AI อัตโนมัติ</p>' +
       '<div id="rjWelcomeCapsuleMount" style="display:flex;justify-content:center;"></div>';
 
     var skipBtn = card.querySelector('#rjKeynoteSkipBtn');
     if (skipBtn) {
       skipBtn.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        dismissWelcomeCard(false, currentLang);
+        dismissWelcomeCard(false, currentLang, 0);
       });
     }
 
@@ -1063,9 +1064,8 @@
           capEl.querySelectorAll('.kn-split-btn').forEach(function (b) {
             b.classList.toggle('is-selected', b.getAttribute('data-enter-lang') === chosenLang);
           });
-          setTimeout(function () {
-            dismissWelcomeCard(true, chosenLang);
-          }, changed ? 240 : 40);
+          // สั่งปลดล็อกและเริ่มเสียง AI ทันทีใน Click Event (ไม่หน่วงด้วย setTimeout) เพื่อป้องกันเบราว์เซอร์บล็อกเสียง
+          dismissWelcomeCard(true, chosenLang, changed ? 220 : 40);
         }
       );
       capMount.appendChild(welcomeCapsule);
@@ -1074,6 +1074,7 @@
     welcomeOverlayEl.appendChild(card);
     document.body.appendChild(welcomeOverlayEl);
 
+    // พรีโหลดคลิปเสียงแรกทั้งภาษาไทยและอังกฤษไว้ล่วงหน้าเพื่อให้เสียงดังทันทีหลังแตะ
     resolveSegmentBlobUrl(KEYNOTE_SEGMENTS_BY_LANG.th[0]).catch(function () {});
     resolveSegmentBlobUrl(KEYNOTE_SEGMENTS_BY_LANG.en[0]).catch(function () {});
   }
@@ -1151,14 +1152,16 @@
     document.body.appendChild(dockEl);
     syncHudUi();
 
-    var cameFromPortal = false;
+    // แสดงการ์ด Welcome เสมอแม้กดมาจากหน้า 4 การ์ด (coerj.com/?lang=th|en) เพื่อปลดล็อกเสียง AI อัตโนมัติ
+    // ยกเว้นกรณีมี ?skipWelcome=1 หรือ ?return=... จากหน้า AI Skill Lab
+    var shouldSkipWelcome = false;
     try {
       var p = new URLSearchParams(global.location.search);
-      cameFromPortal = Boolean(p.get('lang'));
+      shouldSkipWelcome = p.get('skipWelcome') === '1' || Boolean(p.get('return'));
     } catch (_) {}
 
     if (!welcomeDismissed) {
-      if (cameFromPortal) {
+      if (shouldSkipWelcome) {
         welcomeDismissed = true;
         if (dockEl) dockEl.classList.remove('is-hidden');
         resolveSegmentBlobUrl((KEYNOTE_SEGMENTS_BY_LANG[currentLang] || KEYNOTE_SEGMENTS_BY_LANG.th)[0]).catch(function () {});
