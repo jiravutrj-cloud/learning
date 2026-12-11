@@ -60,7 +60,7 @@
               './data.js?v=202799',
               './learning-core.js?v=202799',
               './cert-engine.js?v=202799',
-              './keynote-launch.js?v=202799',
+              './keynote-launch.js?v=2027104',
               './hero-peach-engine.js?v=202744'
             ].forEach(function (src) {
               var s = document.createElement('script');
@@ -1772,37 +1772,216 @@
                 if (!canvas || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
                 const pCtx = canvas.getContext('2d');
                 if (!pCtx) return;
+
                 let disposed = false, rafId = null;
                 let W = window.innerWidth || 1280, H = window.innerHeight || 720;
+                let windBiasX = 0, targetWindBiasX = 0;
+
                 const resize = () => {
-                    W = Math.max(320, window.innerWidth || 1280); H = Math.max(480, window.innerHeight || 720);
-                    const dpr = Math.min(window.devicePixelRatio || 1, 1.8);
-                    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+                    W = Math.max(320, window.innerWidth || 1280);
+                    H = Math.max(480, window.innerHeight || 720);
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    canvas.width = Math.round(W * dpr);
+                    canvas.height = Math.round(H * dpr);
                     pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 };
                 resize();
                 window.addEventListener('resize', resize);
-                const petals = Array.from({ length: 42 }, (_, i) => ({
-                    x: Math.random(), y: Math.random(), vx: 0.025 + Math.random() * 0.035, vy: 0.015 + Math.random() * 0.025,
-                    sz: 5 + Math.random() * 8, ph: Math.random() * Math.PI * 2, tone: i % 3
+
+                const onPointerMove = (ev) => {
+                    const nx = ((ev.clientX || W * 0.5) / Math.max(1, W)) - 0.5;
+                    targetWindBiasX = nx * 0.35;
+                };
+                window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+                // สร้างสไปรต์กลีบดอกท้อเว้าปลายโค้ง (Botanical Notched Peach Petal) ความคมชัดสูง 4 โทนสี
+                const createPetalSprite = (palette, isBokeh) => {
+                    const sz = 72;
+                    const off = document.createElement('canvas');
+                    off.width = sz; off.height = sz;
+                    const c = off.getContext('2d');
+                    if (!c) return off;
+                    c.translate(sz * 0.5, sz * 0.52);
+
+                    if (isBokeh) {
+                        const glow = c.createRadialGradient(0, 0, 2, 0, 0, 28);
+                        glow.addColorStop(0, palette.glow);
+                        glow.addColorStop(1, 'rgba(255, 228, 240, 0)');
+                        c.fillStyle = glow;
+                        c.beginPath(); c.arc(0, 0, 28, 0, Math.PI * 2); c.fill();
+                    }
+
+                    // วาดรูปทรงกลีบดอกท้อปลายหยักเว้า (Heart-Notch Tip + Tapered Base)
+                    c.beginPath();
+                    c.moveTo(0, 20);
+                    c.bezierCurveTo(-13, 14, -20, -2, -13, -16);
+                    c.bezierCurveTo(-9, -23, -3, -21, 0, -14);
+                    c.bezierCurveTo(3, -21, 9, -23, 13, -16);
+                    c.bezierCurveTo(20, -2, 13, 14, 0, 20);
+                    c.closePath();
+
+                    const grad = c.createLinearGradient(0, 20, 0, -22);
+                    grad.addColorStop(0, palette.base);
+                    grad.addColorStop(0.45, palette.mid);
+                    grad.addColorStop(0.85, palette.tip);
+                    grad.addColorStop(1, '#ffffff');
+                    c.fillStyle = grad;
+                    c.fill();
+
+                    // ขอบสะท้อนแสงอรุณรุ่งและเส้นกลีบละเอียดด้านใน
+                    c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                    c.lineWidth = 0.9;
+                    c.stroke();
+
+                    c.strokeStyle = palette.vein;
+                    c.lineWidth = 0.7;
+                    c.beginPath();
+                    c.moveTo(0, 17); c.quadraticCurveTo(-2, 4, -5, -10);
+                    c.moveTo(0, 17); c.quadraticCurveTo(2, 4, 5, -10);
+                    c.moveTo(0, 17); c.lineTo(0, -11);
+                    c.stroke();
+
+                    return off;
+                };
+
+                const petalSprites = [
+                    createPetalSprite({ base: '#f472b6', mid: '#fbcfe8', tip: '#fff5f8', vein: 'rgba(219, 39, 119, 0.22)', glow: 'rgba(251, 207, 232, 0.42)' }, false),
+                    createPetalSprite({ base: '#fb7185', mid: '#fecdd3', tip: '#fff7f8', vein: 'rgba(225, 29, 72, 0.20)', glow: 'rgba(254, 205, 211, 0.40)' }, false),
+                    createPetalSprite({ base: '#f9a8d4', mid: '#fff1f5', tip: '#fffbeb', vein: 'rgba(244, 114, 182, 0.18)', glow: 'rgba(254, 243, 199, 0.42)' }, false),
+                    createPetalSprite({ base: 'rgba(249,168,212,0.82)', mid: 'rgba(255,235,244,0.86)', tip: 'rgba(255,255,255,0.92)', vein: 'rgba(244,114,182,0.12)', glow: 'rgba(255, 224, 238, 0.50)' }, true)
+                ];
+
+                const isMobile = W < 640;
+                const PETAL_COUNT = isMobile ? 36 : 56;
+                const MOTE_COUNT = isMobile ? 16 : 26;
+
+                const spawnPetal = (initialSpread) => {
+                    const fromCanopy = !initialSpread || Math.random() < 0.72;
+                    return {
+                        wx: fromCanopy ? ((Math.random() - 0.5) * 1.15) : ((Math.random() - 0.5) * 2.1),
+                        wy: fromCanopy ? (-0.42 + Math.random() * 0.52) : ((Math.random() - 0.5) * 1.4),
+                        z: initialSpread ? (0.16 + Math.random() * 1.25) : (1.05 + Math.random() * 0.42),
+                        vz: 0.16 + Math.random() * 0.22,
+                        vx: 0.05 + Math.random() * 0.16,
+                        vy: 0.03 + Math.random() * 0.12,
+                        size: 13 + Math.random() * 11,
+                        rot: Math.random() * Math.PI * 2,
+                        vRot: (Math.random() - 0.5) * 1.7,
+                        pitch: Math.random() * Math.PI * 2,
+                        vPitch: 1.1 + Math.random() * 1.8,
+                        roll: Math.random() * Math.PI * 2,
+                        vRoll: 0.8 + Math.random() * 1.4,
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swayAmp: 0.06 + Math.random() * 0.10,
+                        spriteIdx: Math.floor(Math.random() * 3)
+                    };
+                };
+
+                const petals = Array.from({ length: PETAL_COUNT }, () => spawnPetal(true));
+                const motes = Array.from({ length: MOTE_COUNT }, () => ({
+                    x: Math.random(),
+                    y: Math.random(),
+                    vx: 0.008 + Math.random() * 0.018,
+                    vy: -0.006 - Math.random() * 0.012,
+                    r: 1.2 + Math.random() * 2.4,
+                    ph: Math.random() * Math.PI * 2,
+                    gold: Math.random() > 0.42
                 }));
+
+                let lastNow = performance.now();
+
                 const loop = (now) => {
                     if (disposed) return;
                     rafId = requestAnimationFrame(loop);
-                    if (document.hidden) return;
+                    if (document.hidden) { lastNow = now; return; }
+
+                    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
+                    lastNow = now;
                     const t = now * 0.001;
+
+                    windBiasX += (targetWindBiasX - windBiasX) * 0.04;
+                    const gustX = Math.sin(t * 0.42) * 0.10 + Math.cos(t * 0.95) * 0.05 + windBiasX;
+                    const gustY = Math.cos(t * 0.55) * 0.035;
+
                     pCtx.clearRect(0, 0, W, H);
+
+                    // 1. วาดละอองแสงอรุณรุ่งสีทอง–ชมพูอ่อนลอยนุ่มนวลทั่วฉาก
+                    for (let m = 0; m < motes.length; m++) {
+                        const mo = motes[m];
+                        mo.x = (mo.x + (mo.vx + gustX * 0.04) * dt + 1.05) % 1.05;
+                        mo.y = (mo.y + mo.vy * dt + 1.05) % 1.05;
+                        const mx = mo.x * W;
+                        const my = mo.y * H;
+                        const tw = 0.24 + 0.52 * (0.5 + 0.5 * Math.sin(t * 2.1 + mo.ph));
+                        const rad = mo.r * 3.4;
+                        const mg = pCtx.createRadialGradient(mx, my, 0, mx, my, rad);
+                        if (mo.gold) {
+                            mg.addColorStop(0, `rgba(255, 250, 224, ${tw.toFixed(2)})`);
+                            mg.addColorStop(1, 'rgba(253, 230, 138, 0)');
+                        } else {
+                            mg.addColorStop(0, `rgba(255, 228, 240, ${(tw * 0.9).toFixed(2)})`);
+                            mg.addColorStop(1, 'rgba(249, 168, 212, 0)');
+                        }
+                        pCtx.fillStyle = mg;
+                        pCtx.beginPath(); pCtx.arc(mx, my, rad, 0, Math.PI * 2); pCtx.fill();
+                    }
+
+                    // 2. อัปเดตฟิสิกส์ 3 มิติของกลีบดอกท้อที่ปลิวออกจากต้นพุ่งทะลุหน้าจอ (Perspective Fly-Through)
                     for (let i = 0; i < petals.length; i++) {
                         const p = petals[i];
-                        const px = ((p.x + t * p.vx + Math.sin(t + p.ph) * 0.03) % 1.15) * W - W * 0.05;
-                        const py = ((p.y + t * p.vy) % 1.08) * H;
-                        pCtx.save(); pCtx.translate(px, py); pCtx.rotate(t * 1.1 + p.ph);
-                        pCtx.fillStyle = p.tone === 0 ? 'rgba(255,240,246,0.88)' : (p.tone === 1 ? 'rgba(249,168,212,0.82)' : 'rgba(254,243,199,0.78)');
-                        pCtx.beginPath(); pCtx.ellipse(0, 0, p.sz, p.sz * 0.52, 0, 0, Math.PI * 2); pCtx.fill(); pCtx.restore();
+                        p.z -= p.vz * dt;
+                        p.wx += (p.vx + gustX + Math.sin(t * 1.4 + p.swayPhase) * p.swayAmp) * dt;
+                        p.wy += (p.vy + gustY + Math.cos(t * 1.1 + p.swayPhase) * (p.swayAmp * 0.65)) * dt;
+                        p.rot += p.vRot * dt;
+                        p.pitch += p.vPitch * dt;
+                        p.roll += p.vRoll * dt;
+
+                        const persp = 0.60 / Math.max(0.10, p.z);
+                        const sx = W * 0.5 + p.wx * W * 0.48 * persp;
+                        const sy = H * 0.44 + p.wy * H * 0.48 * persp;
+                        p._sx = sx; p._sy = sy; p._persp = persp;
+
+                        if (p.z < 0.11 || sx < -140 || sx > W + 140 || sy < -140 || sy > H + 140) {
+                            Object.assign(p, spawnPetal(false));
+                            p._sx = -999;
+                        }
+                    }
+
+                    // เรียงลำดับจากไกลมาใกล้เพื่อให้กลีบที่พุ่งผ่านหน้ากล้องซ้อนทับอย่างมีมิติ
+                    petals.sort((a, b) => b.z - a.z);
+
+                    for (let i = 0; i < petals.length; i++) {
+                        const p = petals[i];
+                        if (p._sx === -999) continue;
+
+                        // ค่อยๆ ปรากฏตัวจากพุ่มต้นท้อ (z ไกล) และค่อยๆ จางละมุนเมื่อปลิวทะลุเลนส์ (z ใกล้มาก)
+                        const farFade = Math.min(1, Math.max(0, (1.42 - p.z) / 0.36));
+                        const nearFade = Math.min(1, Math.max(0, (p.z - 0.11) / 0.13));
+                        const alpha = farFade * nearFade * (p.z < 0.30 ? 0.72 : 0.94);
+                        if (alpha <= 0.02) continue;
+
+                        const drawSz = p.size * p._persp;
+                        const tiltX = 0.38 + 0.62 * Math.abs(Math.cos(p.pitch));
+                        const tiltY = 0.54 + 0.46 * Math.abs(Math.sin(p.roll));
+                        const sprite = p.z < 0.28 ? petalSprites[3] : petalSprites[p.spriteIdx];
+
+                        pCtx.save();
+                        pCtx.globalAlpha = alpha;
+                        pCtx.translate(p._sx, p._sy);
+                        pCtx.rotate(p.rot);
+                        pCtx.scale(tiltX, tiltY);
+                        pCtx.drawImage(sprite, -drawSz * 0.5, -drawSz * 0.5, drawSz, drawSz);
+                        pCtx.restore();
                     }
                 };
+
                 rafId = requestAnimationFrame(loop);
-                return () => { disposed = true; cancelAnimationFrame(rafId); window.removeEventListener('resize', resize); };
+                return () => {
+                    disposed = true;
+                    cancelAnimationFrame(rafId);
+                    window.removeEventListener('resize', resize);
+                    window.removeEventListener('pointermove', onPointerMove);
+                };
             }, []);
 
             const handleChooseLang = (chosenLang) => {
