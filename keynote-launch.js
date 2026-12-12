@@ -15,7 +15,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.104-spatial-glass-keynote';
+  var VERSION = '2027.105-apple-ceramic-frameless';
   if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === VERSION) {
     return;
   }
@@ -183,647 +183,56 @@
   }
 
   // ==========================================================================
-  // 2. BIT-TRANSPARENT NATIVE OS VOICE + INDEXEDDB + EDGE TTS FALLBACK
-  // ==========================================================================
-  var nativeVoiceEl = null;
-  var voiceUnlocked = false;
-  try {
-    nativeVoiceEl = new Audio();
-    nativeVoiceEl.playsInline = true;
-    nativeVoiceEl.setAttribute('playsinline', '');
-    nativeVoiceEl.preload = 'auto';
-    nativeVoiceEl.volume = 0.98;
-  } catch (_) {}
-
-  var blobUrlCache = {};
-  var blobPromiseCache = {};
-
-  function unlockNativeVoiceEl() {
-    if (!nativeVoiceEl || voiceUnlocked) return;
-    try {
-      nativeVoiceEl.muted = true;
-      nativeVoiceEl.src = SILENT_UNLOCK_WAV;
-      var p = nativeVoiceEl.play();
-      if (p && typeof p.then === 'function') {
-        p.then(function () {
-          voiceUnlocked = true;
-          try {
-            nativeVoiceEl.pause();
-            nativeVoiceEl.currentTime = 0;
-          } catch (_) {}
-          nativeVoiceEl.muted = false;
-        }).catch(function () {
-          nativeVoiceEl.muted = false;
-        });
-      } else {
-        voiceUnlocked = true;
-        nativeVoiceEl.muted = false;
-      }
-    } catch (_) {
-      try { nativeVoiceEl.muted = false; } catch (__) {}
-    }
-  }
-
-  function openKeynoteIdb() {
-    return new Promise(function (resolve) {
-      try {
-        if (!global.indexedDB || !global.location.origin || global.location.origin === 'null') {
-          return resolve(null);
-        }
-        var req = global.indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = function (ev) {
-          var db = ev.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) {
-            db.createObjectStore(IDB_STORE);
-          }
-        };
-        req.onsuccess = function () { resolve(req.result); };
-        req.onerror = function () { resolve(null); };
-      } catch (_) {
-        resolve(null);
-      }
-    });
-  }
-
-  async function idbGetBlob(key) {
-    var db = await openKeynoteIdb();
-    if (!db || !key) return null;
-    return new Promise(function (resolve) {
-      try {
-        var req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
-        req.onsuccess = function () {
-          var b = req.result;
-          resolve(b instanceof Blob && b.size > 4800 ? b : null);
-        };
-        req.onerror = function () { resolve(null); };
-      } catch (_) {
-        resolve(null);
-      }
-    });
-  }
-
-  function idbPutBlob(key, blob) {
-    if (!key || !(blob instanceof Blob) || blob.size <= 4800) return;
-    openKeynoteIdb().then(function (db) {
-      if (!db) return;
-      try {
-        db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(blob, key);
-      } catch (_) {}
-    });
-  }
-
-  function pcm16Base64ToWavBlob(b64, sampleRate) {
-    try {
-      var clean = String(b64 || '')
-        .replace(/^data:audio\/[^;]+;base64,/i, '')
-        .replace(/[\r\n\s]+/g, '')
-        .replace(/-/g, '+')
-        .replace(/_/g, '/');
-      while (clean.length % 4 !== 0) clean += '=';
-      var bin = global.atob(clean);
-      var raw = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
-      if (raw.byteLength < 64) return null;
-      if (
-        raw[0] === 0x52 && raw[1] === 0x49 && raw[2] === 0x46 && raw[3] === 0x46 &&
-        raw[8] === 0x57 && raw[9] === 0x41 && raw[10] === 0x56 && raw[11] === 0x45
-      ) {
-        return new Blob([raw], { type: 'audio/wav' });
-      }
-      var sr = sampleRate || 24000;
-      var dataLen = raw.byteLength - (raw.byteLength % 2);
-      var out = new ArrayBuffer(44 + dataLen);
-      var v = new DataView(out);
-      var ws = function (o, s) {
-        for (var j = 0; j < s.length; j++) v.setUint8(o + j, s.charCodeAt(j));
-      };
-      ws(0, 'RIFF');
-      v.setUint32(4, 36 + dataLen, true);
-      ws(8, 'WAVE');
-      ws(12, 'fmt ');
-      v.setUint32(16, 16, true);
-      v.setUint16(20, 1, true);
-      v.setUint16(22, 1, true);
-      v.setUint32(24, sr, true);
-      v.setUint32(28, sr * 2, true);
-      v.setUint16(32, 2, true);
-      v.setUint16(34, 16, true);
-      ws(36, 'data');
-      v.setUint32(40, dataLen, true);
-      new Uint8Array(out, 44).set(raw.subarray(0, dataLen));
-      return new Blob([out], { type: 'audio/wav' });
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function resolveSegmentBlobUrl(seg) {
-    if (!seg || !seg.id) return Promise.resolve('');
-    if (blobUrlCache[seg.id]) return Promise.resolve(blobUrlCache[seg.id]);
-    if (blobPromiseCache[seg.id]) return blobPromiseCache[seg.id];
-
-    blobPromiseCache[seg.id] = (async function () {
-      var staticCandidates = isRealHost()
-        ? [AUDIO_BASE_DIR + encodeURIComponent(seg.file) + '?v=' + AUDIO_VER]
-        : ['https://learn.coerj.com/audio/' + encodeURIComponent(seg.file) + '?v=' + AUDIO_VER];
-
-      for (var s = 0; s < staticCandidates.length; s++) {
-        try {
-          var res = await fetch(staticCandidates[s], { cache: 'force-cache' });
-          if (res && res.ok) {
-            var ctype = String(res.headers.get('content-type') || '');
-            if (ctype.indexOf('text/html') === -1) {
-              var b = await res.blob();
-              if (b && b.size > 4800) {
-                var u = URL.createObjectURL(b);
-                blobUrlCache[seg.id] = u;
-                return u;
-              }
-            }
-          }
-        } catch (_) {}
-      }
-
-      var cached = await idbGetBlob(seg.id);
-      if (cached) {
-        var cachedUrl = URL.createObjectURL(cached);
-        blobUrlCache[seg.id] = cachedUrl;
-        return cachedUrl;
-      }
-
-      var endpoints = [DEFAULT_GATEWAY_URL, LEGACY_GAS_URL];
-      for (var e = 0; e < endpoints.length; e++) {
-        try {
-          var gwRes = await fetch(endpoints[e], {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'callGeminiTTS',
-              text: seg.text,
-              style: '',
-              voiceName: 'Sulafat'
-            })
-          });
-          if (!gwRes || !gwRes.ok) continue;
-          var data = JSON.parse((await gwRes.text()) || '{}');
-          var b64 = (data.inlineData && data.inlineData.data) || data.audioBase64 || data.audio || '';
-          if (b64) {
-            var wavBlob = pcm16Base64ToWavBlob(b64, 24000);
-            if (wavBlob && wavBlob.size > 4800) {
-              idbPutBlob(seg.id, wavBlob);
-              var genUrl = URL.createObjectURL(wavBlob);
-              blobUrlCache[seg.id] = genUrl;
-              return genUrl;
-            }
-          }
-        } catch (_) {}
-      }
-
-      delete blobPromiseCache[seg.id];
-      return '';
-    })();
-
-    return blobPromiseCache[seg.id];
-  }
-
-  function playUrlOnNativeAudio(url, myToken) {
-    return new Promise(function (resolve) {
-      if (!nativeVoiceEl || !url || voiceSessionToken !== myToken) return resolve(false);
-      var settled = false;
-      var finish = function (ok) {
-        if (settled) return;
-        settled = true;
-        try {
-          nativeVoiceEl.onplaying = null;
-          nativeVoiceEl.onended = null;
-          nativeVoiceEl.onerror = null;
-        } catch (_) {}
-        resolve(ok);
-      };
-
-      try {
-        nativeVoiceEl.muted = false;
-        nativeVoiceEl.volume = 0.98;
-        nativeVoiceEl.onplaying = function () {
-          if (voiceSessionToken === myToken) {
-            voiceLoading = false;
-            setMusicDucked(true);
-            syncHudUi();
-          }
-        };
-        nativeVoiceEl.onended = function () {
-          finish(voiceSessionToken === myToken);
-        };
-        nativeVoiceEl.onerror = function () {
-          finish(false);
-        };
-        nativeVoiceEl.src = url;
-        nativeVoiceEl.load();
-        var p = nativeVoiceEl.play();
-        if (p && typeof p.then === 'function') {
-          p.then(function () {
-            if (voiceSessionToken === myToken) {
-              voiceLoading = false;
-              syncHudUi();
-            }
-          }).catch(function () {
-            finish(false);
-          });
-        }
-      } catch (_) {
-        finish(false);
-      }
-    });
-  }
-
-  function stopVoice() {
-    voiceSessionToken += 1;
-    voicePlaying = false;
-    voiceLoading = false;
-    clearTimeout(activeGapTimer);
-    activeGapTimer = null;
-    if (nativeVoiceEl) {
-      try {
-        nativeVoiceEl.onplaying = null;
-        nativeVoiceEl.onended = null;
-        nativeVoiceEl.onerror = null;
-        nativeVoiceEl.pause();
-        nativeVoiceEl.currentTime = 0;
-      } catch (_) {}
-    }
-    setMusicDucked(false);
-    syncHudUi();
-  }
-
-  async function startKeynoteNarration(langOverride) {
-    var langLock = langOverride === 'en' ? 'en' : (langOverride === 'th' ? 'th' : currentLang);
-    var playlist = KEYNOTE_SEGMENTS_BY_LANG[langLock] || KEYNOTE_SEGMENTS_BY_LANG.th;
-
-    stopVoice();
-    unlockNativeVoiceEl();
-    var myToken = ++voiceSessionToken;
-    voicePlaying = true;
-    voiceLoading = true;
-    setMusicDucked(true);
-    syncHudUi();
-
-    for (var i = 0; i < playlist.length; i++) {
-      if (voiceSessionToken !== myToken) return;
-      var seg = playlist[i];
-      if (i + 1 < playlist.length) {
-        resolveSegmentBlobUrl(playlist[i + 1]).catch(function () {});
-      }
-
-      var url = await resolveSegmentBlobUrl(seg);
-      if (voiceSessionToken !== myToken) return;
-      if (!url) continue;
-
-      var ok = await playUrlOnNativeAudio(url, myToken);
-      if (voiceSessionToken !== myToken) return;
-      if (!ok) break;
-
-      if (i < playlist.length - 1 && seg.gapAfterMs > 0) {
-        await new Promise(function (r) {
-          activeGapTimer = setTimeout(r, seg.gapAfterMs);
-        });
-      }
-    }
-
-    if (voiceSessionToken === myToken) {
-      voicePlaying = false;
-      voiceLoading = false;
-      setMusicDucked(false);
-      syncHudUi();
-    }
-  }
-
-  // ==========================================================================
-  // 3. 60 BPM STEREO HALL REVERB CINEMA SCORE & SPATIAL CRYSTAL CHIME
-  // ==========================================================================
-  var musicCtx = null;
-  var musicMaster = null;
-  var musicPadBus = null;
-  var musicPianoBus = null;
-  var musicChimeBus = null;
-  var musicOn = false;
-  var musicTimer = null;
-  var nextBarTime = 0;
-  var barCursor = 0;
-  var activeOscNodes = new Set();
-
-  var VOL_MUSIC_IDLE = 0.36;
-  var VOL_MUSIC_DUCKED = 0.085;
-
-  var DAWN_CHORD_BARS = [
-    {
-      bass: 77.78,
-      pad: [155.56, 233.08, 349.23, 392.00, 587.33],
-      notes: [
-        { b: 0.0, f: 466.16, v: 0.58, d: 3.4 },
-        { b: 1.5, f: 698.46, v: 0.54, d: 3.0 },
-        { b: 3.0, f: 783.99, v: 0.62, d: 4.0 },
-        { b: 5.5, f: 587.33, v: 0.46, d: 3.0 }
-      ]
-    },
-    {
-      bass: 65.41,
-      pad: [130.81, 196.00, 293.66, 311.13, 466.16],
-      notes: [
-        { b: 0.0, f: 392.00, v: 0.55, d: 3.4 },
-        { b: 1.5, f: 587.33, v: 0.52, d: 3.0 },
-        { b: 3.0, f: 622.25, v: 0.60, d: 4.0 },
-        { b: 5.5, f: 466.16, v: 0.44, d: 3.0 }
-      ]
-    },
-    {
-      bass: 103.83,
-      pad: [207.65, 311.13, 466.16, 523.25, 783.99],
-      notes: [
-        { b: 0.0, f: 523.25, v: 0.60, d: 3.6 },
-        { b: 1.5, f: 783.99, v: 0.56, d: 3.4 },
-        { b: 3.0, f: 622.25, v: 0.50, d: 3.8 },
-        { b: 5.5, f: 523.25, v: 0.45, d: 2.8 }
-      ]
-    },
-    {
-      bass: 116.54,
-      pad: [233.08, 349.23, 523.25, 587.33, 783.99],
-      notes: [
-        { b: 0.0, f: 587.33, v: 0.58, d: 3.6 },
-        { b: 2.0, f: 523.25, v: 0.52, d: 3.2 },
-        { b: 4.0, f: 392.00, v: 0.48, d: 3.8 },
-        { b: 6.0, f: 349.23, v: 0.42, d: 3.0 }
-      ]
-    }
-  ];
-
-  function ensureCinemaGraph() {
-    var AC = global.AudioContext || global.webkitAudioContext;
-    if (!AC) return null;
-    if (!musicCtx) {
-      try {
-        musicCtx = new AC({ latencyHint: 'playback' });
-      } catch (_) {
-        try { musicCtx = new AC(); } catch (__) { return null; }
-      }
-    }
-    if (musicCtx.state === 'suspended') {
-      try { musicCtx.resume().catch(function () {}); } catch (_) {}
-    }
-    if (musicMaster) return musicCtx;
-
-    try {
-      musicMaster = musicCtx.createGain();
-      musicMaster.gain.setValueAtTime(0.0001, musicCtx.currentTime);
-
-      var pocket = musicCtx.createBiquadFilter();
-      pocket.type = 'peaking';
-      pocket.frequency.value = 2400;
-      pocket.Q.value = 0.85;
-      pocket.gain.value = -4.5;
-
-      var silkLp = musicCtx.createBiquadFilter();
-      silkLp.type = 'lowpass';
-      silkLp.frequency.value = 4600;
-
-      musicMaster.connect(pocket);
-      pocket.connect(silkLp);
-      silkLp.connect(musicCtx.destination);
-
-      var sr = musicCtx.sampleRate || 48000;
-      var irLen = Math.floor(sr * 2.6);
-      var irBuf = musicCtx.createBuffer(2, irLen, sr);
-      for (var c = 0; c < 2; c++) {
-        var ch = irBuf.getChannelData(c);
-        var lp = 0;
-        for (var i = 0; i < irLen; i++) {
-          var env = Math.pow(1 - i / irLen, 2.7);
-          lp += 0.22 * ((Math.random() * 2 - 1) - lp);
-          ch[i] = lp * env * 0.9;
-        }
-      }
-      var conv = musicCtx.createConvolver();
-      conv.buffer = irBuf;
-      var wet = musicCtx.createGain();
-      wet.gain.value = 0.54;
-      conv.connect(wet);
-      wet.connect(musicMaster);
-
-      var dry = musicCtx.createGain();
-      dry.gain.value = 0.62;
-      dry.connect(musicMaster);
-
-      var padLp = musicCtx.createBiquadFilter();
-      padLp.type = 'lowpass';
-      padLp.frequency.value = 760;
-      padLp.connect(dry);
-      padLp.connect(conv);
-      musicPadBus = padLp;
-
-      musicPianoBus = musicCtx.createGain();
-      musicPianoBus.gain.value = 0.9;
-      musicPianoBus.connect(dry);
-      musicPianoBus.connect(conv);
-
-      musicChimeBus = musicCtx.createGain();
-      musicChimeBus.gain.value = 0.42;
-      musicChimeBus.connect(conv);
-      musicChimeBus.connect(musicCtx.destination);
-
-      return musicCtx;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function playSpatialChime(isEn) {
-    var ctx = ensureCinemaGraph();
-    if (!ctx || !musicChimeBus) return;
-    var t0 = ctx.currentTime + 0.015;
-    var seq = isEn
-      ? [
-          { f: 523.25, d: 0.0, a: 0.08 },
-          { f: 659.25, d: 0.055, a: 0.075 },
-          { f: 783.99, d: 0.11, a: 0.08 }
-        ]
-      : [
-          { f: 466.16, d: 0.0, a: 0.085 },
-          { f: 698.46, d: 0.055, a: 0.075 },
-          { f: 783.99, d: 0.11, a: 0.08 }
-        ];
-    seq.forEach(function (n) {
-      try {
-        var osc = ctx.createOscillator();
-        var g = ctx.createGain();
-        var st = t0 + n.d;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(n.f, st);
-        g.gain.setValueAtTime(0.0001, st);
-        g.gain.linearRampToValueAtTime(n.a, st + 0.025);
-        g.gain.exponentialRampToValueAtTime(0.0001, st + 1.8);
-        osc.connect(g);
-        g.connect(musicChimeBus);
-        osc.onended = function () {
-          try { osc.disconnect(); g.disconnect(); } catch (_) {}
-        };
-        osc.start(st);
-        osc.stop(st + 1.85);
-      } catch (_) {}
-    });
-  }
-
-  function scheduleBar(ctx, bar, t0) {
-    var dur = 9.2;
-    bar.pad.forEach(function (freq, idx) {
-      try {
-        var osc = ctx.createOscillator();
-        var env = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, t0);
-        osc.detune.setValueAtTime(idx % 2 === 0 ? -3 : 3, t0);
-        var amp = idx === 0 ? 0.055 : 0.038;
-        env.gain.setValueAtTime(0.0001, t0);
-        env.gain.linearRampToValueAtTime(amp, t0 + 2.6);
-        env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-        osc.connect(env);
-        env.connect(musicPadBus);
-        activeOscNodes.add(osc);
-        osc.onended = function () {
-          activeOscNodes.delete(osc);
-          try { osc.disconnect(); env.disconnect(); } catch (_) {}
-        };
-        osc.start(t0);
-        osc.stop(t0 + dur + 0.05);
-      } catch (_) {}
-    });
-
-    bar.notes.forEach(function (nt) {
-      try {
-        var osc = ctx.createOscillator();
-        var env = ctx.createGain();
-        var st = t0 + nt.b;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(nt.f, st);
-        env.gain.setValueAtTime(0.0001, st);
-        env.gain.linearRampToValueAtTime(0.11 * nt.v, st + 0.02);
-        env.gain.exponentialRampToValueAtTime(0.0001, st + nt.d);
-        osc.connect(env);
-        env.connect(musicPianoBus);
-        activeOscNodes.add(osc);
-        osc.onended = function () {
-          activeOscNodes.delete(osc);
-          try { osc.disconnect(); env.disconnect(); } catch (_) {}
-        };
-        osc.start(st);
-        osc.stop(st + nt.d + 0.05);
-      } catch (_) {}
-    });
-  }
-
-  function tickMusicScheduler() {
-    if (!musicOn || !musicCtx || document.hidden) return;
-    while (nextBarTime < musicCtx.currentTime + 0.5) {
-      scheduleBar(musicCtx, DAWN_CHORD_BARS[barCursor % DAWN_CHORD_BARS.length], nextBarTime);
-      nextBarTime += 8.0;
-      barCursor += 1;
-    }
-  }
-
-  function setMusicDucked(shouldDuck) {
-    if (!musicOn || !musicCtx || !musicMaster) return;
-    try {
-      var now = musicCtx.currentTime;
-      musicMaster.gain.cancelScheduledValues(now);
-      musicMaster.gain.setTargetAtTime(shouldDuck ? VOL_MUSIC_DUCKED : VOL_MUSIC_IDLE, now, shouldDuck ? 0.25 : 0.6);
-    } catch (_) {}
-  }
-
-  function startMusic() {
-    var ctx = ensureCinemaGraph();
-    if (!ctx || !musicMaster) return;
-    if (musicOn) {
-      setMusicDucked(voicePlaying || voiceLoading);
-      syncHudUi();
-      return;
-    }
-    musicOn = true;
-    barCursor = 0;
-    nextBarTime = ctx.currentTime + 0.12;
-    try {
-      var now = ctx.currentTime;
-      musicMaster.gain.cancelScheduledValues(now);
-      musicMaster.gain.setValueAtTime(0.0001, now);
-      musicMaster.gain.linearRampToValueAtTime(
-        (voicePlaying || voiceLoading) ? VOL_MUSIC_DUCKED : VOL_MUSIC_IDLE,
-        now + 1.4
-      );
-    } catch (_) {}
-    tickMusicScheduler();
-    clearInterval(musicTimer);
-    musicTimer = setInterval(tickMusicScheduler, 220);
-    syncHudUi();
-  }
-
-  function stopMusic() {
-    musicOn = false;
-    clearInterval(musicTimer);
-    musicTimer = null;
-    if (musicCtx && musicMaster) {
-      try {
-        var now = musicCtx.currentTime;
-        musicMaster.gain.cancelScheduledValues(now);
-        musicMaster.gain.linearRampToValueAtTime(0.0001, now + 0.4);
-      } catch (_) {}
-    }
-    setTimeout(function () {
-      if (musicOn) return;
-      activeOscNodes.forEach(function (osc) {
-        try { osc.stop(); osc.disconnect(); } catch (_) {}
-      });
-      activeOscNodes.clear();
-    }, 460);
-    syncHudUi();
-  }
-
-  function stopAll() {
-    stopVoice();
-    stopMusic();
-  }
-
-  // ==========================================================================
-  // 4. STYLES (VISIONOS SPATIAL GLASS + CHAMPAGNE CAPSULE + MENTOR FAB GUARD)
+  // 4. STYLES (APPLE CERAMIC FRAMELESS WELCOME + ADAPTIVE DOCK + MENTOR GUARD)
   // ==========================================================================
   function injectStylesOnce() {
-    if (document.getElementById('rj-keynote-v104-style')) return;
-    ['rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style', 'rj-keynote-v53-style', 'rj-keynote-v99-style', 'rj-keynote-v102-style', 'rj-keynote-v103-style'].forEach(function (id) {
+    if (document.getElementById('rj-keynote-v105-style')) return;
+    [
+      'rj-keynote-v48-style',
+      'rj-keynote-v49-style',
+      'rj-keynote-v51-style',
+      'rj-keynote-v53-style',
+      'rj-keynote-v99-style',
+      'rj-keynote-v102-style',
+      'rj-keynote-v103-style',
+      'rj-keynote-v104-style'
+    ].forEach(function (id) {
       var old = document.getElementById(id);
       if (old) old.remove();
     });
     var st = document.createElement('style');
-    st.id = 'rj-keynote-v104-style';
+    st.id = 'rj-keynote-v105-style';
     st.textContent = [
       'body.rj-on-hero-launch #ocMentorFab, body.rj-on-hero-launch #ocMentorDrawer { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }',
       '.kn-orig-enter-hidden { display: none !important; }',
 
-      '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.15rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(95vw,580px);pointer-events:none;font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .35s ease;}',
+      /* Top Floating Audio Control Dock (Adaptive Apple Ceramic Light / Obsidian Dark) */
+      '#rjKeynoteDock{position:fixed;left:50%;top:calc(4.15rem + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(95vw,580px);pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;transition:opacity .35s ease;}',
       '#rjKeynoteDock.is-hidden{opacity:0;pointer-events:none;}',
-      '#rjKeynoteDock .kn-row{display:inline-flex;align-items:center;gap:6px;pointer-events:auto;flex-wrap:nowrap;justify-content:center;max-width:100%;padding:4px 6px;border-radius:9999px;background:rgba(10,16,30,0.46);border:1px solid rgba(255,255,255,0.20);backdrop-filter:blur(22px) saturate(175%);-webkit-backdrop-filter:blur(22px) saturate(175%);box-shadow:0 14px 36px -10px rgba(4,8,20,0.56),inset 0 1px 0 rgba(255,255,255,0.22);}',
-      '#rjKeynoteDock .kn-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 13px;border-radius:9999px;white-space:nowrap;flex-shrink:0;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.24);color:#ffffff;text-shadow:0 1px 6px rgba(6,12,28,0.58);font-size:11.5px;font-weight:700;line-height:1.15;cursor:pointer;user-select:none;transition:transform .18s cubic-bezier(.22,1,.36,1),background .2s ease,border-color .2s ease,box-shadow .2s ease;}',
-      '#rjKeynoteDock .kn-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,0.20);border-color:rgba(253,230,138,0.75);}',
-      '#rjKeynoteDock .kn-btn.is-on{background:linear-gradient(135deg,rgba(20,184,166,0.34),rgba(253,230,138,0.22));border-color:rgba(253,230,138,0.88);box-shadow:0 0 18px rgba(253,230,138,0.28),inset 0 1px 0 rgba(255,255,255,0.42);}',
+      '#rjKeynoteDock .kn-row{display:inline-flex;align-items:center;gap:6px;pointer-events:auto;flex-wrap:nowrap;justify-content:center;max-width:100%;padding:4px 6px;border-radius:9999px;background:rgba(255,255,255,0.78);border:1px solid rgba(255,255,255,0.96);backdrop-filter:blur(22px) saturate(175%);-webkit-backdrop-filter:blur(22px) saturate(175%);box-shadow:0 12px 30px -10px rgba(15,23,42,0.16),inset 0 1px 0 #ffffff;}',
+      'html[data-theme="dark"] #rjKeynoteDock .kn-row{background:rgba(10,16,30,0.62);border-color:rgba(255,255,255,0.18);box-shadow:0 14px 36px -10px rgba(4,8,20,0.62),inset 0 1px 0 rgba(255,255,255,0.20);}',
+      '#rjKeynoteDock .kn-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 13px;border-radius:9999px;white-space:nowrap;flex-shrink:0;background:rgba(233,239,245,0.85);border:1px solid rgba(255,255,255,0.92);color:#1e293b;font-size:11.5px;font-weight:600;line-height:1.15;cursor:pointer;user-select:none;transition:transform .18s cubic-bezier(.22,1,.36,1),background .2s ease,border-color .2s ease,box-shadow .2s ease,color .2s ease;}',
+      '#rjKeynoteDock .kn-btn:hover{transform:translateY(-1px);background:#ffffff;color:#0f766e;border-color:rgba(15,118,110,0.28);}',
+      '#rjKeynoteDock .kn-btn.is-on{background:linear-gradient(180deg,#fffdf7 0%,#fbf0df 100%);border-color:#ffffff;color:#1c1917;box-shadow:0 6px 14px -6px rgba(133,77,14,0.26),inset 0 1px 0 #ffffff;}',
+      'html[data-theme="dark"] #rjKeynoteDock .kn-btn{background:rgba(255,255,255,0.10);border-color:rgba(255,255,255,0.20);color:#ffffff;text-shadow:0 1px 6px rgba(6,12,28,0.58);}',
+      'html[data-theme="dark"] #rjKeynoteDock .kn-btn:hover{background:rgba(255,255,255,0.20);border-color:rgba(94,234,212,0.62);color:#ffffff;}',
+      'html[data-theme="dark"] #rjKeynoteDock .kn-btn.is-on{background:linear-gradient(135deg,rgba(20,184,166,0.34),rgba(253,230,138,0.22));border-color:rgba(253,230,138,0.84);color:#ffffff;box-shadow:0 0 18px rgba(253,230,138,0.24),inset 0 1px 0 rgba(255,255,255,0.40);}',
       '#rjKeynoteDock .kn-lbl-short{display:none;}',
       '.kn-eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;}',
-      '.kn-eq span{width:2.5px;height:100%;border-radius:999px;background:linear-gradient(180deg,#fde68a,#5eead4);animation:knEqBounce .68s ease-in-out infinite;transform-origin:bottom;}',
+      '.kn-eq span{width:2.5px;height:100%;border-radius:999px;background:linear-gradient(180deg,#14b8a6,#b45309);animation:knEqBounce .68s ease-in-out infinite;transform-origin:bottom;}',
+      'html[data-theme="dark"] .kn-eq span{background:linear-gradient(180deg,#fde68a,#5eead4);}',
       '.kn-eq span:nth-child(2){animation-delay:.15s;}',
       '.kn-eq span:nth-child(3){animation-delay:.30s;}',
       '@keyframes knEqBounce{0%,100%{transform:scaleY(.28);}50%{transform:scaleY(1);}}',
 
-      '.kn-mini-lang{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;min-height:34px;min-width:80px;flex-shrink:0;border-radius:9999px;background:rgba(10,14,26,0.58);border:1px solid rgba(253,230,138,0.46);user-select:none;}',
-      '.kn-mini-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9999px;background:linear-gradient(180deg,#fffdf8 0%,#f6e9d5 100%);box-shadow:0 4px 12px rgba(0,0,0,0.32);transform:translate3d(0%,0,0);transition:transform .44s cubic-bezier(.22,1,.36,1);pointer-events:none;z-index:1;}',
-      '.kn-mini-lang[data-lang="en"] .kn-mini-thumb{transform:translate3d(100%,0,0);}',
-      '.kn-mini-opt{position:relative;z-index:2;border:none;background:transparent;padding:4px 9px;font-family:"JetBrains Mono","Prompt",sans-serif;font-size:10.5px;font-weight:700;color:rgba(255,255,255,0.88);cursor:pointer;transition:color .32s ease;}',
-      '.kn-mini-opt.is-active{color:#1c1917;}',
+      '.kn-mini-lang{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;min-height:34px;min-width:80px;flex-shrink:0;border-radius:9999px;background:#e5ebf2;border:1px solid rgba(255,255,255,0.95);box-shadow:inset 3px 3px 6px #c6cfd9,inset -3px -3px 6px #ffffff;user-select:none;}',
+      'html[data-theme="dark"] .kn-mini-lang{background:rgba(10,14,26,0.68);border-color:rgba(255,255,255,0.18);box-shadow:inset 3px 3px 8px #04070e;}',
+      '.kn-mini-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9999px;background:linear-gradient(180deg,#fffdf7 0%,#fbf0df 100%);box-shadow:0 4px 10px rgba(133,77,14,0.22),inset 0 1px 0 #ffffff;transform:translate3d(0%,0,0);transition:transform .44s cubic-bezier(.22,1,.36,1),background .3s ease;pointer-events:none;z-index:1;}',
+      '.kn-mini-lang[data-lang="en"] .kn-mini-thumb{transform:translate3d(100%,0,0);background:linear-gradient(145deg,#1d1d1f 0%,#0f172a 100%);box-shadow:0 4px 12px rgba(15,23,42,0.34);}',
+      '.kn-mini-opt{position:relative;z-index:2;border:none;background:transparent;padding:4px 9px;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10.5px;font-weight:700;color:#64748b;cursor:pointer;transition:color .32s ease;}',
+      'html[data-theme="dark"] .kn-mini-opt{color:rgba(226,232,240,0.82);}',
+      '.kn-mini-opt[data-kn-lang="th"].is-active{color:#1c1917;}',
+      '.kn-mini-opt[data-kn-lang="en"].is-active{color:#ffffff;}',
 
       '@media (max-width: 639px){',
         '#rjKeynoteDock{top:calc(4.05rem + env(safe-area-inset-top,0px));max-width:96vw;}',
@@ -839,30 +248,95 @@
         '#rjKeynoteDock .kn-row{flex-wrap:wrap;border-radius:20px;padding:6px;}',
       '}',
 
-      '.kn-split-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin:4px auto 2px;}',
-      '.kn-split-hint{font-family:"JetBrains Mono","Anuphan",sans-serif;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(254,243,199,0.88);text-shadow:0 1px 8px rgba(8,10,18,0.82);}',
-      '.kn-split-capsule{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;width:min(92vw,336px);border-radius:9999px;padding:4px;background:linear-gradient(135deg,rgba(255,250,242,0.22) 0%,rgba(26,22,36,0.52) 50%,rgba(255,244,224,0.16) 100%);backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);border:1px solid rgba(253,230,138,0.58);box-shadow:0 18px 40px -12px rgba(8,8,16,0.72),0 0 28px -4px rgba(253,230,138,0.26),inset 0 1px 0 rgba(255,255,255,0.55),inset 0 -1px 0 rgba(253,230,138,0.22);overflow:hidden;}',
-      '.kn-split-capsule::after{content:"";position:absolute;inset:0;width:45%;z-index:3;background:linear-gradient(105deg,transparent 0%,rgba(255,250,230,0.26) 50%,transparent 100%);transform:translateX(-140%);animation:knLuxurySheen 5.2s cubic-bezier(.35,0,.2,1) infinite;pointer-events:none;}',
-      '@keyframes knLuxurySheen{0%,24%{transform:translateX(-140%);}62%,100%{transform:translateX(340%);}}',
-      '.kn-split-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9999px;background:linear-gradient(180deg,rgba(255,253,248,0.98) 0%,rgba(248,237,220,0.94) 100%);box-shadow:0 8px 22px -4px rgba(10,8,16,0.46),0 0 22px -2px rgba(253,230,138,0.44),inset 0 1.5px 0 #ffffff,inset 0 -1px 2px rgba(180,132,62,0.18);transform:translate3d(0%,0,0);will-change:transform,box-shadow;pointer-events:none;z-index:1;transition:transform .52s cubic-bezier(.22,1,.36,1),box-shadow .42s cubic-bezier(.22,1,.36,1);}',
+      /* Apple Ceramic Recessed Language Capsule (Warm Ivory Thai Button) */
+      '.kn-split-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:4px auto 2px;}',
+      '.kn-split-hint{font-family:"SF Mono","JetBrains Mono","Anuphan",monospace;font-size:9.5px;letter-spacing:.20em;text-transform:uppercase;color:#64748b;}',
+      'html[data-theme="dark"] .kn-split-hint{color:rgba(203,213,225,0.78);}',
+      '.kn-split-capsule{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;width:min(88vw,356px);border-radius:9999px;padding:5px;background:#e5ebf2;border:1px solid rgba(255,255,255,0.96);box-shadow:inset 6px 6px 12px #c6cfd9,inset -6px -6px 12px #ffffff;overflow:hidden;}',
+      'html[data-theme="dark"] .kn-split-capsule{background:#0d1422;border-color:rgba(255,255,255,0.14);box-shadow:inset 6px 6px 14px #04070e,inset -5px -5px 12px #182338;}',
+      '.kn-split-capsule::before{content:"";position:absolute;inset:0;width:42%;z-index:3;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,0.34) 50%,transparent 100%);transform:translateX(-140%);animation:knLuxurySheen 5.5s cubic-bezier(.35,0,.2,1) infinite;pointer-events:none;}',
+      '@keyframes knLuxurySheen{0%,28%{transform:translateX(-140%);}64%,100%{transform:translateX(350%);}}',
+      '.kn-split-thumb{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:9999px;background:linear-gradient(145deg,#1d1d1f 0%,#0f172a 100%);box-shadow:0 10px 20px -6px rgba(15,23,42,0.42);transform:translate3d(0%,0,0);will-change:transform,box-shadow,background;pointer-events:none;z-index:1;transition:transform .50s cubic-bezier(.22,1,.36,1),box-shadow .38s ease,background .35s ease;}',
+      '.kn-split-capsule[data-active-lang="th"] .kn-split-thumb{background:linear-gradient(180deg,#fffdf7 0%,#fbf0df 100%);border:1px solid rgba(255,255,255,0.96);box-shadow:0 8px 18px -6px rgba(133,77,14,0.24),0 4px 10px -2px rgba(15,23,42,0.08),inset 0 1.5px 0 #ffffff;}',
       '.kn-split-capsule[data-active-lang="en"] .kn-split-thumb{transform:translate3d(100%,0,0);}',
-      '.kn-split-capsule.is-gliding .kn-split-thumb{box-shadow:0 10px 26px -4px rgba(10,8,16,0.56),0 0 32px 2px rgba(254,240,138,0.62),inset 0 1.5px 0 #ffffff;}',
-      '.kn-split-divider{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:26px;width:1px;z-index:0;pointer-events:none;background:linear-gradient(180deg,transparent 0%,rgba(253,230,138,0.60) 50%,transparent 100%);transition:opacity .28s ease;}',
-      '.kn-split-capsule.is-gliding .kn-split-divider{opacity:0.10;}',
-      '.kn-split-btn{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:8px 14px;border:none;border-radius:9999px;background:transparent;color:rgba(255,255,255,0.94);cursor:pointer;touch-action:manipulation;font-family:"Prompt","Anuphan",sans-serif;transition:color .40s cubic-bezier(.22,1,.36,1),transform .30s cubic-bezier(.22,1,.36,1);}',
-      '.kn-split-btn:hover:not(.is-selected){color:#fffbeb;}',
-      '.kn-split-btn:active{transform:scale(0.965);}',
-      '.kn-split-btn.is-selected{color:#1c1917 !important;transform:scale(1.015);}',
-      '.kn-split-main{font-size:15px;font-weight:700;line-height:1.2;color:inherit;}',
-      '.kn-split-sub{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.78;font-family:"JetBrains Mono","Anuphan",sans-serif;font-weight:600;transition:color .40s ease,opacity .36s ease;}',
-      '.kn-split-btn.is-selected .kn-split-sub{color:#854d0e !important;opacity:.98;}',
+      '.kn-split-capsule.is-gliding .kn-split-thumb{box-shadow:0 10px 26px -4px rgba(133,77,14,0.34),0 0 24px rgba(253,230,138,0.42),inset 0 1.5px 0 #ffffff;}',
+      '.kn-split-divider{display:none;}',
+      '.kn-split-btn{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:8px 14px;border:none;border-radius:9999px;background:transparent;color:#475569;cursor:pointer;touch-action:manipulation;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Anuphan",sans-serif;transition:color .34s ease,transform .22s ease;}',
+      'html[data-theme="dark"] .kn-split-btn{color:#cbd5e1;}',
+      '.kn-split-btn:hover:not(.is-selected){color:#0f172a;}',
+      'html[data-theme="dark"] .kn-split-btn:hover:not(.is-selected){color:#ffffff;}',
+      '.kn-split-btn:active{transform:scale(0.97);}',
+      '.kn-split-btn.is-selected{color:#ffffff !important;}',
+      '.kn-split-main{font-size:15px;font-weight:500;line-height:1.2;color:inherit;}',
+      '.kn-split-sub{font-size:9px;letter-spacing:.13em;text-transform:uppercase;opacity:.78;font-family:"SF Mono","JetBrains Mono",monospace;font-weight:500;transition:color .34s ease,opacity .34s ease;}',
+      '.kn-split-btn.is-selected .kn-split-sub{color:#5eead4 !important;opacity:.96;}',
+      '.kn-split-btn[data-enter-lang="th"].is-selected{color:#1c1917 !important;}',
+      '.kn-split-btn[data-enter-lang="th"].is-selected .kn-split-sub{color:#854d0e !important;opacity:.96;}',
 
-      '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 85% 75% at 50% 45%,rgba(14,22,44,0.56) 0%,rgba(8,13,28,0.82) 100%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:"Prompt","Anuphan",-apple-system,sans-serif;transition:opacity .46s cubic-bezier(.22,1,.36,1),transform .46s cubic-bezier(.22,1,.36,1);}',
-      '#rjKeynoteWelcomeOverlay.is-leaving{opacity:0;transform:scale(1.03);pointer-events:none;}',
-      '#rjKeynoteWelcomeCard{position:relative;width:min(92vw,470px);border-radius:32px;padding:30px 24px 26px;text-align:center;color:#ffffff;user-select:none;background:linear-gradient(155deg,rgba(255,255,255,0.18) 0%,rgba(255,244,248,0.10) 48%,rgba(16,24,48,0.56) 100%);border:1px solid rgba(253,230,138,0.48);backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%);box-shadow:0 32px 80px -20px rgba(4,8,24,0.78),inset 0 1px 1px rgba(255,255,255,0.52);}',
-      '#rjKeynoteWelcomeCard .kw-word{font-size:clamp(44px,9vw,60px);font-weight:500;line-height:1;letter-spacing:-0.025em;margin:8px 0 6px;background:linear-gradient(100deg,#ffffff 0%,#fffbeb 32%,#fde68a 58%,#fbcfe8 82%,#ffffff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px rgba(8,12,32,0.55));}',
-      '#rjKeynoteWelcomeCard .kw-skip{position:absolute;top:14px;right:16px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);border-radius:9999px;color:rgba(255,255,255,0.86);font-size:11px;font-weight:600;padding:4px 12px;cursor:pointer;}',
-      '#rjKeynoteWelcomeCard .kw-skip:hover{background:rgba(255,255,255,0.24);color:#ffffff;}'
+      /* ======================================================================
+       * APPLE CERAMIC FRAMELESS WELCOME OVERLAY (NO BOX • OPEN-AIR PEARL)
+       * ====================================================================== */
+      '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px 18px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;color:#1d1d1f;background:radial-gradient(ellipse 66% 52% at 50% 42%,rgba(255,255,255,0.95) 0%,transparent 62%),radial-gradient(ellipse 58% 48% at 14% 16%,rgba(45,212,191,0.20) 0%,transparent 56%),radial-gradient(ellipse 56% 48% at 86% 82%,rgba(251,191,36,0.17) 0%,transparent 56%),radial-gradient(ellipse 46% 42% at 78% 16%,rgba(251,113,133,0.12) 0%,transparent 58%),linear-gradient(160deg,#f7f9fc 0%,#e9eff5 54%,#eef2f7 100%);transition:opacity .50s cubic-bezier(.22,1,.36,1),transform .54s cubic-bezier(.22,1,.36,1);}',
+      'html[data-theme="dark"] #rjKeynoteWelcomeOverlay{color:#f8fafc;background:radial-gradient(ellipse 64% 52% at 50% 42%,rgba(20,32,54,0.85) 0%,transparent 64%),radial-gradient(ellipse 58% 48% at 14% 16%,rgba(45,212,191,0.18) 0%,transparent 56%),radial-gradient(ellipse 56% 48% at 86% 82%,rgba(251,191,36,0.14) 0%,transparent 56%),linear-gradient(160deg,#070b14 0%,#0d1526 54%,#060912 100%);}',
+      '#rjKeynoteWelcomeOverlay.is-leaving{opacity:0;transform:scale(1.04);pointer-events:none;}',
+
+      '.kw-aurora-stage{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;}',
+      '.kw-orb{position:absolute;border-radius:9999px;filter:blur(64px);will-change:transform;}',
+      '.kw-orb-1{width:46vw;height:46vw;max-width:560px;max-height:560px;top:-12%;left:-8%;background:radial-gradient(circle,rgba(45,212,191,0.24) 0%,transparent 70%);animation:kwOrbDrift 15s ease-in-out infinite alternate;}',
+      '.kw-orb-2{width:44vw;height:44vw;max-width:520px;max-height:520px;bottom:-14%;right:-10%;background:radial-gradient(circle,rgba(253,230,138,0.24) 0%,transparent 70%);animation:kwOrbDrift 18s ease-in-out -4s infinite alternate-reverse;}',
+      '.kw-orb-3{width:36vw;height:36vw;max-width:440px;max-height:440px;top:38%;left:58%;background:radial-gradient(circle,rgba(244,114,182,0.16) 0%,transparent 70%);animation:kwOrbDrift 20s ease-in-out -8s infinite alternate;}',
+      '@keyframes kwOrbDrift{0%{transform:translate3d(0,0,0) scale(1);}100%{transform:translate3d(28px,-24px,0) scale(1.08);}}',
+
+      /* Frameless Center Vessel (Zero Card Border / Zero Box Background) */
+      '#rjKeynoteWelcomeCard{position:relative;z-index:4;width:min(94vw,640px);padding:20px 14px;background:transparent;border:none;box-shadow:none;text-align:center;user-select:none;display:flex;flex-direction:column;align-items:center;gap:16px;}',
+
+      /* Specular Pointer-Tracking Glass Edge Rim */
+      '.kw-specular{--mx:50%;--my:50%;--ptr-o:0;position:relative;overflow:hidden;}',
+      '.kw-specular::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:10;background:radial-gradient(200px circle at var(--mx) var(--my),rgba(255,255,255,0.95) 0%,rgba(94,234,212,0.86) 28%,rgba(253,230,138,0.64) 55%,transparent 100%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;opacity:var(--ptr-o);transition:opacity .28s ease;}',
+
+      /* Top Ceramic Recessed Org Pill */
+      '.kw-org-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:9999px;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;background:#e9eff5;border:1px solid #ffffff;color:#0f766e;box-shadow:inset 3px 3px 7px #cdd5e0,inset -3px -3px 7px #ffffff;}',
+      'html[data-theme="dark"] .kw-org-pill{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);box-shadow:none;color:#5eead4;}',
+
+      /* Rotating Luminous Rajavithi Emblem Crest */
+      '.kw-crest{position:relative;width:82px;height:82px;display:flex;align-items:center;justify-content:center;margin:2px 0;flex-shrink:0;}',
+      '.kw-crest-outer{position:absolute;inset:-10px;border-radius:9999px;border:1px solid rgba(15,118,110,0.22);animation:kwCrestPulse 3.6s ease-in-out infinite;}',
+      'html[data-theme="dark"] .kw-crest-outer{border-color:rgba(253,230,138,0.32);}',
+      '.kw-crest-spin{position:absolute;inset:-4px;border-radius:9999px;background:conic-gradient(from 0deg,transparent 0%,rgba(94,234,212,0.78) 25%,rgba(253,230,138,0.84) 50%,rgba(251,113,133,0.58) 75%,transparent 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));animation:kwCrestSpin 9s linear infinite;}',
+      '.kw-crest-disc{position:relative;z-index:2;width:72px;height:72px;border-radius:9999px;padding:9px;background:linear-gradient(145deg,#ffffff 0%,#f1f5f9 100%);box-shadow:7px 7px 16px #cbd4df,-7px -7px 16px #ffffff;display:flex;align-items:center;justify-content:center;}',
+      'html[data-theme="dark"] .kw-crest-disc{background:linear-gradient(145deg,#ffffff 0%,#e2e8f0 100%);box-shadow:0 14px 30px -8px rgba(0,0,0,0.65),inset 0 1px 0 #ffffff;}',
+      '@keyframes kwCrestPulse{0%,100%{transform:scale(0.96);opacity:0.44;}50%{transform:scale(1.06);opacity:0.90;}}',
+      '@keyframes kwCrestSpin{to{transform:rotate(360deg);}}',
+
+      /* Editorial Ceramic Wordmark & Copy */
+      '#rjKeynoteWelcomeCard .kw-word{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(64px,13vw,106px);font-weight:500;line-height:0.9;letter-spacing:-0.02em;margin:0;background:linear-gradient(110deg,#0f172a 0%,#0f766e 48%,#a16207 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 12px 26px rgba(15,118,110,0.12));}',
+      'html[data-theme="dark"] #rjKeynoteWelcomeCard .kw-word{background:linear-gradient(102deg,#ffffff 0%,#fffbeb 32%,#fde68a 58%,#fbcfe8 82%,#ffffff 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 8px 24px rgba(4,10,26,0.52));}',
+      '.kw-sub-en{margin:6px 0 0;font-family:"SF Mono","JetBrains Mono",monospace;font-size:clamp(9.5px,1.8vw,11px);letter-spacing:.22em;text-transform:uppercase;color:#0f766e;font-weight:500;}',
+      'html[data-theme="dark"] .kw-sub-en{color:#fde68a;}',
+      '.kw-sub-th{margin:6px 0 0;font-size:clamp(13.5px,2.2vw,15px);color:#334155;line-height:1.58;max-width:440px;font-weight:300;}',
+      'html[data-theme="dark"] .kw-sub-th{color:rgba(241,245,249,0.90);}',
+
+      /* Mission Ribbon Pill */
+      '.kw-mission-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 18px;border-radius:9999px;font-size:12px;font-weight:500;background:rgba(255,255,255,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(15,118,110,0.22);color:#0f766e;box-shadow:0 8px 20px -10px rgba(15,23,42,0.12);}',
+      'html[data-theme="dark"] .kw-mission-pill{background:rgba(45,212,191,0.14);border-color:rgba(94,234,212,0.30);color:#ccfbf1;}',
+
+      /* Bottom-Right Floating Ceramic Skip Pill */
+      '.kw-skip{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:20px;z-index:8;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:9999px;background:rgba(255,255,255,0.80);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(15,23,42,0.10);color:#475569;font-size:11.5px;font-weight:500;box-shadow:0 8px 20px -8px rgba(15,23,42,0.14);cursor:pointer;transition:all .22s ease;}',
+      '.kw-skip:hover{background:#ffffff;color:#0f172a;transform:translateX(2px);}',
+      'html[data-theme="dark"] .kw-skip{background:rgba(255,255,255,0.10);border-color:rgba(255,255,255,0.22);color:rgba(241,245,249,0.88);}',
+      'html[data-theme="dark"] .kw-skip:hover{background:rgba(255,255,255,0.20);color:#ffffff;}',
+
+      /* Equalizer Audio Readiness Hint */
+      '.kw-audio-hint{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#64748b;margin-top:2px;}',
+      'html[data-theme="dark"] .kw-audio-hint{color:rgba(203,213,225,0.80);}',
+      '.kw-eq-bars{display:inline-flex;align-items:flex-end;gap:2px;height:11px;}',
+      '.kw-eq-bars span{width:2.2px;border-radius:999px;background:#14b8a6;animation:kwEqPulse 1.1s ease-in-out infinite;}',
+      '.kw-eq-bars span:nth-child(1){height:5px;animation-delay:0s;}',
+      '.kw-eq-bars span:nth-child(2){height:11px;animation-delay:.22s;}',
+      '.kw-eq-bars span:nth-child(3){height:7px;animation-delay:.44s;}',
+      '@keyframes kwEqPulse{0%,100%{transform:scaleY(.45);opacity:.65;}50%{transform:scaleY(1);opacity:1;}}',
+
+      '@media (prefers-reduced-motion: reduce){.kw-orb,.kw-crest-outer,.kw-crest-spin,.kn-split-capsule::before,.kw-eq-bars span{animation:none !important;}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -1024,25 +498,69 @@
     welcomeOverlayEl.setAttribute('aria-modal', 'true');
     welcomeOverlayEl.setAttribute('aria-label', 'ต้อนรับสู่ e-Learning organ cloud 2.0');
 
+    var auroraLayer = document.createElement('div');
+    auroraLayer.className = 'kw-aurora-stage';
+    auroraLayer.setAttribute('aria-hidden', 'true');
+    auroraLayer.innerHTML =
+      '<div class="kw-orb kw-orb-1"></div>' +
+      '<div class="kw-orb kw-orb-2"></div>' +
+      '<div class="kw-orb kw-orb-3"></div>';
+    welcomeOverlayEl.appendChild(auroraLayer);
+
+    var skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.id = 'rjKeynoteSkipBtn';
+    skipBtn.className = 'kw-skip kw-specular';
+    skipBtn.innerHTML = '<span>ข้าม (ปิดเสียง)</span><span aria-hidden="true">→</span>';
+    skipBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      dismissWelcomeCard(false, currentLang, 0);
+    });
+    welcomeOverlayEl.appendChild(skipBtn);
+
+    var fallbackCrestSvg = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fce7f3"/><path d="M32 14c4 7 10 9 14 15-4 6-10 10-14 19-4-9-10-13-14-19 4-6 10-8 14-15z" fill="#ec4899"/><circle cx="32" cy="30" r="5" fill="#fff1f2"/></svg>'
+    );
+
     var card = document.createElement('div');
     card.id = 'rjKeynoteWelcomeCard';
     card.innerHTML =
-      '<button type="button" class="kw-skip" id="rjKeynoteSkipBtn">ข้าม (ปิดเสียง)</button>' +
-      '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);font-family:JetBrains Mono,monospace;font-size:10px;letter-spacing:.08em;color:#fef3c7;">' +
-        '<span style="width:7px;height:7px;border-radius:9999px;background:#6ee7b7;box-shadow:0 0 8px #6ee7b7;"></span>' +
+      '<div class="kw-org-pill kw-specular">' +
+        '<span style="width:7px;height:7px;border-radius:9999px;background:#34d399;box-shadow:0 0 8px #34d399;"></span>' +
         '<span>ORGAN CLOUD 2.0 • E-LEARNING</span>' +
       '</div>' +
-      '<div style="font-size:38px;margin-top:12px;filter:drop-shadow(0 4px 14px rgba(251,182,206,0.65));">🌸</div>' +
-      '<div class="kw-word">welcome</div>' +
-      '<p style="margin:4px 0 0;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#fef3c7;font-weight:600;">RAJAVITHI HOSPITAL • STANDARD 2027</p>' +
-      '<p style="margin:6px 0 16px;font-size:13px;color:rgba(255,255,255,0.92);line-height:1.5;">ระบบอีเลิร์นนิงการรับบริจาคและปลูกถ่ายอวัยวะ<br/>1 Donor Saves 8 Lives • แตะเลือกภาษาเพื่อเปิดเสียง AI อัตโนมัติ</p>' +
-      '<div id="rjWelcomeCapsuleMount" style="display:flex;justify-content:center;"></div>';
+      '<div class="kw-crest">' +
+        '<span class="kw-crest-outer" aria-hidden="true"></span>' +
+        '<span class="kw-crest-spin" aria-hidden="true"></span>' +
+        '<div class="kw-crest-disc">' +
+          '<img id="rjWelcomeCrestImg" src="https://res.cloudinary.com/djwclucoz/image/upload/v1796870258/loko-rachw-th-s-chmph_krpflo.png" alt="Rajavithi Hospital Emblem" style="width:100%;height:100%;object-fit:contain;" referrerpolicy="no-referrer" />' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="kw-word">welcome</div>' +
+        '<p class="kw-sub-en">RAJAVITHI HOSPITAL • STANDARD 2027</p>' +
+        '<p class="kw-sub-th">ระบบอีเลิร์นนิงการรับบริจาคและปลูกถ่ายอวัยวะ<br/>ศูนย์ความเป็นเลิศทางการแพทย์ โรงพยาบาลราชวิถี</p>' +
+      '</div>' +
+      '<div class="kw-mission-pill kw-specular">' +
+        '<span>✦</span>' +
+        '<span>1 ผู้ให้ = ต่อชีวิตใหม่ได้ถึง 8 ชีวิต • 1 Donor Saves 8 Lives</span>' +
+      '</div>' +
+      '<div class="kn-split-wrap">' +
+        '<span class="kn-split-hint">SELECT LANGUAGE • เลือกภาษาเพื่อเข้าสู่ระบบ</span>' +
+        '<div id="rjWelcomeCapsuleMount" style="display:flex;justify-content:center;"></div>' +
+        '<div class="kw-audio-hint">' +
+          '<span class="kw-eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+          '<span>แตะเลือกภาษาเพื่อเปิดเสียง AI อัตโนมัติ (24kHz)</span>' +
+        '</div>' +
+      '</div>';
 
-    var skipBtn = card.querySelector('#rjKeynoteSkipBtn');
-    if (skipBtn) {
-      skipBtn.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        dismissWelcomeCard(false, currentLang, 0);
+    var crestImg = card.querySelector('#rjWelcomeCrestImg');
+    if (crestImg) {
+      crestImg.addEventListener('error', function () {
+        if (crestImg.dataset.fbApplied !== '1') {
+          crestImg.dataset.fbApplied = '1';
+          crestImg.src = fallbackCrestSvg;
+        }
       });
     }
 
@@ -1051,8 +569,8 @@
       var welcomeCapsule = buildChampagneSplitCapsule(
         'rjWelcomeLangCapsule',
         currentLang,
-        'เสียง AI ไทย',
-        'English Audio',
+        'เสียง AI ไทย 24kHz',
+        'English Audio 24kHz',
         function (chosenLang, capEl) {
           var changed = chosenLang !== currentLang;
           capEl.setAttribute('data-active-lang', chosenLang);
@@ -1068,11 +586,28 @@
           dismissWelcomeCard(true, chosenLang, changed ? 220 : 40);
         }
       );
+      welcomeCapsule.classList.add('kw-specular');
       capMount.appendChild(welcomeCapsule);
     }
 
     welcomeOverlayEl.appendChild(card);
     document.body.appendChild(welcomeOverlayEl);
+
+    // แสงสะท้อนขอบกระจกตามปลายเมาส์ (Desktop Pointer-Tracking Specular Rim)
+    var isTouch = Boolean(global.matchMedia && global.matchMedia('(pointer: coarse)').matches);
+    if (!isTouch) {
+      welcomeOverlayEl.querySelectorAll('.kw-specular').forEach(function (el) {
+        el.addEventListener('pointerenter', function () { el.style.setProperty('--ptr-o', '1'); }, { passive: true });
+        el.addEventListener('pointermove', function (ev) {
+          var r = el.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          el.style.setProperty('--mx', (((ev.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+          el.style.setProperty('--my', (((ev.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+          el.style.setProperty('--ptr-o', '1');
+        }, { passive: true });
+        el.addEventListener('pointerleave', function () { el.style.setProperty('--ptr-o', '0'); }, { passive: true });
+      });
+    }
 
     // พรีโหลดคลิปเสียงแรกทั้งภาษาไทยและอังกฤษไว้ล่วงหน้าเพื่อให้เสียงดังทันทีหลังแตะ
     resolveSegmentBlobUrl(KEYNOTE_SEGMENTS_BY_LANG.th[0]).catch(function () {});
