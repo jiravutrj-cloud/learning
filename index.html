@@ -9,7 +9,7 @@
     <meta name="description" content="organ cloud 2.0 — แพลตฟอร์ม e-Learning การรับบริจาคและปลูกถ่ายอวัยวะ ศูนย์ความเป็นเลิศทางการแพทย์ โรงพยาบาลราชวิถี สู่มาตรฐานปี 2027 (รองรับ 2 ภาษา TH / EN)" />
     <title>organ cloud 2.0 — e-Learning Organ Donation Training | โรงพยาบาลราชวิถี</title>
 
-    <!-- 1. ซิงค์ธีมและภาษา (rjcloud_lang_v2 + ?lang=th|en) ทันที + โหลดโมดูลรุ่น v2027133 -->
+    <!-- 1. ซิงค์ธีมและภาษา (rjcloud_lang_v2 + ?lang=th|en) ทันที + โหลดโมดูลรุ่น v2027134 -->
     <script>
       (function () {
         try {
@@ -61,7 +61,8 @@
               './learning-core.js?v=202799',
               './cert-engine.js?v=202799',
               './keynote-launch.js?v=2027111',
-              './keynote-sound-fx.js?v=2027142'
+              './keynote-sound-fx.js?v=2027142',
+              './clinical-mentor-master.js?v=2027134'
             ].forEach(function (src) {
               var s = document.createElement('script');
               s.src = src;
@@ -822,7 +823,7 @@
 
         window.addEventListener('error', function (ev) {
           var src = String(ev.filename || (ev.target && ev.target.src) || '');
-          if (/(data|learning-core|cert-engine|hero-peach-engine|keynote-launch|keynote-sound-fx)\.js|qrcode/i.test(src)) return;
+          if (/(data|learning-core|cert-engine|hero-peach-engine|keynote-launch|keynote-sound-fx|clinical-mentor-master)\.js|qrcode/i.test(src)) return;
           if (ev.message && ev.message !== 'Script error.') showFatalFallback(ev.message);
         });
 
@@ -1873,7 +1874,6 @@
 
         // ====================================================================
         // 4. APPLE CERAMIC FRAMELESS WELCOME + QUANTUM 3D AI SKILL LAB STAGE
-        //    (CLIPBOARD BUTTON REMOVED FROM HEADER)
         // ====================================================================
         function HeroDawnStage({ lang, theme, onToggleTheme, onChooseLang, onOpenInstall }) {
             const isEn = lang === 'en';
@@ -2081,7 +2081,7 @@
 
                     <canvas ref={quantumCanvasRef} className="absolute inset-0 w-full h-full z-[2] pointer-events-none" aria-hidden="true" />
 
-                    {/* Top Utility Header (Clipboard/Onsite button removed as requested) */}
+                    {/* Top Utility Header */}
                     <header className="relative z-20 pt-safe px-4 sm:px-8 pt-12 sm:pt-4 flex items-center justify-between gap-2">
                         <a href="https://coerj.com/?view=cards" className="hero-glass-pill specular-glass px-3.5 py-1.5 rounded-full text-xs font-mono inline-flex items-center gap-2 no-underline">
                             <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
@@ -2197,7 +2197,7 @@
         }
 
         // ====================================================================
-        // 5. MAIN CLASSROOM APPLICATION (ALL 5 VIEWS + SIGN-IN AUDIO CARD GATE)
+        // 5. MAIN CLASSROOM APPLICATION (ALL 5 VIEWS + AI MASTER MENTOR BRIDGE)
         // ====================================================================
         function App() {
             const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
@@ -2430,7 +2430,7 @@
                 };
             }, [view, authStage]);
 
-            // Sync Theme & Language
+            // Sync Theme & Language (Broadcast rjcloud:lang-change to Clinical Mentor Master & Keynote)
             useEffect(() => {
                 document.documentElement.setAttribute('data-theme', theme);
                 const meta = document.querySelector('meta[name="theme-color"]');
@@ -2444,6 +2444,9 @@
             useEffect(() => {
                 document.documentElement.setAttribute('lang', lang);
                 try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+                try {
+                    window.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang } }));
+                } catch (_) {}
             }, [lang]);
 
             // Anonymous Firebase Auth & Unified Ecosystem Visit Telemetry on Real Host
@@ -2630,7 +2633,7 @@
                 }
             };
 
-            const handleEnterSkillLab = () => {
+            const handleEnterSkillLab = useCallback(() => {
                 if (user) {
                     saveSessionTwoLayer(user);
                     try {
@@ -2642,16 +2645,54 @@
                 } else {
                     showToast(isEn ? 'Opening 3D AI Skill Lab (aiskilllab.html on live site).' : 'กำลังเปิดห้องฝึก 3 มิติ AI Skill Lab (aiskilllab.html บนเว็บจริง)');
                 }
-            };
+            }, [user, lang, theme, isEn, showToast]);
 
-            const handleOpenPosttest = () => {
+            const handleOpenPosttest = useCallback(() => {
                 if (!step3LabDone) {
                     showToast(isEn ? 'Please complete 3D AI Skill Lab first.' : 'กรุณาผ่านห้องฝึก 3 มิติ AI Skill Lab ก่อนทำ Post-test ค่ะ', 'error');
                     return;
                 }
                 setQuizAnswers({});
                 setView('posttest');
-            };
+            }, [step3LabDone, isEn, showToast]);
+
+            // Deep-Link Bridge from Clinical Mentor AI Master Ultra (clinical-mentor-master.js)
+            useEffect(() => {
+                const onMentorNav = (ev) => {
+                    const detail = (ev && ev.detail) || {};
+                    const action = String(detail.action || '');
+                    if (action === 'skilllab') {
+                        handleEnterSkillLab();
+                        return;
+                    }
+                    if (!user) {
+                        showToast(isEn ? 'Please sign in first to open this module.' : 'กรุณาเข้าสู่ระบบก่อนเปิดบทเรียนนี้นะคะ', 'info');
+                        setView('auth');
+                        return;
+                    }
+                    if (action === 'lesson') {
+                        const targetId = Number(detail.lessonId || 1);
+                        const idx = lessons.findIndex((l) => Number(l.id) === targetId);
+                        if (idx >= 0) {
+                            setActiveLessonIdx(idx);
+                            setSyllabusDomain('all');
+                            setView('dashboard');
+                            showToast(isEn ? `Jumped to Module ${targetId}` : `เปิดบทที่ ${targetId} ให้เรียบร้อยแล้วค่ะ`);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }
+                    } else if (action === 'pretest') {
+                        setQuizAnswers({});
+                        setView('pretest');
+                    } else if (action === 'posttest') {
+                        handleOpenPosttest();
+                    } else if (action === 'certificate') {
+                        if (step4PostDone) setView('certificate');
+                        else showToast(isEn ? 'Pass Post-test (≥80%) first.' : 'กรุณาสอบผ่าน Post-test (≥80%) ก่อนค่ะ', 'info');
+                    }
+                };
+                window.addEventListener('rjcloud:mentor-navigate', onMentorNav);
+                return () => window.removeEventListener('rjcloud:mentor-navigate', onMentorNav);
+            }, [user, lessons, isEn, step4PostDone, handleEnterSkillLab, handleOpenPosttest, showToast]);
 
             const handleSubmitExam = async (mode) => {
                 for (let i = 0; i < questions.length; i++) {
@@ -2721,6 +2762,14 @@
                 }
                 await eng.playUrl(url);
                 setAudioPlayingId(null);
+            };
+
+            const handleOpenAiMentor = () => {
+                if (window.RJCLOUD_MENTOR_MASTER && typeof window.RJCLOUD_MENTOR_MASTER.open === 'function') {
+                    window.RJCLOUD_MENTOR_MASTER.open();
+                } else {
+                    setShowAskAi(true);
+                }
             };
 
             const filteredLessons = useMemo(() => {
@@ -2974,8 +3023,8 @@
                                 </div>
 
                                 <div className="flex items-center gap-1.5 sm:gap-2">
-                                    <button type="button" onClick={() => setShowAskAi(true)} className="neu-btn px-3 py-1.5 text-xs font-display" style={{ color: 'var(--neu-teal)' }}>
-                                        <span>🧠</span><span>AI Tutor</span>
+                                    <button type="button" onClick={handleOpenAiMentor} className="neu-btn px-3 py-1.5 text-xs font-display" style={{ color: 'var(--neu-teal)' }}>
+                                        <span>🧭</span><span>AI Master</span>
                                     </button>
                                     <LanguageSwitchPill lang={lang} onChange={setLang} />
                                     <ThemeToggleButton theme={theme} onToggle={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} isEn={isEn} />
