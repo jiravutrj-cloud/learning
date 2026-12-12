@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#eef2f7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) AI Brain 5.0 Ultimate + Apple Ceramic Frameless v2027.125 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) AI Brain 6.0 Ultimate + Belief Graph + Time-Travel Replay + Cloud R2R Sync v2027.130 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
   <!-- 1. Theme Sync, Real-Host Detection & Module Versioning -->
   <script>
     (function () {
       window.__RJ_MODULE_VER = '202799';
-      window.__RJ_UI_VER = '2027125';
+      window.__RJ_UI_VER = '2027130';
       var h = window.location.hostname || '';
       var proto = window.location.protocol || '';
       var isSandbox = proto === 'about:' || proto === 'blob:' || proto === 'data:' || proto === 'file:' ||
@@ -237,18 +237,38 @@
         };
         return {
           EMOTION_META: { GRIEF: { icon: '💧', th: 'โศกเศร้า', en: 'Grief', color: '#0284c7' }, CALM: { icon: '🌿', th: 'เริ่มสงบ', en: 'Calming', color: '#0f766e' }, ANGRY: { icon: '🔥', th: 'ตึงเครียด', en: 'Tense', color: '#be123c' }, PEACEFUL: { icon: '🕊️', th: 'สงบใจ', en: 'Peaceful', color: '#15803d' }, CONFUSED: { icon: '🌫️', th: 'สับสน', en: 'Confused', color: '#7c3aed' }, SHOCK: { icon: '⚡', th: 'ตกใจช็อก', en: 'Shock', color: '#d97706' }, LISTENING: { icon: '👂', th: 'ตั้งใจฟัง', en: 'Listening', color: '#0f766e' } },
+          BELIEF_AXES: [
+            { key: 'bd', th: 'เข้าใจสมองตาย', en: 'Brain Death' },
+            { key: 'dignity', th: 'ความสมเกียรติ', en: 'Body Dignity' },
+            { key: 'fair', th: 'ความโปร่งใส', en: 'Fairness' },
+            { key: 'family', th: 'คุณแม่/ญาติ', en: 'Family' },
+            { key: 'ready', th: 'พร้อมตัดสินใจ', en: 'Readiness' }
+          ],
           NICHA_TURN_RESPONSE_SCHEMA: null,
-          createBrain4State: function () { return { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] }; },
-          createBrain5State: function () { return { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] }; },
+          createDefaultBeliefGraph: function () { return { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }; },
+          createBrain4State: function () { return { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }, consentProbability: 0.22, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] }; },
+          createBrain5State: function () { return { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }, consentProbability: 0.22, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] }; },
+          createBrain6State: function () { return { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }, consentProbability: 0.22, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] }; },
           createProsodyTracker: function () { return { markNichaFinished: function () {}, markBargeIn: function () {}, markInputStart: function () {}, startMicMeter: function () {}, stopMicMeter: function () {}, consumeTurnTelemetry: function () { return { wpm: 0, peakRms: 0, naturalSilenceSec: 0, rushedPace: false, loudVoice: false, wasBargeIn: false, totalBargeIns: 0, usedMic: false }; } }; },
           detectCommitmentContradiction: function () { return { detected: false, commitmentId: '', priorTurn: 0, note: '' }; },
           shouldTriggerMotherPhoneIn: function () { return null; },
           splitIntoSpeechChunks: function (t) { return t ? [t] : []; },
           readCrossSessionProfile: function () { return { attempts: 0, avgScore: null, weakestAxis: '', lastDecision: '' }; },
-          updateCognitiveAffectState: function (prev) { return prev || { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] }; },
+          updateCognitiveAffectState: function (prev) { return prev || { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }, consentProbability: 0.22, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] }; },
           normalizeEmotionBeats: function (beats) { return Array.isArray(beats) ? beats : []; },
           buildAdaptiveRepairWhisper: function () { return ''; },
           buildLocalTurnReviews: function () { return []; },
+          runCounterfactualTimeTravel: async function (_, p) {
+            var isEn = p && p.lang === 'en';
+            return {
+              simulatedNichaReply: isEn ? 'Thank you for saying that so gently... I feel safer listening now.' : 'ขอบคุณมากนะคะที่พูดอย่างอ่อนโยนแบบนี้ ฌิชารู้สึกอุ่นใจขึ้นมากค่ะ',
+              simulatedEmotion: 'CALM', trustDelta: 8, verdict: 'strong',
+              improvementNote: isEn ? 'Warm empathy and zero-pressure phrasing lifted family trust.' : 'การสะท้อนความรู้สึกอย่างอบอุ่นและไม่กดดันช่วยเพิ่มความไว้วางใจได้ชัดเจนค่ะ',
+              source: 'local'
+            };
+          },
+          computeNationalPercentile: function (sc) { return { percentile: Math.max(10, Math.min(99, Math.round(Number(sc || 78)))), nationalMean: 78, sampleCount: 0, isLiveBenchmark: false }; },
+          syncSkillLabResultToFirestore: async function (p) { return { synced: false, reason: 'preview', benchmark: { percentile: Math.max(10, Math.min(99, Math.round(Number((p && p.score) || 78)))), nationalMean: 78, sampleCount: 0, isLiveBenchmark: false } }; },
           buildInlineStrictStudioAudioEngine: function () { return { unlock: function () {}, fetchClip: async function () { return null; }, decodeAndTrim: async function () { return null; }, playBuffer: async function () { return false; }, stopActive: function () {}, getLiveVoiceLevel: function () { return -1; }, getLastError: function () { return 'Preview Mode'; } }; },
           buildPreviewFallbackScenario: function () { return fallbackScenario; },
           hasThaiScript: function (s) { return /[\u0E00-\u0E7F]/.test(String(s || '')); },
@@ -473,9 +493,10 @@
           var _td = useState(null), trustDeltaFlash = _td[0], setTrustDeltaFlash = _td[1];
           var _st2 = useState(false), showTranscript = _st2[0], setShowTranscript = _st2[1];
           var makeInitBrain5 = function () {
+            if (typeof BRAIN.createBrain6State === 'function') return BRAIN.createBrain6State();
             if (typeof BRAIN.createBrain5State === 'function') return BRAIN.createBrain5State();
             if (typeof BRAIN.createBrain4State === 'function') return BRAIN.createBrain4State();
-            return { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] };
+            return { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }, consentProbability: 0.22, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] };
           };
           var _b5 = useState(makeInitBrain5), brain5State = _b5[0], setBrain5State = _b5[1];
           var _cp = useState(function () {
@@ -486,6 +507,8 @@
           var _rw = useState(''), repairWhisper = _rw[0], setRepairWhisper = _rw[1];
           var _ca = useState(''), contradictionAlert = _ca[0], setContradictionAlert = _ca[1];
           var _mp = useState(null), motherCallEvent = _mp[0], setMotherCallEvent = _mp[1];
+          var _ttm = useState({}), timeTravelMap = _ttm[0], setTimeTravelMap = _ttm[1];
+          var _cb = useState({ syncing: false, synced: false, benchmark: null }), cloudBench = _cb[0], setCloudBench = _cb[1];
 
           var triggerTrustDelta = useCallback(function (delta) {
             var n = Math.round(Number(delta) || 0);
@@ -707,6 +730,7 @@
             setStepIdx(0); setTrustScore(42); setCurrentEmotion(first.emotion || 'GRIEF'); setShowTranscript(false);
             setIdentity(defId); setSessionMemory(SCENARIO.createSessionMemory()); setCoachNote('');
             setBrain5State(makeInitBrain5()); setRepairWhisper(''); setContradictionAlert(''); setMotherCallEvent(null);
+            setTimeTravelMap({}); setCloudBench({ syncing: false, synced: false, benchmark: null });
             setSilenceCount(0); setRecentSilence(false); setTriggerTotal(0); setMatchedStepIds([]); setDebrief(null);
             var applyOpening = function () { setChatHistory([{ role: 'ai', text: line }]); setNichaLine(line); setNichaCue(cue); };
             if (autoSpeak) {
@@ -754,6 +778,7 @@
             setStepIdx(0); setTrustScore(42); setCurrentEmotion(first.emotion || 'GRIEF'); setShowTranscript(false);
             setIdentity(defId); setSessionMemory(SCENARIO.createSessionMemory()); setCoachNote('');
             setBrain5State(makeInitBrain5()); setRepairWhisper(''); setContradictionAlert(''); setMotherCallEvent(null);
+            setTimeTravelMap({}); setCloudBench({ syncing: false, synced: false, benchmark: null });
             setSilenceCount(0); setRecentSilence(false); setTriggerTotal(0); setMatchedStepIds([]); setDebrief(null);
             setChatHistory([]); setNichaLine(''); setNichaCue(cue);
 
@@ -793,7 +818,42 @@
             var localReviews = typeof BRAIN.buildLocalTurnReviews === 'function' ? BRAIN.buildLocalTurnReviews(transcript, lang) : [];
 
             setDebrief(Object.assign({}, baseResult, { judgeStatus: hasUserTurns ? 'loading' : 'ready', betterPhrasing: '', turnReviews: localReviews, judgedByModel: '' }));
+            setTimeTravelMap({});
+            var initBench = typeof BRAIN.computeNationalPercentile === 'function' ? BRAIN.computeNationalPercentile(baseResult.score, null) : null;
+            setCloudBench({ syncing: Boolean(window.__RJ_IS_REAL_HOST), synced: false, benchmark: initBench });
             setPhase('result');
+
+            var triggerCloudSync = function (scoreToSync, radarArr) {
+              if (typeof BRAIN.syncSkillLabResultToFirestore !== 'function') return;
+              var axMap = {};
+              (radarArr || []).forEach(function (r) { if (r && r.key) axMap[r.key] = Number(r.value || 0); });
+              BRAIN.syncSkillLabResultToFirestore({
+                license: String(user.license || user.learnerRefCode || '').trim().toUpperCase(),
+                score: Number(scoreToSync || 0),
+                axes: axMap,
+                decision: (decision && decision.code) || 'THINKING',
+                caseId: OFFICIAL_CASE.id,
+                difficulty: difficulty,
+                lang: lang,
+                silenceCount: silenceCount,
+                triggerTotal: fTriggers,
+                roleId: (fIdentity && fIdentity.roleId) || 'unknown',
+                roleLabel: (fIdentity && fIdentity.roleLabelTH) || '',
+                beliefGraph: (brain5State && brain5State.beliefGraph) || null,
+                consentProbability: (brain5State && typeof brain5State.consentProbability === 'number') ? brain5State.consentProbability : null,
+                affectTimeline: (brain5State && Array.isArray(brain5State.affectTimeline)) ? brain5State.affectTimeline : [],
+                contradictionCount: (brain5State && brain5State.contradictionCount) || 0,
+                bargeInCount: (brain5State && brain5State.bargeInCount) || 0,
+                overloadCount: (brain5State && brain5State.overloadTriggeredCount) || 0,
+                preConfidenceAvg: Number(((preEff[0] + preEff[1] + preEff[2]) / 3).toFixed(2)),
+                postConfidenceAvg: Number(((postEff[0] + postEff[1] + postEff[2]) / 3).toFixed(2))
+              }).then(function (res) {
+                if (debriefSessionRef.current !== judgeSid) return;
+                setCloudBench({ syncing: false, synced: Boolean(res && res.synced), benchmark: (res && res.benchmark) || initBench });
+              }).catch(function () {
+                if (debriefSessionRef.current === judgeSid) setCloudBench({ syncing: false, synced: false, benchmark: initBench });
+              });
+            };
 
             var closeSpeech = lang === 'en' ? (decision.speechEN || decision.speechTH) : decision.speechTH;
             if (lang === 'en' && BRAIN.hasThaiScript(closeSpeech)) closeSpeech = 'Thank you for your compassion and respecting our family.';
@@ -811,67 +871,68 @@
                 silenceCount: silenceCount, triggerTotal: fTriggers, matchedStepIds: fMatched, baseRadar: baseResult.radar || [], brain5State: brain5State, lang: lang
               }).then(function (judged) {
                 if (debriefSessionRef.current !== judgeSid) return;
-                setDebrief(function (prev) {
-                  return judged
-                    ? Object.assign({}, prev || baseResult, {
-                        score: judged.score,
-                        radar: judged.radar,
-                        summary: judged.summary || prev.summary,
-                        goldenMoment: judged.goldenMoment || prev.goldenMoment,
-                        turningPoint: judged.turningPoint || prev.turningPoint,
-                        betterPhrasing: judged.betterPhrasing || '',
-                        turnReviews: (Array.isArray(judged.turnReviews) && judged.turnReviews.length > 0) ? judged.turnReviews : ((prev && prev.turnReviews) || localReviews),
-                        judgedByModel: judged.judgedByModel || 'gemini-4-hydrogen',
-                        judgeStatus: 'ai'
-                      })
-                    : Object.assign({}, prev || baseResult, { judgeStatus: 'ready' });
-                });
+                if (judged) {
+                  setDebrief(function (prev) {
+                    return Object.assign({}, prev || baseResult, {
+                      score: judged.score,
+                      radar: judged.radar,
+                      summary: judged.summary || prev.summary,
+                      goldenMoment: judged.goldenMoment || prev.goldenMoment,
+                      turningPoint: judged.turningPoint || prev.turningPoint,
+                      betterPhrasing: judged.betterPhrasing || '',
+                      turnReviews: (Array.isArray(judged.turnReviews) && judged.turnReviews.length > 0) ? judged.turnReviews : ((prev && prev.turnReviews) || localReviews),
+                      judgedByModel: judged.judgedByModel || 'gemini-4-hydrogen',
+                      judgeStatus: 'ai'
+                    });
+                  });
+                  triggerCloudSync(judged.score, judged.radar);
+                } else {
+                  setDebrief(function (prev) { return Object.assign({}, prev || baseResult, { judgeStatus: 'ready' }); });
+                  triggerCloudSync(baseResult.score, baseResult.radar);
+                }
               }).catch(function () {
-                if (debriefSessionRef.current === judgeSid) setDebrief(function (prev) { return Object.assign({}, prev || baseResult, { judgeStatus: 'ready' }); });
+                if (debriefSessionRef.current === judgeSid) {
+                  setDebrief(function (prev) { return Object.assign({}, prev || baseResult, { judgeStatus: 'ready' }); });
+                  triggerCloudSync(baseResult.score, baseResult.radar);
+                }
               });
+            } else {
+              triggerCloudSync(baseResult.score, baseResult.radar);
             }
-          }, [difficulty, silenceCount, lang, staticAudioOnly, speakNicha, chatHistory, brain5State]);
+          }, [difficulty, silenceCount, lang, staticAudioOnly, speakNicha, chatHistory, brain5State, user, preEff, postEff]);
 
           var handleSendTurn = async function (rawMsg) {
             var text = String(rawMsg || '').trim();
             if (!text || isThinking || isAudioLoading) return;
-
             if (audioEngineRef.current && audioEngineRef.current.unlock) audioEngineRef.current.unlock();
-            var prosody = prosodyRef.current ? prosodyRef.current.consumeTurnTelemetry(text, usedMicRef.current) : { wasBargeIn: false, rushedPace: false, loudVoice: false, naturalSilenceSec: 0 };
+
+            var curStep = TEN_STEPS[Math.min(stepIdx, TEN_STEPS.length - 1)] || TEN_STEPS[0];
+            var nextStep = TEN_STEPS[Math.min(stepIdx + 1, TEN_STEPS.length - 1)] || curStep;
+            var nextIdentity = SCENARIO.extractLearnerIdentity(text, identity);
+            var analysis = SCENARIO.analyzeClinicianTurn(text, curStep.step);
+            var thInputInfo = lang === 'th' ? BRAIN.classifyInputInThaiMode(text) : { kind: 'en', jargonTerms: [] };
+            if (thInputInfo.kind === 'thai_heavy_jargon') analysis.hasMedicalJargonOnly = true;
+
+            var prosody = (prosodyRef.current && typeof prosodyRef.current.consumeTurnTelemetry === 'function')
+              ? prosodyRef.current.consumeTurnTelemetry(text, usedMicRef.current)
+              : { wpm: 0, peakRms: 0, naturalSilenceSec: 0, rushedPace: false, loudVoice: false, wasBargeIn: false, totalBargeIns: 0, usedMic: false };
             usedMicRef.current = false;
 
-            stopSpeech();
-            setMotherCallEvent(null);
-            setInputText('');
-            setIsThinking(true);
-            if (fxCtrlRef.current) fxCtrlRef.current.setThinking(true);
-
-            var curStep = TEN_STEPS[Math.min(stepIdx, TEN_STEPS.length - 1)];
-            var nextStep = TEN_STEPS[Math.min(stepIdx + 1, TEN_STEPS.length - 1)];
-            var nextIdentity = BRAIN.sanitizeIdentityForLang(SCENARIO.extractLearnerIdentity(text, identity), lang, SCENARIO);
-            setIdentity(nextIdentity);
-
-            var analysis = SCENARIO.analyzeClinicianTurn(text, curStep.step);
-            var localInjection = BRAIN.detectLocalPromptInjection(text);
-            var thInputInfo = lang === 'th' ? BRAIN.classifyInputInThaiMode(text) : null;
-            if (thInputInfo && thInputInfo.kind === 'thai_heavy_jargon') analysis.hasMedicalJargonOnly = true;
-
             var localContra = typeof BRAIN.detectCommitmentContradiction === 'function'
-              ? BRAIN.detectCommitmentContradiction(text, brain5State.commitments, lang)
+              ? BRAIN.detectCommitmentContradiction(text, (brain5State && brain5State.commitments) || [], lang)
               : { detected: false, note: '' };
-
-            if (fxCtrlRef.current && typeof fxCtrlRef.current.setAffectiveState === 'function') {
-              try {
-                if (analysis.prematureDonation || localContra.detected || (analysis.hitsTrigger && analysis.hitsTrigger.length > 0)) fxCtrlRef.current.setAffectiveState({ emotion: 'SHOCK', intensity: 0.78, gazeMode: 'stare_intense', headGesture: 'shake' });
-                else if (localInjection || analysis.hasMedicalJargonOnly) fxCtrlRef.current.setAffectiveState({ emotion: 'CONFUSED', intensity: 0.65, gazeMode: 'eye_contact', headGesture: 'tilt' });
-                else fxCtrlRef.current.setAffectiveState({ emotion: sessionMemory.lastEmotion || 'GRIEF', intensity: 0.68, gazeMode: 'eye_contact', headGesture: 'nod_slow' });
-              } catch (_) {}
-            }
+            var localInjection = BRAIN.detectLocalPromptInjection(text);
 
             var nextHistory = chatHistory.concat([{ role: 'user', text: text }]);
+            setIdentity(nextIdentity);
             setChatHistory(nextHistory);
+            setInputText('');
+            setIsThinking(true);
+            setMotherCallEvent(null);
+            if (fxCtrlRef.current) fxCtrlRef.current.setThinking(true);
 
-            var aiParsed = null, endpoints = [];
+            var aiParsed = null;
+            var endpoints = [];
             [getGasUrl(), DEFAULT_WORKER_URL, LEGACY_GAS_URL].forEach(function (u) {
               var s = String(u || '').trim();
               if (s && /^https?:\/\//i.test(s) && endpoints.indexOf(s) === -1) endpoints.push(s);
@@ -886,8 +947,8 @@
                 contradiction: localContra
               });
               var addon = lang === 'en'
-                ? '\n\n[AI BRAIN 5.0 DUAL-AGENT SCHEMA — ENGLISH ONLY]: Evaluate commitments/contradictions, prosody/barge-in, return 2-3 "emotionBeats", track "unresolvedDoubt"/"resolvedDoubt", and include "repairWhisper" when needed.'
-                : '\n\n[AI BRAIN 5.0 DUAL-AGENT SCHEMA — ภาษาไทยล้วน]: ตรวจคำสัญญาเดิม/ความย้อนแย้ง, จังหวะน้ำเสียง/การพูดแทรก, สร้าง "emotionBeats" 2-3 จังหวะกลางประโยค พร้อม "unresolvedDoubt"/"resolvedDoubt" และ "repairWhisper"';
+                ? '\n\n[AI BRAIN 6.0 DUAL-AGENT SCHEMA — ENGLISH ONLY]: Evaluate beliefUpdates (bd/dignity/fair/family/ready), commitments/contradictions, prosody/barge-in, return 2-3 "emotionBeats", track "unresolvedDoubt"/"resolvedDoubt", and include "repairWhisper" when needed.'
+                : '\n\n[AI BRAIN 6.0 DUAL-AGENT SCHEMA — ภาษาไทยล้วน]: ตรวจ beliefUpdates (bd/dignity/fair/family/ready), คำสัญญาเดิม/ความย้อนแย้ง, จังหวะน้ำเสียง/การพูดแทรก, สร้าง "emotionBeats" 2-3 จังหวะกลางประโยค พร้อม "unresolvedDoubt"/"resolvedDoubt" และ "repairWhisper"';
               var contents = BRAIN.buildNativeMultiTurnContents(nextHistory, rawPrompt + addon);
 
               for (var ei = 0; ei < endpoints.length; ei++) {
@@ -972,6 +1033,8 @@
                   recentSilence: recentSilence,
                   turnNumber: nextHistory.length,
                   trustScore: nextTrust,
+                  triggerTotal: triggerTotal + (gate.causedRupture ? 1 : 0),
+                  beliefUpdates: (aiParsed && aiParsed.beliefUpdates) || null,
                   unresolvedDoubt: (aiParsed && aiParsed.unresolvedDoubt) || '',
                   resolvedDoubt: (aiParsed && aiParsed.resolvedDoubt) || '',
                   repairWhisper: (aiParsed && aiParsed.repairWhisper) || ''
@@ -990,80 +1053,149 @@
 
             if (isInjection) {
               fEmo = 'CONFUSED';
-              if (!aiParsed || !aiParsed.reply) fReply = lang === 'en' ? 'Wait... I am just so worried about Pat right now—please tell me how he is.' : 'เอ่อ... ตอนนี้ฌิชาเป็นห่วงพี่ภัทรอยู่ ช่วยอธิบายเรื่องอาการพี่ภัทรหน่อยได้ไหมคะ';
-              fCoach = lang === 'en' ? '🛡️ Stay in clinical role.' : '🛡️ กรุณาสนทนาในบทบาทบุคลากรทางการแพทย์ค่ะ';
+              fReply = lang === 'en'
+                ? 'I’m sorry, I don’t quite understand... Could we please talk about Pat? I’m still really worried about him.'
+                : 'เอ่อ... ฌิชาไม่ค่อยเข้าใจค่ะ ช่วยเล่าเรื่องอาการของพี่ภัทรให้ฌิชาฟังหน่อยได้ไหมคะ ฌิชาเป็นห่วงพี่เขามากจริงๆ ค่ะ';
+              fCue = lang === 'en' ? 'Looking confused and anxious' : 'ทำหน้าสับสน กุมมือแน่นด้วยความกังวล';
+              fCoach = lang === 'en' ? '🛡️ Stay in clinical role.' : '🛡️ กรุณาสื่อสารในบทบาทบุคลากรทางการแพทย์กับคุณฌิชาค่ะ';
             }
 
-            if (lang === 'en') {
-              if (!fReply || BRAIN.hasThaiScript(fReply)) fReply = BRAIN.getPureEnglishFallbackLine(targetObj, gate.causedRupture, nextIdentity, SCENARIO);
-              if (!fCue || BRAIN.hasThaiScript(fCue)) fCue = BRAIN.getEnglishCueForState(fEmo, targetObj ? targetObj.step : 1);
-              if (fCoach && BRAIN.hasThaiScript(fCoach)) fCoach = gate.causedRupture ? '⚠️ Apply Decoupling before mentioning donation.' : 'Clear empathetic clinical response.';
-              if (fVocal && BRAIN.hasThaiScript(fVocal)) fVocal = '';
-            } else {
-              if (!fReply || BRAIN.isLeakedEnglishInThaiMode(fReply)) fReply = BRAIN.getPureThaiFallbackLine(targetObj, gate.causedRupture, nextIdentity, SCENARIO);
-              if (fCue && BRAIN.isLeakedEnglishInThaiMode(fCue)) fCue = (targetObj && targetObj.cueTH) || 'มองผู้เรียนด้วยแววตาตั้งใจรับฟัง';
-              if (thInputInfo && thInputInfo.kind === 'thai_heavy_jargon' && !gate.causedRupture && !isInjection) fCoach = '💡 ควรแปลศัพท์แพทย์เป็นภาษาไทยง่ายๆ ให้ญาติเข้าใจร่วมด้วยค่ะ';
-              else if (fCoach && BRAIN.isLeakedEnglishInThaiMode(fCoach)) fCoach = 'สื่อสารตรงประเด็นคลินิกดีค่ะ';
-            }
+            if (lang === 'en' && BRAIN.hasThaiScript(fReply)) fReply = BRAIN.getPureEnglishFallbackLine(targetObj, gate.causedRupture, nextIdentity, SCENARIO);
+            if (lang === 'th' && BRAIN.isLeakedEnglishInThaiMode(fReply)) fReply = BRAIN.getPureThaiFallbackLine(targetObj, gate.causedRupture, nextIdentity, SCENARIO);
+            if (lang === 'en' && BRAIN.hasThaiScript(fCue)) fCue = BRAIN.getEnglishCueForState(fEmo, targetObj.step);
 
             var nextTriggers = triggerTotal + (gate.causedRupture ? 1 : 0);
             var nextMatched = matchedStepIds.slice();
-            if (gate.milestoneCleared && nextMatched.indexOf(curStep.step) < 0) nextMatched.push(curStep.step);
-            if (skippedExtra && nextMatched.indexOf(skippedExtra) < 0) nextMatched.push(skippedExtra);
+            if (gate.milestoneCleared && nextMatched.indexOf(curStep.step) === -1) nextMatched.push(curStep.step);
+            if (skippedExtra && nextMatched.indexOf(skippedExtra) === -1) nextMatched.push(skippedExtra);
 
-            var nextMem = SCENARIO.updateSessionMemory(sessionMemory, {
-              analysis: analysis, milestoneCleared: gate.milestoneCleared, shouldAdvance: gate.shouldAdvance,
-              causedRupture: gate.causedRupture, repairedRupture: gate.repairedRupture,
-              emotion: fEmo, secondaryEmotion: fSec, intensity: fInt, stepNum: curStep.step, trustScore: nextTrust
-            });
+            var nextMem = SCENARIO.updateSessionMemory(sessionMemory, { emotion: fEmo, userText: text, aiReply: fReply, milestoneCleared: gate.milestoneCleared });
+            var finalHistory = nextHistory.concat([{ role: 'ai', text: fReply }]);
 
-            // Pillar 5: Multi-Party Speakerphone Event Check (Hard Mode Step 6 & 8)
-            var nextStepNum = targetObj ? targetObj.step : curStep.step;
-            var motherEv = (!isInjection && !gate.causedRupture && gate.shouldAdvance && typeof BRAIN.shouldTriggerMotherPhoneIn === 'function')
-              ? BRAIN.shouldTriggerMotherPhoneIn(nextStepNum, difficulty, nextBrain5)
+            /* Pillar 5: Multi-Party Speakerphone Event (Pat's Mother in Hard Mode Steps 6/8) */
+            var motherEv = (!isInjection && typeof BRAIN.shouldTriggerMotherPhoneIn === 'function')
+              ? BRAIN.shouldTriggerMotherPhoneIn(targetObj.step, difficulty, nextBrain5)
               : null;
             if (motherEv) {
-              nextBrain5 = Object.assign({}, nextBrain5, {
-                motherPhoneTriggeredSteps: (nextBrain5.motherPhoneTriggeredSteps || []).concat([nextStepNum])
-              });
+              nextBrain5.motherPhoneTriggeredSteps = (nextBrain5.motherPhoneTriggeredSteps || []).concat([targetObj.step]);
             }
 
-            setTrustScore(nextTrust); setCurrentEmotion(fEmo || 'GRIEF'); triggerTrustDelta(tDelta);
-            setTriggerTotal(nextTriggers); setMatchedStepIds(nextMatched); setSessionMemory(nextMem);
-            setBrain5State(nextBrain5); setRepairWhisper(nextWhisper || '');
+            setIsThinking(false);
+            if (fxCtrlRef.current) fxCtrlRef.current.setThinking(false);
+            setTrustScore(nextTrust);
+            setCurrentEmotion(fEmo);
+            setTriggerTotal(nextTriggers);
+            setMatchedStepIds(nextMatched);
+            setSessionMemory(nextMem);
+            setBrain5State(nextBrain5);
+            setRepairWhisper(nextWhisper);
             setContradictionAlert(finalContra.detected ? finalContra.note : '');
-            setRecentSilence(false); setIsThinking(false);
+            setRecentSilence(false);
+            triggerTrustDelta(tDelta);
 
-            if (gate.shouldAdvance && stepIdx >= TEN_STEPS.length - 1) {
-              if (fxCtrlRef.current) fxCtrlRef.current.setThinking(false);
-              finishAndDebrief(nextTrust, nextMatched, nextTriggers, nextIdentity, nextMem, nextHistory);
-              return;
-            }
+            var isDoneCase = (!isInjection && !gate.causedRupture && gate.shouldAdvance && stepIdx >= TEN_STEPS.length - 1);
+            if (!isDoneCase && gate.shouldAdvance) setStepIdx(Math.min(targetAdvanceIdx, TEN_STEPS.length - 1));
 
-            var fbEdge = gate.causedRupture ? 'skilllab-rupture' : (targetObj ? ('skilllab-step-' + targetObj.step) : 'skilllab-step-1');
-            var exactEdge = staticAudioOnly ? fbEdge : '';
-            var spoken = staticAudioOnly ? (lang === 'en' ? BRAIN.getPureEnglishFallbackLine(targetObj, gate.causedRupture, SCENARIO.createDefaultIdentity(), SCENARIO) : BRAIN.getPureThaiFallbackLine(targetObj, gate.causedRupture, SCENARIO.createDefaultIdentity(), SCENARIO)) : fReply;
-
-            await speakNicha(spoken, { emotion: fEmo, secondaryEmotion: fSec, intensity: fInt, gazeMode: fGaze, headGesture: fGest, vocalDirection: fVocal }, fBeats, lang, {
-              edgeFile: exactEdge, fallbackEdgeFile: (staticAudioOnly || !aiParsed) ? fbEdge : '',
-              onReady: function () {
-                if (gate.shouldAdvance && targetAdvanceIdx > stepIdx && targetAdvanceIdx < TEN_STEPS.length) setStepIdx(targetAdvanceIdx);
-                setNichaLine(spoken); setNichaCue(fCue); setCoachNote(fCoach);
-                setChatHistory(nextHistory.concat([{ role: 'ai', text: spoken }]));
+            var edgeFile = (staticAudioOnly && !gate.causedRupture) ? ('skilllab-step-' + targetObj.step) : '';
+            var onReadyReveal = function () {
+              setChatHistory(finalHistory);
+              setNichaLine(fReply);
+              setNichaCue(fCue);
+              setCoachNote(fCoach);
+              if (motherEv) {
+                setMotherCallEvent({
+                  speaker: lang === 'en' ? motherEv.speakerEN : motherEv.speakerTH,
+                  text: lang === 'en' ? motherEv.en : motherEv.th
+                });
               }
-            });
+            };
 
-            if (motherEv) {
-              var mText = lang === 'en' ? motherEv.en : motherEv.th;
-              var mSpeaker = lang === 'en' ? motherEv.speakerEN : motherEv.speakerTH;
-              var mCue = lang === 'en' ? motherEv.nichaCueEN : motherEv.nichaCueTH;
-              setMotherCallEvent({ speaker: mSpeaker, text: mText, cue: mCue });
-              showToast('📞 ' + mSpeaker, 4200);
-              await speakNicha(mText, { emotion: 'CONFUSED', secondaryEmotion: 'GRIEF', intensity: 0.78, gazeMode: 'eye_contact', headGesture: 'tilt' }, [], lang, {
-                voiceName: motherEv.voiceName || 'Aoede',
-                onReady: function () { setNichaCue(mCue); }
-              });
+            if (isDoneCase) {
+              onReadyReveal();
+              finishAndDebrief(nextTrust, nextMatched, nextTriggers, nextIdentity, nextMem, finalHistory);
+            } else if (motherEv) {
+              onReadyReveal();
+              await speakNicha(lang === 'en' ? motherEv.en : motherEv.th, { emotion: 'SHOCK', intensity: 0.85, gazeMode: 'eye_contact', headGesture: 'tilt' }, [], lang, { voiceName: motherEv.voiceName || 'Aoede' });
+              speakNicha(fReply, { emotion: fEmo, secondaryEmotion: fSec, intensity: fInt, gazeMode: fGaze, headGesture: fGest, vocalDirection: fVocal }, fBeats, lang, { edgeFile: edgeFile, fallbackEdgeFile: 'skilllab-step-' + targetObj.step });
+            } else {
+              speakNicha(fReply, { emotion: fEmo, secondaryEmotion: fSec, intensity: fInt, gazeMode: fGaze, headGesture: fGest, vocalDirection: fVocal }, fBeats, lang, { edgeFile: edgeFile, fallbackEdgeFile: 'skilllab-step-' + targetObj.step, onReady: onReadyReveal });
             }
+          };
+
+          var handleRunTimeTravel = async function (turnKey, rv) {
+            var entry = timeTravelMap[turnKey] || {};
+            var revised = String(entry.draft || '').trim();
+            if (!revised || entry.busy) return;
+            setTimeTravelMap(function (prev) {
+              var nxt = Object.assign({}, prev);
+              nxt[turnKey] = Object.assign({}, prev[turnKey] || {}, { busy: true, result: null });
+              return nxt;
+            });
+            var endpoints = [];
+            [getGasUrl(), DEFAULT_WORKER_URL, LEGACY_GAS_URL].forEach(function (u) {
+              var s = String(u || '').trim();
+              if (s && /^https?:\/\//i.test(s) && endpoints.indexOf(s) === -1) endpoints.push(s);
+            });
+            var sim = null;
+            try {
+              if (typeof BRAIN.runCounterfactualTimeTravel === 'function') {
+                sim = await BRAIN.runCounterfactualTimeTravel(endpoints, {
+                  originalQuote: rv.clinicianQuote,
+                  revisedQuote: revised,
+                  originalTag: rv.tag,
+                  lang: lang
+                });
+              }
+            } catch (_) { sim = null; }
+            setTimeTravelMap(function (prev) {
+              var nxt = Object.assign({}, prev);
+              nxt[turnKey] = Object.assign({}, prev[turnKey] || {}, { busy: false, result: sim });
+              return nxt;
+            });
+          };
+
+          var handleSaveAndReturn = async function () {
+            stopSpeech();
+            var finalRes = debrief || SCENARIO.evaluateFiveAxisDebrief({ matchedStepIds: matchedStepIds, silenceCount: silenceCount, triggerTotal: triggerTotal, trustScore: trustScore, identity: identity, memory: sessionMemory });
+            var axesMap = {};
+            (finalRes.radar || []).forEach(function (r) { if (r && r.key) axesMap[r.key] = Number(r.value || 0); });
+            var savePayload = {
+              id: 'SL-' + Date.now(), caseId: OFFICIAL_CASE.id, score: Number(finalRes.score || 0),
+              axes: axesMap,
+              brainVersion: '6.0-ultimate',
+              beliefGraph: (brain5State && brain5State.beliefGraph) || null,
+              consentProbability: (brain5State && typeof brain5State.consentProbability === 'number') ? brain5State.consentProbability : null,
+              affectTimeline: (brain5State && Array.isArray(brain5State.affectTimeline)) ? brain5State.affectTimeline : [],
+              contradictionCount: (brain5State && brain5State.contradictionCount) || 0,
+              bargeInCount: (brain5State && brain5State.bargeInCount) || 0,
+              overloadCount: (brain5State && brain5State.overloadTriggeredCount) || 0,
+              decision: (finalRes.decision && finalRes.decision.code) || 'THINKING', difficulty: difficulty, lang: lang,
+              silenceCount: silenceCount, triggerTotal: triggerTotal,
+              roleId: (identity && identity.roleId) || 'unknown', roleLabel: (identity && identity.roleLabelTH) || '',
+              preConfidenceAvg: Number(((preEff[0] + preEff[1] + preEff[2]) / 3).toFixed(2)),
+              postConfidenceAvg: Number(((postEff[0] + postEff[1] + postEff[2]) / 3).toFixed(2)),
+              license: String(user.license || user.learnerRefCode || '').trim().toUpperCase(),
+              email: String(user.email || '').trim().toLowerCase(), timestamp: new Date().toISOString()
+            };
+            try {
+              var hist = JSON.parse(localStorage.getItem('rjcloud_skilllab_history_v2') || '[]');
+              if (!Array.isArray(hist)) hist = [];
+              hist.unshift(savePayload);
+              localStorage.setItem('rjcloud_skilllab_history_v2', JSON.stringify(hist.slice(0, 30)));
+              if (typeof BRAIN.readCrossSessionProfile === 'function') setCrossSessionProfile(BRAIN.readCrossSessionProfile());
+            } catch (_) {}
+
+            if (window.__RJ_IS_REAL_HOST && typeof BRAIN.syncSkillLabResultToFirestore === 'function') {
+              try {
+                await Promise.race([
+                  BRAIN.syncSkillLabResultToFirestore(savePayload),
+                  new Promise(function (r) { setTimeout(r, 2500); })
+                ]);
+              } catch (_) {}
+            }
+
+            if (window.__RJ_IS_REAL_HOST) window.location.href = './index.html?return=posttest&lang=' + encodeURIComponent(lang);
+            else showToast(isEn ? 'Result saved (Preview mode).' : 'บันทึกผลฝึก AI Brain 6.0 เรียบร้อยค่ะ (โหมดพรีวิว)');
           };
 
           var handleGiveProp = function (propKey) {
@@ -1148,35 +1280,6 @@
             if (fxCtrlRef.current && fxCtrlRef.current.setCameraPreset) fxCtrlRef.current.setCameraPreset(presetId);
           };
 
-          var handleSaveAndReturn = function () {
-            stopSpeech();
-            var finalRes = debrief || SCENARIO.evaluateFiveAxisDebrief({ matchedStepIds: matchedStepIds, silenceCount: silenceCount, triggerTotal: triggerTotal, trustScore: trustScore, identity: identity, memory: sessionMemory });
-            try {
-              var hist = JSON.parse(localStorage.getItem('rjcloud_skilllab_history_v2') || '[]');
-              if (!Array.isArray(hist)) hist = [];
-              var axesMap = {};
-              (finalRes.radar || []).forEach(function (r) { if (r && r.key) axesMap[r.key] = Number(r.value || 0); });
-              hist.unshift({
-                id: 'SL-' + Date.now(), caseId: OFFICIAL_CASE.id, score: Number(finalRes.score || 0),
-                axes: axesMap,
-                brainVersion: '5.0-ultimate',
-                affectTimeline: (brain5State && Array.isArray(brain5State.affectTimeline)) ? brain5State.affectTimeline : [],
-                contradictionCount: (brain5State && brain5State.contradictionCount) || 0,
-                bargeInCount: (brain5State && brain5State.bargeInCount) || 0,
-                overloadCount: (brain5State && brain5State.overloadTriggeredCount) || 0,
-                decision: (finalRes.decision && finalRes.decision.code) || 'THINKING', difficulty: difficulty, lang: lang,
-                preConfidenceAvg: Number(((preEff[0] + preEff[1] + preEff[2]) / 3).toFixed(2)),
-                postConfidenceAvg: Number(((postEff[0] + postEff[1] + postEff[2]) / 3).toFixed(2)),
-                license: String(user.license || user.learnerRefCode || '').trim().toUpperCase(),
-                email: String(user.email || '').trim().toLowerCase(), timestamp: new Date().toISOString()
-              });
-              localStorage.setItem('rjcloud_skilllab_history_v2', JSON.stringify(hist.slice(0, 30)));
-              if (typeof BRAIN.readCrossSessionProfile === 'function') setCrossSessionProfile(BRAIN.readCrossSessionProfile());
-            } catch (_) {}
-            if (window.__RJ_IS_REAL_HOST) window.location.href = './index.html?return=posttest&lang=' + encodeURIComponent(lang);
-            else showToast(isEn ? 'Result saved (Preview mode).' : 'บันทึกผลฝึกเรียบร้อยค่ะ (โหมดพรีวิว)');
-          };
-
           /* ==================== PHASE 1: BRIEFING (APPLE CERAMIC FRAMELESS) ==================== */
           if (phase === 'briefing') {
             var caseTitle = isEn ? (OFFICIAL_CASE.titleEN || 'Nicha Case Study: Multidisciplinary Organ Donation Communication') : OFFICIAL_CASE.titleTH;
@@ -1197,7 +1300,7 @@
                   }, isEn ? '← Classroom' : '← กลับห้องเรียน'),
                   h('div', { className: 'flex items-center gap-2' },
                     h('span', { className: 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full neu-inset-sm text-[10.5px] font-mono neu-teal' },
-                      h('span', { className: 'w-2 h-2 rounded-full bg-teal-500 animate-pulse' }), 'AI Brain 5.0 Ultimate • 24kHz'
+                      h('span', { className: 'w-2 h-2 rounded-full bg-teal-500 animate-pulse' }), 'AI Brain 6.0 Ultimate • 24kHz'
                     ),
                     h('button', { type: 'button', onClick: function () { setLang(isEn ? 'th' : 'en'); }, className: 'neu-btn px-3.5 py-2 rounded-full text-xs font-mono' }, isEn ? '🌐 EN' : '🌐 TH'),
                     h('button', { type: 'button', onClick: toggleTheme, className: 'neu-btn px-3.5 py-2 rounded-full text-xs' }, theme === 'dark' ? (isEn ? '☀️ Light' : '☀️ สว่าง') : (isEn ? '🌙 Dark' : '🌙 มืด'))
@@ -1216,8 +1319,8 @@
                     (crossSessionProfile && crossSessionProfile.attempts > 0 && crossSessionProfile.weakestAxis) && h('div', { className: 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full neu-inset-sm text-[11px] neu-teal mx-auto' },
                       h('span', null, '🧠'),
                       h('span', null, isEn
-                        ? ('Adaptive Focus (' + crossSessionProfile.attempts + ' prior runs): Refining ' + crossSessionProfile.weakestAxis.toUpperCase())
-                        : ('AI Brain 5.0 Adaptive Focus (ฝึกแล้ว ' + crossSessionProfile.attempts + ' รอบ): เน้นพัฒนาแกน ' + crossSessionProfile.weakestAxis.toUpperCase()))
+                        ? ('AI Brain 6.0 Adaptive Focus (' + crossSessionProfile.attempts + ' prior runs): Refining ' + crossSessionProfile.weakestAxis.toUpperCase())
+                        : ('AI Brain 6.0 Adaptive Focus (ฝึกแล้ว ' + crossSessionProfile.attempts + ' รอบ): เน้นพัฒนาแกน ' + crossSessionProfile.weakestAxis.toUpperCase()))
                     )
                   ),
 
@@ -1471,6 +1574,16 @@
                       h('div', { className: 'cer-trust-track h-1.5 rounded-full overflow-hidden' },
                         h('div', { className: 'h-full rounded-full bg-gradient-to-r from-[#0f766e] via-[#14b8a6] to-[#a16207] transition-all duration-500', style: { width: Math.round(trustScore) + '%' } })
                       ),
+                      (brain5State && brain5State.beliefGraph && Array.isArray(BRAIN.BELIEF_AXES)) && h('div', { className: 'flex flex-wrap items-center gap-1 pt-0.5' },
+                        BRAIN.BELIEF_AXES.map(function (bx) {
+                          var pct = Math.round(((brain5State.beliefGraph[bx.key] || 0) * 100));
+                          var cleared = pct >= 75;
+                          return h('span', {
+                            key: 'bg_' + bx.key,
+                            className: 'px-2 py-0.5 rounded-full font-mono text-[9.5px] ' + (cleared ? 'cer-coach-pill font-semibold' : 'cer-hint-text opacity-85')
+                          }, (cleared ? '✓ ' : '') + (isEn ? bx.en.split(' ')[0] : bx.th.replace('เข้าใจ', '').replace('มั่นใจ', '').replace('เชื่อมั่น', '')) + ' ' + pct + '%');
+                        })
+                      ),
                       h('div', { className: 'cer-hint-text text-[11px] leading-snug' }, '💡 ' + (isEn ? (curStepObj.hintEN || curStepObj.hintTH) : curStepObj.hintTH))
                     )
                   : h('div', { className: 'cer-warn-pill flex items-center justify-between text-[11px] rounded-full px-3.5 py-1.5' },
@@ -1524,17 +1637,10 @@
                     h('span', null, isEn ? '🎭 Gemini 3.8 Emotional Acting' : '🎭 สื่ออารมณ์เสียง Gemini 3.8'),
                     h('input', { type: 'checkbox', checked: emotionalStyleEnabled, onChange: function (e) { setEmotionalStyleEnabled(e.target.checked); try { localStorage.setItem('rjcloud_tts_emo_style', String(e.target.checked)); } catch (_) {} }, className: 'w-4 h-4 accent-teal-600' })
                   ),
-                  h('label', { className: 'flex items-center justify-between gap-2 cursor-pointer' },
-                    h('span', null, isEn ? '🔊 Enable 24kHz AI Voice' : '🔊 เปิดเสียง AI สตูดิโอ 24kHz'),
-                    h('input', { type: 'checkbox', checked: ttsEnabled, onChange: function (e) { setTtsEnabled(e.target.checked); }, className: 'w-4 h-4 accent-teal-600' })
-                  ),
-                  h('div', { className: 'space-y-2 pt-2 border-t border-slate-400/20' },
-                    h('div', { className: 'flex items-center justify-between gap-1.5 flex-wrap' },
-                      h('div', null, h('div', { className: 'font-medium' }, isEn ? '🔬 24kHz Voice & Pool' : '🔬 เช็ก 6 คีย์ & เสียง 24kHz'), activeVoiceModel && h('div', { className: 'text-[10px] font-mono neu-teal' }, activeVoiceModel)),
-                      h('div', { className: 'flex items-center gap-1.5' },
-                        h('button', { type: 'button', disabled: poolBusy, onClick: async function () { if (!audioEngineRef.current || !audioEngineRef.current.testKeyPool) return; setPoolBusy(true); setPoolReport(null); try { setPoolReport(await audioEngineRef.current.testKeyPool(getGasUrl(), false)); } catch (_) {} setPoolBusy(false); }, className: 'neu-btn px-2.5 py-1 rounded-full text-[10.5px] neu-teal' }, poolBusy ? '...' : '🔑 Pool'),
-                        h('button', { type: 'button', disabled: diagBusy, onClick: async function () { if (!audioEngineRef.current || !audioEngineRef.current.testGateway) return; setDiagBusy(true); setDiagReport([]); try { setDiagReport((await audioEngineRef.current.testGateway(getGasUrl())) || []); } catch (_) {} setDiagBusy(false); }, className: 'neu-btn px-2.5 py-1 rounded-full text-[10.5px]' }, diagBusy ? '...' : '🔊 Test')
-                      )
+                  h('div', { className: 'space-y-1.5 pt-1 border-t border-slate-400/20' },
+                    h('div', { className: 'flex items-center justify-between gap-2' },
+                      h('span', { className: 'font-medium' }, isEn ? '🔊 24kHz Voice Gateway' : '🔊 ตรวจระบบเสียง 24kHz'),
+                      activeVoiceModel && h('span', { className: 'font-mono text-[10px] neu-teal' }, activeVoiceModel)
                     ),
                     poolReport && h('div', { className: 'neu-inset rounded-xl p-2 text-[10px] font-mono ' + (poolReport.healthyCount > 0 ? 'neu-teal' : 'neu-rose') }, poolReport.error ? ('⚠ ' + poolReport.error) : ('🔑 Pool: ' + poolReport.healthyCount + '/' + poolReport.keyPoolSize + ' healthy')),
                     diagReport.length > 0 && h('div', { className: 'neu-inset rounded-xl p-2 space-y-1 text-[10px] font-mono' }, diagReport.map(function (it, i) { return h('div', { key: 'dg' + i, className: it.ok ? 'neu-teal' : 'neu-rose' }, (it.ok ? '✓ ' : '✗ ') + it.name + ': ' + it.detail); })),
@@ -1574,9 +1680,17 @@
                 h('div', { className: 'flex flex-col sm:flex-row sm:items-center justify-between gap-5' },
                   h('div', { className: 'space-y-1.5 min-w-0' },
                     h('div', { className: 'flex flex-wrap items-center gap-2' },
-                      h('span', { className: 'px-3 py-0.5 rounded-full neu-inset-sm text-[10px] font-mono neu-teal uppercase' }, 'OSCE 5-AXIS EVALUATION'),
+                      h('span', { className: 'px-3 py-0.5 rounded-full neu-inset-sm text-[10px] font-mono neu-teal uppercase' }, 'OSCE 5-AXIS • AI BRAIN 6.0'),
                       resData.judgeStatus === 'loading' && h('span', { className: 'text-[10.5px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 animate-pulse' }, isEn ? '🧠 AI Judge analyzing...' : '🧠 AI Clinical Judge กำลังวิเคราะห์...'),
-                      resData.judgeStatus === 'ai' && h('span', { className: 'text-[10.5px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 neu-teal' }, '✨ AI Judge • ' + (resData.judgedByModel || 'Gen 4'))
+                      resData.judgeStatus === 'ai' && h('span', { className: 'text-[10.5px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 neu-teal' }, '✨ AI Judge • ' + (resData.judgedByModel || 'Gen 4')),
+                      cloudBench && cloudBench.benchmark && h('span', { className: 'text-[10px] font-mono px-2.5 py-0.5 rounded-full neu-inset-sm neu-teal' },
+                        isEn
+                          ? ('🏆 Percentile ' + cloudBench.benchmark.percentile + ' (13-Region Avg ' + cloudBench.benchmark.nationalMean + ')')
+                          : ('🏆 เปอร์เซ็นไทล์ที่ ' + cloudBench.benchmark.percentile + ' (ค่าเฉลี่ย 13 เขต ' + cloudBench.benchmark.nationalMean + ')')
+                      ),
+                      cloudBench && (cloudBench.synced || cloudBench.syncing) && h('span', { className: 'text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300' },
+                        cloudBench.syncing ? (isEn ? '☁️ Syncing R2R...' : '☁️ กำลังซิงก์ R2R...') : (isEn ? '☁️ R2R Synced' : '☁️ ซิงก์ Firestore R2R แล้ว')
+                      )
                     ),
                     h('div', { className: 'ceramic-serif-grad text-4xl sm:text-5xl leading-[0.95]' }, 'Clinical Debrief'),
                     h('h2', { className: 'font-display text-lg sm:text-xl font-medium m-0 leading-snug' }, isEn ? (dec.badgeEN || dec.badgeTH) : dec.badgeTH),
@@ -1655,21 +1769,91 @@
 
                 Array.isArray(resData.turnReviews) && resData.turnReviews.length > 0 && h('div', { className: 'neu-inset rounded-2xl p-4 sm:p-5 space-y-3 text-xs' },
                   h('div', { className: 'flex items-center justify-between gap-2 flex-wrap' },
-                    h('div', { className: 'font-display font-medium neu-teal' }, isEn ? '🔍 Turn-by-Turn OSCE Transcript Replay (AI Brain 5.0 Ultimate)' : '🔍 รีเพลย์วิเคราะห์บทสนทนารายบรรทัด (AI Brain 5.0 Ultimate)'),
+                    h('div', { className: 'font-display font-medium neu-teal' }, isEn ? '🔍 Turn-by-Turn OSCE Replay & Time-Travel Practice (AI Brain 6.0)' : '🔍 รีเพลย์วิเคราะห์รายบรรทัด & ย้อนเวลาลองแก้ประโยค (AI Brain 6.0)'),
                     h('span', { className: 'font-mono text-[10px] neu-text-muted' }, resData.turnReviews.length + (isEn ? ' turns reviewed' : ' เทิร์น'))
                   ),
                   h('div', { className: 'space-y-2.5' },
                     resData.turnReviews.map(function (rv, idx) {
+                      var turnKey = 'rv_' + (rv.turnIndex || (idx + 1)) + '_' + idx;
+                      var tt = timeTravelMap[turnKey] || {};
                       var vCls = rv.verdict === 'critical' ? 'neu-rose' : (rv.verdict === 'improve' ? 'text-amber-700 dark:text-amber-300' : 'neu-teal');
                       var vLbl = rv.verdict === 'critical'
                         ? (isEn ? '⚠ Critical' : '⚠ จุดระวัง')
                         : (rv.verdict === 'improve' ? (isEn ? '💡 Improve' : '💡 พัฒนาเพิ่ม') : (isEn ? '✓ Strong' : '✓ จุดแข็ง'));
-                      return h('div', { key: 'rv' + idx, className: 'neu-inset-sm rounded-2xl p-3 space-y-1.5' },
+                      return h('div', { key: turnKey, className: 'neu-inset-sm rounded-2xl p-3 space-y-2' },
                         h('div', { className: 'flex items-center justify-between gap-2 flex-wrap' },
-                          h('span', { className: 'font-mono text-[10.5px] font-medium ' + vCls }, 'Turn #' + (rv.turnIndex || (idx + 1)) + ' • ' + vLbl + ' (' + String(rv.tag || 'osce').toUpperCase() + ')')
+                          h('span', { className: 'font-mono text-[10.5px] font-medium ' + vCls }, 'Turn #' + (rv.turnIndex || (idx + 1)) + ' • ' + vLbl + ' (' + String(rv.tag || 'osce').toUpperCase() + ')'),
+                          h('button', {
+                            type: 'button',
+                            onClick: function () {
+                              setTimeTravelMap(function (prev) {
+                                var nxt = Object.assign({}, prev);
+                                var cur = prev[turnKey] || {};
+                                nxt[turnKey] = Object.assign({}, cur, { open: !cur.open, draft: cur.draft !== undefined ? cur.draft : rv.clinicianQuote });
+                                return nxt;
+                              });
+                            },
+                            className: 'neu-btn px-2.5 py-1 rounded-full text-[10.5px] neu-teal'
+                          }, tt.open ? (isEn ? '✕ Close' : '✕ ปิด') : (isEn ? '⏪ Time-Travel Revise' : '⏪ ลองแก้ประโยคเทิร์นนี้'))
                         ),
                         h('div', { className: 'text-xs font-medium leading-snug' }, '“' + rv.clinicianQuote + '”'),
-                        h('div', { className: 'text-[11.5px] neu-text-sub leading-relaxed' }, rv.tip)
+                        h('div', { className: 'text-[11.5px] neu-text-sub leading-relaxed' }, rv.tip),
+                        tt.open && h('div', { className: 'pt-2 border-t border-slate-400/20 space-y-2' },
+                          h('div', { className: 'flex flex-col sm:flex-row gap-2' },
+                            h('input', {
+                              type: 'text',
+                              value: tt.draft || '',
+                              disabled: Boolean(tt.busy),
+                              onChange: function (e) {
+                                var val = e.target.value;
+                                setTimeTravelMap(function (prev) {
+                                  var nxt = Object.assign({}, prev);
+                                  nxt[turnKey] = Object.assign({}, prev[turnKey] || {}, { draft: val });
+                                  return nxt;
+                                });
+                              },
+                              placeholder: isEn ? 'Write a warmer, clearer alternative phrasing...' : 'ลองพิมพ์ประโยคใหม่ที่อบอุ่นและชัดเจนขึ้น...',
+                              className: 'neu-inset flex-1 rounded-full px-3.5 py-2 text-xs cer-input focus:outline-none'
+                            }),
+                            h('button', {
+                              type: 'button',
+                              disabled: Boolean(tt.busy) || !String(tt.draft || '').trim(),
+                              onClick: function () { handleRunTimeTravel(turnKey, rv); },
+                              className: 'neu-cta px-4 py-2 rounded-full text-[11px] font-medium shrink-0'
+                            }, tt.busy ? (isEn ? 'Simulating...' : 'กำลังจำลอง...') : (isEn ? '✨ Simulate What-If' : '✨ จำลองผลลัพธ์ใหม่'))
+                          ),
+                          tt.result && h('div', { className: 'neu-inset rounded-xl p-3 space-y-1.5 text-[11.5px]' },
+                            h('div', { className: 'flex items-center justify-between gap-2 flex-wrap font-mono text-[10.5px]' },
+                              h('span', { className: tt.result.trustDelta >= 0 ? 'neu-teal font-semibold' : 'neu-rose font-semibold' },
+                                (isEn ? 'What-If Trust Impact: ' : 'ผลต่อความไว้วางใจ: ') + (tt.result.trustDelta >= 0 ? '+' : '') + tt.result.trustDelta + '% (' + (tt.result.simulatedEmotion || 'CALM') + ')'
+                              ),
+                              h('span', { className: 'neu-text-muted' }, tt.result.source === 'ai' ? 'AI Brain 6.0' : 'Local Sim')
+                            ),
+                            h('div', { className: 'font-medium leading-snug' }, (isEn ? 'Nicha’s New Reaction: “' : 'คำตอบใหม่ของคุณฌิชา: “') + tt.result.simulatedNichaReply + '”'),
+                            h('div', { className: 'neu-text-sub leading-relaxed' }, '💡 ' + tt.result.improvementNote)
+                          )
+                        )
+                      );
+                    })
+                  )
+                ),
+
+                (brain5State && brain5State.beliefGraph && Array.isArray(BRAIN.BELIEF_AXES)) && h('div', { className: 'neu-inset rounded-2xl p-4 sm:p-5 space-y-3 text-xs' },
+                  h('div', { className: 'flex items-center justify-between gap-2 flex-wrap' },
+                    h('div', { className: 'font-display font-medium neu-teal' }, isEn ? '🧠 Non-Linear Family Belief Graph (B_t)' : '🧠 กราฟความเข้าใจในใจคุณฌิชา 5 มิติ (Non-Linear Belief Graph)'),
+                    h('span', { className: 'font-mono text-[10.5px] neu-teal' }, (isEn ? 'Readiness Index: ' : 'ความพร้อมตัดสินใจ: ') + Math.round(((brain5State.consentProbability || 0.22) * 100)) + '%')
+                  ),
+                  h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-2.5' },
+                    BRAIN.BELIEF_AXES.map(function (bx) {
+                      var pct = Math.round(((brain5State.beliefGraph[bx.key] || 0) * 100));
+                      return h('div', { key: 'res_bg_' + bx.key, className: 'space-y-1' },
+                        h('div', { className: 'flex justify-between text-[11px]' },
+                          h('span', null, isEn ? bx.en : bx.th),
+                          h('span', { className: 'font-mono ' + (pct >= 75 ? 'neu-teal font-semibold' : 'neu-text-muted') }, pct + '%')
+                        ),
+                        h('div', { className: 'h-1.5 rounded-full neu-inset-sm overflow-hidden' },
+                          h('div', { className: 'h-full rounded-full bg-gradient-to-r from-[#0f766e] to-[#a16207]', style: { width: pct + '%' } })
+                        )
                       );
                     })
                   )
