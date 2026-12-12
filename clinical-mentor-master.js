@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.134-ai-master-ultra';
+  var VERSION = '2027.135-ai-master-frameless';
   if (global.RJCLOUD_MENTOR_MASTER && global.RJCLOUD_MENTOR_MASTER.version === VERSION) {
     return;
   }
@@ -403,14 +403,24 @@
     st.id = 'rj-mentor-master-style';
     st.textContent = [
       /* Hide any legacy duplicate Mentor buttons from older learning-core.js */
-      '#rjMentorFab, #rjMentorBtn, [data-legacy-mentor="true"]{display:none!important;}',
+      '#rjMentorFab, #rjMentorBtn, #rjClinicalMentorBtn, [data-legacy-mentor="true"], [data-rjm-legacy-hidden="1"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}',
 
-      /* Floating Launcher Pill (Auto-hides cleanly when modal is open!) */
-      '#rjMasterFab{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:110;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:9999px;border:1px solid rgba(255,255,255,0.45);background:linear-gradient(135deg,#0f766e 0%,#0284c7 100%);color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Anuphan",sans-serif;font-size:12.5px;font-weight:600;box-shadow:0 14px 32px -8px rgba(15,118,110,0.52),inset 0 1px 0 rgba(255,255,255,0.42);cursor:pointer;touch-action:manipulation;transition:transform 0.2s ease,opacity 0.22s ease,box-shadow 0.2s ease;}',
-      '#rjMasterFab:hover{transform:translateY(-2px);box-shadow:0 18px 36px -8px rgba(15,118,110,0.62);}',
-      '#rjMasterFab:active{transform:scale(0.96);}',
+      /* 100% Frameless Apple Keynote Floating Launcher (Zero Box • Retina Crisp) */
+      '#rjMasterFab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:110;display:inline-flex;align-items:center;gap:8px;padding:6px 4px 8px;border:none!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Anuphan",sans-serif;font-size:13px;font-weight:600;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;text-shadow:0 1px 10px rgba(255,255,255,0.96),0 0 3px rgba(255,255,255,0.92);cursor:pointer;touch-action:manipulation;transition:transform 0.2s cubic-bezier(0.22,1,0.36,1),opacity 0.22s ease;}',
+      'html[data-theme="dark"] #rjMasterFab{color:#f8fafc;text-shadow:0 1px 12px rgba(4,10,24,0.96),0 0 3px rgba(0,0,0,0.92);}',
+      '#rjMasterFab::after{content:"";position:absolute;left:22px;right:4px;bottom:1px;height:2px;border-radius:9999px;background:linear-gradient(90deg,#0f766e 0%,#0284c7 45%,#d97706 100%);background-size:220% 100%;opacity:0.86;transition:opacity 0.2s ease,transform 0.2s ease;animation:rjmKeynoteFlow 6s linear infinite;}',
+      'html[data-theme="dark"] #rjMasterFab::after{background:linear-gradient(90deg,#5eead4 0%,#38bdf8 48%,#fde68a 100%);background-size:220% 100%;}',
+      '#rjMasterFab:hover{transform:translateY(-2px);}',
+      '#rjMasterFab:hover::after{opacity:1;transform:scaleX(1.04);}',
+      '#rjMasterFab:active{transform:scale(0.95);}',
       '#rjMasterFab.is-hidden{opacity:0;pointer-events:none;transform:translateY(14px);}',
-      '.rjm-pulse-dot{width:8px;height:8px;border-radius:9999px;background:#5eead4;box-shadow:0 0 10px #5eead4;flex-shrink:0;}',
+      '.rjm-fab-orb{position:relative;width:14px;height:14px;border-radius:9999px;background:radial-gradient(circle at 35% 35%,#5eead4 0%,#0f766e 58%,#0284c7 100%);box-shadow:0 0 12px rgba(20,184,166,0.68),0 0 4px rgba(255,255,255,0.9);flex-shrink:0;animation:rjmOrbBreathe 2.8s ease-in-out infinite;}',
+      '.rjm-fab-label{background:linear-gradient(105deg,#0f172a 0%,#0f766e 52%,#a16207 100%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600;}',
+      'html[data-theme="dark"] .rjm-fab-label{background:linear-gradient(105deg,#ffffff 0%,#5eead4 55%,#fde68a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}',
+      '.rjm-fab-tag{font-family:"SF Mono","JetBrains Mono",monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:#0f766e;opacity:0.82;margin-left:1px;}',
+      'html[data-theme="dark"] .rjm-fab-tag{color:#5eead4;}',
+      '@keyframes rjmOrbBreathe{0%,100%{transform:scale(0.92);opacity:0.86;}50%{transform:scale(1.12);opacity:1;}}',
+      '@keyframes rjmKeynoteFlow{0%{background-position:0% 50%;}100%{background-position:220% 50%;}}',
 
       /* Modal Backdrop & Apple Ceramic Sheet */
       '#rjMasterModal{position:fixed;inset:0;z-index:175;display:none;align-items:flex-end;justify-content:center;padding:12px;background:rgba(7,11,20,0.56);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}',
@@ -720,7 +730,28 @@
     if (!fabEl) return;
     var isEn = getLang() === 'en';
     var lbl = fabEl.querySelector('[data-rjm-fab-lbl]');
-    if (lbl) lbl.textContent = isEn ? 'AI Master Mentor' : 'พี่เลี้ยง AI Master';
+    if (lbl) lbl.textContent = isEn ? 'AI Master' : 'พี่เลี้ยง AI';
+  }
+
+  /* Sweep and suppress any legacy floating "Mentor & Ask AI" button from learning-core.js */
+  function suppressLegacyMentorButtons() {
+    try {
+      var nodes = document.querySelectorAll('button, a, div[role="button"]');
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (!el || el.id === 'rjMasterFab' || (modalEl && modalEl.contains(el))) continue;
+        if (el.getAttribute('data-rjm-legacy-hidden') === '1') continue;
+        var txt = String(el.textContent || '').trim();
+        if (!txt || txt.length > 48) continue;
+        if (/(Mentor\s*&\s*Ask\s*AI|พี่เลี้ยง\s*&\s*ถาม|Clinical\s*Mentor)/i.test(txt)) {
+          var cs = global.getComputedStyle ? global.getComputedStyle(el) : null;
+          if (cs && (cs.position === 'fixed' || cs.position === 'sticky' || /bottom/i.test(el.getAttribute('style') || ''))) {
+            el.setAttribute('data-rjm-legacy-hidden', '1');
+            el.style.setProperty('display', 'none', 'important');
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   function bootMentorMaster() {
@@ -731,7 +762,11 @@
       fabEl = document.createElement('button');
       fabEl.id = 'rjMasterFab';
       fabEl.type = 'button';
-      fabEl.innerHTML = '<span class="rjm-pulse-dot" aria-hidden="true"></span><span>🧭</span><span data-rjm-fab-lbl>พี่เลี้ยง AI Master</span>';
+      fabEl.setAttribute('aria-label', 'Open Clinical Mentor AI Master');
+      fabEl.innerHTML =
+        '<span class="rjm-fab-orb" aria-hidden="true"></span>' +
+        '<span class="rjm-fab-label" data-rjm-fab-lbl>พี่เลี้ยง AI</span>' +
+        '<span class="rjm-fab-tag">ULTRA</span>';
       fabEl.addEventListener('click', openModal);
       document.body.appendChild(fabEl);
     } else {
@@ -750,6 +785,14 @@
     }
 
     syncFabLabel();
+    suppressLegacyMentorButtons();
+    setTimeout(suppressLegacyMentorButtons, 450);
+    setTimeout(suppressLegacyMentorButtons, 1500);
+
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      var mo = new MutationObserver(function () { suppressLegacyMentorButtons(); });
+      mo.observe(document.body, { childList: true, subtree: false });
+    }
 
     global.addEventListener('rjcloud:lang-change', function () {
       state.lang = getLang();
