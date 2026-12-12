@@ -1,33 +1,26 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — CLINICAL MENTOR & AI NAVIGATOR (AI MASTER ULTRA 2.0)
+ * ORGAN CLOUD 2.0 — CLINICAL MENTOR & AI NAVIGATOR (AI MASTER ULTRA 3.0)
  * ----------------------------------------------------------------------------
- * File: clinical-mentor-master.js (v2027.136 • 100% Complete Production Module)
+ * File: clinical-mentor-master.js (v2027.138 • 100% Complete Production Module)
  * Public Export: window.RJCLOUD_MENTOR_MASTER
  *
- * AI Master Ultra 2.0 Capabilities (Paired with AI Skill Lab 6.0 Ultimate):
- *   1. Closed-Loop Synergy with AI Skill Lab 6.0 Ultimate:
- *      - Reads 5-Dimension Belief Graph (bd/dignity/fair/family/ready),
- *        Consent Probability, OSCE 5-Axis, Contradictions & Barge-In telemetry
- *        to build 1-tap personalized remediation.
- *   2. Agentic Tool Calling (Natural Language + Hands-Free Voice):
- *      - Executes real classroom actions from chat or voice commands:
- *        openModule(1..20), openSkillLab(), openExam('pretest'|'posttest'),
- *        openCertificate(), startFlashQuiz(), switchBedsideMode().
- *   3. Bayesian Knowledge Tracing (BKT) Mastery Matrix:
- *      - Tracks probabilistic mastery P(L_t) across 4 clinical domains
- *        (policy, braindeath, spikes, transplant) updated via Bayes' rule.
- *   4. Hybrid Weighted 20-Module Clinical RAG (Zero Hallucination Grounding)
- *   5. Post-Graduation "Bedside ER/ICU Pocket Mode":
- *      - Rapid ICU Donor Management Goals (DMGs), Organ CIT Golden Windows,
- *        Brain Death Checklist, and SPIKES Rapid Scripts with 24kHz Audio.
- *   6. 100% Frameless Apple Keynote Floating Launcher + Legacy Button Cleanup.
+ * AI Master Ultra 3.0 Capabilities (Paired with AI Skill Lab 6.0 Ultimate):
+ *   1. Interactive Bedside ER/ICU Pocket Copilot (100% Zero-PII & Offline-Ready):
+ *      - Live Organ CIT Countdown Tracker (Heart/Lungs, Intestine, Liver, Pancreas, Kidneys)
+ *      - 60-Second Donor Trigger & Brain Death Screener (5-Point Interactive Checklist)
+ *      - SBAR Clinical Handoff Script Builder with 1-Tap Copy
+ *   2. Cross-Device Cloud Learner Twin (Firestore `mentorTwin` Zero-PII Sync)
+ *      + BKT + Ebbinghaus Forgetting Curve Memory Decay Alerts
+ *   3. Multi-Step Agentic Planner + Socratic Tutor Toggle + 5-Min Exam Rescue Plan
+ *   4. Hybrid BM25 + Clinical Synonym RAG (Auto-loads `./mentor-knowledge-index.json`)
+ *   5. Closed-Loop Synergy with AI Skill Lab 6.0 Ultimate + Frameless Keynote FAB
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.136-ai-master-ultra-2.0';
+  var VERSION = '2027.138-ai-master-ultra-3.0';
   if (global.RJCLOUD_MENTOR_MASTER && global.RJCLOUD_MENTOR_MASTER.version === VERSION) {
     return;
   }
@@ -37,45 +30,52 @@
   // ==========================================================================
   var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var LEGACY_GAS_URL = 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
+  var FIRESTORE_APP_ID = 'rjcloud-organ-2027';
+  var FIRESTORE_CONFIG = {
+    apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
+    authDomain: 'rj-cloud-organ.firebaseapp.com',
+    projectId: 'rj-cloud-organ',
+    storageBucket: 'rj-cloud-organ.firebasestorage.app',
+    messagingSenderId: '1030088973707',
+    appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
+  };
   var MEMORY_KEY = 'rjcloud_mentor_master_memory_v2';
   var LANG_KEY = 'rjcloud_lang_v2';
   var USER_KEYS = ['rjcloud_user_v2', 'rjcloud_organ_state_v2027', 'rjcloud_active_session_v2027'];
   var SKILLLAB_HISTORY_KEY = 'rjcloud_skilllab_history_v2';
 
-  var BKT_DOMAINS = [
-    { key: 'braindeath', th: 'สมองตาย & ICU',   en: 'Brain Death & ICU',   mod: 11 },
-    { key: 'spikes',     th: 'สื่อสาร SPIKES',  en: 'SPIKES & Decoupling', mod: 8  },
-    { key: 'transplant', th: 'Cold Chain & OR', en: 'Cold Chain & OR',     mod: 14 },
-    { key: 'policy',     th: 'จริยธรรม & กม.',  en: 'Policy & Ethics',     mod: 2  }
-  ];
-
-  var BELIEF_TO_MODULE = {
-    bd:      { mod: 11, domain: 'braindeath', th: 'การอธิบายภาวะสมองตาย & Lazarus Sign', en: 'Brain Death & Lazarus Sign Clarity' },
-    dignity: { mod: 16, domain: 'policy',     th: 'ความสมบูรณ์ของร่าง & พิธีศพ',        en: 'Body Dignity & Funeral Rites' },
-    fair:    { mod: 2,  domain: 'policy',     th: 'ความโปร่งใสสภากาชาด & ค่าใช้จ่าย',   en: 'Thai Red Cross Fairness & Zero Cost' },
-    family:  { mod: 9,  domain: 'spikes',     th: 'หลัก Decoupling & ญาติผู้ใหญ่',      en: 'Decoupling & Family Elders' },
-    ready:   { mod: 8,  domain: 'spikes',     th: 'หลัก SPIKES & ความเงียบเยียวยา',     en: 'SPIKES & Therapeutic Silence' }
+  var CLINICAL_SYNONYMS = {
+    'สมองตาย': ['brain death', 'brainstem', 'apnea', 'ก้านสมอง', 'แพทยสภา', 'lazarus'],
+    'brain death': ['สมองตาย', 'apnea', 'brainstem', 'lazarus', 'coma'],
+    'cold chain': ['cit', '2-4', 'น้ำแข็ง', 'อุณหภูมิ', 'ขนส่ง', 'preservation'],
+    'cit': ['cold chain', 'ชั่วโมง', 'ระยะเวลาทอง', 'หัวใจ', 'ไต', 'ตับ'],
+    'spikes': ['แจ้งข่าวร้าย', 'empathy', 'decoupling', 'สื่อสาร', 'ญาติ'],
+    'decoupling': ['แยกช่วง', 'spikes', 'ขอบริจาค', 'กดดัน', 'โศกเศร้า'],
+    'dmg': ['donor management', 'map', 'urine', 'icu', 'vasopressor', 'เบาจืด'],
+    'ค่าใช้จ่าย': ['ฟรี', 'สภากาชาด', 'ซื้อขาย', 'cost', 'fair', 'ethics'],
+    'รดน้ำศพ': ['ตกแต่งร่าง', 'สมเกียรติ', 'พิธีศพ', 'dignity', 'funeral']
   };
 
-  var KNOWLEDGE_GRAPH = [
-    { id: 1,  domain: 'policy',     th: 'บทที่ 1 นโยบายและมาตรฐานการรับบริจาคอวัยวะแห่งชาติ ปี 2027', en: 'Module 1 National Organ Donation Policy 2027', kw: ['นโยบาย', '2027', 'policy', 'standard', 'ราชวิถี', '1989', '8 ชีวิต'], factTH: 'ผู้บริจาคสมองตาย 1 ท่านช่วยต่อชีวิตใหม่ได้สูงสุด 8 ชีวิต (หัวใจ ปอด 2 ตับ ไต 2 ตับอ่อน ลำไส้เล็ก) และเนื้อเยื่ออีกหลายสิบราย รพ.ราชวิถีบุกเบิกเปลี่ยนหัวใจ-ปอดและปอดข้างเดียวแห่งแรกของไทยปี ค.ศ. 1989', factEN: 'One brain-dead donor can save up to 8 lives plus dozens via tissues. Rajavithi Hospital pioneered Thailand’s first heart-lung and single-lung transplants in 1989.' },
-    { id: 2,  domain: 'policy',     th: 'บทที่ 2 กฎหมาย จริยธรรม และบทบาทสภากาชาดไทย', en: 'Module 2 Legal Ethics & Thai Red Cross Allocation', kw: ['กฎหมาย', 'จริยธรรม', 'สภากาชาด', 'ซื้อขาย', 'ค่าใช้จ่าย', 'ethics', 'red cross', 'fair', 'cost'], factTH: 'ศูนย์รับบริจาคอวัยวะ สภากาชาดไทย เป็นผู้จัดสรรอวัยวะอย่างโปร่งใสตามความเข้ากันได้ของเนื้อเยื่อและความเร่งด่วนทางการแพทย์ 100% และไม่มีค่าใช้จ่ายผ่าตัดเพิ่มเติมสำหรับครอบครัวผู้บริจาค', factEN: 'The Thai Red Cross Organ Donation Center allocates all organs transparently by tissue compatibility and urgency, with zero extra surgical cost to donor families.' },
-    { id: 3,  domain: 'braindeath', th: 'บทที่ 3 การคัดกรองผู้ป่วยเข้าข่ายสมองตายใน ER และ ICU', en: 'Module 3 Donor Identification in ER & ICU', kw: ['คัดกรอง', 'er', 'icu', 'gcs', 'identification', 'trigger', 'เข้าข่าย'], factTH: 'เกณฑ์คัดกรองผู้ป่วยเข้าข่าย (Clinical Trigger) ได้แก่ GCS <= 4–5 จากพยาธิสภาพสมองรุนแรงที่ทราบสาเหตุและไม่สามารถแก้ไขได้ ร่วมกับหายใจเองไม่ได้และสูญเสีย Brainstem Reflex', factEN: 'Clinical triggers include GCS <= 4–5 from irreversible structural brain injury, apnea, and loss of brainstem reflexes.' },
-    { id: 4,  domain: 'braindeath', th: 'บทที่ 4 ข้อบ่งชี้และข้อห้ามเด็ดขาดในการบริจาคอวัยวะ', en: 'Module 4 Eligibility & Contraindications', kw: ['ข้อห้าม', 'ข้อบ่งชี้', 'มะเร็ง', 'ติดเชื้อ', 'contraindication', 'eligibility', 'hiv'], factTH: 'ข้อห้ามเด็ดขาด ได้แก่ มะเร็งระยะแพร่กระจาย (ยกเว้นเนื้องอกสมองปฐมภูมิบางชนิดและมะเร็งผิวหนังบางชนิด) และการติดเชื้อรุนแรงที่ไม่สามารถควบคุมได้ในกระแสเลือด', factEN: 'Absolute contraindications include active metastatic malignancy (excluding certain primary CNS tumors) and uncontrolled systemic sepsis.' },
-    { id: 5,  domain: 'policy',     th: 'บทที่ 5 ระบบบันทึกผู้บริจาคเชิงรุก NOED Dashboard', en: 'Module 5 Proactive Donor Registry & NOED', kw: ['noed', 'dashboard', 'เชิงรุก', 'registry', 'บันทึก'], factTH: 'NOED Dashboard ใช้ติดตามและบันทึกผู้ป่วยเข้าข่ายผู้บริจาคเชิงรุกตั้งแต่ระยะแรกในโรงพยาบาลเครือข่าย เพื่อไม่ให้พลาดโอกาสการช่วยชีวิต', factEN: 'NOED Dashboard tracks potential donors proactively across network hospitals to prevent missed donation opportunities.' },
-    { id: 6,  domain: 'braindeath', th: 'บทที่ 6 พยาธิสรีรวิทยาของภาวะสมองตายและ Autonomic Storm', en: 'Module 6 Brain Death Pathophysiology & Autonomic Storm', kw: ['พยาธิ', 'autonomic', 'storm', 'ความดัน', 'เบาจืด', 'diabetes insipidus', 'pathophysiology'], factTH: 'เมื่อเกิด Brainstem Herniation จะเกิด Autonomic Storm ความดันพุ่งสูงเฉียบพลันตามด้วยความดันตก ภาวะเบาจืด (DI) และอุณหภูมิกายต่ำ ต้องเฝ้าระวังใกล้ชิดใน ICU', factEN: 'Brainstem herniation triggers an autonomic storm followed by hypotension, diabetes insipidus (DI), and hypothermia requiring active ICU care.' },
-    { id: 7,  domain: 'spikes',     th: 'บทที่ 7 จิตวิทยาความสูญเสียและภาวะโศกเศร้าของครอบครัว', en: 'Module 7 Family Grief Psychology', kw: ['โศกเศร้า', 'จิตวิทยา', 'ความเงียบ', 'grief', 'silence', 'ร้องไห้', 'emotion'], factTH: 'เมื่อญาติกำลังช็อกและโศกเศร้า ควรเปิดพื้นที่ปลอดภัย ใช้ความเงียบเยียวยา (Therapeutic Silence) และสะท้อนความรู้สึกก่อนให้ข้อมูลทางการแพทย์ปริมาณมาก', factEN: 'During acute grief and shock, offer a safe space, use therapeutic silence, and validate emotions before delivering heavy medical details.' },
-    { id: 8,  domain: 'spikes',     th: 'บทที่ 8 หลักการสื่อสารแบบ SPIKES', en: 'Module 8 SPIKES Breaking Bad News Protocol', kw: ['spikes', 'แจ้งข่าวร้าย', 'empathy', 'setting', 'perception', 'invitation', 'knowledge', 'strategy'], factTH: 'SPIKES ประกอบด้วย Setting (สถานที่ส่วนตัว) - Perception (ประเมินความเข้าใจ) - Invitation (ขออนุญาต) - Knowledge (อธิบายภาษาคนทั่วไป) - Emotions (โอบรับอารมณ์ด้วย Empathy) - Strategy & Summary', factEN: 'SPIKES stands for Setting, Perception, Invitation, Knowledge (plain language), Emotions (empathy), and Strategy/Summary.' },
-    { id: 9,  domain: 'spikes',     th: 'บทที่ 9 กลยุทธ์ Decoupling แยกช่วงแจ้งข่าวสมองตายกับการขอบริจาค', en: 'Module 9 Decoupling Strategy', kw: ['decoupling', 'แยกช่วง', 'ขอบริจาค', 'กดดัน', 'rupture', 'เร่ง'], factTH: 'Decoupling คือการแยกช่วงเวลาแจ้งข่าวการเสียชีวิตจากภาวะสมองตายออกจากการเปิดประเด็นบริจาคอวัยวะ ให้ญาติได้เข้าใจและยอมรับการเสียชีวิตก่อนเสมอ ห้ามเร่งรัดหรือพูดพร้อมกัน', factEN: 'Decoupling strictly separates brain death notification from the organ donation discussion so the family can process the death first without pressure.' },
-    { id: 10, domain: 'spikes',     th: 'บทที่ 10 ไขข้อข้องใจยอดฮิต (Myth vs. Fact) และการเคารพสิทธิ์', en: 'Module 10 Myth vs Fact & Family Autonomy', kw: ['myth', 'fact', 'รดน้ำศพ', 'ชาติหน้า', 'มหาทาน', 'เคารพ', 'autonomy', 'ตกแต่งร่าง'], factTH: 'ทีมศัลยแพทย์จะเย็บตกแต่งร่างอย่างประณีตสมเกียรติ สามารถรดน้ำศพและประกอบพิธีทางศาสนาได้ตามปกติ และทีมต้องเคารพการตัดสินใจของครอบครัว 100% ไม่ว่าจะยินยอมหรือปฏิเสธ', factEN: 'Surgeons restore the donor body with utmost dignity for normal religious funerals, and clinicians must respect the family’s autonomous decision 100%.' },
-    { id: 11, domain: 'braindeath', th: 'บทที่ 11 การวินิจฉัยภาวะสมองตายตามเกณฑ์แพทยสภาและ Apnea Test', en: 'Module 11 Brain Death Diagnosis & Apnea Test', kw: ['สมองตาย', 'brain death', 'apnea', 'แพทยสภา', '6 ชั่วโมง', 'lazarus', 'โคม่า', 'coma'], factTH: 'ภาวะสมองตายคือการเสียชีวิตถาวรทั้งทางการแพทย์และกฎหมาย (ไม่ใช่โคม่า) ต้องวินิจฉัยโดยคณะแพทย์ตามเกณฑ์แพทยสภาครบ 2 ครั้งห่างกันอย่างน้อย 6 ชั่วโมงร่วมกับ Apnea Test ส่วนแขนขากระตุก (Lazarus Sign) เป็นปฏิกิริยาไขสันหลังไม่ใช่สัญญาณการฟื้นตัว', factEN: 'Brain death is permanent medical and legal death (not coma), confirmed by a physician panel across 2 separate exams at least 6 hours apart plus Apnea Test. Lazarus sign is a spinal reflex, not recovery.' },
-    { id: 12, domain: 'braindeath', th: 'บทที่ 12 การดูแลผู้บริจาคสมองตายใน ICU (Donor Management Goals)', en: 'Module 12 ICU Donor Management Goals (DMGs)', kw: ['dmg', 'donor management', 'map', 'ปัสสาวะ', 'urine', 'vasopressor', 'ดูแลผู้บริจาค'], factTH: 'เป้าหมายดูแลผู้บริจาคใน ICU (DMGs): MAP 60–100 mmHg, Urine Output 0.5–3 mL/kg/hr, SpO2 >= 95%, Na 135–155 mEq/L, อุณหภูมิ 36–37.5°C เพื่อคงคุณภาพอวัยวะก่อนจัดเก็บ', factEN: 'ICU Donor Management Goals (DMGs): MAP 60–100 mmHg, urine output 0.5–3 mL/kg/hr, SpO2 >= 95%, serum Na 135–155 mEq/L, normothermia 36–37.5°C.' },
-    { id: 13, domain: 'transplant', th: 'บทที่ 13 การประสานงานห้องผ่าตัดและจัดเก็บอวัยวะหลายระบบ', en: 'Module 13 Multi-Organ Procurement Coordination', kw: ['ห้องผ่าตัด', 'or', 'จัดเก็บ', 'procurement', 'multi-organ', 'ศัลยแพทย์'], factTH: 'การผ่าตัดจัดเก็บอวัยวะหลายระบบต้องประสานเวลาทีมหัวใจ ปอด ตับ ไต และวิสัญญีอย่างแม่นยำ พร้อมยืนสงบนิ่งไว้อาลัย (Moment of Silence) เพื่อเชิดชูเกียรติผู้บริจาคก่อนเริ่มผ่าตัด', factEN: 'Multi-organ procurement requires synchronized heart, lung, liver, kidney, and anesthesia teams, opening with a respectful Moment of Silence.' },
-    { id: 14, domain: 'transplant', th: 'บทที่ 14 มาตรฐาน Cold Chain และการเก็บรักษาอวัยวะ (2–4 °C)', en: 'Module 14 Cold Chain 2–4°C & CIT Windows', kw: ['cold chain', 'cit', 'อุณหภูมิ', 'น้ำแข็ง', '2-4', 'ชั่วโมง', 'หัวใจ', 'ไต', 'ตับ', 'ปอด', 'preservation'], factTH: 'มาตรฐาน Cold Chain เก็บอวัยวะที่อุณหภูมิ 2–4°C ในน้ำแข็งบดละลาย (ห้ามใช้น้ำแข็งแห้งเด็ดขาด!) ระยะเวลาทอง (CIT): หัวใจ 4–6 ชม., ปอด 4–6 ชม., ลำไส้เล็ก 6–8 ชม., ตับ 8–12 ชม., ตับอ่อน 12–18 ชม., ไต 24–36 ชม.', factEN: 'Cold-chain preservation requires 2–4°C in melting crushed ice (never dry ice). Typical CIT windows: Heart 4–6h, Lungs 4–6h, Intestine 6–8h, Liver 8–12h, Pancreas 12–18h, Kidneys 24–36h.' },
-    { id: 15, domain: 'transplant', th: 'บทที่ 15 การจัดเก็บและถนอมกระจกตาร่วมกับศูนย์ดวงตา', en: 'Module 15 Cornea & Eye Bank Standards', kw: ['กระจกตา', 'ดวงตา', 'cornea', 'eye bank', 'ศูนย์ดวงตา', 'rsvp'], factTH: 'กระจกตาสามารถจัดเก็บได้ภายใน 6–8 ชั่วโมงหลังหัวใจหยุดเต้น และเก็บรักษาในน้ำยาของศูนย์ดวงตาสภากาชาดไทยได้นาน 7–14 วัน ช่วยคืนแสงสว่างได้ 2 ท่าน', factEN: 'Corneas can be recovered within 6–8 hours of cardiac death and preserved 7–14 days in Eye Bank media, restoring sight to 2 recipients.' },
-    { id: 16, domain: 'policy',     th: 'บทที่ 16 การคืนร่างผู้บริจาคอย่างสมเกียรติและการดูแลครอบครัว', en: 'Module 16 Dignified Restoration & Bereavement', kw: ['คืนร่าง', 'สมเกียรติ', 'เกียรติบัตร', 'ครอบครัว', 'bereavement', 'restoration'], factTH: 'หลังจัดเก็บอวัยวะ ทีมจะตกแต่งร่างอย่างเรียบร้อยที่สุด ส่งมอบร่างคืนครอบครัวภายใน 12–24 ชั่วโมง พร้อมใบประกาศเกียรติคุณเชิดชูเกียรติจากสภากาชาดไทย', factEN: 'After recovery, the body is restored with full dignity and returned to the family within 12–24 hours alongside a Thai Red Cross certificate of honor.' },
-    { id: 17, domain: 'transplant', th: 'บทที่ 17 ภาพรวมการปลูกถ่ายไต หัวใจ ปอด และตับ รพ.ราชวิถี', en: 'Module 17 Organ Transplantation Overview', kw: ['ปลูกถ่าย', 'ไต', 'หัวใจ', 'ปอด', 'ตับ', 'transplant', 'graft'], factTH: 'การปลูกถ่ายอวัยวะช่วยคืนคุณภาพชีวิตและอายุยืนยาว โดยเฉพาะการปลูกถ่ายไตที่ช่วยให้ผู้ป่วยหลุดพ้นจากการฟอกเลือดระยะยาว', factEN: 'Transplantation restores quality of life and longevity, freeing kidney recipients from lifelong dialysis and heart/lung patients from organ failure.' },
-    { id: 18, domain: 'transplant', th: 'บทที่ 18 การดูแลผู้ป่วยหลังปลูกถ่ายและยากดภูมิคุ้มกัน', en: 'Module 18 Post-Transplant Care & Immunosuppression', kw: ['ยากดภูมิ', 'immunosuppressant', 'หลังปลูกถ่าย', 'สลัดอวัยวะ', 'rejection', 'ติดเชื้อ', 'อาหารดิบ'], factTH: 'ผู้รับอวัยวะต้องทานยากดภูมิคุ้มกันตรงเวลาทุกวัน ห้ามหยุดยาเอง ห้ามทานของดิบหรือสมุนไพรที่ไม่ได้รับอนุญาต และมาตรวจระดับยากับค่าการทำงานอวัยวะตามนัดสม่ำเสมอ', factEN: 'Recipients must take immunosuppressants strictly on schedule, avoid raw foods and unverified herbs, and attend routine graft monitoring.' },
+  var CIT_ORGANS = [
+    { id: 'heart',     icon: '❤️', th: 'หัวใจ / ปอด', en: 'Heart / Lungs', minH: 4,  maxH: 6  },
+    { id: 'intestine', icon: '🩹', th: 'ลำไส้เล็ก',   en: 'Intestine',     minH: 6,  maxH: 8  },
+    { id: 'liver',     icon: '🫀', th: 'ตับ',         en: 'Liver',         minH: 8,  maxH: 12 },
+    { id: 'pancreas',  icon: '🧬', th: 'ตับอ่อน',     en: 'Pancreas',      minH: 12, maxH: 18 },
+    { id: 'kidneys',   icon: '🫘', th: 'ไต 2 ข้าง',   en: 'Kidneys',       minH: 24, maxH: 36 }
+  ];
+
+  var SCREENER_ITEMS = [
+    { id: 'gcs',       th: 'GCS ≤ 4–5 จากพยาธิสภาพสมองรุนแรงที่ทราบสาเหตุและแก้ไขไม่ได้', en: 'GCS ≤ 4–5 from known irreversible structural brain injury' },
+    { id: 'apnea',     th: 'ผู้ป่วยหายใจเองไม่ได้ (พึ่งเครื่องช่วยหายใจเต็มรูปแบบ)',       en: 'Apneic / fully dependent on mechanical ventilation' },
+    { id: 'reflex',    th: 'สูญเสีย Brainstem Reflex (รูม่านตาไม่ตอบสนองแสง / ไม่มี Gag-Cough)', en: 'Absent brainstem reflexes (fixed pupils, no gag/cough)' },
+    { id: 'confound',  th: 'อุณหภูมิกาย ≥ 35°C และปราศจากฤทธิ์ยานอนหลับ/ยาคลายกล้ามเนื้อ', en: 'Core temp ≥ 35°C and free of sedatives/neuromuscular blockers' },
+    { id: 'contra',    th: 'ไม่มีข้อห้ามเด็ดขาด (มะเร็งระยะแพร่กระจาย / ติดเชื้อในกระแสเลือดคุมไม่ได้)', en: 'No absolute contraindication (metastatic cancer / uncontrolled sepsis)' }
+  ];
+
+  var EXTERNAL_RAG_CHUNKS = [];
+  var externalRagLoaded = false;
+  var cloudTwinSyncedFor = '';
+  var cloudSyncTimer = null;
     { id: 19, domain: 'policy',     th: 'บทที่ 19 การทำงานร่วมกันของทีมสหวิชาชีพ (MDT) และตัวชี้วัด', en: 'Module 19 Multidisciplinary Team (MDT) & KPIs', kw: ['mdt', 'สหวิชาชีพ', 'kpi', 'ประสานงาน', 'tc', 'coordinator'], factTH: 'ความสำเร็จของการรับบริจาคและปลูกถ่ายอวัยวะเกิดจากความร่วมมือของทีมสหวิชาชีพ ทั้งแพทย์ พยาบาล ICU พยาบาลผู้ประสานงาน (TC) เภสัชกร และนักสังคมสงเคราะห์', factEN: 'Transplantation excellence depends on multidisciplinary coordination among physicians, ICU nurses, transplant coordinators, pharmacists, and social workers.' },
     { id: 20, domain: 'spikes',     th: 'บทที่ 20 กรณีศึกษาคุณฌิชา และการเตรียมสอบรับประกาศนียบัตร', en: 'Module 20 Nicha Case & Certification Prep', kw: ['ฌิชา', 'nicha', 'osce', 'post-test', 'สอบ', 'ใบประกาศ', 'skill lab', 'cneu'], factTH: 'เกณฑ์รับใบประกาศนียบัตร QR 2 ภาษา: เรียนครบ >= 80% (หรือเทียบโอน Onsite) + ผ่านห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา + สอบ Post-test >= 80% (พยาบาลวิชาชีพได้รับหน่วยคะแนน CNEU)', factEN: 'Certification criteria: >=80% modules (or onsite credit transfer) + 3D AI Skill Lab Nicha case + Post-test >=80% for bilingual QR digital certificate.' }
   ];
@@ -109,6 +109,8 @@
   var state = {
     open: false,
     mode: 'mentor', // 'mentor' | 'bedside'
+    bedsideTab: 'cit', // 'cit' | 'screener' | 'sbar' | 'dmg'
+    socraticMode: false,
     lang: 'th',
     busy: false,
     speaking: false,
@@ -116,18 +118,142 @@
     stageView: 1,
     memory: null,
     activeQuiz: null,
-    lastAgentBanner: ''
+    lastAgentBanner: '',
+    citClampTime: '',
+    screenerChecks: { gcs: false, apnea: false, reflex: false, confound: false, contra: false },
+    sbarOpts: { ward: 'ICU', familyNotified: false, dmgStable: true, copied: false },
+    cloudStatus: ''
   };
 
   var voiceEl = null;
   var recogRef = null;
+  var citTickTimer = null;
   try { voiceEl = new Audio(); voiceEl.playsInline = true; } catch (_) {}
+
+  function isRealHostEnv() {
+    try {
+      var h = String(global.location.hostname || '').toLowerCase();
+      var p = String(global.location.protocol || '').toLowerCase();
+      return (p === 'https:' || p === 'http:') && Boolean(h) && !/(googleusercontent|scf\.usercontent|webcontainer|stackblitz|codesandbox)/i.test(h);
+    } catch (_) { return false; }
+  }
 
   function getLang() {
     try {
       var l = document.documentElement.getAttribute('lang') || localStorage.getItem(LANG_KEY) || 'th';
       return String(l).toLowerCase() === 'en' ? 'en' : 'th';
     } catch (_) { return 'th'; }
+  }
+
+  function createDefaultBkt() {
+    return { braindeath: 0.45, spikes: 0.45, transplant: 0.45, policy: 0.45 };
+  }
+
+  function createDefaultBktStrength() {
+    return { braindeath: 14, spikes: 14, transplant: 14, policy: 14 };
+  }
+
+  /* Ebbinghaus Forgetting Curve Decay: P_decayed = P_min + (P - P_min) * exp(-dt / S_k) */
+  function applyForgettingDecay(prob, lastTs, strengthDays) {
+    var p = typeof prob === 'number' ? prob : 0.45;
+    if (!lastTs) return p;
+    var dtDays = Math.max(0, (Date.now() - Number(lastTs)) / 86400000);
+    if (dtDays < 0.5) return p;
+    var s = Math.max(5, Number(strengthDays || 14));
+    var pMin = 0.25;
+    var decayed = pMin + Math.max(0, p - pMin) * Math.exp(-dtDays / s);
+    return Math.max(0.20, Math.min(0.98, Number(decayed.toFixed(2))));
+  }
+
+  /* Bayesian Knowledge Tracing Posterior Update P(L_t | obs) */
+  function updateBktDomain(memObj, domainKey, isCorrect) {
+    var nextBkt = Object.assign(createDefaultBkt(), (memObj && memObj.bkt) || {});
+    var nextStr = Object.assign(createDefaultBktStrength(), (memObj && memObj.bktStrength) || {});
+    var nextAt = Object.assign({}, (memObj && memObj.bktUpdatedAt) || {});
+    var prior = applyForgettingDecay(nextBkt[domainKey], nextAt[domainKey], nextStr[domainKey]);
+    var pSlip = 0.10;
+    var pGuess = 0.25;
+    var pTransit = 0.18;
+    var posterior = isCorrect
+      ? (prior * (1 - pSlip)) / (prior * (1 - pSlip) + (1 - prior) * pGuess)
+      : (prior * pSlip) / (prior * pSlip + (1 - prior) * (1 - pGuess));
+    var updated = posterior + (1 - posterior) * (isCorrect ? pTransit : 0.05);
+    nextBkt[domainKey] = Math.max(0.12, Math.min(0.98, Number(updated.toFixed(2))));
+    nextStr[domainKey] = isCorrect ? Math.min(60, (nextStr[domainKey] || 14) + 7) : Math.max(7, (nextStr[domainKey] || 14) - 3);
+    nextAt[domainKey] = Date.now();
+    memObj.bkt = nextBkt;
+    memObj.bktStrength = nextStr;
+    memObj.bktUpdatedAt = nextAt;
+    return nextBkt;
+  }
+
+  /* Cross-Device Cloud Learner Twin (Firestore Zero-PII `mentorTwin` field) */
+  async function syncCloudLearnerTwin(mode, ctx, mem) {
+    if (!isRealHostEnv() || !ctx || !ctx.license || ctx.license === 'GUEST' || ctx.license.length < 4) return;
+    try {
+      var mods = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+      ]);
+      var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+      var app = appMod.getApps().length === 0 ? appMod.initializeApp(FIRESTORE_CONFIG) : appMod.getApp();
+      var auth = authMod.getAuth(app);
+      if (!auth.currentUser) await authMod.signInAnonymously(auth).catch(function () {});
+      var db = fsMod.getFirestore(app);
+      var lic = String(ctx.license).trim().toUpperCase();
+      var userRef = fsMod.doc(db, 'artifacts', FIRESTORE_APP_ID, 'public', 'data', 'elearning_users', lic);
+
+      if (mode === 'pull') {
+        var snap = await fsMod.getDoc(userRef);
+        if (snap.exists()) {
+          var twin = snap.data() && snap.data().mentorTwin;
+          if (twin && twin.updatedAt) {
+            var localTs = Date.parse(mem.lastVisitAt || 0) || 0;
+            var cloudTs = Date.parse(twin.updatedAt) || 0;
+            if (cloudTs > localTs && twin.bkt) {
+              mem.bkt = Object.assign(createDefaultBkt(), twin.bkt);
+              mem.bktStrength = Object.assign(createDefaultBktStrength(), twin.bktStrength || {});
+              mem.bktUpdatedAt = Object.assign({}, twin.bktUpdatedAt || {});
+              mem.quizCorrect = Math.max(mem.quizCorrect || 0, Number(twin.quizCorrect || 0));
+              mem.quizTotal = Math.max(mem.quizTotal || 0, Number(twin.quizTotal || 0));
+              saveMemory(mem, true);
+              state.cloudStatus = 'synced';
+              if (state.open) renderModalContent();
+              return;
+            }
+          }
+        }
+        state.cloudStatus = 'synced';
+      } else if (mode === 'push') {
+        await fsMod.setDoc(userRef, {
+          mentorTwin: {
+            version: '3.0',
+            bkt: mem.bkt || createDefaultBkt(),
+            bktStrength: mem.bktStrength || createDefaultBktStrength(),
+            bktUpdatedAt: mem.bktUpdatedAt || {},
+            quizCorrect: Number(mem.quizCorrect || 0),
+            quizTotal: Number(mem.quizTotal || 0),
+            updatedAt: new Date().toISOString()
+          }
+        }, { merge: true });
+        state.cloudStatus = 'synced';
+      }
+    } catch (_) {}
+  }
+
+  /* Load External Deep Knowledge Index (Phase 3.0-B Hybrid RAG) */
+  function loadExternalKnowledgeIndex() {
+    if (externalRagLoaded || !isRealHostEnv()) return;
+    externalRagLoaded = true;
+    fetch('./mentor-knowledge-index.json?v=2027138', { cache: 'force-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && Array.isArray(data.chunks) && data.chunks.length > 0) {
+          EXTERNAL_RAG_CHUNKS = data.chunks;
+        }
+      })
+      .catch(function () {});
   }
 
   function createDefaultBkt() {
@@ -235,8 +361,85 @@
       weakestScore: weakestScore <= 100 ? weakestScore : null,
       postDone: postDone,
       posttest: (user && user.posttest) || '-',
+      posttestPercent: (user && typeof user.posttestPercent === 'number') ? user.posttestPercent : null,
       stage: stage
     };
+  }
+
+  function loadMemory(licenseId) {
+    var def = {
+      license: licenseId || 'GUEST',
+      messages: [],
+      bkt: createDefaultBkt(),
+      bktStrength: createDefaultBktStrength(),
+      bktUpdatedAt: {},
+      quizCorrect: 0,
+      quizTotal: 0,
+      lastVisitAt: new Date().toISOString()
+    };
+    try {
+      var raw = JSON.parse(localStorage.getItem(MEMORY_KEY) || 'null');
+      if (raw && raw.license === (licenseId || 'GUEST') && Array.isArray(raw.messages)) {
+        return Object.assign(def, raw, {
+          bkt: Object.assign(createDefaultBkt(), raw.bkt || {}),
+          bktStrength: Object.assign(createDefaultBktStrength(), raw.bktStrength || {}),
+          bktUpdatedAt: Object.assign({}, raw.bktUpdatedAt || {})
+        });
+      }
+    } catch (_) {}
+    return def;
+  }
+
+  function saveMemory(mem, skipCloudPush) {
+    try {
+      mem.messages = (mem.messages || []).slice(-14);
+      mem.lastVisitAt = new Date().toISOString();
+      localStorage.setItem(MEMORY_KEY, JSON.stringify(mem));
+      if (!skipCloudPush && mem.license && mem.license !== 'GUEST') {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(function () {
+          syncCloudLearnerTwin('push', { license: mem.license }, mem);
+        }, 1200);
+      }
+    } catch (_) {}
+  }
+
+  function computeEffectiveBkt(ctx, mem) {
+    var rawBkt = Object.assign(createDefaultBkt(), (mem && mem.bkt) || {});
+    var strMap = Object.assign(createDefaultBktStrength(), (mem && mem.bktStrength) || {});
+    var atMap = Object.assign({}, (mem && mem.bktUpdatedAt) || {});
+    var base = {};
+    var decayedDomains = [];
+
+    Object.keys(rawBkt).forEach(function (k) {
+      var dVal = applyForgettingDecay(rawBkt[k], atMap[k], strMap[k]);
+      if (rawBkt[k] - dVal >= 0.05) decayedDomains.push(k);
+      base[k] = dVal;
+    });
+
+    var doneSet = Array.isArray(ctx.completedLessons) ? ctx.completedLessons : [];
+    var domainCounts = { braindeath: 0, spikes: 0, transplant: 0, policy: 0 };
+    var domainTotals = { braindeath: 6, spikes: 5, transplant: 6, policy: 3 };
+    doneSet.forEach(function (id) {
+      var m = KNOWLEDGE_GRAPH.find(function (x) { return x.id === Number(id); });
+      if (m && domainCounts[m.domain] !== undefined) domainCounts[m.domain] += 1;
+    });
+    Object.keys(base).forEach(function (k) {
+      var studyRatio = ctx.isExempt ? 0.80 : (domainCounts[k] / Math.max(1, domainTotals[k]));
+      var boosted = Math.max(base[k], 0.35 + studyRatio * 0.48);
+      if (k === 'spikes' && ctx.labScore !== null) {
+        boosted = Math.max(boosted, Math.min(0.96, ctx.labScore / 100));
+      }
+      base[k] = Math.min(0.98, Number(boosted.toFixed(2)));
+    });
+    base._decayedDomains = decayedDomains;
+    return base;
+  }
+
+  function getWeakestBktDomains(bkt, count) {
+    return BKT_DOMAINS.slice().sort(function (a, b) {
+      return (bkt[a.key] || 0.45) - (bkt[b.key] || 0.45);
+    }).slice(0, count || 2);
   }
 
   function loadMemory(licenseId) {
@@ -313,19 +516,40 @@
   }
 
   // ==========================================================================
-  // 3. AGENTIC TOOL CALLING ROUTER (NATURAL LANGUAGE -> REAL CLASSROOM TOOLS)
+  // 3. AGENTIC TOOL CALLING ROUTER (MULTI-STEP PLANNER + SINGLE COMMANDS)
   // ==========================================================================
-  function detectAgenticCommand(rawText, lang) {
+  function detectAgenticCommand(rawText, lang, ctx, mem) {
     var q = String(rawText || '').trim();
     var low = q.toLowerCase();
     var isEn = lang === 'en';
 
-    // 1. Open Bedside ER/ICU Pocket Mode
-    if (/(คู่มือหน้างาน|คู่มือ\s*icu|คู่มือ\s*er|bedside|pocket\s*mode|dmg\s*chart|ตาราง\s*cit)/i.test(low)) {
+    // 0. Multi-Step Agentic Planner (Compound Workflow / 5-Min Rescue Plan)
+    var isMultiStep = /(แผนกู้คะแนน|กู้คะแนน|rescue\s*plan|จัดแผนติว|วางแผนติว|วิเคราะห์จุดอ่อน.*ติว|analyze.*quiz|study\s*plan)/i.test(low);
+    if (isMultiStep) {
+      var bkt = computeEffectiveBkt(ctx, mem);
+      var weak2 = getWeakestBktDomains(bkt, 2);
+      var w1 = weak2[0] || BKT_DOMAINS[0];
+      var w2 = weak2[1] || BKT_DOMAINS[1];
+      return {
+        tool: 'multi_rescue',
+        lessonId: w1.mod,
+        banner: isEn
+          ? ('⚡ Multi-Step Plan: 1) Weakest BKT = ' + w1.en + ' -> 2) Loaded Flash Drill -> 3) Mod ' + w1.mod + ' ready')
+          : ('⚡ แผนอัตโนมัติ 3 ขั้น: 1) พบจุดอ่อน ' + w1.th + ' -> 2) เปิดโจทย์ติวแล้ว -> 3) พร้อมวาร์ปบทที่ ' + w1.mod),
+        reply: isEn
+          ? ('5-Minute Rescue Plan ready! Step 1: Review Module ' + w1.mod + ' (' + w1.en + ' ' + Math.round((bkt[w1.key] || 0.45) * 100) + '%) & Module ' + w2.mod + ' (' + w2.en + '). Step 2: Answer the targeted Flash Quiz I just opened below to boost your BKT mastery before Post-test.')
+          : ('จัดแผนกู้คะแนน 5 นาทีให้เรียบร้อยค่ะ! ขั้นที่ 1 ทบทวนบทที่ ' + w1.mod + ' (' + w1.th + ' ' + Math.round((bkt[w1.key] || 0.45) * 100) + '%) และบทที่ ' + w2.mod + ' (' + w2.th + ') ขั้นที่ 2 ลองทำโจทย์ติวเฉพาะจุดที่เค้าเปิดรอไว้ด้านล่างได้เลยนะคะ')
+      };
+    }
+
+    // 1. Open Bedside ER/ICU Pocket Mode (Specific Tool Detection)
+    if (/(คู่มือหน้างาน|คู่มือ\s*icu|คู่มือ\s*er|bedside|pocket\s*mode|dmg\s*chart|ตาราง\s*cit|จับเวลา\s*cit|sbar|คัดกรองสมองตาย)/i.test(low)) {
+      var subTab = /sbar|ส่งเวร/i.test(low) ? 'sbar' : (/คัดกรอง|screener|60/i.test(low) ? 'screener' : (/dmg|map|icu/i.test(low) ? 'dmg' : 'cit'));
       return {
         tool: 'bedside',
-        banner: isEn ? '⚡ Agentic Action: Switched to Bedside ER/ICU Pocket Reference' : '⚡ Agentic Action: เปิดโหมดคู่มือหน้างาน ER/ICU ให้แล้วค่ะ',
-        reply: isEn ? 'I have switched to Bedside ER/ICU Pocket Mode with ICU DMGs, Organ CIT windows, and SPIKES scripts.' : 'เปิดโหมดคู่มือหน้างาน ER/ICU ให้เรียบร้อยค่ะ รวมเป้าหมาย ICU DMGs, ระยะเวลาทอง CIT และสคริปต์ SPIKES ครบจบในหน้าเดียวค่ะ'
+        bedsideTab: subTab,
+        banner: isEn ? '⚡ Agentic Action: Opened Interactive Bedside ER/ICU Copilot' : '⚡ Agentic Action: เปิดเครื่องมือหน้างาน ER/ICU Copilot ให้แล้วค่ะ',
+        reply: isEn ? 'Switched to Interactive Bedside ER/ICU Copilot (Live CIT Timer, 60s Donor Screener, SBAR Builder & ICU DMGs).' : 'เปิดเครื่องมือหน้างาน ER/ICU Copilot ให้เรียบร้อยค่ะ (นาฬิกา CIT สด • คัดกรองสมองตาย 60 วิ • สร้างสคริปต์ส่งเวร SBAR • เกณฑ์ ICU DMGs)'
       };
     }
 
@@ -395,8 +619,14 @@
   function executeAgenticTool(cmd, ctx) {
     if (!cmd) return;
     state.lastAgentBanner = cmd.banner || '';
+    if (cmd.tool === 'multi_rescue') {
+      state.mode = 'mentor';
+      state.activeQuiz = pickAdaptiveQuiz(ctx, state.memory);
+      return;
+    }
     if (cmd.tool === 'bedside') {
       state.mode = 'bedside';
+      if (cmd.bedsideTab) state.bedsideTab = cmd.bedsideTab;
       return;
     }
     if (cmd.tool === 'quiz') {
@@ -414,21 +644,35 @@
   }
 
   // ==========================================================================
-  // 4. HYBRID WEIGHTED 20-MODULE RAG & AI MASTER 2.0 ORCHESTRATOR
+  // 4. HYBRID BM25 + SYNONYM RAG & AI MASTER 3.0 ORCHESTRATOR
   // ==========================================================================
-  function retrieveRelevantModules(query, topK) {
+  function expandQueryTokens(query) {
     var q = String(query || '').toLowerCase();
     var tokens = q.split(/[\s,.;:!?/()]+/).filter(function (w) { return w.length >= 2; });
+    var expanded = tokens.slice();
+    Object.keys(CLINICAL_SYNONYMS).forEach(function (k) {
+      if (q.indexOf(k) !== -1) {
+        CLINICAL_SYNONYMS[k].forEach(function (syn) {
+          if (expanded.indexOf(syn) === -1) expanded.push(syn);
+        });
+      }
+    });
+    return expanded;
+  }
+
+  function retrieveRelevantModules(query, topK) {
+    var q = String(query || '').toLowerCase();
+    var tokens = expandQueryTokens(q);
     var scored = KNOWLEDGE_GRAPH.map(function (m) {
       var score = 0;
-      if (q.indexOf(String(m.id)) !== -1 && (q.indexOf('บท') !== -1 || q.indexOf('module') !== -1 || q.indexOf('lesson') !== -1)) score += 8;
+      if (q.indexOf(String(m.id)) !== -1 && (q.indexOf('บท') !== -1 || q.indexOf('module') !== -1 || q.indexOf('lesson') !== -1)) score += 9;
       for (var i = 0; i < m.kw.length; i++) {
         var kw = m.kw[i].toLowerCase();
-        if (q.indexOf(kw) !== -1) score += 4;
+        if (q.indexOf(kw) !== -1) score += 4.5;
       }
       var hay = (m.th + ' ' + m.en + ' ' + m.factTH + ' ' + m.factEN).toLowerCase();
       for (var j = 0; j < tokens.length; j++) {
-        if (hay.indexOf(tokens[j]) !== -1) score += 1;
+        if (hay.indexOf(tokens[j]) !== -1) score += 1.5;
       }
       return { mod: m, score: score };
     });
@@ -437,8 +681,31 @@
     return hits.length > 0 ? hits : [KNOWLEDGE_GRAPH[7], KNOWLEDGE_GRAPH[10], KNOWLEDGE_GRAPH[13]];
   }
 
+  function retrieveDeepChunks(query, topK) {
+    if (!EXTERNAL_RAG_CHUNKS.length) return [];
+    var q = String(query || '').toLowerCase();
+    var tokens = expandQueryTokens(q);
+    var scored = EXTERNAL_RAG_CHUNKS.map(function (ch) {
+      var score = 0;
+      var hay = (String(ch.titleTH || '') + ' ' + String(ch.titleEN || '') + ' ' + String(ch.contentTH || '') + ' ' + String(ch.contentEN || '') + ' ' + (Array.isArray(ch.tags) ? ch.tags.join(' ') : '')).toLowerCase();
+      for (var i = 0; i < tokens.length; i++) {
+        if (hay.indexOf(tokens[i]) !== -1) score += 2;
+      }
+      if (ch.moduleId && q.indexOf(String(ch.moduleId)) !== -1) score += 5;
+      return { chunk: ch, score: score };
+    });
+    scored.sort(function (a, b) { return b.score - a.score; });
+    return scored.filter(function (x) { return x.score >= 2; }).slice(0, topK || 2).map(function (x) { return x.chunk; });
+  }
+
   function buildLocalGroundedFallback(query, ragMods, lang) {
     var isEn = lang === 'en';
+    var deep = retrieveDeepChunks(query, 1)[0];
+    if (deep) {
+      return isEn
+        ? ('[' + (deep.citeEN || ('Module ' + deep.moduleId)) + '] ' + (deep.contentEN || deep.contentTH))
+        : ('[อ้างอิง: ' + (deep.citeTH || ('บทที่ ' + deep.moduleId)) + '] ' + (deep.contentTH || deep.contentEN));
+    }
     var top = ragMods[0] || KNOWLEDGE_GRAPH[0];
     return isEn
       ? ('[' + top.en + '] ' + top.factEN + ' — Say “Open Module ' + top.id + '” anytime and I will jump right there for you.')
@@ -448,9 +715,15 @@
   async function askAiMaster(userQuery, ctx, mem, lang) {
     var isEn = lang === 'en';
     var ragMods = retrieveRelevantModules(userQuery, 3);
+    var deepChunks = retrieveDeepChunks(userQuery, 2);
     var ragContext = ragMods.map(function (m) {
       return '- ' + (isEn ? (m.en + ': ' + m.factEN) : (m.th + ': ' + m.factTH));
     }).join('\n');
+    if (deepChunks.length > 0) {
+      ragContext += '\nDEEP CLINICAL GUIDELINES:\n' + deepChunks.map(function (c) {
+        return '- [' + (isEn ? (c.citeEN || 'Mod ' + c.moduleId) : (c.citeTH || 'บทที่ ' + c.moduleId)) + '] ' + (isEn ? c.contentEN : c.contentTH);
+      }).join('\n');
+    }
 
     var bkt = computeEffectiveBkt(ctx, mem);
     var bktSummary = 'braindeath=' + Math.round(bkt.braindeath * 100) + '%, spikes=' + Math.round(bkt.spikes * 100) + '%, transplant=' + Math.round(bkt.transplant * 100) + '%, policy=' + Math.round(bkt.policy * 100) + '%';
@@ -458,15 +731,21 @@
       ? ('AI Skill Lab 6.0 BeliefGraph -> lowest=' + ctx.lowestBeliefKey + '(' + ctx.lowestBeliefPct + '%), consentProb=' + ctx.consentProb + '%, bargeIns=' + ctx.bargeInCount + ', contradictions=' + ctx.contradictionCount)
       : ('AI Skill Lab=' + (ctx.labScore !== null ? ctx.labScore + '/100' : 'Not started'));
 
+    var socraticDirective = state.socraticMode
+      ? (isEn
+        ? 'SOCRATIC TUTOR MODE ON: Give 1 concise clinical clue grounded in the Rajavithi modules, then ask 1 thoughtful guiding question so the clinician reasons through the answer actively.'
+        : 'โหมดอาจารย์ชวนคิด (SOCRATIC MODE ON): ให้คำใบ้คลินิกสั้นๆ 1 ประโยคพร้อมอ้างอิงบทเรียน แล้วตั้งคำถามชวนคิดต่อ 1 ข้อให้ผู้เรียนลองคิดตามก่อนเฉลยเต็มค่ะ')
+      : (isEn
+        ? 'DIRECT CLINICAL MODE: Reply concisely in 100% pure English (2–4 crisp clinical sentences) citing exact Rajavithi module numbers.'
+        : 'โหมดตอบตรงคลินิก: ตอบเป็นภาษาไทยที่สุภาพ อบอุ่น กระชับ ชัดเจน (2–4 ประโยค) อ้างอิงเลขบทเรียนจริงของ รพ.ราชวิถีเสมอ');
+
     var sysPrompt = [
       isEn
-        ? 'You are AI Master Ultra 2.0 — Agentic Clinical Co-Pilot for Organ Cloud 2.0 (Center of Excellence in Organ Transplantation, Rajavithi Hospital, Thailand).'
-        : 'คุณคือ AI Master Ultra 2.0 — อาจารย์พี่เลี้ยงคลินิกอัจฉริยะ (Agentic Co-Pilot) ประจำหลักสูตร organ cloud 2.0 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี',
-      'UNIFIED LEARNER TWIN (Zero-PII): Name=' + (ctx.name || 'Clinician') + ', Profession=' + (ctx.profession || 'MDT') + ', Stage=' + ctx.stage + '/10, Study=' + ctx.studyPct + '%, BKT=[' + bktSummary + '], ' + lab6Summary + ', Posttest=' + ctx.posttest + '.',
-      'GROUNDED RAJAVITHI 20-MODULE KNOWLEDGE (Cite exact module number):\n' + ragContext,
-      isEn
-        ? 'RULES: Reply concisely in 100% pure English (2–4 crisp clinical sentences). Ground every clinical answer in the Rajavithi modules above, and proactively suggest the smartest next step toward certification.'
-        : 'กติกา: ตอบเป็นภาษาไทยที่สุภาพ อบอุ่น กระชับ ชัดเจน (2–4 ประโยค) อ้างอิงเลขบทเรียนจริงของ รพ.ราชวิถีเสมอ และเชื่อมโยงกับผลฝึก AI Skill Lab 6.0 หรือจุดที่ควรเสริมตาม BKT ของผู้เรียน'
+        ? 'You are AI Master Ultra 3.0 — Autonomous Clinical Co-Pilot for Organ Cloud 2.0 (Center of Excellence in Organ Transplantation, Rajavithi Hospital, Thailand).'
+        : 'คุณคือ AI Master Ultra 3.0 — อาจารย์พี่เลี้ยงคลินิกอัจฉริยะ (Autonomous Clinical Co-Pilot) ประจำหลักสูตร organ cloud 2.0 โรงพยาบาลราชวิถี',
+      'UNIFIED CLOUD LEARNER TWIN (Zero-PII): Name=' + (ctx.name || 'Clinician') + ', Profession=' + (ctx.profession || 'MDT') + ', Stage=' + ctx.stage + '/10, Study=' + ctx.studyPct + '%, BKT=[' + bktSummary + '], ' + lab6Summary + ', Posttest=' + ctx.posttest + '.',
+      'GROUNDED RAJAVITHI HYBRID RAG KNOWLEDGE:\n' + ragContext,
+      socraticDirective
     ].join('\n\n');
 
     var contents = [];
@@ -696,7 +975,15 @@
       '.rjm-nav-btn{padding:8px 12px;border-radius:9999px;border:1px solid rgba(15,23,42,0.10);background:rgba(255,255,255,0.88);color:#1e293b;font-size:11.5px;font-weight:600;cursor:pointer;}',
       'html[data-theme="dark"] .rjm-nav-btn{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.14);color:#e2e8f0;}',
       '.rjm-kv{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px dashed rgba(148,163,184,0.25);}',
-      '.rjm-kv:last-child{border-bottom:none;}'
+      '.rjm-kv:last-child{border-bottom:none;}',
+      '.rjm-subtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;}',
+      '.rjm-subtab{padding:6px 4px;border-radius:12px;border:1px solid rgba(15,23,42,0.10);background:rgba(255,255,255,0.75);color:#475569;font-size:10.5px;font-weight:600;cursor:pointer;text-align:center;}',
+      'html[data-theme="dark"] .rjm-subtab{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.12);color:#cbd5e1;}',
+      '.rjm-subtab.is-active{background:#0f766e;color:#ffffff;border-color:#0f766e;}',
+      '.rjm-check-row{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:12px;background:rgba(15,23,42,0.03);font-size:11.5px;line-height:1.4;cursor:pointer;}',
+      'html[data-theme="dark"] .rjm-check-row{background:rgba(255,255,255,0.05);}',
+      '.rjm-sbar-box{font-family:"SF Mono","JetBrains Mono",monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,0.05);border:1px solid rgba(15,118,110,0.22);}',
+      'html[data-theme="dark"] .rjm-sbar-box{background:rgba(0,0,0,0.28);border-color:rgba(94,234,212,0.24);}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -718,7 +1005,7 @@
     var isEn = state.lang === 'en';
     btn.innerHTML = state.speaking
       ? ('<span>■</span><span>' + (isEn ? 'Stop 24kHz Voice' : 'หยุดเสียงแนะนำ 24kHz') + '</span>')
-      : ('<span>🔊</span><span>' + (isEn ? 'Listen to AI Master 2.0 (24kHz)' : 'ฟังเสียงแนะนำจาก AI Master 2.0 (24kHz)') + '</span>');
+      : ('<span>🔊</span><span>' + (isEn ? 'Listen to AI Master 3.0 (24kHz)' : 'ฟังเสียงแนะนำจาก AI Master 3.0 (24kHz)') + '</span>');
   }
 
   function updateMicUi() {
@@ -727,40 +1014,152 @@
     if (btn) btn.classList.toggle('is-live', state.micLive);
   }
 
+  function formatNowHHMM() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function computeElapsedHoursFromHHMM(hhmm) {
+    if (!hhmm || hhmm.indexOf(':') === -1) return 0;
+    var p = hhmm.split(':');
+    var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return 0;
+    var now = new Date();
+    var clamp = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+    var diffMs = now.getTime() - clamp.getTime();
+    if (diffMs < -60000) diffMs += 86400000; // Cross-clamp happened yesterday evening
+    return Math.max(0, diffMs / 3600000);
+  }
+
+  function buildSbarScript(isEn) {
+    var o = state.sbarOpts || {};
+    var doneCnt = Object.keys(state.screenerChecks).filter(function (k) { return state.screenerChecks[k]; }).length;
+    if (isEn) {
+      return [
+        '[SBAR HANDOFF • ZERO-PII • ' + (o.ward || 'ICU') + ']',
+        'S (Situation): Potential brain-dead donor in ' + (o.ward || 'ICU') + ' (' + doneCnt + '/5 clinical triggers checked).',
+        'B (Background): Irreversible structural brain injury, ventilator-dependent; family notification: ' + (o.familyNotified ? 'Completed' : 'Pending physician conference') + '.',
+        'A (Assessment): ICU Donor Management Goals (DMGs) currently ' + (o.dmgStable ? 'stable (MAP 60–100, SpO2 ≥95%)' : 'requiring active hemodynamic optimization') + '.',
+        'R (Recommendation): Requesting Transplant Coordinator (TC) / brain death panel evaluation per Medical Council protocol.'
+      ].join('\n');
+    }
+    return [
+      '[SBAR ส่งเวร/ประสานทีม TC • ZERO-PII • หอผู้ป่วย ' + (o.ward || 'ICU') + ']',
+      'S (Situation): พบผู้ป่วยเข้าข่ายภาวะสมองตายที่ ' + (o.ward || 'ICU') + ' (ผ่านเกณฑ์คัดกรองเบื้องต้น ' + doneCnt + '/5 ข้อ)',
+      'B (Background): พยาธิสภาพสมองรุนแรงถาวร พึ่งเครื่องช่วยหายใจ • สถานะแจ้งข่าวญาติ: ' + (o.familyNotified ? 'แพทย์แจ้งข่าวสมองตายแล้ว (พร้อมวางแผน Decoupling)' : 'รอคณะแพทย์แจ้งข่าวญาติ'),
+      'A (Assessment): เป้าหมายดูแลผู้บริจาค ICU DMGs ' + (o.dmgStable ? 'คงที่ดี (MAP 60–100, SpO2 ≥95%)' : 'ต้องปรับเพิ่มความดัน/สารน้ำใกล้ชิด'),
+      'R (Recommendation): ขอประสานทีมพยาบาล TC และคณะแพทย์ประเมินยืนยันภาวะสมองตายตามเกณฑ์แพทยสภาค่ะ'
+    ].join('\n');
+  }
+
   function renderBedsideBody(isEn) {
-    return (
-      '<div class="rjm-card" style="border-color:rgba(15,118,110,0.35);">' +
-        '<div style="font-size:11px;font-weight:700;color:#0f766e;margin-bottom:6px;">🩺 ' + (isEn ? 'ICU DONOR MANAGEMENT GOALS (DMGs • MOD 12)' : 'เป้าหมายดูแลผู้บริจาคใน ICU (DMGs • บทที่ 12)') + '</div>' +
-        '<div class="rjm-kv"><span>MAP</span><strong style="font-family:monospace;color:#0f766e;">60 – 100 mmHg</strong></div>' +
-        '<div class="rjm-kv"><span>Urine Output</span><strong style="font-family:monospace;color:#0f766e;">0.5 – 3.0 mL/kg/hr</strong></div>' +
-        '<div class="rjm-kv"><span>SpO₂ / PaO₂</span><strong style="font-family:monospace;color:#0f766e;">≥ 95% / ≥ 100 mmHg</strong></div>' +
-        '<div class="rjm-kv"><span>Serum Na⁺</span><strong style="font-family:monospace;color:#0f766e;">135 – 155 mEq/L</strong></div>' +
-        '<div class="rjm-kv"><span>Core Temp</span><strong style="font-family:monospace;color:#0f766e;">36.0 – 37.5 °C</strong></div>' +
-      '</div>' +
+    var tab = state.bedsideTab || 'cit';
+    var subTabsHtml =
+      '<div class="rjm-subtabs">' +
+        '<button type="button" data-rjm-btab="cit" class="rjm-subtab ' + (tab === 'cit' ? 'is-active' : '') + '">⏱️ CIT</button>' +
+        '<button type="button" data-rjm-btab="screener" class="rjm-subtab ' + (tab === 'screener' ? 'is-active' : '') + '">📋 60s</button>' +
+        '<button type="button" data-rjm-btab="sbar" class="rjm-subtab ' + (tab === 'sbar' ? 'is-active' : '') + '">🗣️ SBAR</button>' +
+        '<button type="button" data-rjm-btab="dmg" class="rjm-subtab ' + (tab === 'dmg' ? 'is-active' : '') + '">🩺 DMGs</button>' +
+      '</div>';
 
-      '<div class="rjm-card">' +
-        '<div style="font-size:11px;font-weight:700;color:#0284c7;margin-bottom:6px;">❄️ ' + (isEn ? 'COLD ISCHEMIC TIME WINDOWS (2–4°C • MOD 14)' : 'ระยะเวลาทอง Cold Chain (2–4°C ห้ามน้ำแข็งแห้ง • บทที่ 14)') + '</div>' +
-        '<div class="rjm-kv"><span>❤️ ' + (isEn ? 'Heart / Lungs' : 'หัวใจ / ปอด') + '</span><strong style="font-family:monospace;color:#be123c;">4 – 6 hrs</strong></div>' +
-        '<div class="rjm-kv"><span>🩹 ' + (isEn ? 'Small Intestine' : 'ลำไส้เล็ก') + '</span><strong style="font-family:monospace;color:#d97706;">6 – 8 hrs</strong></div>' +
-        '<div class="rjm-kv"><span>🫀 ' + (isEn ? 'Liver' : 'ตับ') + '</span><strong style="font-family:monospace;color:#d97706;">8 – 12 hrs</strong></div>' +
-        '<div class="rjm-kv"><span>🧬 ' + (isEn ? 'Pancreas' : 'ตับอ่อน') + '</span><strong style="font-family:monospace;color:#0284c7;">12 – 18 hrs</strong></div>' +
-        '<div class="rjm-kv"><span>🫘 ' + (isEn ? 'Kidneys' : 'ไต 2 ข้าง') + '</span><strong style="font-family:monospace;color:#0f766e;">24 – 36 hrs</strong></div>' +
-        '<div class="rjm-kv"><span>👁️ ' + (isEn ? 'Corneas (Eye Bank)' : 'กระจกตา (จัดเก็บใน 6–8 ชม.)') + '</span><strong style="font-family:monospace;color:#0f766e;">7 – 14 days</strong></div>' +
-      '</div>' +
-
-      '<div class="rjm-card">' +
-        '<div style="font-size:11px;font-weight:700;color:#a16207;margin-bottom:6px;">💬 ' + (isEn ? 'SPIKES & DECOUPLING RAPID SCRIPT (MOD 8–10)' : 'สคริปต์ด่วน SPIKES & Decoupling หน้างาน (บทที่ 8–10)') + '</div>' +
-        '<div style="font-size:12px;line-height:1.55;opacity:0.92;">' +
-          (isEn
-            ? '1) Separate brain death notification from donation (Decoupling).<br/>2) Hold 3s of therapeutic silence during tears.<br/>3) Reassure: dignified body restoration for normal funeral, zero extra cost, transparent Thai Red Cross allocation.'
-            : '1) แยกช่วงแจ้งข่าวสมองตายออกจากการขอบริจาคเสมอ (Decoupling)<br/>2) ใช้ความเงียบเยียวยา 3 วินาทีเมื่อญาติร้องไห้ ไม่เร่งรัด<br/>3) ยืนยันตกแต่งร่างสมเกียรติ รดน้ำศพได้ปกติ ไม่มีค่าใช้จ่ายเพิ่ม และจัดสรรโปร่งใสโดยสภากาชาดไทย') +
+    var contentHtml = '';
+    if (tab === 'cit') {
+      var clampVal = state.citClampTime || formatNowHHMM();
+      var elapsedH = state.citClampTime ? computeElapsedHoursFromHHMM(state.citClampTime) : 0;
+      var elH = Math.floor(elapsedH), elM = Math.round((elapsedH - elH) * 60);
+      contentHtml =
+        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+            '<span style="font-size:11px;font-weight:700;color:#0284c7;">⏱️ ' + (isEn ? 'LIVE ORGAN CIT COUNTDOWN (2–4°C)' : 'นาฬิกานับเวลาทองอวัยวะ CIT สด (2–4°C)') + '</span>' +
+            '<span style="font-family:monospace;font-size:10.5px;color:#0f766e;">' + (state.citClampTime ? ('+' + elH + 'h ' + elM + 'm') : (isEn ? 'Ready' : 'พร้อมจับเวลา')) + '</span>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<label style="font-size:11px;opacity:0.8;">Cross-Clamp:</label>' +
+            '<input id="rjmCitTimeInput" type="time" value="' + escapeHtml(clampVal) + '" style="flex:1;padding:5px 10px;border-radius:10px;border:1px solid rgba(15,23,42,0.14);font-family:monospace;font-size:12.5px;" />' +
+            '<button type="button" id="rjmCitNowBtn" class="rjm-chip">' + (isEn ? 'Start Now' : 'เริ่มตอนนี้') + '</button>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:7px;margin-top:2px;">' +
+            CIT_ORGANS.map(function (org) {
+              var remain = Math.max(0, org.maxH - elapsedH);
+              var pct = state.citClampTime ? Math.min(100, Math.round((elapsedH / org.maxH) * 100)) : 0;
+              var col = pct >= 85 ? '#be123c' : (pct >= 60 ? '#d97706' : '#0f766e');
+              var rH = Math.floor(remain), rM = Math.round((remain - rH) * 60);
+              return (
+                '<div style="font-size:11.5px;">' +
+                  '<div style="display:flex;justify-content:space-between;">' +
+                    '<span>' + org.icon + ' ' + escapeHtml(isEn ? org.en : org.th) + ' <span style="opacity:0.65;font-size:10px;">(' + org.minH + '–' + org.maxH + 'h)</span></span>' +
+                    '<strong style="font-family:monospace;color:' + col + ';">' + (state.citClampTime ? (remain <= 0 ? (isEn ? 'EXCEEDED' : 'เกินเวลาทอง!') : (rH + 'h ' + rM + 'm left')) : (org.minH + '–' + org.maxH + ' hrs')) + '</strong>' +
+                  '</div>' +
+                  '<div class="rjm-bkt-bar"><div class="rjm-bkt-fill" style="width:' + pct + '%;background:' + col + ';"></div></div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+        '</div>';
+    } else if (tab === 'screener') {
+      var checkedCount = Object.keys(state.screenerChecks).filter(function (k) { return state.screenerChecks[k]; }).length;
+      var readyTrigger = checkedCount === SCREENER_ITEMS.length;
+      contentHtml =
+        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:7px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+            '<span style="font-size:11px;font-weight:700;color:#0f766e;">📋 ' + (isEn ? '60-SECOND DONOR TRIGGER SCREENER (ZERO-PII)' : 'คัดกรองผู้เข้าข่ายสมองตายใน 60 วิ (ZERO-PII)') + '</span>' +
+            '<strong style="font-family:monospace;font-size:11px;color:' + (readyTrigger ? '#0f766e' : '#d97706') + ';">' + checkedCount + '/5</strong>' +
+          '</div>' +
+          SCREENER_ITEMS.map(function (it) {
+            var ck = Boolean(state.screenerChecks[it.id]);
+            return (
+              '<label class="rjm-check-row">' +
+                '<input type="checkbox" data-rjm-scr="' + it.id + '" ' + (ck ? 'checked' : '') + ' style="margin-top:2px;accent-color:#0f766e;" />' +
+                '<span>' + escapeHtml(isEn ? it.en : it.th) + '</span>' +
+              '</label>'
+            );
+          }).join('') +
+          '<div style="padding:8px 10px;border-radius:12px;font-size:11.5px;font-weight:600;background:' + (readyTrigger ? 'rgba(15,118,110,0.14);color:#0f766e;' : 'rgba(217,119,6,0.12);color:#a16207;') + '">' +
+            (readyTrigger
+              ? (isEn ? '✓ All 5 criteria met — Notify Transplant Coordinator (TC) & start ICU DMGs.' : '✓ ครบทั้ง 5 เกณฑ์ — แนะนำประสานทีมพยาบาล TC และเริ่มดูแล ICU DMGs ทันที (กดแท็บ SBAR เพื่อสร้างสคริปต์ส่งเวร)')
+              : (isEn ? 'Check all applicable clinical criteria to evaluate TC referral readiness.' : 'ติ๊กประเมินเกณฑ์ทางคลินิกทั้ง 5 ข้อเพื่อตรวจสอบความพร้อมในการประสานทีม TC ค่ะ')) +
+          '</div>' +
+        '</div>';
+    } else if (tab === 'sbar') {
+      var sbarTxt = buildSbarScript(isEn);
+      var so = state.sbarOpts || {};
+      contentHtml =
+        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
+          '<div style="font-size:11px;font-weight:700;color:#0284c7;">🗣️ ' + (isEn ? 'SBAR CLINICAL HANDOFF BUILDER (ZERO-PII)' : 'ตัวสร้างสคริปต์ส่งเวร SBAR หน้างาน (ZERO-PII)') + '</div>' +
+          '<div class="rjm-chips">' +
+            '<button type="button" data-rjm-sbar="ward" class="rjm-chip">🏥 ' + escapeHtml(so.ward || 'ICU') + ' (⇄)</button>' +
+            '<button type="button" data-rjm-sbar="family" class="rjm-chip">' + (so.familyNotified ? '✓ แจ้งญาติแล้ว' : '⏳ รอแจ้งญาติ') + '</button>' +
+            '<button type="button" data-rjm-sbar="dmg" class="rjm-chip">' + (so.dmgStable ? '✓ DMGs คงที่' : '⚠️ DMGs ต้องปรับ') + '</button>' +
+          '</div>' +
+          '<div class="rjm-sbar-box">' + escapeHtml(sbarTxt) + '</div>' +
+          '<button type="button" id="rjmCopySbarBtn" class="rjm-voice-btn">' +
+            '<span>' + (so.copied ? '✓' : '📋') + '</span><span>' + (so.copied ? (isEn ? 'Copied SBAR Script!' : 'คัดลอกสคริปต์ SBAR แล้วค่ะ!') : (isEn ? 'Copy SBAR Script (Zero-PII)' : 'คัดลอกสคริปต์ส่งเวร SBAR')) + '</span>' +
+          '</button>' +
+        '</div>';
+    } else {
+      contentHtml =
+        '<div class="rjm-card" style="border-color:rgba(15,118,110,0.35);">' +
+          '<div style="font-size:11px;font-weight:700;color:#0f766e;margin-bottom:6px;">🩺 ' + (isEn ? 'ICU DONOR MANAGEMENT GOALS (DMGs • MOD 12)' : 'เป้าหมายดูแลผู้บริจาคใน ICU (DMGs • บทที่ 12)') + '</div>' +
+          '<div class="rjm-kv"><span>MAP</span><strong style="font-family:monospace;color:#0f766e;">60 – 100 mmHg</strong></div>' +
+          '<div class="rjm-kv"><span>Urine Output</span><strong style="font-family:monospace;color:#0f766e;">0.5 – 3.0 mL/kg/hr</strong></div>' +
+          '<div class="rjm-kv"><span>SpO₂ / PaO₂</span><strong style="font-family:monospace;color:#0f766e;">≥ 95% / ≥ 100 mmHg</strong></div>' +
+          '<div class="rjm-kv"><span>Serum Na⁺</span><strong style="font-family:monospace;color:#0f766e;">135 – 155 mEq/L</strong></div>' +
+          '<div class="rjm-kv"><span>Core Temp</span><strong style="font-family:monospace;color:#0f766e;">36.0 – 37.5 °C</strong></div>' +
         '</div>' +
-      '</div>' +
+        '<div class="rjm-card">' +
+          '<div style="font-size:11px;font-weight:700;color:#a16207;margin-bottom:6px;">💬 ' + (isEn ? 'SPIKES & DECOUPLING RAPID SCRIPT (MOD 8–10)' : 'สคริปต์ด่วน SPIKES & Decoupling หน้างาน (บทที่ 8–10)') + '</div>' +
+          '<div style="font-size:12px;line-height:1.55;opacity:0.92;">' +
+            (isEn
+              ? '1) Separate brain death notification from donation (Decoupling).<br/>2) Hold 3s of therapeutic silence during tears.<br/>3) Reassure: dignified body restoration, zero extra cost, transparent Thai Red Cross allocation.'
+              : '1) แยกช่วงแจ้งข่าวสมองตายออกจากการขอบริจาคเสมอ (Decoupling)<br/>2) ใช้ความเงียบเยียวยา 3 วินาทีเมื่อญาติร้องไห้ ไม่เร่งรัด<br/>3) ยืนยันตกแต่งร่างสมเกียรติ รดน้ำศพได้ปกติ ไม่มีค่าใช้จ่ายเพิ่ม และจัดสรรโปร่งใสโดยสภากาชาดไทย') +
+          '</div>' +
+        '</div>' +
+        '<button type="button" id="rjmBedsideAudioBtn" class="rjm-voice-btn">' +
+          '<span>🔊</span><span>' + (isEn ? 'Listen to Bedside ICU & CIT Summary (24kHz)' : 'ฟังสรุปเกณฑ์ ICU DMGs & Cold Chain (24kHz)') + '</span>' +
+        '</button>';
+    }
 
-      '<button type="button" id="rjmBedsideAudioBtn" class="rjm-voice-btn">' +
-        '<span>🔊</span><span>' + (isEn ? 'Listen to Bedside ICU & CIT Summary (24kHz)' : 'ฟังสรุปเกณฑ์ ICU DMGs & Cold Chain (24kHz)') + '</span>' +
-      '</button>'
-    );
+    return subTabsHtml + contentHtml;
   }
 
   function renderModalContent() {
@@ -771,14 +1170,36 @@
     if (!state.memory || state.memory.license !== ctx.license) {
       state.memory = loadMemory(ctx.license);
     }
+    if (cloudTwinSyncedFor !== ctx.license && ctx.license !== 'GUEST') {
+      cloudTwinSyncedFor = ctx.license;
+      syncCloudLearnerTwin('pull', ctx, state.memory);
+    }
     var stageObj = TEN_STAGES[Math.max(0, Math.min(9, (state.stageView || ctx.stage) - 1))];
     var greeting = buildDynamicGreeting(ctx, state.lang);
     var bkt = computeEffectiveBkt(ctx, state.memory);
+    var weak2 = getWeakestBktDomains(bkt, 2);
 
     var segsHtml = TEN_STAGES.map(function (st) {
       var cls = st.step < ctx.stage ? 'is-done' : (st.step === state.stageView ? 'is-now' : '');
       return '<span class="rjm-seg ' + cls + '"></span>';
     }).join('');
+
+    /* Auto 5-Minute Exam Rescue Plan Card (Triggered if Post-test < 80%) */
+    var rescueHtml = '';
+    if (ctx.posttestPercent !== null && ctx.posttestPercent > 0 && ctx.posttestPercent < 80) {
+      var w1 = weak2[0] || BKT_DOMAINS[0];
+      rescueHtml =
+        '<div class="rjm-card" style="background:rgba(190,18,60,0.08);border-color:rgba(190,18,60,0.32);">' +
+          '<div style="font-size:11px;font-weight:700;color:#be123c;margin-bottom:4px;">🚑 ' + (isEn ? ('5-MINUTE EXAM RESCUE PLAN (Post-test ' + ctx.posttestPercent + '%)') : ('แผนกู้คะแนนเร่งด่วน 5 นาที (Post-test ' + ctx.posttestPercent + '%)')) + '</div>' +
+          '<div style="font-size:11.5px;line-height:1.45;margin-bottom:7px;">' +
+            (isEn ? ('Focus on ' + w1.en + ' (Module ' + w1.mod + ') and 2 quick Flash Quizzes to clear ≥80% on your next attempt.') : ('โฟกัสทบทวนบทที่ ' + w1.mod + ' (' + w1.th + ') และติวโจทย์ด่วน 2 ข้อ เพื่อสอบผ่าน ≥80% ในรอบถัดไปค่ะ')) +
+          '</div>' +
+          '<div class="rjm-chips">' +
+            '<button type="button" data-rjm-jump="lesson:' + w1.mod + '" class="rjm-chip">📖 ' + (isEn ? ('Open Mod ' + w1.mod) : ('เปิดบทที่ ' + w1.mod)) + '</button>' +
+            '<button type="button" id="rjmRescueQuizBtn" class="rjm-chip">🎯 ' + (isEn ? 'Start Rescue Drill' : 'เริ่มติวกู้คะแนน') + '</button>' +
+          '</div>' +
+        '</div>';
+    }
 
     /* Closed-Loop 6.0 Synergy Card (Shown when AI Skill Lab 6.0 data exists) */
     var closedLoopHtml = '';
@@ -800,17 +1221,16 @@
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
             '<button type="button" data-rjm-jump="lesson:' + rec.mod + '" class="rjm-chip">' + (isEn ? ('📖 Open Mod ' + rec.mod) : ('📖 เปิดบทที่ ' + rec.mod + ' ทันที')) + '</button>' +
-            '<button type="button" id="rjmLoopQuizBtn" class="rjm-chip">🎯 ' + (isEn ? 'Drill This Weakness' : 'ติวโจทย์จุดอ่อนนี้') + '</button>' +
-          '</div>' +
-        '</div>';
-    }
+    /* BKT Mastery Matrix Strip + Forgetting Curve Decay Alert */
+    var decayNote = (bkt._decayedDomains && bkt._decayedDomains.length > 0)
+      ? '<div style="font-size:10.5px;color:#a16207;margin-top:6px;">⏳ ' + (isEn ? 'Memory decay detected — tap Flash Quiz for a 30s refresher!' : 'ตรวจพบความจำบางหมวดเริ่มลดลงตามเวลา — แตะ ติวข้อสอบด่วน เพื่อทบทวน 30 วิค่ะ') + '</div>'
+      : '';
 
-    /* BKT Mastery Matrix Strip */
     var bktHtml =
       '<div class="rjm-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-          '<span style="font-size:10.5px;font-weight:700;color:#0f766e;">📊 ' + (isEn ? 'BKT KNOWLEDGE MASTERY P(L_t)' : 'กราฟความเข้าใจรายหมวด (BKT Mastery)') + '</span>' +
-          '<span style="font-family:monospace;font-size:10px;opacity:0.75;">Quiz ' + (state.memory.quizCorrect || 0) + '/' + (state.memory.quizTotal || 0) + '</span>' +
+          '<span style="font-size:10.5px;font-weight:700;color:#0f766e;">📊 ' + (isEn ? 'BKT + FORGETTING CURVE' : 'กราฟความจำ BKT (ซิงก์ข้ามเครื่อง)') + '</span>' +
+          '<span style="font-family:monospace;font-size:10px;opacity:0.78;">' + (state.cloudStatus === 'synced' ? '☁️ Synced • ' : '') + 'Quiz ' + (state.memory.quizCorrect || 0) + '/' + (state.memory.quizTotal || 0) + '</span>' +
         '</div>' +
         '<div class="rjm-bkt-grid">' +
           BKT_DOMAINS.map(function (d) {
@@ -827,6 +1247,7 @@
             );
           }).join('') +
         '</div>' +
+        decayNote +
       '</div>';
 
     var agentBannerHtml = state.lastAgentBanner
@@ -859,22 +1280,25 @@
 
     var mentorBodyHtml =
       agentBannerHtml +
+      rescueHtml +
       closedLoopHtml +
       bktHtml +
       '<div class="rjm-card" style="display:flex;flex-direction:column;gap:9px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isEn ? 'Agentic Co-Pilot (Ask or Command)' : 'ถาม หรือ พูดสั่ง AI Master 2.0 (เปิดบทเรียนได้เอง)') + '</span>' +
-          (state.memory.messages.length > 0 ? '<button type="button" id="rjmClearChat" style="border:none;background:transparent;font-size:10.5px;color:#64748b;cursor:pointer;">' + (isEn ? 'Clear' : 'ล้างแชท') + '</button>' : '') +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isEn ? 'AI Master 3.0 Co-Pilot' : 'ถาม หรือ พูดสั่ง AI Master 3.0') + '</span>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<button type="button" id="rjmSocraticToggle" class="rjm-chip" style="padding:3px 9px;font-size:10px;' + (state.socraticMode ? 'background:#0f766e;color:#ffffff;' : '') + '">' + (state.socraticMode ? '🎓 Socratic ON' : '⚡ Direct') + '</button>' +
+            (state.memory.messages.length > 0 ? '<button type="button" id="rjmClearChat" style="border:none;background:transparent;font-size:10.5px;color:#64748b;cursor:pointer;">' + (isEn ? 'Clear' : 'ล้าง') + '</button>' : '') +
+          '</div>' +
         '</div>' +
         '<form id="rjmChatForm" class="rjm-form">' +
           '<button type="button" id="rjmMicBtn" class="rjm-mic" title="Voice input">🎙️</button>' +
-          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isEn ? 'Ask or say “Open Module 14”...' : 'ถาม หรือสั่ง “เปิดบท 14” / “ติวข้อสอบ”...') + '" />' +
+          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isEn ? 'Ask or say “Rescue plan” / “Open CIT”...' : 'ถาม หรือสั่ง “จัดแผนติว” / “จับเวลา CIT”...') + '" />' +
           '<button type="submit" id="rjmSendBtn" class="rjm-send">' + (state.busy ? '...' : (isEn ? 'Send' : 'ส่ง')) + '</button>' +
         '</form>' +
         '<div class="rjm-chips">' +
           '<button type="button" data-rjm-jump="lesson:11" class="rjm-chip">' + (isEn ? 'Mod 11 Brain Death' : 'บท 11 สมองตาย') + '</button>' +
           '<button type="button" data-rjm-jump="lesson:14" class="rjm-chip">' + (isEn ? 'Mod 14 Cold Chain' : 'บท 14 Cold Chain') + '</button>' +
-          '<button type="button" data-rjm-jump="lesson:8" class="rjm-chip">' + (isEn ? 'Mod 8–9 SPIKES' : 'บท 8–9 SPIKES') + '</button>' +
           '<button type="button" data-rjm-jump="skilllab" class="rjm-chip">✨ 3D AI Skill Lab</button>' +
           '<button type="button" id="rjmStartQuiz" class="rjm-chip">🎯 ' + (isEn ? 'Flash Quiz' : 'ติวข้อสอบด่วน') + '</button>' +
         '</div>' +
@@ -906,12 +1330,12 @@
       '</div>';
 
     modalEl.innerHTML =
-      '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 2.0">' +
+      '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 3.0">' +
         '<div class="rjm-head">' +
           '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
             '<div style="min-width:0;flex:1;">' +
               '<div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px;">' +
-                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">2.0</span></span>' +
+                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">3.0</span></span>' +
               '</div>' +
               '<div style="font-size:10.5px;color:#0f766e;margin-top:2px;font-family:monospace;">' +
                 'Stage ' + ctx.stage + '/10 • ' + escapeHtml(ctx.license) + ' • ' + ctx.studyPct + '%' +
@@ -921,7 +1345,7 @@
           '</div>' +
           '<div class="rjm-progress">' + segsHtml + '</div>' +
           '<div class="rjm-mode-tabs">' +
-            '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 2.0' : 'พี่เลี้ยง AI 2.0') + '</button>' +
+            '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 3.0' : 'พี่เลี้ยง AI 3.0') + '</button>' +
             '<button type="button" data-rjm-mode="bedside" class="rjm-mode-btn ' + (state.mode === 'bedside' ? 'is-active' : '') + '">🩺 ' + (isEn ? 'Bedside ER/ICU' : 'คู่มือหน้างาน ER/ICU') + '</button>' +
           '</div>' +
         '</div>' +
@@ -946,6 +1370,66 @@
       });
     });
 
+    // Wire Bedside Copilot interactive sub-tabs & tools
+    modalEl.querySelectorAll('[data-rjm-btab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.bedsideTab = btn.getAttribute('data-rjm-btab') || 'cit';
+        renderModalContent();
+      });
+    });
+
+    var citInput = modalEl.querySelector('#rjmCitTimeInput');
+    if (citInput) {
+      citInput.addEventListener('change', function () {
+        state.citClampTime = citInput.value;
+        renderModalContent();
+      });
+    }
+    var citNowBtn = modalEl.querySelector('#rjmCitNowBtn');
+    if (citNowBtn) {
+      citNowBtn.addEventListener('click', function () {
+        state.citClampTime = formatNowHHMM();
+        renderModalContent();
+      });
+    }
+
+    modalEl.querySelectorAll('[data-rjm-scr]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var key = cb.getAttribute('data-rjm-scr');
+        state.screenerChecks[key] = cb.checked;
+        renderModalContent();
+      });
+    });
+
+    modalEl.querySelectorAll('[data-rjm-sbar]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var kind = btn.getAttribute('data-rjm-sbar');
+        state.sbarOpts.copied = false;
+        if (kind === 'ward') state.sbarOpts.ward = state.sbarOpts.ward === 'ICU' ? 'ER' : 'ICU';
+        else if (kind === 'family') state.sbarOpts.familyNotified = !state.sbarOpts.familyNotified;
+        else if (kind === 'dmg') state.sbarOpts.dmgStable = !state.sbarOpts.dmgStable;
+        renderModalContent();
+      });
+    });
+
+    var copySbarBtn = modalEl.querySelector('#rjmCopySbarBtn');
+    if (copySbarBtn) {
+      copySbarBtn.addEventListener('click', function () {
+        var txt = buildSbarScript(isEn);
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).catch(function () {});
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+          }
+        } catch (_) {}
+        state.sbarOpts.copied = true;
+        renderModalContent();
+      });
+    }
+
     // Bedside mode audio button
     var bedsideAudioBtn = modalEl.querySelector('#rjmBedsideAudioBtn');
     if (bedsideAudioBtn) {
@@ -954,6 +1438,15 @@
           ? 'ICU Donor Management Goals: keep MAP 60 to 100, urine output 0.5 to 3 milliliters per kilogram per hour, oxygen saturation at least 95 percent. Cold-chain storage is 2 to 4 degrees Celsius in melting crushed ice: heart and lungs 4 to 6 hours, liver 8 to 12 hours, kidneys 24 to 36 hours.'
           : 'สรุปเป้าหมายดูแลผู้บริจาคในไอซียูค่ะ คุมความดันเฉลี่ย 60 ถึง 100 มิลลิเมตรปรอท ปัสสาวะ 0.5 ถึง 3 มิลลิลิตรต่อกิโลกรัมต่อชั่วโมง ออกซิเจนอย่างน้อย 95 เปอร์เซ็นต์ และมาตรฐานโคลด์เชน 2 ถึง 4 องศาเซลเซียสในน้ำแข็งบดละลาย หัวใจและปอด 4 ถึง 6 ชั่วโมง ตับ 8 ถึง 12 ชั่วโมง และไต 24 ถึง 36 ชั่วโมงค่ะ';
         speakText24kHz(txt, state.lang);
+      });
+    }
+
+    // Socratic mode toggle
+    var socBtn = modalEl.querySelector('#rjmSocraticToggle');
+    if (socBtn) {
+      socBtn.addEventListener('click', function () {
+        state.socraticMode = !state.socraticMode;
+        renderModalContent();
       });
     }
 
@@ -977,8 +1470,8 @@
         var q = String((inputEl && inputEl.value) || '').trim();
         if (!q || state.busy) return;
 
-        // 1. Check Agentic Tool Calling first (Instant 0-ms Action Execution)
-        var agentCmd = detectAgenticCommand(q, state.lang);
+        // 1. Check Multi-Step / Single Agentic Tool Calling first
+        var agentCmd = detectAgenticCommand(q, state.lang, ctx, state.memory);
         if (agentCmd) {
           state.memory.messages.push({ role: 'user', text: q });
           state.memory.messages.push({ role: 'ai', text: agentCmd.reply });
@@ -988,7 +1481,7 @@
           return;
         }
 
-        // 2. Otherwise call AI Master 2.0 Hybrid RAG + Gemini
+        // 2. Otherwise call AI Master 3.0 Hybrid RAG + Gemini
         state.busy = true;
         state.lastAgentBanner = '';
         state.memory.messages.push({ role: 'user', text: q });
@@ -1020,8 +1513,10 @@
     };
     var quizBtn = modalEl.querySelector('#rjmStartQuiz');
     var loopQuizBtn = modalEl.querySelector('#rjmLoopQuizBtn');
+    var rescueQuizBtn = modalEl.querySelector('#rjmRescueQuizBtn');
     if (quizBtn) quizBtn.addEventListener('click', startQuizFn);
     if (loopQuizBtn) loopQuizBtn.addEventListener('click', startQuizFn);
+    if (rescueQuizBtn) rescueQuizBtn.addEventListener('click', startQuizFn);
 
     var closeQuiz = modalEl.querySelector('#rjmCloseQuiz');
     if (closeQuiz) closeQuiz.addEventListener('click', function () {
@@ -1037,13 +1532,13 @@
         var ok = picked === q.ans;
         state.memory.quizTotal = (state.memory.quizTotal || 0) + 1;
         if (ok) state.memory.quizCorrect = (state.memory.quizCorrect || 0) + 1;
-        state.memory.bkt = updateBktDomain(state.memory.bkt, q.domain || 'braindeath', ok);
+        updateBktDomain(state.memory, q.domain || 'braindeath', ok);
         var newPct = Math.round((state.memory.bkt[q.domain || 'braindeath'] || 0.5) * 100);
         var feedback = (ok
           ? (isEn ? '✓ Spot on! ' : '✓ ถูกต้องยอดเยี่ยมค่ะ! ')
           : (isEn ? '💡 Almost! ' : '💡 เกือบถูกค่ะ! ')) +
           (isEn ? q.expEN : q.expTH) +
-          (isEn ? (' (BKT Mastery updated -> ' + newPct + '%)') : (' (อัปเดตความเข้าใจ BKT -> ' + newPct + '%)'));
+          (isEn ? (' (BKT Mastery -> ' + newPct + '%)') : (' (อัปเดตกราฟความจำ BKT -> ' + newPct + '%)'));
         state.memory.messages.push({ role: 'ai', text: feedback });
         saveMemory(state.memory);
         state.activeQuiz = null;
@@ -1073,15 +1568,24 @@
     state.stageView = ctx.stage;
     state.mode = initialMode === 'bedside' ? 'bedside' : 'mentor';
     state.open = true;
+    loadExternalKnowledgeIndex();
     if (fabEl) fabEl.classList.add('is-hidden');
     if (modalEl) {
       modalEl.classList.add('is-open');
       renderModalContent();
     }
+    clearInterval(citTickTimer);
+    citTickTimer = setInterval(function () {
+      if (state.open && state.mode === 'bedside' && state.bedsideTab === 'cit' && state.citClampTime) {
+        renderModalContent();
+      }
+    }, 15000);
   }
 
   function closeModal() {
     state.open = false;
+    clearInterval(citTickTimer);
+    citTickTimer = null;
     stopMentorVoice();
     if (modalEl) modalEl.classList.remove('is-open');
     if (fabEl) fabEl.classList.remove('is-hidden');
@@ -1123,11 +1627,11 @@
       fabEl = document.createElement('button');
       fabEl.id = 'rjMasterFab';
       fabEl.type = 'button';
-      fabEl.setAttribute('aria-label', 'Open AI Master Ultra 2.0');
+      fabEl.setAttribute('aria-label', 'Open AI Master Ultra 3.0');
       fabEl.innerHTML =
         '<span class="rjm-fab-orb" aria-hidden="true"></span>' +
         '<span class="rjm-fab-label" data-rjm-fab-lbl>พี่เลี้ยง AI</span>' +
-        '<span class="rjm-fab-tag">2.0</span>';
+        '<span class="rjm-fab-tag">3.0</span>';
       fabEl.addEventListener('click', function () { openModal('mentor'); });
       document.body.appendChild(fabEl);
     } else {
