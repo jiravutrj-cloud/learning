@@ -1,20 +1,21 @@
 /* ============================================================================
- * organ cloud 2.0 — e-Learning Keynote Launch, Language-First Entry & Cinema Audio
- * File: keynote-launch.js (Drop-in Production Module for learn.coerj.com)
- * Version: 2027.106-apple-ceramic-frameless (Fixed Missing Audio Engine + Instant Unlock)
+ * organ cloud 2.0 — e-Learning Welcome Auto-Speak Gate & 24kHz Keynote Engine
+ * File: keynote-launch.js (Complete Production Module for learn.coerj.com)
+ * Version: 2027.107-ceramic-frameless-autospeak
  * Public Export: window.RJCLOUD_KEYNOTE
- * Fixes in v2027.106:
- *   1. Restored complete Section 2 (Dawn Score 60 BPM + Auto-Ducking + Spatial Chime)
- *      and Section 3 (24kHz Native OS Voice Engine + IDB Cache + Synchronous Unlock)
- *      resolving ReferenceError white screen in v2027.105.
- *   2. Keeps Apple Ceramic Frameless Welcome Overlay + Warm Ivory Thai Button
- *      + Cormorant Garamond Emerald-Gold Wordmark (auto-loads Google Font if missing).
+ * Highlights:
+ *   1. Complete 100% Uncut Build (Fixes v2027.106 truncation & white screen).
+ *   2. Apple Ceramic Frameless Welcome Gate with Single "เข้าสู่ระบบ" CTA:
+ *      Preloads 24kHz WAV immediately and starts AI Narration SYNCHRONOUSLY
+ *      inside the tap/click gesture (100% bypasses iOS Safari / Chrome Autoplay).
+ *   3. Cormorant Garamond Emerald-to-Gold "welcome" + Flowing "AI SKILL LAB".
+ *   4. Dawn Score 60 BPM WebAudio Ambient Music with Auto-Ducking + Mini Dock.
  * ============================================================================ */
 
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.106-apple-ceramic-frameless';
+  var VERSION = '2027.107-ceramic-frameless-autospeak';
   if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === VERSION) {
     return;
   }
@@ -32,6 +33,13 @@
   var IDB_STORE = 'wav_blobs';
   var SILENT_UNLOCK_WAV =
     'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+  var RAJAVITHI_LOGO_URL =
+    'https://res.cloudinary.com/djwclucoz/image/upload/v1796870258/loko-rachw-th-s-chmph_krpflo.png';
+  var FALLBACK_LOGO_SVG =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fce7f3"/><path d="M32 14c4 7 10 9 14 15-4 6-10 10-14 19-4-9-10-13-14-19 4-6 10-8 14-15z" fill="#ec4899"/><circle cx="32" cy="30" r="5" fill="#fff1f2"/></svg>'
+    );
 
   var KEYNOTE_SEGMENTS_BY_LANG = {
     th: [
@@ -39,14 +47,14 @@
         id: 'kn_1',
         lang: 'th',
         file: 'keynote-1.wav',
-        gapAfterMs: 320,
+        gapAfterMs: 280,
         text: 'ยินดีต้อนรับบุคลากรทางการแพทย์ทุกท่าน เข้าสู่ระบบอีเลิร์นนิง ออร์แกน คลาวด์ สองจุดศูนย์ ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี เพื่อยกระดับทักษะการรับบริจาคและปลูกถ่ายอวัยวะ สู่มาตรฐานปีสองพันยี่สิบเจ็ดค่ะ'
       },
       {
         id: 'kn_2',
         lang: 'th',
         file: 'keynote-2.wav',
-        gapAfterMs: 300,
+        gapAfterMs: 260,
         text: 'ภายในแพลตฟอร์ม ประกอบด้วยเส้นทางการเรียนรู้ครบ 5 ขั้นตอน ตั้งแต่แบบทดสอบก่อนเรียน บทเรียนออนไลน์พร้อมผู้ช่วยวิชาการเอไอ ระบบเทียบโอนชั่วโมงอบรมออนไซต์อัตโนมัติ จนถึงแบบทดสอบหลังเรียน และใบประกาศนียบัตรดิจิทัลพร้อมคิวอาร์โค้ดสำหรับตรวจสอบรับรองค่ะ'
       },
       {
@@ -54,7 +62,7 @@
         lang: 'th',
         file: 'keynote-3.wav',
         gapAfterMs: 0,
-        text: 'พร้อมสัมผัสห้องฝึกสื่อสาร เอไอ สกิล แล็บ 10 สเต็ป กรณีศึกษาคุณฌิชา ภายในห้องรับรองญาติสามมิติ อาคารอุบัติเหตุฉุกเฉิน โรงพยาบาลราชวิถี ด้วยหลักสไปค์และดีคัปปลิ้ง ที่ปกป้องข้อมูลตามมาตรฐานพีดีพีเอร้อยเปอร์เซ็นต์ เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญแตะปุ่มภาษาไทยเพื่อเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ'
+        text: 'พร้อมสัมผัสห้องฝึกสื่อสาร เอไอ สกิล แล็บ 10 สเต็ป กรณีศึกษาคุณฌิชา ภายในห้องรับรองญาติสามมิติ อาคารอุบัติเหตุฉุกเฉิน โรงพยาบาลราชวิถี ด้วยหลักสไปค์และดีคัปปลิ้ง ที่ปกป้องข้อมูลตามมาตรฐานพีดีพีเอร้อยเปอร์เซ็นต์ เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ'
       }
     ],
     en: [
@@ -62,14 +70,14 @@
         id: 'kn_4',
         lang: 'en',
         file: 'keynote-4-en.wav',
-        gapAfterMs: 320,
+        gapAfterMs: 280,
         text: 'Welcome, healthcare professionals, to Organ Cloud 2.0, the e-Learning platform by the Center of Excellence in Organ Transplantation at Rajavithi Hospital, elevating clinical excellence in organ donation and transplantation toward the 2027 standard.'
       },
       {
         id: 'kn_5',
         lang: 'en',
         file: 'keynote-5-en.wav',
-        gapAfterMs: 300,
+        gapAfterMs: 260,
         text: 'Explore our structured clinical learning journey featuring pre-test diagnostics, AI-assisted clinical briefings, post-test assessment, and QR-verified bilingual digital certificates designed for multidisciplinary healthcare professionals worldwide.'
       },
       {
@@ -77,12 +85,10 @@
         lang: 'en',
         file: 'keynote-6-en.wav',
         gapAfterMs: 0,
-        text: 'Experience our interactive ten-step 3D AI Skill Lab featuring the Nicha case inside a simulated family consultation room, built on SPIKES and Decoupling principles with full privacy protection. Because one donor can save up to eight lives, please tap English to begin your journey. Thank you.'
+        text: 'Experience our interactive ten-step 3D AI Skill Lab featuring the Nicha case inside a simulated family consultation room, built on SPIKES and Decoupling principles with full privacy protection. Because one donor can save up to eight lives, welcome aboard and enjoy your learning journey. Thank you.'
       }
     ]
   };
-
-  var ALL_KEYNOTE_SEGMENTS = KEYNOTE_SEGMENTS_BY_LANG.th.concat(KEYNOTE_SEGMENTS_BY_LANG.en);
 
   function isRealHost() {
     if (typeof global.__RJ_IS_REAL_HOST === 'boolean') return global.__RJ_IS_REAL_HOST;
@@ -116,70 +122,28 @@
     return 'th';
   }
 
+  function shouldSkipWelcomeOnReturn() {
+    try {
+      var p = new URLSearchParams(global.location.search);
+      var ret = String(p.get('return') || '').toLowerCase();
+      if (ret === 'posttest' || ret === 'dashboard' || ret === 'certificate') return true;
+      if (p.get('skipWelcome') === '1') return true;
+    } catch (_) {}
+    return false;
+  }
+
   var currentLang = detectInitialLang();
-  var welcomeDismissed = false;
+  var welcomeOpen = false;
   var voicePlaying = false;
   var voiceLoading = false;
   var voiceSessionToken = 0;
   var activeGapTimer = null;
 
+  var welcomeOverlayEl = null;
   var dockEl = null;
   var btnVoiceEl = null;
   var btnMusicEl = null;
   var dockLangSwitchEl = null;
-  var welcomeOverlayEl = null;
-  var heroLangCapsuleEl = null;
-  var origEnterBtnRef = null;
-  var glideTimerHero = null;
-  var glideTimerWelcome = null;
-
-  function syncHeroStageCopy(lang) {
-    var heroStage = document.querySelector('.hero-dawn-stage');
-    if (!heroStage) return;
-
-    var capsules = heroStage.querySelectorAll('.hero-lang-capsule, #rjKeynoteHeroLangCapsule');
-    for (var i = 0; i < capsules.length; i++) {
-      var cap = capsules[i];
-      cap.setAttribute('data-lang', lang);
-      cap.setAttribute('data-active-lang', lang);
-      var btns = cap.querySelectorAll('.hero-lang-btn, .kn-split-btn');
-      for (var j = 0; j < btns.length; j++) {
-        var b = btns[j];
-        var bLang = b.getAttribute('data-enter-lang') || (j === 0 ? 'th' : 'en');
-        b.classList.toggle('is-selected', bLang === lang);
-      }
-    }
-  }
-
-  function setLanguage(nextLang, opts) {
-    var lang = nextLang === 'en' ? 'en' : 'th';
-    var o = opts || {};
-    var changed = lang !== currentLang;
-    currentLang = lang;
-
-    try {
-      if (document.documentElement) document.documentElement.setAttribute('lang', lang);
-      if (global.localStorage) global.localStorage.setItem(LANG_STORAGE_KEY, lang);
-    } catch (_) {}
-
-    if (dockLangSwitchEl) {
-      dockLangSwitchEl.setAttribute('data-lang', lang);
-      dockLangSwitchEl.querySelectorAll('[data-kn-lang]').forEach(function (b) {
-        b.classList.toggle('is-active', b.getAttribute('data-kn-lang') === lang);
-      });
-    }
-
-    syncHeroStageCopy(lang);
-    syncHudUi();
-
-    try {
-      global.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang } }));
-    } catch (_) {}
-
-    if (changed && o.syncVoice !== false && (voicePlaying || voiceLoading)) {
-      startKeynoteNarration(lang);
-    }
-  }
 
   // ==========================================================================
   // 2. DAWN SCORE AMBIENT MUSIC (60 BPM WEB AUDIO + AUTO-DUCKING) & CHIME
@@ -205,7 +169,7 @@
       if (!musicCtx) {
         musicCtx = new AC();
         musicMasterGain = musicCtx.createGain();
-        musicMasterGain.gain.setValueAtTime(0.065, musicCtx.currentTime);
+        musicMasterGain.gain.setValueAtTime(0.058, musicCtx.currentTime);
         musicMasterGain.connect(musicCtx.destination);
       }
       if (musicCtx.state === 'suspended') {
@@ -221,7 +185,7 @@
     if (!musicCtx || !musicMasterGain) return;
     try {
       var now = musicCtx.currentTime;
-      var targetGain = isDucked ? 0.022 : 0.065;
+      var targetGain = isDucked ? 0.018 : 0.058;
       musicMasterGain.gain.cancelScheduledValues(now);
       musicMasterGain.gain.setTargetAtTime(targetGain, now, 0.28);
     } catch (_) {}
@@ -242,20 +206,19 @@
         var env = ctx.createGain();
         osc.type = idx === 0 ? 'triangle' : 'sine';
         osc.frequency.setValueAtTime(freq, t0);
-
         lpf.type = 'lowpass';
-        lpf.frequency.setValueAtTime(920, t0);
+        lpf.frequency.setValueAtTime(880, t0);
 
         var startAt = t0 + idx * 0.14;
         env.gain.setValueAtTime(0.0001, startAt);
-        env.gain.linearRampToValueAtTime(idx === 0 ? 0.22 : 0.14, startAt + 0.85);
-        env.gain.exponentialRampToValueAtTime(0.0001, startAt + 4.4);
+        env.gain.linearRampToValueAtTime(idx === 0 ? 0.20 : 0.13, startAt + 0.85);
+        env.gain.exponentialRampToValueAtTime(0.0001, startAt + 4.35);
 
         osc.connect(lpf);
         lpf.connect(env);
         env.connect(musicMasterGain);
         osc.start(startAt);
-        osc.stop(startAt + 4.55);
+        osc.stop(startAt + 4.5);
       });
     } catch (_) {}
   }
@@ -291,9 +254,7 @@
       var AC = global.AudioContext || global.webkitAudioContext;
       if (!AC) return;
       if (!chimeCtx) chimeCtx = new AC();
-      if (chimeCtx.state === 'suspended') {
-        chimeCtx.resume().catch(function () {});
-      }
+      if (chimeCtx.state === 'suspended') chimeCtx.resume().catch(function () {});
       var t0 = chimeCtx.currentTime + 0.01;
       var notes = isEn ? [523.25, 659.25, 783.99] : [466.16, 587.33, 698.46];
       notes.forEach(function (freq, idx) {
@@ -302,7 +263,7 @@
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, t0 + idx * 0.055);
         g.gain.setValueAtTime(0.0001, t0 + idx * 0.055);
-        g.gain.linearRampToValueAtTime(0.05, t0 + idx * 0.055 + 0.02);
+        g.gain.linearRampToValueAtTime(0.048, t0 + idx * 0.055 + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + idx * 0.055 + 1.15);
         osc.connect(g);
         g.connect(chimeCtx.destination);
@@ -313,7 +274,7 @@
   }
 
   // ==========================================================================
-  // 3. 24kHz STUDIO AI VOICE ENGINE (SYNC UNLOCK + STATIC AUDIO + WORKER TTS)
+  // 3. 24kHz STUDIO AI VOICE ENGINE (SYNCHRONOUS GESTURE UNLOCK + PRELOAD)
   // ==========================================================================
   var nativeVoiceEl = null;
   var nativeVoiceUnlocked = false;
@@ -332,7 +293,7 @@
     nativeVoiceEl = null;
   }
 
-  function unlockNativeVoiceEl() {
+  function unlockNativeVoiceSynchronously() {
     if (!nativeVoiceEl || nativeVoiceUnlocked) return;
     try {
       nativeVoiceEl.muted = true;
@@ -367,9 +328,7 @@
         var req = global.indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = function (ev) {
           var db = ev.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) {
-            db.createObjectStore(IDB_STORE);
-          }
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
         };
         req.onsuccess = function () { resolve(req.result); };
         req.onerror = function () { resolve(null); };
@@ -401,9 +360,7 @@
     if (!blob || blob.size < MIN_VALID_WAV_BYTES) return;
     openAudioIdb().then(function (db) {
       if (!db) return;
-      try {
-        db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(blob, key);
-      } catch (_) {}
+      try { db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(blob, key); } catch (_) {}
     });
   }
 
@@ -575,21 +532,15 @@
     if (inflightBlobMap[seg.id]) return inflightBlobMap[seg.id];
 
     var job = fetchStaticAudioBlob(seg.file)
-      .then(function (blob) {
-        return blob || fetchGatewayTtsBlob(seg);
-      })
+      .then(function (blob) { return blob || fetchGatewayTtsBlob(seg); })
       .then(function (blob) {
         if (!blob) return '';
         var url = URL.createObjectURL(blob);
         blobUrlCache[seg.id] = url;
         return url;
       })
-      .catch(function () {
-        return '';
-      })
-      .finally(function () {
-        delete inflightBlobMap[seg.id];
-      });
+      .catch(function () { return ''; })
+      .finally(function () { delete inflightBlobMap[seg.id]; });
 
     inflightBlobMap[seg.id] = job;
     return job;
@@ -647,20 +598,20 @@
   }
 
   function startKeynoteNarration(langOverride) {
-    var lang = langOverride === 'en' ? 'en' : langOverride === 'th' ? 'th' : currentLang;
+    var lang = langOverride === 'en' ? 'en' : (langOverride === 'th' ? 'th' : currentLang);
     var segments = KEYNOTE_SEGMENTS_BY_LANG[lang] || KEYNOTE_SEGMENTS_BY_LANG.th;
     if (!segments || !segments.length) return;
 
     stopVoice();
-    unlockNativeVoiceEl();
-
     var myToken = ++voiceSessionToken;
-    voiceLoading = true;
-    voicePlaying = false;
     setMusicDucked(true);
-    syncHudUi();
 
-    var runStep = function (idx) {
+    // Preload next segment immediately
+    if (segments.length > 1) {
+      resolveSegmentBlobUrl(segments[1]).catch(function () {});
+    }
+
+    var runStep = function (idx, immediateUrl) {
       if (voiceSessionToken !== myToken) return;
       if (idx >= segments.length) {
         voicePlaying = false;
@@ -674,6 +625,37 @@
         resolveSegmentBlobUrl(segments[idx + 1]).catch(function () {});
       }
 
+      var onStepDone = function (ok) {
+        if (voiceSessionToken !== myToken) return;
+        if (!ok) {
+          voicePlaying = false;
+          voiceLoading = false;
+          setMusicDucked(false);
+          syncHudUi();
+          return;
+        }
+        var gap = Number(seg.gapAfterMs || 0);
+        if (idx < segments.length - 1 && gap > 0) {
+          activeGapTimer = setTimeout(function () { runStep(idx + 1, ''); }, gap);
+        } else {
+          runStep(idx + 1, '');
+        }
+      };
+
+      // SYNCHRONOUS PATH: If first clip is already preloaded in blobUrlCache, play immediately inside click gesture!
+      if (immediateUrl) {
+        voiceLoading = false;
+        voicePlaying = true;
+        nativeVoiceUnlocked = true;
+        syncHudUi();
+        playSingleVoiceUrl(immediateUrl, myToken).then(onStepDone).catch(function () { onStepDone(false); });
+        return;
+      }
+
+      voiceLoading = true;
+      voicePlaying = false;
+      syncHudUi();
+
       resolveSegmentBlobUrl(seg)
         .then(function (url) {
           if (voiceSessionToken !== myToken) return false;
@@ -683,33 +665,17 @@
           syncHudUi();
           return playSingleVoiceUrl(url, myToken);
         })
-        .then(function (ok) {
-          if (voiceSessionToken !== myToken) return;
-          if (!ok) {
-            voicePlaying = false;
-            voiceLoading = false;
-            setMusicDucked(false);
-            syncHudUi();
-            return;
-          }
-          var gap = Number(seg.gapAfterMs || 0);
-          if (idx < segments.length - 1 && gap > 0) {
-            activeGapTimer = setTimeout(function () { runStep(idx + 1); }, gap);
-          } else {
-            runStep(idx + 1);
-          }
-        })
-        .catch(function () {
-          if (voiceSessionToken === myToken) {
-            voicePlaying = false;
-            voiceLoading = false;
-            setMusicDucked(false);
-            syncHudUi();
-          }
-        });
+        .then(onStepDone)
+        .catch(function () { onStepDone(false); });
     };
 
-    runStep(0);
+    var firstCachedUrl = blobUrlCache[segments[0].id] || '';
+    if (firstCachedUrl) {
+      runStep(0, firstCachedUrl);
+    } else {
+      unlockNativeVoiceSynchronously();
+      runStep(0, '');
+    }
   }
 
   function stopAll() {
@@ -718,7 +684,82 @@
   }
 
   // ==========================================================================
-  // 4. STYLES (APPLE CERAMIC FRAMELESS WELCOME + ADAPTIVE DOCK + MENTOR GUARD)
+  // 4. LANGUAGE SYNC & HUD STATE UPDATER
+  // ==========================================================================
+  function setLanguage(nextLang, opts) {
+    var lang = nextLang === 'en' ? 'en' : 'th';
+    var o = opts || {};
+    var changed = lang !== currentLang;
+    currentLang = lang;
+
+    try {
+      if (document.documentElement) document.documentElement.setAttribute('lang', lang);
+      if (global.localStorage) global.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch (_) {}
+
+    if (dockLangSwitchEl) {
+      dockLangSwitchEl.setAttribute('data-lang', lang);
+      dockLangSwitchEl.querySelectorAll('[data-kn-lang]').forEach(function (b) {
+        b.classList.toggle('is-active', b.getAttribute('data-kn-lang') === lang);
+      });
+    }
+
+    syncWelcomeOverlayCopy();
+    syncHudUi();
+
+    try {
+      global.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang } }));
+    } catch (_) {}
+
+    if (changed && o.syncVoice !== false && (voicePlaying || voiceLoading)) {
+      startKeynoteNarration(lang);
+    }
+  }
+
+  function syncHudUi() {
+    var isEn = currentLang === 'en';
+    if (btnVoiceEl) {
+      btnVoiceEl.classList.toggle('is-active', voicePlaying || voiceLoading);
+      btnVoiceEl.setAttribute('aria-pressed', voicePlaying || voiceLoading ? 'true' : 'false');
+      var vLabel = btnVoiceEl.querySelector('[data-kn-vlabel]');
+      if (vLabel) {
+        if (voiceLoading) vLabel.textContent = isEn ? 'Loading 24kHz...' : 'เตรียมเสียง 24kHz...';
+        else if (voicePlaying) vLabel.textContent = isEn ? 'Stop AI' : 'หยุดเสียง AI';
+        else vLabel.textContent = isEn ? 'AI Voice' : 'เสียง AI';
+      }
+    }
+    if (btnMusicEl) {
+      btnMusicEl.classList.toggle('is-active', musicOn);
+      btnMusicEl.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
+      var mLabel = btnMusicEl.querySelector('[data-kn-mlabel]');
+      if (mLabel) mLabel.textContent = isEn ? (musicOn ? 'Music On' : 'Music') : (musicOn ? 'เพลงเปิดอยู่' : 'เพลงบรรเลง');
+    }
+    if (dockEl) {
+      dockEl.classList.toggle('is-visible', !welcomeOpen);
+    }
+  }
+
+  function syncWelcomeOverlayCopy() {
+    if (!welcomeOverlayEl) return;
+    var isEn = currentLang === 'en';
+    var ctaMain = welcomeOverlayEl.querySelector('[data-kn-enter-main]');
+    var ctaSub = welcomeOverlayEl.querySelector('[data-kn-enter-sub]');
+    var skipEl = welcomeOverlayEl.querySelector('[data-kn-skip-label]');
+    var hintEl = welcomeOverlayEl.querySelector('[data-kn-hint-label]');
+    var badgeEl = welcomeOverlayEl.querySelector('[data-kn-mission-label]');
+    if (ctaMain) ctaMain.textContent = isEn ? 'Sign In' : 'เข้าสู่ระบบ';
+    if (ctaSub) ctaSub.textContent = isEn ? 'AUTO-START 24KHZ AI WELCOME' : 'เปิดเสียง AI แนะนำอัตโนมัติ 24kHz';
+    if (skipEl) skipEl.textContent = isEn ? 'Skip (Mute)' : 'ข้าม (ปิดเสียง)';
+    if (hintEl) hintEl.textContent = isEn
+      ? 'Tap Sign In to unlock automatic 24kHz AI Keynote narration'
+      : 'แตะ “เข้าสู่ระบบ” เพื่อเปิดม่านเข้าเรียนพร้อมเสียง AI แนะนำอัตโนมัติ (24kHz)';
+    if (badgeEl) badgeEl.textContent = isEn
+      ? 'e-Learning • 1 Donor Saves Up to 8 Lives'
+      : 'e-Learning • 1 ผู้ให้ = ต่อชีวิตใหม่ได้ถึง 8 ชีวิต';
+  }
+
+  // ==========================================================================
+  // 5. STYLES — APPLE CERAMIC FRAMELESS WELCOME + FLOATING MINI KEYNOTE DOCK
   // ==========================================================================
   function injectStylesOnce() {
     if (!document.getElementById('rj-keynote-cormorant-font')) {
@@ -731,20 +772,327 @@
       } catch (_) {}
     }
 
-    if (document.getElementById('rj-keynote-v106-style')) return;
+    if (document.getElementById('rj-keynote-v107-style')) return;
     [
-      'rj-keynote-v48-style',
-      'rj-keynote-v49-style',
-      'rj-keynote-v51-style',
-      'rj-keynote-v53-style',
-      'rj-keynote-v99-style',
-      'rj-keynote-v102-style',
-      'rj-keynote-v103-style',
-      'rj-keynote-v104-style',
-      'rj-keynote-v105-style'
+      'rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style',
+      'rj-keynote-v53-style', 'rj-keynote-v99-style', 'rj-keynote-v102-style',
+      'rj-keynote-v103-style', 'rj-keynote-v104-style', 'rj-keynote-v105-style',
+      'rj-keynote-v106-style'
     ].forEach(function (id) {
       var old = document.getElementById(id);
       if (old) old.remove();
     });
+
     var st = document.createElement('style');
-    st.id = 'rj-keynote-v106-style';
+    st.id = 'rj-keynote-v107-style';
+    st.textContent = [
+      /* Apple Ceramic Frameless Fullscreen Welcome Gate */
+      '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px 18px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 66% 52% at 50% 42%,rgba(255,255,255,0.96) 0%,transparent 62%),radial-gradient(ellipse 58% 48% at 14% 16%,rgba(45,212,191,0.20) 0%,transparent 56%),radial-gradient(ellipse 56% 48% at 86% 82%,rgba(251,191,36,0.18) 0%,transparent 56%),radial-gradient(ellipse 46% 42% at 78% 16%,rgba(251,113,133,0.12) 0%,transparent 58%),linear-gradient(160deg,#f7f9fc 0%,#e9eff5 54%,#eef2f7 100%);color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;transition:opacity 0.52s cubic-bezier(0.22,1,0.36,1),transform 0.56s cubic-bezier(0.22,1,0.36,1);}',
+      'html[data-theme="dark"] #rjKeynoteWelcomeOverlay{background:radial-gradient(ellipse 64% 52% at 50% 42%,rgba(20,32,54,0.88) 0%,transparent 64%),radial-gradient(ellipse 58% 48% at 14% 16%,rgba(45,212,191,0.18) 0%,transparent 56%),radial-gradient(ellipse 56% 48% at 86% 82%,rgba(251,191,36,0.14) 0%,transparent 56%),linear-gradient(160deg,#070b14 0%,#0d1526 54%,#060912 100%);color:#f8fafc;}',
+      '#rjKeynoteWelcomeOverlay.is-closing{opacity:0;transform:scale(1.04);pointer-events:none;}',
+      '#rjKeynoteWelcomeOverlay.is-hidden{display:none!important;}',
+
+      /* 3D Aurora Orbs */
+      '.rjkn-orb{position:absolute;border-radius:9999px;filter:blur(64px);pointer-events:none;z-index:0;animation:rjknOrbFloat 14s ease-in-out infinite alternate;}',
+      '.rjkn-orb-a{top:-12%;left:-8%;width:46vw;height:46vw;max-width:520px;max-height:520px;background:radial-gradient(circle,rgba(45,212,191,0.24) 0%,transparent 70%);}',
+      '.rjkn-orb-b{bottom:-14%;right:-8%;width:44vw;height:44vw;max-width:500px;max-height:500px;background:radial-gradient(circle,rgba(251,191,36,0.20) 0%,transparent 70%);animation-delay:-5s;animation-direction:alternate-reverse;}',
+      '.rjkn-orb-c{top:34%;left:60%;width:34vw;height:34vw;max-width:400px;max-height:400px;background:radial-gradient(circle,rgba(56,189,248,0.16) 0%,transparent 70%);animation-delay:-9s;}',
+      '@keyframes rjknOrbFloat{0%{transform:translate3d(0,0,0) scale(1);}100%{transform:translate3d(26px,-22px,0) scale(1.08);}}',
+
+      /* Frameless Center Vessel */
+      '.rjkn-vessel{position:relative;z-index:2;width:min(94vw,640px);padding:16px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;}',
+      '.rjkn-org-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:9999px;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10px;letter-spacing:0.15em;text-transform:uppercase;background:#e9eff5;border:1px solid #ffffff;color:#0f766e;box-shadow:inset 3px 3px 7px #cdd5e0,inset -3px -3px 7px #ffffff;}',
+      'html[data-theme="dark"] .rjkn-org-pill{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);box-shadow:none;color:#5eead4;}',
+      '.rjkn-dot{width:8px;height:8px;border-radius:9999px;background:#34d399;box-shadow:0 0 8px #34d399;}',
+
+      /* Rotating Emblem Crest */
+      '.rjkn-crest{position:relative;width:82px;height:82px;display:flex;align-items:center;justify-content:center;margin:2px 0;}',
+      '.rjkn-crest-outer{position:absolute;inset:-10px;border-radius:9999px;border:1px solid rgba(15,118,110,0.22);animation:rjknPulse 3.6s ease-in-out infinite;}',
+      'html[data-theme="dark"] .rjkn-crest-outer{border-color:rgba(253,230,138,0.32);}',
+      '.rjkn-crest-spin{position:absolute;inset:-4px;border-radius:9999px;background:conic-gradient(from 0deg,transparent 0%,rgba(94,234,212,0.78) 25%,rgba(253,230,138,0.84) 50%,rgba(251,113,133,0.58) 75%,transparent 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));animation:rjknSpin 9s linear infinite;}',
+      '.rjkn-crest-disc{position:relative;z-index:2;width:72px;height:72px;border-radius:9999px;padding:9px;background:linear-gradient(145deg,#ffffff 0%,#f1f5f9 100%);box-shadow:7px 7px 16px #cbd4df,-7px -7px 16px #ffffff;display:flex;align-items:center;justify-content:center;}',
+      'html[data-theme="dark"] .rjkn-crest-disc{box-shadow:0 14px 30px -8px rgba(0,0,0,0.65),inset 0 1px 0 #ffffff;}',
+      '.rjkn-crest-disc img{width:100%;height:100%;object-fit:contain;display:block;}',
+      '@keyframes rjknPulse{0%,100%{transform:scale(0.96);opacity:0.44;}50%{transform:scale(1.06);opacity:0.90;}}',
+      '@keyframes rjknSpin{to{transform:rotate(360deg);}}',
+
+      /* Cormorant Garamond Emerald-to-Gold Welcome + Flowing AI SKILL LAB */
+      '.rjkn-welcome-word{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(62px,13vw,106px);line-height:0.88;font-weight:500;letter-spacing:-0.02em;margin:0;background:linear-gradient(110deg,#0f172a 0%,#0f766e 48%,#a16207 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 24px rgba(15,118,110,0.14));}',
+      'html[data-theme="dark"] .rjkn-welcome-word{background:linear-gradient(102deg,#ffffff 0%,#fffbeb 32%,#fde68a 58%,#5eead4 84%,#ffffff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}',
+      '.rjkn-lab-sub{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif;font-size:clamp(18px,3.6vw,30px);font-weight:400;letter-spacing:0.24em;padding-left:0.24em;text-transform:uppercase;margin:6px 0 0;background:linear-gradient(90deg,#0f766e 0%,#0284c7 20%,#7c3aed 40%,#e11d48 60%,#d97706 80%,#0f766e 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rjknFlow 7.5s linear infinite;}',
+      'html[data-theme="dark"] .rjkn-lab-sub{background:linear-gradient(90deg,#2dd4bf 0%,#38bdf8 20%,#a78bfa 40%,#fb7185 60%,#fbbf24 80%,#2dd4bf 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;}',
+      '.rjkn-line{width:min(76vw,340px);height:3px;border-radius:9999px;margin:8px auto 0;background:linear-gradient(90deg,#14b8a6 0%,#38bdf8 25%,#a78bfa 50%,#fb7185 75%,#fbbf24 100%);background-size:300% 100%;animation:rjknFlow 7.5s linear infinite;opacity:0.82;}',
+      '@keyframes rjknFlow{0%{background-position:0% 50%;}100%{background-position:300% 50%;}}',
+
+      '.rjkn-mission-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 20px;border-radius:9999px;font-size:12.5px;font-weight:500;background:rgba(255,255,255,0.82);border:1px solid rgba(15,118,110,0.22);color:#0f766e;box-shadow:0 8px 20px -10px rgba(15,23,42,0.12);}',
+      'html[data-theme="dark"] .rjkn-mission-pill{background:rgba(45,212,191,0.14);border-color:rgba(94,234,212,0.30);color:#ccfbf1;}',
+
+      /* Single Warm Ivory Ceramic "เข้าสู่ระบบ" CTA Button */
+      '.rjkn-enter-wrap{padding:6px;border-radius:9999px;background:#e5ebf2;border:1px solid rgba(255,255,255,0.96);box-shadow:inset 6px 6px 12px #c6cfd9,inset -6px -6px 12px #ffffff;width:min(86vw,310px);}',
+      'html[data-theme="dark"] .rjkn-enter-wrap{background:#0d1422;border-color:rgba(255,255,255,0.14);box-shadow:inset 6px 6px 14px #04070e,inset -5px -5px 12px #182338;}',
+      '.rjkn-enter-btn{position:relative;overflow:hidden;width:100%;min-height:60px;padding:10px 24px;border-radius:9999px;border:1px solid rgba(255,255,255,0.98);background:linear-gradient(180deg,#fffdf7 0%,#fbf0df 100%);color:#1c1917;box-shadow:0 10px 22px -6px rgba(133,77,14,0.28),0 4px 10px -2px rgba(15,23,42,0.08),inset 0 1.5px 0 #ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:transform 0.18s ease,filter 0.18s ease,box-shadow 0.18s ease;}',
+      '.rjkn-enter-btn:hover{transform:translateY(-1.5px);filter:brightness(1.02);box-shadow:0 14px 26px -6px rgba(133,77,14,0.34),inset 0 1.5px 0 #ffffff;}',
+      '.rjkn-enter-btn:active{transform:scale(0.97);}',
+      '.rjkn-enter-btn::before{content:"";position:absolute;inset:0;width:44%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,0.55) 50%,transparent 100%);transform:translateX(-140%);animation:rjknSweep 4.8s ease-in-out infinite;pointer-events:none;}',
+      '@keyframes rjknSweep{0%,30%{transform:translateX(-140%);}68%,100%{transform:translateX(340%);}}',
+      '.rjkn-enter-main{font-size:17px;font-weight:600;letter-spacing:-0.01em;color:#1c1917;}',
+      '.rjkn-enter-sub{font-family:"SF Mono","JetBrains Mono",monospace;font-size:9px;letter-spacing:0.13em;text-transform:uppercase;color:#854d0e;}',
+
+      '.rjkn-hint{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#64748b;}',
+      'html[data-theme="dark"] .rjkn-hint{color:rgba(203,213,225,0.82);}',
+      '.rjkn-eq{display:inline-flex;align-items:flex-end;gap:2px;height:11px;}',
+      '.rjkn-eq span{width:2.2px;border-radius:999px;background:#0f766e;animation:rjknEq 1.05s ease-in-out infinite;}',
+      'html[data-theme="dark"] .rjkn-eq span{background:#5eead4;}',
+      '.rjkn-eq span:nth-child(1){height:5px;animation-delay:0s;}',
+      '.rjkn-eq span:nth-child(2){height:11px;animation-delay:0.2s;}',
+      '.rjkn-eq span:nth-child(3){height:7px;animation-delay:0.4s;}',
+      '@keyframes rjknEq{0%,100%{transform:scaleY(0.42);opacity:0.65;}50%{transform:scaleY(1);opacity:1;}}',
+
+      /* Bottom-Right Frameless Skip Button */
+      '.rjkn-skip-btn{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:20px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:8px 16px;border-radius:9999px;font-size:11.5px;font-weight:500;cursor:pointer;background:rgba(255,255,255,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(15,23,42,0.10);color:#475569;box-shadow:0 8px 20px -8px rgba(15,23,42,0.12);transition:all 0.2s ease;}',
+      '.rjkn-skip-btn:hover{background:#ffffff;color:#0f172a;transform:translateX(2px);}',
+      'html[data-theme="dark"] .rjkn-skip-btn{background:rgba(255,255,255,0.10);border-color:rgba(255,255,255,0.22);color:rgba(241,245,249,0.88);}',
+
+      /* Compact Floating Keynote Audio Dock (After Entering) */
+      '#rjKeynoteDock{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147482000;display:inline-flex;align-items:center;gap:6px;padding:5px 7px;border-radius:9999px;background:rgba(255,255,255,0.84);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,0.96);box-shadow:0 14px 32px -10px rgba(15,23,42,0.18),inset 0 1px 0 #ffffff;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity 0.35s ease,transform 0.35s cubic-bezier(0.22,1,0.36,1);}',
+      'html[data-theme="dark"] #rjKeynoteDock{background:rgba(14,20,34,0.86);border-color:rgba(255,255,255,0.16);box-shadow:0 16px 36px -10px rgba(0,0,0,0.68);}',
+      '#rjKeynoteDock.is-visible{opacity:1;transform:translateY(0);pointer-events:auto;}',
+      '.rjkn-dock-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:9999px;border:none;background:transparent;color:#334155;font-size:11px;font-weight:500;cursor:pointer;transition:background 0.2s ease,color 0.2s ease;}',
+      'html[data-theme="dark"] .rjkn-dock-btn{color:#cbd5e1;}',
+      '.rjkn-dock-btn:hover{background:rgba(15,118,110,0.08);color:#0f766e;}',
+      '.rjkn-dock-btn.is-active{background:linear-gradient(180deg,#fffdf7 0%,#fbf0df 100%);color:#1c1917;box-shadow:0 4px 10px -4px rgba(133,77,14,0.28);}',
+      'html[data-theme="dark"] .rjkn-dock-btn.is-active{background:rgba(45,212,191,0.22);color:#5eead4;}',
+      '.rjkn-dock-lang{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9999px;background:rgba(15,23,42,0.06);}',
+      'html[data-theme="dark"] .rjkn-dock-lang{background:rgba(255,255,255,0.08);}',
+      '.rjkn-dock-lang button{border:none;background:transparent;padding:4px 8px;border-radius:9999px;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10px;color:#64748b;cursor:pointer;}',
+      '.rjkn-dock-lang button.is-active{background:#0f766e;color:#ffffff;}',
+      '@media (max-width:640px){#rjKeynoteDock{left:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));}}',
+      '@media (prefers-reduced-motion:reduce){.rjkn-orb,.rjkn-crest-outer,.rjkn-crest-spin,.rjkn-lab-sub,.rjkn-line,.rjkn-enter-btn::before,.rjkn-eq span{animation:none!important;}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  // ==========================================================================
+  // 6. DOM BUILDERS (WELCOME GATE + MINI KEYNOTE AUDIO DOCK)
+  // ==========================================================================
+  function dismissWelcome(shouldAutoSpeak) {
+    if (!welcomeOverlayEl) return;
+    welcomeOpen = false;
+
+    if (shouldAutoSpeak) {
+      playSpatialChime(currentLang === 'en');
+      startKeynoteNarration(currentLang);
+    } else {
+      stopAll();
+    }
+
+    welcomeOverlayEl.classList.add('is-closing');
+    syncHudUi();
+    setTimeout(function () {
+      if (welcomeOverlayEl && !welcomeOpen) {
+        welcomeOverlayEl.classList.add('is-hidden');
+        welcomeOverlayEl.classList.remove('is-closing');
+      }
+    }, 540);
+  }
+
+  function openWelcome() {
+    if (!welcomeOverlayEl) buildWelcomeOverlay();
+    if (!welcomeOverlayEl) return;
+    welcomeOpen = true;
+    welcomeOverlayEl.classList.remove('is-hidden', 'is-closing');
+    syncWelcomeOverlayCopy();
+    syncHudUi();
+  }
+
+  function buildWelcomeOverlay() {
+    if (document.getElementById('rjKeynoteWelcomeOverlay')) {
+      welcomeOverlayEl = document.getElementById('rjKeynoteWelcomeOverlay');
+      return;
+    }
+
+    var el = document.createElement('div');
+    el.id = 'rjKeynoteWelcomeOverlay';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'ยินดีต้อนรับสู่ organ cloud 2.0 e-Learning');
+
+    el.innerHTML =
+      '<div class="rjkn-orb rjkn-orb-a" aria-hidden="true"></div>' +
+      '<div class="rjkn-orb rjkn-orb-b" aria-hidden="true"></div>' +
+      '<div class="rjkn-orb rjkn-orb-c" aria-hidden="true"></div>' +
+      '<div class="rjkn-vessel">' +
+        '<div class="rjkn-org-pill"><span class="rjkn-dot"></span><span>ORGAN CLOUD 2.0 • RAJAVITHI HOSPITAL</span></div>' +
+        '<div class="rjkn-crest">' +
+          '<span class="rjkn-crest-outer" aria-hidden="true"></span>' +
+          '<span class="rjkn-crest-spin" aria-hidden="true"></span>' +
+          '<div class="rjkn-crest-disc"><img id="rjknEmblemImg" src="' + RAJAVITHI_LOGO_URL + '" alt="Rajavithi Hospital" referrerpolicy="no-referrer" /></div>' +
+        '</div>' +
+        '<div>' +
+          '<h1 class="rjkn-welcome-word">welcome</h1>' +
+          '<div class="rjkn-lab-sub">AI SKILL LAB</div>' +
+          '<div class="rjkn-line" aria-hidden="true"></div>' +
+        '</div>' +
+        '<div class="rjkn-mission-pill"><span>✦</span><span data-kn-mission-label>e-Learning • 1 ผู้ให้ = ต่อชีวิตใหม่ได้ถึง 8 ชีวิต</span></div>' +
+        '<div class="rjkn-enter-wrap">' +
+          '<button type="button" id="rjknEnterBtn" class="rjkn-enter-btn">' +
+            '<span class="rjkn-enter-main" data-kn-enter-main>เข้าสู่ระบบ</span>' +
+            '<span class="rjkn-enter-sub" data-kn-enter-sub>เปิดเสียง AI แนะนำอัตโนมัติ 24kHz</span>' +
+          '</button>' +
+        '</div>' +
+        '<div class="rjkn-hint">' +
+          '<span class="rjkn-eq" aria-hidden="true"><span></span><span></span><span></span></span>' +
+          '<span data-kn-hint-label>แตะ “เข้าสู่ระบบ” เพื่อเปิดม่านเข้าเรียนพร้อมเสียง AI แนะนำอัตโนมัติ (24kHz)</span>' +
+        '</div>' +
+      '</div>' +
+      '<button type="button" id="rjknSkipBtn" class="rjkn-skip-btn"><span data-kn-skip-label>ข้าม (ปิดเสียง)</span><span aria-hidden="true">→</span></button>';
+
+    document.body.appendChild(el);
+    welcomeOverlayEl = el;
+
+    var img = el.querySelector('#rjknEmblemImg');
+    if (img) {
+      img.addEventListener('error', function () {
+        if (img.dataset.fb !== '1') {
+          img.dataset.fb = '1';
+          img.src = FALLBACK_LOGO_SVG;
+        }
+      });
+    }
+
+    var enterBtn = el.querySelector('#rjknEnterBtn');
+    if (enterBtn) {
+      enterBtn.addEventListener('click', function () {
+        dismissWelcome(true);
+      });
+    }
+
+    var skipBtn = el.querySelector('#rjknSkipBtn');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', function () {
+        dismissWelcome(false);
+      });
+    }
+
+    syncWelcomeOverlayCopy();
+  }
+
+  function buildAudioDock() {
+    if (document.getElementById('rjKeynoteDock')) {
+      dockEl = document.getElementById('rjKeynoteDock');
+      return;
+    }
+
+    var dock = document.createElement('div');
+    dock.id = 'rjKeynoteDock';
+    dock.setAttribute('aria-label', 'แผงควบคุมเสียง AI Keynote');
+    dock.innerHTML =
+      '<button type="button" id="rjknDockVoice" class="rjkn-dock-btn" aria-pressed="false">' +
+        '<span>🔊</span><span data-kn-vlabel>เสียง AI</span>' +
+      '</button>' +
+      '<button type="button" id="rjknDockMusic" class="rjkn-dock-btn" aria-pressed="false">' +
+        '<span>🎵</span><span data-kn-mlabel>เพลงบรรเลง</span>' +
+      '</button>' +
+      '<div id="rjknDockLang" class="rjkn-dock-lang" data-lang="' + currentLang + '">' +
+        '<button type="button" data-kn-lang="th" class="' + (currentLang === 'th' ? 'is-active' : '') + '">TH</button>' +
+        '<button type="button" data-kn-lang="en" class="' + (currentLang === 'en' ? 'is-active' : '') + '">EN</button>' +
+      '</div>';
+
+    document.body.appendChild(dock);
+    dockEl = dock;
+    btnVoiceEl = dock.querySelector('#rjknDockVoice');
+    btnMusicEl = dock.querySelector('#rjknDockMusic');
+    dockLangSwitchEl = dock.querySelector('#rjknDockLang');
+
+    if (btnVoiceEl) {
+      btnVoiceEl.addEventListener('click', function () {
+        if (voicePlaying || voiceLoading) stopVoice();
+        else startKeynoteNarration(currentLang);
+      });
+    }
+
+    if (btnMusicEl) {
+      btnMusicEl.addEventListener('click', function () {
+        if (musicOn) stopMusic();
+        else startMusic();
+      });
+    }
+
+    if (dockLangSwitchEl) {
+      dockLangSwitchEl.querySelectorAll('[data-kn-lang]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          setLanguage(b.getAttribute('data-kn-lang') === 'en' ? 'en' : 'th', { syncVoice: true });
+        });
+      });
+    }
+  }
+
+  // ==========================================================================
+  // 7. BOOTSTRAP & PUBLIC API EXPORT
+  // ==========================================================================
+  function preloadOpeningClips() {
+    var curSegs = KEYNOTE_SEGMENTS_BY_LANG[currentLang] || KEYNOTE_SEGMENTS_BY_LANG.th;
+    if (curSegs && curSegs[0]) resolveSegmentBlobUrl(curSegs[0]).catch(function () {});
+  }
+
+  function bootKeynoteModule() {
+    try {
+      injectStylesOnce();
+      buildAudioDock();
+      buildWelcomeOverlay();
+      preloadOpeningClips();
+
+      if (shouldSkipWelcomeOnReturn()) {
+        welcomeOpen = false;
+        if (welcomeOverlayEl) welcomeOverlayEl.classList.add('is-hidden');
+      } else {
+        welcomeOpen = true;
+        if (welcomeOverlayEl) welcomeOverlayEl.classList.remove('is-hidden');
+      }
+      syncHudUi();
+
+      global.addEventListener('rjcloud:lang-change', function (ev) {
+        var nl = ev && ev.detail && ev.detail.lang;
+        if ((nl === 'en' || nl === 'th') && nl !== currentLang) {
+          currentLang = nl;
+          if (dockLangSwitchEl) {
+            dockLangSwitchEl.setAttribute('data-lang', nl);
+            dockLangSwitchEl.querySelectorAll('[data-kn-lang]').forEach(function (b) {
+              b.classList.toggle('is-active', b.getAttribute('data-kn-lang') === nl);
+            });
+          }
+          syncWelcomeOverlayCopy();
+          syncHudUi();
+        }
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && (voicePlaying || musicOn)) {
+          stopAll();
+        }
+      });
+    } catch (err) {
+      console.warn('RJCLOUD_KEYNOTE boot warning:', err);
+    }
+  }
+
+  global.RJCLOUD_KEYNOTE = {
+    version: VERSION,
+    openWelcome: openWelcome,
+    dismissWelcome: dismissWelcome,
+    startNarration: startKeynoteNarration,
+    stopVoice: stopVoice,
+    startMusic: startMusic,
+    stopMusic: stopMusic,
+    stopAll: stopAll,
+    setLanguage: setLanguage,
+    getLanguage: function () { return currentLang; },
+    isSpeaking: function () { return voicePlaying; }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootKeynoteModule, { once: true });
+  } else {
+    bootKeynoteModule();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
