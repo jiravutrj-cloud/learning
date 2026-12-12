@@ -62,11 +62,13 @@
     })();
   </script>
 
-  <!-- 2. Fonts & Tailwind CSS -->
+  <!-- 2. Fonts, Tailwind CSS & Preload React 18 UMD (jsDelivr Primary + 3-CDN Fallback ใน Bootloader) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
 
   <!-- 3. Three.js r165 ESM Import Map สำหรับ skilllab-fx-engine.js -->
   <script type="importmap">
@@ -372,15 +374,16 @@
       };
       var FIRESTORE_APP_ID = 'rjcloud-organ-2027';
 
+      /* ลำดับ CDN สำหรับ React 18 UMD (jsDelivr -> cdnjs -> unpkg) */
       var REACT_CDNS = [
-        'https://unpkg.com/react@18.3.1/umd/react.production.min.js',
         'https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js'
+        'https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js',
+        'https://unpkg.com/react@18.3.1/umd/react.production.min.js'
       ];
       var REACT_DOM_CDNS = [
-        'https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js',
         'https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js'
+        'https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js',
+        'https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js'
       ];
 
       function showBootFailure(title, detail) {
@@ -406,7 +409,7 @@
             clearTimeout(tm);
             resolve(ok);
           };
-          var tm = setTimeout(function () { fin(false); }, timeoutMs || 8000);
+          var tm = setTimeout(function () { fin(false); }, timeoutMs || 5500);
           s.src = url;
           if (/^https?:\/\//i.test(url)) s.crossOrigin = 'anonymous';
           s.onload = function () { fin(true); };
@@ -418,7 +421,7 @@
       async function loadFirstWorking(urls, checkFn) {
         if (checkFn()) return true;
         for (var i = 0; i < urls.length; i++) {
-          await loadScriptOnce(urls[i], 7500);
+          await loadScriptOnce(urls[i], 5000);
           if (checkFn()) return true;
         }
         return checkFn();
@@ -472,7 +475,7 @@
         for (var i = 0; i < urls.length; i++) {
           var url = urls[i];
           var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 9500) : null;
+          var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 8500) : null;
           try {
             var res = await fetch(url, {
               method: 'POST',
@@ -500,7 +503,7 @@
         return null;
       }
 
-      /* ระบุเลขใบอนุญาตผู้เรียน (ไม่เก็บ/แสดงข้อมูลส่วนบุคคลเกินจำเป็น ตามหลัก PDPA) */
+      /* ระบุเลขใบอนุญาตผู้เรียน (PDPA Zero-PII: อ้างอิงเฉพาะรหัสใบอนุญาตสำหรับคีย์เอกสาร) */
       function resolveLearnerLicense(userObj) {
         var clean = function (val) {
           return String(val || '').trim().replace(/[\/\\#?\[\]]+/g, '_');
@@ -533,46 +536,57 @@
         return '';
       }
 
-      /* ซิงก์ผลฝึก OSCE 5 แกน + Pre/Post Self-Efficacy ขึ้น Firebase Firestore (Lazy ESM + Timeout Safe) */
-      var firebaseCtxPromise = null;
-      function loadFirebaseContext() {
-        if (firebaseCtxPromise) return firebaseCtxPromise;
-        firebaseCtxPromise = (async function () {
+      /* โหลด Firebase v10.14.1 Compat UMD แบบ Lazy (ไม่ต้องใช้ ESM import() ใน classic script) */
+      var firebaseReadyPromise = null;
+      function ensureFirebaseCompatReady() {
+        if (firebaseReadyPromise) return firebaseReadyPromise;
+        firebaseReadyPromise = (async function () {
           var base = 'https://www.gstatic.com/firebasejs/10.14.1/';
-          var mods = await Promise.all([
-            import(base + 'firebase-app.js'),
-            import(base + 'firebase-auth.js'),
-            import(base + 'firebase-firestore.js')
-          ]);
-          var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
-          var existing = appMod.getApps();
-          var app = (existing && existing.length) ? existing[0] : appMod.initializeApp(FIREBASE_CONFIG);
-          var auth = authMod.getAuth(app);
-          if (!auth.currentUser) {
-            await authMod.signInAnonymously(auth);
+          if (!window.firebase || !window.firebase.initializeApp) {
+            var okApp = await loadScriptOnce(base + 'firebase-app-compat.js', 5500);
+            if (!okApp || !window.firebase) throw new Error('firebase_app_load_failed');
           }
-          var db = fsMod.getFirestore(app);
-          return { db: db, doc: fsMod.doc, getDoc: fsMod.getDoc, setDoc: fsMod.setDoc };
+          if (!window.firebase.auth) {
+            var okAuth = await loadScriptOnce(base + 'firebase-auth-compat.js', 5500);
+            if (!okAuth || !window.firebase.auth) throw new Error('firebase_auth_load_failed');
+          }
+          if (!window.firebase.firestore) {
+            var okFs = await loadScriptOnce(base + 'firebase-firestore-compat.js', 5500);
+            if (!okFs || !window.firebase.firestore) throw new Error('firebase_fs_load_failed');
+          }
+          var app = (window.firebase.apps && window.firebase.apps.length)
+            ? window.firebase.apps[0]
+            : window.firebase.initializeApp(FIREBASE_CONFIG);
+          var auth = app.auth();
+          if (!auth.currentUser) {
+            await auth.signInAnonymously();
+          }
+          return { app: app, db: app.firestore() };
         })().catch(function (err) {
-          firebaseCtxPromise = null;
+          firebaseReadyPromise = null;
           throw err;
         });
-        return firebaseCtxPromise;
+        return firebaseReadyPromise;
       }
 
+      /* ซิงก์ผลฝึก OSCE 5 แกน + Pre/Post Self-Efficacy ขึ้น Firestore (elearning_users/{license}) */
       async function syncSkillLabResultToFirestore(license, payload) {
         if (!window.__RJ_IS_REAL_HOST || !license) return { synced: false, reason: 'skipped' };
         var timeoutGuard = new Promise(function (resolve) {
           setTimeout(function () { resolve({ synced: false, reason: 'timeout' }); }, 6500);
         });
         var task = (async function () {
-          var ctx = await loadFirebaseContext();
-          var docRef = ctx.doc(ctx.db, 'artifacts', FIRESTORE_APP_ID, 'public', 'data', 'elearning_users', license);
+          var ctx = await ensureFirebaseCompatReady();
+          var docRef = ctx.db
+            .collection('artifacts').doc(FIRESTORE_APP_ID)
+            .collection('public').doc('data')
+            .collection('elearning_users').doc(license);
+
           var prevBest = 0;
           var prevAttempts = 0;
           try {
-            var snap = await ctx.getDoc(docRef);
-            if (snap && snap.exists()) {
+            var snap = await docRef.get();
+            if (snap && snap.exists) {
               var prev = snap.data() || {};
               prevBest = Number(prev.skillLabBestScore || 0);
               prevAttempts = Number(prev.skillLabAttempts || 0);
@@ -584,7 +598,7 @@
             skillLabBestScore: Math.max(prevBest, Number(payload.skillLabLastScore || 0)),
             skillLabAttempts: prevAttempts + 1
           });
-          await ctx.setDoc(docRef, finalPayload, { merge: true });
+          await docRef.set(finalPayload, { merge: true });
           return { synced: true, payload: finalPayload };
         })().catch(function (err) {
           return { synced: false, reason: (err && err.message) ? err.message : 'firestore_error' };
@@ -956,37 +970,43 @@
 
         var FALLBACK_SCENARIO = buildPreviewFallbackScenario();
         var RAW_SCENARIO = window.RJCLOUD_SKILLLAB_SCENARIO;
-        var SCENARIO = (RAW_SCENARIO && RAW_SCENARIO.OFFICIAL_CASE && Array.isArray(RAW_SCENARIO.TEN_STEPS) && RAW_SCENARIO.TEN_STEPS.length)
-          ? RAW_SCENARIO
+        var SCENARIO = (RAW_SCENARIO && typeof RAW_SCENARIO === 'object')
+          ? Object.assign({}, FALLBACK_SCENARIO, RAW_SCENARIO)
           : FALLBACK_SCENARIO;
         var AUDIO_MOD = window.RJCLOUD_SKILLLAB_AUDIO || null;
         var FX_MOD = window.RJCLOUD_SKILLLAB_FX || null;
-        var OFFICIAL_CASE = SCENARIO.OFFICIAL_CASE || FALLBACK_SCENARIO.OFFICIAL_CASE;
-        var TEN_STEPS = (Array.isArray(SCENARIO.TEN_STEPS) && SCENARIO.TEN_STEPS.length) ? SCENARIO.TEN_STEPS : FALLBACK_SCENARIO.TEN_STEPS;
-        var RADAR_AXES = (Array.isArray(SCENARIO.RADAR_AXES) && SCENARIO.RADAR_AXES.length) ? SCENARIO.RADAR_AXES : FALLBACK_SCENARIO.RADAR_AXES;
+        var OFFICIAL_CASE = (SCENARIO.OFFICIAL_CASE && SCENARIO.OFFICIAL_CASE.titleTH)
+          ? SCENARIO.OFFICIAL_CASE
+          : FALLBACK_SCENARIO.OFFICIAL_CASE;
+        var TEN_STEPS = (Array.isArray(SCENARIO.TEN_STEPS) && SCENARIO.TEN_STEPS.length)
+          ? SCENARIO.TEN_STEPS
+          : FALLBACK_SCENARIO.TEN_STEPS;
+        var RADAR_AXES = (Array.isArray(SCENARIO.RADAR_AXES) && SCENARIO.RADAR_AXES.length)
+          ? SCENARIO.RADAR_AXES
+          : FALLBACK_SCENARIO.RADAR_AXES;
 
-        /* React ErrorBoundary (Zero-Babel) กันหน้าจอขาวเงียบๆ เมื่อเกิดข้อผิดพลาดระหว่างเรนเดอร์ */
-        function SkillLabErrorBoundary(props) {
-          React.Component.call(this, props);
-          this.state = { hasError: false, errMsg: '' };
-        }
-        SkillLabErrorBoundary.prototype = Object.create(React.Component.prototype);
-        SkillLabErrorBoundary.prototype.constructor = SkillLabErrorBoundary;
-        SkillLabErrorBoundary.getDerivedStateFromError = function (err) {
-          return { hasError: true, errMsg: (err && err.message) ? err.message : String(err || 'Render error') };
-        };
-        SkillLabErrorBoundary.prototype.render = function () {
-          if (this.state.hasError) {
-            return h('div', { style: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' } },
-              h('div', { className: 'neu-card', style: { maxWidth: '420px', width: '100%', borderRadius: '28px', padding: '28px', textAlign: 'center' } },
-                h('div', { className: 'font-display neu-rose', style: { fontWeight: 700, fontSize: '18px', marginBottom: '8px' } }, 'พบข้อผิดพลาดขณะแสดงผลห้องฝึก'),
-                h('div', { className: 'neu-text-sub', style: { fontSize: '12px', marginBottom: '18px', lineHeight: 1.5, wordBreak: 'break-word' } }, this.state.errMsg),
-                h('button', { type: 'button', onClick: function () { window.location.reload(); }, className: 'neu-cta', style: { width: '100%', padding: '12px 20px', borderRadius: '999px', fontWeight: 700, fontSize: '14px', border: 'none' } }, 'โหลดหน้าใหม่อีกครั้ง')
-              )
-            );
+        /* React 18 ErrorBoundary (ES6 class มาตรฐาน) */
+        class SkillLabErrorBoundary extends React.Component {
+          constructor(props) {
+            super(props);
+            this.state = { hasError: false, errMsg: '' };
           }
-          return this.props.children;
-        };
+          static getDerivedStateFromError(err) {
+            return { hasError: true, errMsg: (err && err.message) ? err.message : String(err || 'Render error') };
+          }
+          render() {
+            if (this.state.hasError) {
+              return h('div', { style: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' } },
+                h('div', { className: 'neu-card', style: { maxWidth: '420px', width: '100%', borderRadius: '28px', padding: '28px', textAlign: 'center' } },
+                  h('div', { className: 'font-display neu-rose', style: { fontWeight: 700, fontSize: '18px', marginBottom: '8px' } }, 'พบข้อผิดพลาดขณะแสดงผลห้องฝึก'),
+                  h('div', { className: 'neu-text-sub', style: { fontSize: '12px', marginBottom: '18px', lineHeight: 1.5, wordBreak: 'break-word' } }, this.state.errMsg),
+                  h('button', { type: 'button', onClick: function () { window.location.reload(); }, className: 'neu-cta', style: { width: '100%', padding: '12px 20px', borderRadius: '999px', fontWeight: 700, fontSize: '14px', border: 'none' } }, 'โหลดหน้าใหม่อีกครั้ง')
+                )
+              );
+            }
+            return this.props.children;
+          }
+        }
 
         function SkillLabApp() {
           var userInfoRef = useRef(null);
@@ -1171,19 +1191,27 @@
           /* สร้าง Audio Engine ครั้งเดียวด้วย Primary Cloudflare Worker Gateway */
           useEffect(function () {
             if (AUDIO_MOD && typeof AUDIO_MOD.createEngine === 'function' && !audioEngineRef.current) {
-              audioEngineRef.current = AUDIO_MOD.createEngine(getPrimaryGatewayUrl());
+              try {
+                audioEngineRef.current = AUDIO_MOD.createEngine(getPrimaryGatewayUrl());
+              } catch (_) {}
             }
             return function () {
-              if (audioEngineRef.current && audioEngineRef.current.stopActive) audioEngineRef.current.stopActive();
+              if (audioEngineRef.current && typeof audioEngineRef.current.stopActive === 'function') {
+                audioEngineRef.current.stopActive();
+              }
               if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (_) {}
             };
           }, []);
 
           var stopSpeech = useCallback(function () {
-            if (audioEngineRef.current && audioEngineRef.current.stopActive) audioEngineRef.current.stopActive();
+            if (audioEngineRef.current && typeof audioEngineRef.current.stopActive === 'function') {
+              audioEngineRef.current.stopActive();
+            }
             if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (_) {}
             setIsSpeaking(false);
-            if (fxCtrlRef.current) fxCtrlRef.current.setSpeaking(false);
+            if (fxCtrlRef.current && typeof fxCtrlRef.current.setSpeaking === 'function') {
+              fxCtrlRef.current.setSpeaking(false);
+            }
           }, []);
 
           var speakNicha = useCallback(async function (text, affectCfg, beats, langCode) {
@@ -1193,25 +1221,32 @@
             lastSpokenRef.current = { text: clean, affect: affectCfg || null, beats: beats || null };
 
             stopSpeech();
-            if (fxCtrlRef.current && affectCfg) {
+            if (fxCtrlRef.current && affectCfg && typeof fxCtrlRef.current.setAffectiveState === 'function') {
               fxCtrlRef.current.setAffectiveState(Object.assign({}, affectCfg, { emotionBeats: beats || [] }));
             }
 
             if (!ttsEnabled) {
-              if (fxCtrlRef.current) {
+              if (fxCtrlRef.current && typeof fxCtrlRef.current.triggerSpeech === 'function') {
                 var silentMs = Math.max(1800, clean.length * 68);
                 fxCtrlRef.current.triggerSpeech(clean, silentMs, beats || []);
                 setIsSpeaking(true);
                 setTimeout(function () {
                   setIsSpeaking(false);
-                  if (fxCtrlRef.current) fxCtrlRef.current.setSpeaking(false);
+                  if (fxCtrlRef.current && typeof fxCtrlRef.current.setSpeaking === 'function') {
+                    fxCtrlRef.current.setSpeaking(false);
+                  }
                 }, silentMs);
               }
               return;
             }
 
             /* 1. ลองเล่นเสียง 24kHz Sulafat ผ่าน Cloudflare Worker (Primary) -> GAS (Fallback) */
-            if (audioEngineRef.current) {
+            if (
+              audioEngineRef.current &&
+              typeof audioEngineRef.current.fetchClip === 'function' &&
+              typeof audioEngineRef.current.decodeAndTrim === 'function' &&
+              typeof audioEngineRef.current.playBuffer === 'function'
+            ) {
               var gateways = getGatewayUrls();
               for (var g = 0; g < gateways.length; g++) {
                 try {
@@ -1225,12 +1260,14 @@
                     var buf = await audioEngineRef.current.decodeAndTrim(clip);
                     if (buf) {
                       setIsSpeaking(true);
-                      if (fxCtrlRef.current) {
+                      if (fxCtrlRef.current && typeof fxCtrlRef.current.triggerSpeech === 'function') {
                         fxCtrlRef.current.triggerSpeech(clean, Math.round(buf.duration * 1000), beats || []);
                       }
                       await audioEngineRef.current.playBuffer(buf);
                       setIsSpeaking(false);
-                      if (fxCtrlRef.current) fxCtrlRef.current.setSpeaking(false);
+                      if (fxCtrlRef.current && typeof fxCtrlRef.current.setSpeaking === 'function') {
+                        fxCtrlRef.current.setSpeaking(false);
+                      }
                       return;
                     }
                   }
@@ -1252,10 +1289,14 @@
                 if (match) utt.voice = match;
                 var estMs = Math.max(1800, clean.length * 72);
                 setIsSpeaking(true);
-                if (fxCtrlRef.current) fxCtrlRef.current.triggerSpeech(clean, estMs, beats || []);
+                if (fxCtrlRef.current && typeof fxCtrlRef.current.triggerSpeech === 'function') {
+                  fxCtrlRef.current.triggerSpeech(clean, estMs, beats || []);
+                }
                 utt.onend = utt.onerror = function () {
                   setIsSpeaking(false);
-                  if (fxCtrlRef.current) fxCtrlRef.current.setSpeaking(false);
+                  if (fxCtrlRef.current && typeof fxCtrlRef.current.setSpeaking === 'function') {
+                    fxCtrlRef.current.setSpeaking(false);
+                  }
                 };
                 window.speechSynthesis.speak(utt);
               } catch (_) {
@@ -1283,7 +1324,7 @@
               initialCam: camPreset,
               gpuQuality: gpuMode,
               getVoiceLevel: function () {
-                return audioEngineRef.current && audioEngineRef.current.getLiveVoiceLevel
+                return audioEngineRef.current && typeof audioEngineRef.current.getLiveVoiceLevel === 'function'
                   ? audioEngineRef.current.getLiveVoiceLevel()
                   : -1;
               },
@@ -1300,7 +1341,7 @@
 
             return function () {
               clearTimeout(curtainGuard);
-              if (ctrl && ctrl.destroy) ctrl.destroy();
+              if (ctrl && typeof ctrl.destroy === 'function') ctrl.destroy();
               fxCtrlRef.current = null;
             };
           }, [phase]);
@@ -1336,7 +1377,9 @@
           }, [lang, stopSpeech, speakNicha]);
 
           var handleStartSession = function () {
-            if (audioEngineRef.current && audioEngineRef.current.unlock) audioEngineRef.current.unlock();
+            if (audioEngineRef.current && typeof audioEngineRef.current.unlock === 'function') {
+              audioEngineRef.current.unlock();
+            }
             setPhase('negotiating');
             initSession(lang, true);
           };
@@ -1369,11 +1412,15 @@
             var text = String(rawMsg || '').trim();
             if (!text || isThinking) return;
 
-            if (audioEngineRef.current && audioEngineRef.current.unlock) audioEngineRef.current.unlock();
+            if (audioEngineRef.current && typeof audioEngineRef.current.unlock === 'function') {
+              audioEngineRef.current.unlock();
+            }
             stopSpeech();
             setInputText('');
             setIsThinking(true);
-            if (fxCtrlRef.current) fxCtrlRef.current.setThinking(true);
+            if (fxCtrlRef.current && typeof fxCtrlRef.current.setThinking === 'function') {
+              fxCtrlRef.current.setThinking(true);
+            }
 
             var curStep = TEN_STEPS[Math.min(stepIdx, TEN_STEPS.length - 1)];
             var nextStep = TEN_STEPS[Math.min(stepIdx + 1, TEN_STEPS.length - 1)];
@@ -1456,7 +1503,9 @@
             setSessionMemory(nextMem);
             setRecentSilence(false);
             setIsThinking(false);
-            if (fxCtrlRef.current) fxCtrlRef.current.setThinking(false);
+            if (fxCtrlRef.current && typeof fxCtrlRef.current.setThinking === 'function') {
+              fxCtrlRef.current.setThinking(false);
+            }
 
             if (gate.shouldAdvance && stepIdx >= TEN_STEPS.length - 1) {
               finishAndDebrief(nextTrust, nextMatched, nextTriggers, nextIdentity, nextMem);
@@ -1496,7 +1545,9 @@
               ? (isEn ? '🧻 Offered tissues to Nicha (+5% Trust)' : '🧻 ยื่นกระดาษทิชชู่ให้คุณฌิชา (+5% Trust)')
               : (isEn ? '☕ Offered warm coffee to Nicha (+4% Trust)' : '☕ ยื่นกาแฟอุ่นให้คุณฌิชา (+4% Trust)');
             setCoachNote(propToast);
-            if (fxCtrlRef.current) fxCtrlRef.current.lookAtProp(propKey);
+            if (fxCtrlRef.current && typeof fxCtrlRef.current.lookAtProp === 'function') {
+              fxCtrlRef.current.lookAtProp(propKey);
+            }
             showToast(propToast);
             speakNicha(reply, cfg.affect || { emotion: 'CALM' }, cfg.emotionBeats || [], lang);
           };
@@ -1509,7 +1560,9 @@
             setRecentSilence(true);
             setSilenceCount(function (c) { return c + 1; });
             setTrustScore(function (t) { return Math.min(100, t + 6); });
-            if (fxCtrlRef.current) fxCtrlRef.current.setListening(true);
+            if (fxCtrlRef.current && typeof fxCtrlRef.current.setListening === 'function') {
+              fxCtrlRef.current.setListening(true);
+            }
             showToast(isEn ? '🤫 Held 2.5s therapeutic silence (+6% Trust)' : '🤫 เว้นความเงียบเยียวยา 2.5 วินาที (+6% Trust)');
             var remain = 3;
             var iv = setInterval(function () {
@@ -1517,7 +1570,9 @@
               setSilenceLeft(remain);
               if (remain <= 0) {
                 clearInterval(iv);
-                if (fxCtrlRef.current) fxCtrlRef.current.setListening(false);
+                if (fxCtrlRef.current && typeof fxCtrlRef.current.setListening === 'function') {
+                  fxCtrlRef.current.setListening(false);
+                }
               }
             }, 850);
           };
@@ -1539,12 +1594,16 @@
               rec.interimResults = false;
               rec.onstart = function () {
                 setIsMicLive(true);
-                if (fxCtrlRef.current) fxCtrlRef.current.setListening(true);
+                if (fxCtrlRef.current && typeof fxCtrlRef.current.setListening === 'function') {
+                  fxCtrlRef.current.setListening(true);
+                }
                 showToast(lang === 'en' ? '🎙️ Listening (English)...' : '🎙️ กำลังฟังเสียงพูดภาษาไทย...');
               };
               rec.onend = rec.onerror = function () {
                 setIsMicLive(false);
-                if (fxCtrlRef.current) fxCtrlRef.current.setListening(false);
+                if (fxCtrlRef.current && typeof fxCtrlRef.current.setListening === 'function') {
+                  fxCtrlRef.current.setListening(false);
+                }
               };
               rec.onresult = function (ev) {
                 var tr = ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript;
@@ -1560,12 +1619,16 @@
           var handleChangeGpuMode = function (nextMode) {
             setGpuMode(nextMode);
             try { localStorage.setItem('rjcloud_skilllab_gpu_mode_v2', nextMode); } catch (_) {}
-            if (fxCtrlRef.current) fxCtrlRef.current.setGpuQuality(nextMode);
+            if (fxCtrlRef.current && typeof fxCtrlRef.current.setGpuQuality === 'function') {
+              fxCtrlRef.current.setGpuQuality(nextMode);
+            }
           };
 
           var handleChangeCam = function (preset) {
             setCamPreset(preset);
-            if (fxCtrlRef.current) fxCtrlRef.current.setCameraPreset(preset);
+            if (fxCtrlRef.current && typeof fxCtrlRef.current.setCameraPreset === 'function') {
+              fxCtrlRef.current.setCameraPreset(preset);
+            }
           };
 
           /* บันทึกผลฝึกทั้ง LocalStorage + Firestore (elearning_users/{license}) แล้วกลับหน้าหลัก */
@@ -1842,7 +1905,9 @@
                 className: 'hidden',
                 onChange: function (e) {
                   var f = e.target.files && e.target.files[0];
-                  if (f && fxCtrlRef.current) fxCtrlRef.current.loadGlbFile(f);
+                  if (f && fxCtrlRef.current && typeof fxCtrlRef.current.loadGlbFile === 'function') {
+                    fxCtrlRef.current.loadGlbFile(f);
+                  }
                   e.target.value = '';
                 }
               }),
@@ -2311,7 +2376,7 @@
         }
       });
 
-      /* ลำดับเปิดระบบ: 1. โหลดโมดูลบนโฮสต์จริง  2. โหลด React 18 (3-CDN Fallback)  3. Mount แอปทันที */
+      /* ลำดับเปิดระบบ: 1. โหลดโมดูลบนโฮสต์จริง  2. ตรวจ/Fallback React 18 (3-CDN)  3. Mount แอปทันที */
       async function bootZeroBabelApp() {
         try {
           await ensureSkillLabModulesOnRealHost();
