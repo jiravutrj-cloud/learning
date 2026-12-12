@@ -9,7 +9,7 @@
   <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) GPU Ultra v2027.93 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. ซิงค์ธีม organ cloud 2.0 ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202793 -->
+  <!-- 1. ซิงค์ธีม/ภาษาจาก Query Param + LocalStorage, ตรวจจับโฮสต์ และกำหนดเวอร์ชันโมดูล v202793 -->
   <script>
     (function () {
       window.__RJ_MODULE_VER = '202793';
@@ -19,12 +19,39 @@
         /(googleusercontent|scf\.usercontent|webcontainer|stackblitz|codesandbox)/i.test(h);
       window.__RJ_IS_REAL_HOST = Boolean((proto === 'https:' || proto === 'http:') && h && !isSandbox);
 
+      var params = null;
+      try { params = new URLSearchParams(window.location.search || ''); } catch (_) {}
+
+      var qTheme = params ? String(params.get('theme') || '').toLowerCase() : '';
+      var qLang = params ? String(params.get('lang') || '').toLowerCase() : '';
+      var qLicense = params ? String(params.get('license') || '').trim() : '';
+
+      var resolvedTheme = 'light';
       try {
         var savedTheme = localStorage.getItem('rjcloud_theme_v2') || 'light';
-        document.documentElement.setAttribute('data-theme', savedTheme === 'dark' ? 'dark' : 'light');
+        resolvedTheme = (qTheme === 'dark' || qTheme === 'light') ? qTheme : (savedTheme === 'dark' ? 'dark' : 'light');
+        if (qTheme === 'dark' || qTheme === 'light') localStorage.setItem('rjcloud_theme_v2', resolvedTheme);
       } catch (_) {
-        document.documentElement.setAttribute('data-theme', 'light');
+        resolvedTheme = (qTheme === 'dark') ? 'dark' : 'light';
       }
+
+      var resolvedLang = 'th';
+      try {
+        var savedLang = localStorage.getItem('rjcloud_lang_v2') || 'th';
+        resolvedLang = (qLang === 'en' || qLang === 'th') ? qLang : (savedLang === 'en' ? 'en' : 'th');
+        if (qLang === 'en' || qLang === 'th') localStorage.setItem('rjcloud_lang_v2', resolvedLang);
+        if (qLicense) localStorage.setItem('rjcloud_skilllab_active_license_v2', qLicense);
+      } catch (_) {
+        resolvedLang = (qLang === 'en') ? 'en' : 'th';
+      }
+
+      window.__RJ_INIT_THEME = resolvedTheme;
+      window.__RJ_INIT_LANG = resolvedLang;
+      document.documentElement.setAttribute('data-theme', resolvedTheme);
+      document.documentElement.setAttribute('lang', resolvedLang);
+
+      var metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#11161f' : '#e6ebf0');
 
       if (window.__RJ_IS_REAL_HOST) {
         var mf = document.createElement('link');
@@ -61,10 +88,15 @@
       --text-main: #1e293b;
       --text-sub: #475569;
       --text-muted: #64748b;
-      --neu-light: rgba(255, 255, 255, 0.88);
+      --neu-light: rgba(255, 255, 255, 0.90);
       --neu-dark: rgba(163, 177, 198, 0.56);
       --accent-teal: #0f766e;
       --accent-rose: #be123c;
+      --accent-amber: #854d0e;
+      --warm-ivory-1: #fffdf7;
+      --warm-ivory-2: #fbf0df;
+      --ambient-glow: radial-gradient(circle at 14% 12%, rgba(20, 184, 166, 0.10) 0%, transparent 46%),
+                      radial-gradient(circle at 88% 82%, rgba(217, 119, 6, 0.08) 0%, transparent 48%);
     }
     [data-theme="dark"] {
       --bg-base: #11161f;
@@ -72,20 +104,28 @@
       --text-main: #f1f5f9;
       --text-sub: #cbd5e1;
       --text-muted: #94a3b8;
-      --neu-light: rgba(255, 255, 255, 0.05);
-      --neu-dark: rgba(0, 0, 0, 0.55);
+      --neu-light: rgba(255, 255, 255, 0.055);
+      --neu-dark: rgba(0, 0, 0, 0.58);
       --accent-teal: #5eead4;
       --accent-rose: #fda4af;
+      --accent-amber: #fcd34d;
+      --warm-ivory-1: #242d3b;
+      --warm-ivory-2: #1b2330;
+      --ambient-glow: radial-gradient(circle at 16% 10%, rgba(45, 212, 191, 0.11) 0%, transparent 46%),
+                      radial-gradient(circle at 86% 86%, rgba(56, 189, 248, 0.09) 0%, transparent 48%);
     }
 
     *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; min-height: 100%;
-      background: var(--bg-base);
+      background-color: var(--bg-base);
+      background-image: var(--ambient-glow);
+      background-attachment: fixed;
       color: var(--text-main);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.28s ease, color 0.24s ease;
     }
     .font-display { font-family: var(--font-display); }
     .font-mono { font-family: var(--font-mono); }
@@ -113,20 +153,99 @@
       transform: scale(0.97);
       box-shadow: inset 3px 3px 6px var(--neu-dark), inset -3px -3px 6px var(--neu-light);
     }
+    .neu-warm-pill {
+      background: linear-gradient(135deg, var(--warm-ivory-1) 0%, var(--warm-ivory-2) 100%);
+      color: var(--accent-amber);
+      box-shadow: 5px 5px 12px var(--neu-dark), -5px -5px 12px var(--neu-light);
+      transition: transform 0.14s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .neu-warm-pill:hover { filter: brightness(1.03); }
+    .neu-warm-pill:active { transform: scale(0.97); }
     .neu-cta {
       background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
       color: #ffffff;
       box-shadow: 0 10px 22px rgba(13, 148, 136, 0.30);
-      transition: transform 0.15s ease, filter 0.15s ease;
+      transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
       cursor: pointer;
     }
     .neu-cta:hover { filter: brightness(1.06); }
     .neu-cta:active { transform: scale(0.98); }
+    .neu-cta:disabled { opacity: 0.62; cursor: wait; }
 
     .neu-text-sub { color: var(--text-sub); }
     .neu-text-muted { color: var(--text-muted); }
     .neu-teal { color: var(--accent-teal); }
     .neu-rose { color: var(--accent-rose); }
+
+    /* Sparkle Theme Switch (organ cloud 2.0 Signature) */
+    .sparkle-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 66px;
+      height: 34px;
+      padding: 3px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #fffdf7 0%, #f8ebd4 100%);
+      box-shadow: inset 2px 2px 5px rgba(148, 130, 102, 0.28), 5px 5px 10px var(--neu-dark), -4px -4px 10px var(--neu-light);
+      transition: background 0.32s ease, box-shadow 0.32s ease, transform 0.14s ease;
+      overflow: hidden;
+    }
+    .sparkle-switch:active { transform: scale(0.95); }
+    .sparkle-switch.is-dark {
+      background: linear-gradient(135deg, #1b2436 0%, #0f172a 100%);
+      box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.65), 4px 4px 10px var(--neu-dark), -3px -3px 8px var(--neu-light);
+    }
+    .sparkle-knob {
+      position: relative;
+      z-index: 2;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.45);
+      transform: translateX(0);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.32s ease, box-shadow 0.32s ease;
+    }
+    .sparkle-switch.is-dark .sparkle-knob {
+      transform: translateX(32px);
+      background: linear-gradient(135deg, #38bdf8 0%, #0d9488 100%);
+      box-shadow: 0 0 12px rgba(94, 234, 212, 0.55);
+    }
+    .sparkle-dots {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .sparkle-dot-l {
+      color: #5eead4;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .sparkle-dot-r {
+      color: #b45309;
+      opacity: 0.85;
+      transform: scale(1);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .sparkle-switch.is-dark .sparkle-dot-l { opacity: 0.95; transform: scale(1); }
+    .sparkle-switch.is-dark .sparkle-dot-r { opacity: 0; transform: scale(0.6); }
 
     /* Negotiating 3D Frameless Overlay Styling */
     .stage-bg-fallback {
@@ -240,6 +359,19 @@
     (function () {
       'use strict';
 
+      var PRIMARY_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+      var BACKUP_GAS_URL = 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
+
+      var FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
+        authDomain: 'rj-cloud-organ.firebaseapp.com',
+        projectId: 'rj-cloud-organ',
+        storageBucket: 'rj-cloud-organ.firebasestorage.app',
+        messagingSenderId: '1030088973707',
+        appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
+      };
+      var FIRESTORE_APP_ID = 'rjcloud-organ-2027';
+
       var REACT_CDNS = [
         'https://unpkg.com/react@18.3.1/umd/react.production.min.js',
         'https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js',
@@ -308,6 +440,158 @@
         }));
       }
 
+      /* ลำดับ Gateway: Cloudflare Worker (Primary) -> GAS (Fallback) */
+      function getGatewayUrls() {
+        var list = [];
+        var pushUnique = function (u) {
+          var s = String(u || '').trim();
+          if (s && /^https?:\/\//i.test(s) && list.indexOf(s) < 0) list.push(s);
+        };
+        if (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.workerUrl) {
+          pushUnique(window.RJCLOUD_CONFIG.workerUrl);
+        }
+        pushUnique(PRIMARY_WORKER_URL);
+        try {
+          var localGas = localStorage.getItem('rjcloud_gas_url');
+          if (localGas) pushUnique(localGas);
+        } catch (_) {}
+        if (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.appsScriptUrl) {
+          pushUnique(window.RJCLOUD_CONFIG.appsScriptUrl);
+        }
+        pushUnique(BACKUP_GAS_URL);
+        return list;
+      }
+
+      function getPrimaryGatewayUrl() {
+        var urls = getGatewayUrls();
+        return urls[0] || PRIMARY_WORKER_URL;
+      }
+
+      async function callAiGateway(prompt) {
+        var urls = getGatewayUrls();
+        for (var i = 0; i < urls.length; i++) {
+          var url = urls[i];
+          var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 9500) : null;
+          try {
+            var res = await fetch(url, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'callGemini', prompt: prompt }),
+              signal: ctrl ? ctrl.signal : undefined
+            });
+            if (tm) clearTimeout(tm);
+            if (!res.ok) continue;
+            var rawText = await res.text();
+            var rawJson = {};
+            try { rawJson = JSON.parse(rawText || '{}'); } catch (_) { rawJson = { reply: rawText }; }
+            var extracted = rawJson.reply || rawJson.text || rawJson.response || rawJson.answer ||
+              (rawJson.candidates && rawJson.candidates[0] && rawJson.candidates[0].content &&
+                rawJson.candidates[0].content.parts && rawJson.candidates[0].content.parts[0] &&
+                rawJson.candidates[0].content.parts[0].text) || '';
+            if (String(extracted || '').trim()) {
+              return { rawReply: String(extracted), gatewayUsed: url };
+            }
+          } catch (_) {
+            if (tm) clearTimeout(tm);
+          }
+        }
+        return null;
+      }
+
+      /* ระบุเลขใบอนุญาตผู้เรียน (ไม่เก็บ/แสดงข้อมูลส่วนบุคคลเกินจำเป็น ตามหลัก PDPA) */
+      function resolveLearnerLicense(userObj) {
+        var clean = function (val) {
+          return String(val || '').trim().replace(/[\/\\#?\[\]]+/g, '_');
+        };
+        try {
+          var params = new URLSearchParams(window.location.search || '');
+          var qLic = clean(params.get('license'));
+          if (qLic) return qLic;
+        } catch (_) {}
+        if (userObj && typeof userObj === 'object') {
+          var fromUser = clean(userObj.license || userObj.licenseNo || userObj.licenseNumber || userObj.id);
+          if (fromUser) return fromUser;
+        }
+        try {
+          var savedLic = clean(localStorage.getItem('rjcloud_skilllab_active_license_v2'));
+          if (savedLic) return savedLic;
+        } catch (_) {}
+        try {
+          var stRaw = localStorage.getItem('rjcloud_organ_state_v2027');
+          if (stRaw) {
+            var st = JSON.parse(stRaw);
+            var fromState = clean(
+              (st && st.license) ||
+              (st && st.user && (st.user.license || st.user.licenseNo)) ||
+              (st && st.profile && (st.profile.license || st.profile.licenseNo))
+            );
+            if (fromState) return fromState;
+          }
+        } catch (_) {}
+        return '';
+      }
+
+      /* ซิงก์ผลฝึก OSCE 5 แกน + Pre/Post Self-Efficacy ขึ้น Firebase Firestore (Lazy ESM + Timeout Safe) */
+      var firebaseCtxPromise = null;
+      function loadFirebaseContext() {
+        if (firebaseCtxPromise) return firebaseCtxPromise;
+        firebaseCtxPromise = (async function () {
+          var base = 'https://www.gstatic.com/firebasejs/10.14.1/';
+          var mods = await Promise.all([
+            import(base + 'firebase-app.js'),
+            import(base + 'firebase-auth.js'),
+            import(base + 'firebase-firestore.js')
+          ]);
+          var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+          var existing = appMod.getApps();
+          var app = (existing && existing.length) ? existing[0] : appMod.initializeApp(FIREBASE_CONFIG);
+          var auth = authMod.getAuth(app);
+          if (!auth.currentUser) {
+            await authMod.signInAnonymously(auth);
+          }
+          var db = fsMod.getFirestore(app);
+          return { db: db, doc: fsMod.doc, getDoc: fsMod.getDoc, setDoc: fsMod.setDoc };
+        })().catch(function (err) {
+          firebaseCtxPromise = null;
+          throw err;
+        });
+        return firebaseCtxPromise;
+      }
+
+      async function syncSkillLabResultToFirestore(license, payload) {
+        if (!window.__RJ_IS_REAL_HOST || !license) return { synced: false, reason: 'skipped' };
+        var timeoutGuard = new Promise(function (resolve) {
+          setTimeout(function () { resolve({ synced: false, reason: 'timeout' }); }, 6500);
+        });
+        var task = (async function () {
+          var ctx = await loadFirebaseContext();
+          var docRef = ctx.doc(ctx.db, 'artifacts', FIRESTORE_APP_ID, 'public', 'data', 'elearning_users', license);
+          var prevBest = 0;
+          var prevAttempts = 0;
+          try {
+            var snap = await ctx.getDoc(docRef);
+            if (snap && snap.exists()) {
+              var prev = snap.data() || {};
+              prevBest = Number(prev.skillLabBestScore || 0);
+              prevAttempts = Number(prev.skillLabAttempts || 0);
+            }
+          } catch (_) {}
+
+          var finalPayload = Object.assign({}, payload, {
+            skillLabPassed: true,
+            skillLabBestScore: Math.max(prevBest, Number(payload.skillLabLastScore || 0)),
+            skillLabAttempts: prevAttempts + 1
+          });
+          await ctx.setDoc(docRef, finalPayload, { merge: true });
+          return { synced: true, payload: finalPayload };
+        })().catch(function (err) {
+          return { synced: false, reason: (err && err.message) ? err.message : 'firestore_error' };
+        });
+        return Promise.race([task, timeoutGuard]);
+      }
+
       /* ชุดข้อมูลสำรองสำหรับโหมดพรีวิวเดี่ยว (Canvas Preview หรือตอนยังไม่ได้อัปโหลดไฟล์ .js ครบ) */
       function buildPreviewFallbackScenario() {
         var OFFICIAL_CASE = {
@@ -319,11 +603,11 @@
         };
 
         var RADAR_AXES = [
-          { key: 'empathy', labelTH: 'ความเห็นอกเห็นใจ (Empathy)', shortTH: 'Empathy', color: '#c83357' },
-          { key: 'clarity', labelTH: 'ความชัดเจนทางคลินิก (Clarity)', shortTH: 'Clarity', color: '#03598a' },
-          { key: 'decoupling', labelTH: 'หลัก Decoupling & ความเงียบ', shortTH: 'Decoupling', color: '#17665f' },
-          { key: 'ethics', labelTH: 'จริยธรรมและความโปร่งใส (Ethics)', shortTH: 'Ethics', color: '#a14607' },
-          { key: 'autonomy', labelTH: 'เคารพสิทธิ์การตัดสินใจ (Autonomy)', shortTH: 'Autonomy', color: '#6d28d9' }
+          { key: 'empathy', labelTH: 'ความเห็นอกเห็นใจ (Empathy)', shortTH: 'Empathy', shortEN: 'Empathy', color: '#c83357' },
+          { key: 'clarity', labelTH: 'ความชัดเจนทางคลินิก (Clarity)', shortTH: 'Clarity', shortEN: 'Clarity', color: '#03598a' },
+          { key: 'decoupling', labelTH: 'หลัก Decoupling & ความเงียบ', shortTH: 'Decoupling', shortEN: 'Decoupling', color: '#17665f' },
+          { key: 'ethics', labelTH: 'จริยธรรมและความโปร่งใส (Ethics)', shortTH: 'Ethics', shortEN: 'Ethics', color: '#a14607' },
+          { key: 'autonomy', labelTH: 'เคารพสิทธิ์การตัดสินใจ (Autonomy)', shortTH: 'Autonomy', shortEN: 'Autonomy', color: '#6d28d9' }
         ];
 
         var TEN_STEPS = [
@@ -602,7 +886,7 @@
       }
 
       /* SVG 5-Axis Radar Chart (Zero-Dependency) */
-      function renderRadarSvg(h, axes, radar) {
+      function renderRadarSvg(h, axes, radar, isEn) {
         var cx = 140, cy = 135, rMax = 88;
         var count = Math.max(3, axes.length);
         var pt = function (idx, ratio) {
@@ -616,12 +900,13 @@
         var spokes = axes.map(function (ax, i) {
           var p = pt(i, 1.0);
           var lp = pt(i, 1.24);
+          var shortLbl = isEn ? (ax.shortEN || ax.shortTH || ax.key) : (ax.shortTH || ax.key);
           return h('g', { key: 'sp' + ax.key },
             h('line', { x1: cx, y1: cy, x2: p[0], y2: p[1], stroke: 'rgba(148,163,184,0.28)', strokeWidth: 1 }),
             h('text', {
               x: lp[0], y: lp[1], textAnchor: 'middle', dominantBaseline: 'middle',
               fill: 'currentColor', fontSize: '10.5', fontWeight: '600'
-            }, ax.shortTH || ax.key)
+            }, shortLbl)
           );
         });
         var dataPts = axes.map(function (ax, i) {
@@ -634,6 +919,28 @@
           rings,
           spokes,
           h('polygon', { points: dataPts, fill: 'rgba(20,184,166,0.28)', stroke: '#14b8a6', strokeWidth: 2.5 })
+        );
+      }
+
+      /* Sparkle Theme Switch (Pure React.createElement) */
+      function renderSparkleThemeSwitch(h, theme, onToggle, isEn) {
+        var isDark = theme === 'dark';
+        return h('button', {
+          type: 'button',
+          role: 'switch',
+          'aria-checked': isDark,
+          'aria-label': isDark
+            ? (isEn ? 'Switch to light theme' : 'สลับเป็นโหมดสว่าง')
+            : (isEn ? 'Switch to dark theme' : 'สลับเป็นโหมดมืด'),
+          title: isDark ? (isEn ? 'Light Mode' : 'โหมดสว่าง') : (isEn ? 'Dark Mode' : 'โหมดมืด'),
+          onClick: onToggle,
+          className: 'sparkle-switch' + (isDark ? ' is-dark' : '')
+        },
+          h('span', { className: 'sparkle-dots', 'aria-hidden': 'true' },
+            h('span', { className: 'sparkle-dot-l' }, '✦'),
+            h('span', { className: 'sparkle-dot-r' }, '✦')
+          ),
+          h('span', { className: 'sparkle-knob', 'aria-hidden': 'true' }, isDark ? '🌙' : '☀️')
         );
       }
 
@@ -687,20 +994,20 @@
             try {
               var rawU = localStorage.getItem('rjcloud_user_v2') || localStorage.getItem('rjcloud_user');
               var parsedU = rawU ? JSON.parse(rawU) : null;
-              userInfoRef.current = (parsedU && typeof parsedU === 'object') ? parsedU : { name: 'บุคลากรสหวิชาชีพ' };
+              if (parsedU && typeof parsedU === 'object') {
+                userInfoRef.current = parsedU;
+              } else {
+                var stRaw = localStorage.getItem('rjcloud_organ_state_v2027');
+                var stObj = stRaw ? JSON.parse(stRaw) : null;
+                userInfoRef.current = (stObj && stObj.user && typeof stObj.user === 'object')
+                  ? stObj.user
+                  : { name: 'บุคลากรสหวิชาชีพ' };
+              }
             } catch (_) {
               userInfoRef.current = { name: 'บุคลากรสหวิชาชีพ' };
             }
           }
           var user = userInfoRef.current;
-
-          var getGasUrl = function () {
-            try {
-              var localGas = localStorage.getItem('rjcloud_gas_url');
-              if (localGas && localGas.trim()) return localGas.trim();
-            } catch (_) {}
-            return (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.appsScriptUrl) || '';
-          };
 
           var getSavedGpuMode = function () {
             try {
@@ -711,20 +1018,32 @@
           };
 
           var themeState = useState(function () {
-            return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            return window.__RJ_INIT_THEME === 'dark' || document.documentElement.getAttribute('data-theme') === 'dark'
+              ? 'dark'
+              : 'light';
           });
           var theme = themeState[0], setTheme = themeState[1];
 
           var phaseState = useState('briefing');
           var phase = phaseState[0], setPhase = phaseState[1];
 
-          var langState = useState('th');
+          var langState = useState(function () {
+            return window.__RJ_INIT_LANG === 'en' ? 'en' : 'th';
+          });
           var lang = langState[0], setLang = langState[1];
           var isEn = lang === 'en';
 
           useEffect(function () {
             document.documentElement.setAttribute('lang', isEn ? 'en' : 'th');
+            try { localStorage.setItem('rjcloud_lang_v2', isEn ? 'en' : 'th'); } catch (_) {}
           }, [isEn]);
+
+          useEffect(function () {
+            document.documentElement.setAttribute('data-theme', theme);
+            var metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#11161f' : '#e6ebf0');
+            try { localStorage.setItem('rjcloud_theme_v2', theme); } catch (_) {}
+          }, [theme]);
 
           var diffState = useState('normal');
           var difficulty = diffState[0], setDifficulty = diffState[1];
@@ -752,6 +1071,9 @@
 
           var postEffState = useState([4, 4, 4]);
           var postEff = postEffState[0], setPostEff = postEffState[1];
+
+          var savingState = useState(false);
+          var isSaving = savingState[0], setIsSaving = savingState[1];
 
           /* Negotiating States */
           var stepIdxState = useState(0);
@@ -835,16 +1157,21 @@
           }, []);
 
           var toggleTheme = function () {
-            var next = theme === 'dark' ? 'light' : 'dark';
-            setTheme(next);
-            document.documentElement.setAttribute('data-theme', next);
-            try { localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
+            setTheme(function (prev) { return prev === 'dark' ? 'light' : 'dark'; });
           };
 
-          /* สร้าง Audio Engine ครั้งเดียว */
+          var buildHomeHref = function (extraReturn) {
+            var q = [];
+            if (extraReturn) q.push('return=' + encodeURIComponent(extraReturn));
+            q.push('lang=' + encodeURIComponent(lang));
+            q.push('theme=' + encodeURIComponent(theme));
+            return './index.html?' + q.join('&');
+          };
+
+          /* สร้าง Audio Engine ครั้งเดียวด้วย Primary Cloudflare Worker Gateway */
           useEffect(function () {
             if (AUDIO_MOD && typeof AUDIO_MOD.createEngine === 'function' && !audioEngineRef.current) {
-              audioEngineRef.current = AUDIO_MOD.createEngine(getGasUrl());
+              audioEngineRef.current = AUDIO_MOD.createEngine(getPrimaryGatewayUrl());
             }
             return function () {
               if (audioEngineRef.current && audioEngineRef.current.stopActive) audioEngineRef.current.stopActive();
@@ -872,40 +1199,43 @@
 
             if (!ttsEnabled) {
               if (fxCtrlRef.current) {
-                fxCtrlRef.current.triggerSpeech(clean, Math.max(1800, clean.length * 68), beats || []);
+                var silentMs = Math.max(1800, clean.length * 68);
+                fxCtrlRef.current.triggerSpeech(clean, silentMs, beats || []);
                 setIsSpeaking(true);
                 setTimeout(function () {
                   setIsSpeaking(false);
                   if (fxCtrlRef.current) fxCtrlRef.current.setSpeaking(false);
-                }, Math.max(1800, clean.length * 68));
+                }, silentMs);
               }
               return;
             }
 
-            /* 1. ลองเล่นเสียง 24kHz Sulafat ผ่าน GAS (เมื่ออยู่บนโฮสต์จริงที่มี GAS URL) */
-            var gasUrl = getGasUrl();
-            if (audioEngineRef.current && gasUrl) {
-              try {
-                var clip = await audioEngineRef.current.fetchClip(clean, {
-                  lang: useLang,
-                  emotion: (affectCfg && affectCfg.emotion) || 'GRIEF',
-                  intensity: affectCfg && affectCfg.intensity,
-                  vocalDirection: affectCfg && affectCfg.vocalDirection
-                }, gasUrl);
-                if (clip) {
-                  var buf = await audioEngineRef.current.decodeAndTrim(clip);
-                  if (buf) {
-                    setIsSpeaking(true);
-                    if (fxCtrlRef.current) {
-                      fxCtrlRef.current.triggerSpeech(clean, Math.round(buf.duration * 1000), beats || []);
+            /* 1. ลองเล่นเสียง 24kHz Sulafat ผ่าน Cloudflare Worker (Primary) -> GAS (Fallback) */
+            if (audioEngineRef.current) {
+              var gateways = getGatewayUrls();
+              for (var g = 0; g < gateways.length; g++) {
+                try {
+                  var clip = await audioEngineRef.current.fetchClip(clean, {
+                    lang: useLang,
+                    emotion: (affectCfg && affectCfg.emotion) || 'GRIEF',
+                    intensity: affectCfg && affectCfg.intensity,
+                    vocalDirection: affectCfg && affectCfg.vocalDirection
+                  }, gateways[g]);
+                  if (clip) {
+                    var buf = await audioEngineRef.current.decodeAndTrim(clip);
+                    if (buf) {
+                      setIsSpeaking(true);
+                      if (fxCtrlRef.current) {
+                        fxCtrlRef.current.triggerSpeech(clean, Math.round(buf.duration * 1000), beats || []);
+                      }
+                      await audioEngineRef.current.playBuffer(buf);
+                      setIsSpeaking(false);
+                      if (fxCtrlRef.current) fxCtrlRef.current.setSpeaking(false);
+                      return;
                     }
-                    await audioEngineRef.current.playBuffer(buf);
-                    setIsSpeaking(false);
-                    if (fxCtrlRef.current) fxCtrlRef.current.setSpeaking(false);
-                    return;
                   }
-                }
-              } catch (_) {}
+                } catch (_) {}
+              }
             }
 
             /* 2. Fallback: Web Speech API (ทำงานทันทีทั้งออนไลน์และ Canvas Preview) */
@@ -934,7 +1264,7 @@
             }
           }, [lang, ttsEnabled, stopSpeech]);
 
-          /* Mount / Destroy 3D GPU Ultra Engine เมื่อเข้าสู่หน้า Negotiating */
+          /* Mount / Destroy 3D GPU Ultra Engine (skilllab-fx-engine.js v2027.93) */
           useEffect(function () {
             if (phase !== 'negotiating') return;
             var host = stageRef.current;
@@ -1034,7 +1364,7 @@
             speakNicha(closeSpeech, decision.affect || { emotion: 'PEACEFUL' }, decision.emotionBeats || [], lang);
           }, [difficulty, silenceCount, lang, speakNicha]);
 
-          /* ส่งข้อความผู้เรียน -> วิเคราะห์สหวิชาชีพ + เรียก Gemini (หรือ Local Dynamic Fallback) */
+          /* ส่งข้อความผู้เรียน -> วิเคราะห์สหวิชาชีพ + เรียก Cloudflare Worker (Primary) / GAS (Fallback) */
           var handleSendTurn = async function (rawMsg) {
             var text = String(rawMsg || '').trim();
             if (!text || isThinking) return;
@@ -1055,29 +1385,16 @@
             setChatHistory(nextHistory);
 
             var aiParsed = null;
-            var gasUrl = getGasUrl();
-            if (gasUrl && typeof SCENARIO.buildNichaGeminiPrompt === 'function' && typeof SCENARIO.parseNichaAiJson === 'function') {
+            if (typeof SCENARIO.buildNichaGeminiPrompt === 'function' && typeof SCENARIO.parseNichaAiJson === 'function') {
               try {
                 var prompt = SCENARIO.buildNichaGeminiPrompt({
                   userText: text, curStep: curStep, nextStep: nextStep, analysis: analysis,
                   difficultyId: difficulty, trustScore: trustScore, recentSilence: recentSilence,
                   identity: nextIdentity, memory: sessionMemory, history: nextHistory, lang: lang
                 });
-                var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-                var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 9500) : null;
-                var res = await fetch(gasUrl, {
-                  method: 'POST', redirect: 'follow',
-                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  body: JSON.stringify({ action: 'callGemini', prompt: prompt }),
-                  signal: ctrl ? ctrl.signal : undefined
-                });
-                if (tm) clearTimeout(tm);
-                if (res.ok) {
-                  var rawJson = JSON.parse((await res.text()) || '{}');
-                  var rawReply = rawJson.reply || rawJson.text || rawJson.response || rawJson.answer ||
-                    (rawJson.candidates && rawJson.candidates[0] && rawJson.candidates[0].content &&
-                      rawJson.candidates[0].content.parts && rawJson.candidates[0].content.parts[0] && rawJson.candidates[0].content.parts[0].text) || '';
-                  aiParsed = SCENARIO.parseNichaAiJson(rawReply, sessionMemory.lastEmotion);
+                var gwRes = await callAiGateway(prompt);
+                if (gwRes && gwRes.rawReply) {
+                  aiParsed = SCENARIO.parseNichaAiJson(gwRes.rawReply, sessionMemory.lastEmotion);
                 }
               } catch (_) {
                 aiParsed = null;
@@ -1251,30 +1568,117 @@
             if (fxCtrlRef.current) fxCtrlRef.current.setCameraPreset(preset);
           };
 
-          var handleSaveAndReturn = function () {
-            if (debrief) {
-              try {
-                var hist = JSON.parse(localStorage.getItem('rjcloud_skilllab_history_v2') || '[]');
-                if (!Array.isArray(hist)) hist = [];
-                hist.unshift({
-                  caseId: OFFICIAL_CASE.id,
-                  difficultyId: difficulty,
-                  lang: lang,
-                  score: debrief.score,
-                  learnerRoleId: identity.roleId || 'other_mdt',
-                  learnerRoleLabel: identity.roleLabelTH || 'สหวิชาชีพ',
-                  decisionCode: debrief.decision ? debrief.decision.code : 'THINKING',
-                  silenceCount: silenceCount,
-                  triggerTotal: triggerTotal,
-                  preEff: preEff,
-                  postEff: postEff,
-                  timestamp: new Date().toISOString()
-                });
-                localStorage.setItem('rjcloud_skilllab_history_v2', JSON.stringify(hist.slice(0, 20)));
-              } catch (_) {}
+          /* บันทึกผลฝึกทั้ง LocalStorage + Firestore (elearning_users/{license}) แล้วกลับหน้าหลัก */
+          var handleSaveAndReturn = async function () {
+            if (isSaving) return;
+            setIsSaving(true);
+
+            var activeDebrief = debrief || SCENARIO.evaluateFiveAxisDebrief({
+              matchedStepIds: matchedStepIds, silenceCount: silenceCount, triggerTotal: triggerTotal,
+              trustScore: trustScore, identity: identity, memory: sessionMemory
+            });
+            var scoreNum = Math.max(0, Math.min(100, Math.round(Number(activeDebrief.score || 0))));
+            var radarArr = Array.isArray(activeDebrief.radar) ? activeDebrief.radar : [];
+            var axisVal = function (k) {
+              var found = radarArr.find(function (r) { return r && r.key === k; });
+              return found ? Math.max(0, Math.min(100, Math.round(Number(found.value || 0)))) : scoreNum;
+            };
+            var skillLabAxes = {
+              empathy: axisVal('empathy'),
+              clarity: axisVal('clarity'),
+              decoupling: axisVal('decoupling'),
+              ethics: axisVal('ethics'),
+              autonomy: axisVal('autonomy')
+            };
+            var avgOf = function (arr) {
+              if (!Array.isArray(arr) || !arr.length) return 0;
+              var sum = arr.reduce(function (acc, n) { return acc + Number(n || 0); }, 0);
+              return Number((sum / arr.length).toFixed(2));
+            };
+            var preAvg = avgOf(preEff);
+            var postAvg = avgOf(postEff);
+            var decisionCode = (activeDebrief.decision && activeDebrief.decision.code) ? activeDebrief.decision.code : 'THINKING';
+            var nowIso = new Date().toISOString();
+
+            var localRecord = {
+              caseId: OFFICIAL_CASE.id,
+              difficultyId: difficulty,
+              lang: lang,
+              score: scoreNum,
+              axes: skillLabAxes,
+              learnerRoleId: identity.roleId || 'other_mdt',
+              learnerRoleLabel: identity.roleLabelTH || 'สหวิชาชีพ',
+              decisionCode: decisionCode,
+              silenceCount: silenceCount,
+              triggerTotal: triggerTotal,
+              preEff: preEff,
+              postEff: postEff,
+              preSelfEfficacyAvg: preAvg,
+              postSelfEfficacyAvg: postAvg,
+              timestamp: nowIso
+            };
+
+            var firestorePayload = {
+              skillLabPassed: true,
+              skillLabLastScore: scoreNum,
+              skillLabAxes: skillLabAxes,
+              skillLabDecisionCode: decisionCode,
+              preSelfEfficacyAvg: preAvg,
+              postSelfEfficacyAvg: postAvg,
+              skillLabLearnerRoleId: identity.roleId || 'other_mdt',
+              skillLabLearnerRoleLabel: identity.roleLabelTH || 'สหวิชาชีพ',
+              skillLabCaseId: OFFICIAL_CASE.id,
+              skillLabDifficultyId: difficulty,
+              skillLabLang: lang,
+              skillLabSilenceCount: silenceCount,
+              skillLabTriggerTotal: triggerTotal,
+              skillLabLastTimestamp: nowIso
+            };
+
+            /* 1. อัปเดต LocalStorage ทั้งประวัติ, โปรไฟล์ผู้เรียน และสถานะห้องเรียน */
+            try {
+              var hist = JSON.parse(localStorage.getItem('rjcloud_skilllab_history_v2') || '[]');
+              if (!Array.isArray(hist)) hist = [];
+              hist.unshift(localRecord);
+              localStorage.setItem('rjcloud_skilllab_history_v2', JSON.stringify(hist.slice(0, 20)));
+
+              var prevBestLocal = hist.reduce(function (mx, it) { return Math.max(mx, Number((it && it.score) || 0)); }, scoreNum);
+              var mergedPatch = Object.assign({}, firestorePayload, {
+                skillLabBestScore: prevBestLocal,
+                skillLabAttempts: hist.length
+              });
+
+              var uRaw = localStorage.getItem('rjcloud_user_v2');
+              if (uRaw) {
+                var uObj = JSON.parse(uRaw);
+                if (uObj && typeof uObj === 'object') {
+                  localStorage.setItem('rjcloud_user_v2', JSON.stringify(Object.assign({}, uObj, mergedPatch)));
+                }
+              }
+
+              var stRaw = localStorage.getItem('rjcloud_organ_state_v2027');
+              if (stRaw) {
+                var stObj = JSON.parse(stRaw);
+                if (stObj && typeof stObj === 'object') {
+                  var nextSt = Object.assign({}, stObj, mergedPatch);
+                  if (stObj.user && typeof stObj.user === 'object') {
+                    nextSt.user = Object.assign({}, stObj.user, mergedPatch);
+                  }
+                  localStorage.setItem('rjcloud_organ_state_v2027', JSON.stringify(nextSt));
+                }
+              }
+            } catch (_) {}
+
+            /* 2. ซิงก์ขึ้น Firestore บนโฮสต์จริงเมื่อพบเลขใบอนุญาตผู้เรียน */
+            var license = resolveLearnerLicense(user);
+            if (window.__RJ_IS_REAL_HOST && license) {
+              showToast(isEn ? '☁️ Syncing OSCE results to Organ Cloud...' : '☁️ กำลังบันทึกผลฝึก OSCE ขึ้นระบบคลาวด์...', 3500);
+              await syncSkillLabResultToFirestore(license, firestorePayload);
             }
+
+            setIsSaving(false);
             if (window.__RJ_IS_REAL_HOST) {
-              window.location.href = './index.html?return=posttest';
+              window.location.href = buildHomeHref('posttest');
             } else {
               showToast(isEn ? '✅ Training results saved (Standalone Preview mode)' : '✅ บันทึกผลฝึกเรียบร้อยแล้วค่ะ (โหมดพรีวิวเดี่ยว)');
             }
@@ -1303,10 +1707,12 @@
             ];
             return h('div', { className: 'min-h-screen px-4 py-6 sm:py-10 flex items-center justify-center' },
               h('div', { className: 'w-full max-w-3xl space-y-5' },
+                toastMsg && h('div', { className: 'neu-card rounded-2xl px-4 py-2.5 text-center text-xs font-bold neu-teal' }, toastMsg),
+
                 /* Top Bar */
                 h('div', { className: 'flex items-center justify-between gap-2 flex-wrap' },
                   h('a', {
-                    href: window.__RJ_IS_REAL_HOST ? './index.html' : '#',
+                    href: window.__RJ_IS_REAL_HOST ? buildHomeHref('') : '#',
                     onClick: function (e) {
                       if (!window.__RJ_IS_REAL_HOST) {
                         e.preventDefault();
@@ -1315,17 +1721,13 @@
                     },
                     className: 'neu-btn px-4 py-2 rounded-2xl text-xs font-semibold no-underline inline-flex items-center gap-1.5'
                   }, isEn ? '← Home' : '← กลับหน้าหลัก'),
-                  h('div', { className: 'flex items-center gap-2' },
+                  h('div', { className: 'flex items-center gap-2.5' },
                     h('button', {
                       type: 'button',
                       onClick: function () { setLang(isEn ? 'th' : 'en'); },
-                      className: 'neu-btn px-3 py-2 rounded-xl text-xs font-mono font-bold'
+                      className: 'neu-warm-pill px-3.5 py-2 rounded-xl text-xs font-mono font-bold border-0'
                     }, isEn ? '🌐 EN' : '🌐 TH'),
-                    h('button', {
-                      type: 'button',
-                      onClick: toggleTheme,
-                      className: 'neu-btn px-3 py-2 rounded-xl text-xs font-bold'
-                    }, theme === 'dark' ? (isEn ? '☀️ Light' : '☀️ สว่าง') : (isEn ? '🌙 Dark' : '🌙 มืด')),
+                    renderSparkleThemeSwitch(h, theme, toggleTheme, isEn),
                     h('span', { className: 'neu-inset-sm px-3 py-2 rounded-xl text-[11px] font-mono font-bold neu-text-muted hidden sm:inline-block' }, 'v2027.93')
                   )
                 ),
@@ -1349,7 +1751,7 @@
                     h('button', {
                       type: 'button',
                       onClick: function () { setShowVideo(!showVideo); },
-                      className: 'neu-btn px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2'
+                      className: 'neu-warm-pill px-4 py-2 rounded-xl text-xs font-semibold border-0 inline-flex items-center gap-2'
                     }, showVideo
                       ? (isEn ? '▲ Hide Communication Prototype Video' : '▲ ซ่อนวิดีโอต้นแบบการสื่อสาร')
                       : (isEn ? '▶ Watch Communication Prototype Video (Vimeo)' : '▶ ดูวิดีโอต้นแบบการสื่อสาร (Vimeo)')),
@@ -1368,7 +1770,7 @@
                     h('button', {
                       type: 'button',
                       onClick: function () { setDifficulty('normal'); },
-                      className: (difficulty === 'normal' ? 'neu-inset ring-2 ring-teal-500 ' : 'neu-btn ') + 'rounded-2xl p-3.5 text-left space-y-1'
+                      className: (difficulty === 'normal' ? 'neu-inset ring-2 ring-teal-500 ' : 'neu-btn ') + 'rounded-2xl p-3.5 text-left space-y-1 border-0'
                     },
                       h('div', { className: 'font-display font-bold text-sm neu-teal' }, isEn ? '🟢 Normal Mode (Guided Practice)' : '🟢 Normal Mode (ฝึกพร้อมคู่มือ)'),
                       h('div', { className: 'text-[11.5px] neu-text-sub' }, isEn ? 'Displays 10-step clinical coaching hints and the live Trust meter' : 'แสดงแนวทางสื่อสาร 10 สเต็ปและเกจความไว้วางใจ (Trust)')
@@ -1376,7 +1778,7 @@
                     h('button', {
                       type: 'button',
                       onClick: function () { setDifficulty('hard'); },
-                      className: (difficulty === 'hard' ? 'neu-inset ring-2 ring-rose-500 ' : 'neu-btn ') + 'rounded-2xl p-3.5 text-left space-y-1'
+                      className: (difficulty === 'hard' ? 'neu-inset ring-2 ring-rose-500 ' : 'neu-btn ') + 'rounded-2xl p-3.5 text-left space-y-1 border-0'
                     },
                       h('div', { className: 'font-display font-bold text-sm neu-rose' }, isEn ? '🔥 Hard Mode (Real Challenge)' : '🔥 Hard Mode (ทดสอบจริง)'),
                       h('div', { className: 'text-[11.5px] neu-text-sub' }, isEn ? 'Hides hints and Trust meter for authentic SPIKES + Decoupling practice' : 'ซ่อนคำใบ้และเกจ Trust โต้ตอบจริงด้วยหลัก SPIKES + Decoupling')
@@ -1740,7 +2142,10 @@
             autonomy: 'Family Autonomy'
           };
           var localizedAxes = RADAR_AXES.map(function (ax) {
-            return Object.assign({}, ax, { labelEN: ax.labelEN || axisEnMap[ax.key] || ax.shortTH || ax.key });
+            return Object.assign({}, ax, {
+              labelEN: ax.labelEN || axisEnMap[ax.key] || ax.shortTH || ax.key,
+              shortEN: ax.shortEN || ax.shortTH || ax.key
+            });
           });
           var postLabels = isEn ? [
             '1. Post-training confidence: Explaining brain death clearly',
@@ -1754,6 +2159,19 @@
 
           return h('div', { className: 'min-h-screen px-4 py-6 sm:py-10 flex items-center justify-center' },
             h('div', { className: 'w-full max-w-3xl space-y-5' },
+              /* Result Top Utility Bar */
+              h('div', { className: 'flex items-center justify-between gap-2 flex-wrap' },
+                h('span', { className: 'neu-inset-sm px-3.5 py-2 rounded-xl text-[11px] font-mono font-bold neu-teal' }, 'ORGAN CLOUD 2.0 • OSCE REPORT'),
+                h('div', { className: 'flex items-center gap-2.5' },
+                  h('button', {
+                    type: 'button',
+                    onClick: function () { setLang(isEn ? 'th' : 'en'); },
+                    className: 'neu-warm-pill px-3.5 py-2 rounded-xl text-xs font-mono font-bold border-0'
+                  }, isEn ? '🌐 EN' : '🌐 TH'),
+                  renderSparkleThemeSwitch(h, theme, toggleTheme, isEn)
+                )
+              ),
+
               toastMsg && h('div', { className: 'neu-card rounded-2xl px-4 py-2.5 text-center text-xs font-bold neu-teal' }, toastMsg),
 
               h('div', { className: 'neu-card rounded-3xl p-5 sm:p-7 space-y-6' },
@@ -1781,7 +2199,7 @@
 
                 /* Radar + 5 Axis Bars */
                 h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-5 items-center' },
-                  renderRadarSvg(h, localizedAxes, resData.radar || []),
+                  renderRadarSvg(h, localizedAxes, resData.radar || [], isEn),
                   h('div', { className: 'space-y-3' },
                     localizedAxes.map(function (ax) {
                       var item = (resData.radar || []).find(function (r) { return r.key === ax.key; }) || { value: 70 };
@@ -1853,7 +2271,7 @@
                         decisionBadge: isEn ? (dec.badgeEN || dec.badgeTH) : dec.badgeTH
                       });
                     },
-                    className: 'neu-btn py-3 px-4 rounded-2xl text-xs font-bold border-0'
+                    className: 'neu-warm-pill py-3 px-4 rounded-2xl text-xs font-bold border-0'
                   }, isEn ? '🖼️ Save Card (PNG)' : '🖼️ บันทึกการ์ด (PNG)'),
                   h('button', {
                     type: 'button',
@@ -1862,9 +2280,12 @@
                   }, isEn ? '🔄 Practice Again' : '🔄 ฝึกใหม่อีกครั้ง'),
                   h('button', {
                     type: 'button',
+                    disabled: isSaving,
                     onClick: handleSaveAndReturn,
                     className: 'neu-cta py-3 px-4 rounded-2xl text-xs font-bold border-0'
-                  }, isEn ? '✅ Save & Continue' : '✅ บันทึกผลฝึกและไปต่อ')
+                  }, isSaving
+                    ? (isEn ? '☁️ Syncing...' : '☁️ กำลังบันทึก...')
+                    : (isEn ? '✅ Save & Continue' : '✅ บันทึกผลฝึกและไปต่อ'))
                 )
               )
             )
