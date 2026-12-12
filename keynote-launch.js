@@ -1,21 +1,19 @@
 /* ============================================================================
  * organ cloud 2.0 — e-Learning Welcome Auto-Speak Gate & 24kHz Keynote Engine
  * File: keynote-launch.js (Complete Production Module for learn.coerj.com)
- * Version: 2027.107-ceramic-frameless-autospeak
+ * Version: 2027.109-centered-welcome-and-dock
  * Public Export: window.RJCLOUD_KEYNOTE
  * Highlights:
- *   1. Complete 100% Uncut Build (Fixes v2027.106 truncation & white screen).
- *   2. Apple Ceramic Frameless Welcome Gate with Single "เข้าสู่ระบบ" CTA:
- *      Preloads 24kHz WAV immediately and starts AI Narration SYNCHRONOUSLY
- *      inside the tap/click gesture (100% bypasses iOS Safari / Chrome Autoplay).
- *   3. Cormorant Garamond Emerald-to-Gold "welcome" + Flowing "AI SKILL LAB".
- *   4. Dawn Score 60 BPM WebAudio Ambient Music with Auto-Ducking + Mini Dock.
+ *   1. Fixes .rjkn-skip-btn fixed bottom-right glass pill so Welcome is 100% centered.
+ *   2. Restores Voice Play/Stop toggle listener on #rjknDockVoice.
+ *   3. Compact bottom-right non-blocking audio dock (auto-collapsed on mobile).
+ *   4. Apple Ceramic Frameless Welcome Gate with Synchronous 24kHz Auto-Speak.
  * ============================================================================ */
 
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.108-compact-nonblocking-dock';
+  var VERSION = '2027.109-centered-welcome-and-dock';
   if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === VERSION) {
     return;
   }
@@ -146,6 +144,8 @@
   var btnDockToggleEl = null;
   var dockLangSwitchEl = null;
   var dockCollapsed = typeof global.innerWidth === 'number' ? global.innerWidth <= 640 : false;
+
+  // ==========================================================================
   // 2. DAWN SCORE AMBIENT MUSIC (60 BPM WEB AUDIO + AUTO-DUCKING) & CHIME
   // ==========================================================================
   var musicOn = false;
@@ -606,7 +606,6 @@
     var myToken = ++voiceSessionToken;
     setMusicDucked(true);
 
-    // Preload next segment immediately
     if (segments.length > 1) {
       resolveSegmentBlobUrl(segments[1]).catch(function () {});
     }
@@ -642,7 +641,6 @@
         }
       };
 
-      // SYNCHRONOUS PATH: If first clip is already preloaded in blobUrlCache, play immediately inside click gesture!
       if (immediateUrl) {
         voiceLoading = false;
         voicePlaying = true;
@@ -778,22 +776,22 @@
       } catch (_) {}
     }
 
-    if (document.getElementById('rj-keynote-v108-style')) return;
+    if (document.getElementById('rj-keynote-v109-style')) return;
     [
       'rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style',
       'rj-keynote-v53-style', 'rj-keynote-v99-style', 'rj-keynote-v102-style',
       'rj-keynote-v103-style', 'rj-keynote-v104-style', 'rj-keynote-v105-style',
-      'rj-keynote-v106-style', 'rj-keynote-v107-style'
+      'rj-keynote-v106-style', 'rj-keynote-v107-style', 'rj-keynote-v108-style'
     ].forEach(function (id) {
       var old = document.getElementById(id);
       if (old) old.remove();
     });
 
     var st = document.createElement('style');
-    st.id = 'rj-keynote-v108-style';
+    st.id = 'rj-keynote-v109-style';
     st.textContent = [
       /* Apple Ceramic Frameless Fullscreen Welcome Gate */
-      '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px 18px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 66% 52% at 50% 42%,rgba(255,255,255,0.96) 0%,transparent 62%),radial-gradient(ellipse 58% 48% at 14% 16%,rgba(45,212,191,0.20) 0%,transparent 56%),radial-gradient(ellipse 56% 48% at 86% 82%,rgba(251,191,36,0.18) 0%,transparent 56%),radial-gradient(ellipse 46% 42% at 78% 16%,rgba(251,113,133,0.12) 0%,transparent 58%),linear-gradient(160deg,#f7f9fc 0%,#e9eff5 54%,#eef2f7 100%);color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;transition:opacity 0.52s cubic-bezier(0.22,1,0.36,1),transform 0.56s cubic-bezier(0.22,1,0.36,1);}',
+      '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px 18px 72px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 66% 52% at 50% 42%,rgba(255,255,255,0.96) 0%,transparent 62%),radial-gradient(ellipse 58% 48% at 14% 16%,rgba(45,212,191,0.20) 0%,transparent 56%),radial-gradient(ellipse 56% 48% at 86% 82%,rgba(251,191,36,0.18) 0%,transparent 56%),radial-gradient(ellipse 46% 42% at 78% 16%,rgba(251,113,133,0.12) 0%,transparent 58%),linear-gradient(160deg,#f7f9fc 0%,#e9eff5 54%,#eef2f7 100%);color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;transition:opacity 0.52s cubic-bezier(0.22,1,0.36,1),transform 0.56s cubic-bezier(0.22,1,0.36,1);}',
       'html[data-theme="dark"] #rjKeynoteWelcomeOverlay{background:radial-gradient(ellipse 64% 52% at 50% 42%,rgba(20,32,54,0.88) 0%,transparent 64%),radial-gradient(ellipse 58% 48% at 14% 16%,rgba(45,212,191,0.18) 0%,transparent 56%),radial-gradient(ellipse 56% 48% at 86% 82%,rgba(251,191,36,0.14) 0%,transparent 56%),linear-gradient(160deg,#070b14 0%,#0d1526 54%,#060912 100%);color:#f8fafc;}',
       '#rjKeynoteWelcomeOverlay.is-closing{opacity:0;transform:scale(1.04);pointer-events:none;}',
       '#rjKeynoteWelcomeOverlay.is-hidden{display:none!important;}',
@@ -805,11 +803,16 @@
       '.rjkn-orb-c{top:34%;left:60%;width:34vw;height:34vw;max-width:400px;max-height:400px;background:radial-gradient(circle,rgba(56,189,248,0.16) 0%,transparent 70%);animation-delay:-9s;}',
       '@keyframes rjknOrbFloat{0%{transform:translate3d(0,0,0) scale(1);}100%{transform:translate3d(26px,-22px,0) scale(1.08);}}',
 
-      /* Frameless Center Vessel */
-      '.rjkn-vessel{position:relative;z-index:2;width:min(94vw,640px);padding:16px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;}',
-      '.rjkn-org-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:9999px;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10px;letter-spacing:0.15em;text-transform:uppercase;background:#e9eff5;border:1px solid #ffffff;color:#0f766e;box-shadow:inset 3px 3px 7px #cdd5e0,inset -3px -3px 7px #ffffff;}',
+      /* Frameless Center Vessel (Always 100% Centered) */
+      '.rjkn-vessel{position:relative;z-index:2;width:min(92vw,600px);margin:0 auto;padding:12px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;}',
+      '.rjkn-org-pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:6px 16px;border-radius:9999px;max-width:94vw;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10px;letter-spacing:0.13em;text-transform:uppercase;white-space:nowrap;background:#e9eff5;border:1px solid #ffffff;color:#0f766e;box-shadow:inset 3px 3px 7px #cdd5e0,inset -3px -3px 7px #ffffff;}',
       'html[data-theme="dark"] .rjkn-org-pill{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);box-shadow:none;color:#5eead4;}',
-      '.rjkn-dot{width:8px;height:8px;border-radius:9999px;background:#34d399;box-shadow:0 0 8px #34d399;}',
+      '.rjkn-dot{width:8px;height:8px;border-radius:9999px;background:#34d399;box-shadow:0 0 8px #34d399;flex-shrink:0;}',
+
+      /* Fixed Bottom-Right Glass Skip Pill (Never Shifts Center Layout) */
+      '.rjkn-skip-btn{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:6;display:inline-flex;align-items:center;gap:5px;padding:7px 15px;border-radius:9999px;font-size:11.5px;font-weight:500;white-space:nowrap;cursor:pointer;background:rgba(255,255,255,0.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(15,23,42,0.10);color:#475569;box-shadow:0 8px 20px -8px rgba(15,23,42,0.14);transition:transform 0.18s ease,background 0.2s ease,color 0.2s ease;}',
+      '.rjkn-skip-btn:hover{background:#ffffff;color:#0f172a;transform:translateX(2px);}',
+      'html[data-theme="dark"] .rjkn-skip-btn{background:rgba(255,255,255,0.10);border-color:rgba(255,255,255,0.22);color:rgba(241,245,249,0.88);}',
 
       /* Rotating Emblem Crest */
       '.rjkn-crest{position:relative;width:82px;height:82px;display:flex;align-items:center;justify-content:center;margin:2px 0;}',
@@ -830,7 +833,7 @@
       '.rjkn-line{width:min(76vw,340px);height:3px;border-radius:9999px;margin:8px auto 0;background:linear-gradient(90deg,#14b8a6 0%,#38bdf8 25%,#a78bfa 50%,#fb7185 75%,#fbbf24 100%);background-size:300% 100%;animation:rjknFlow 7.5s linear infinite;opacity:0.82;}',
       '@keyframes rjknFlow{0%{background-position:0% 50%;}100%{background-position:300% 50%;}}',
 
-      '.rjkn-mission-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 20px;border-radius:9999px;font-size:12.5px;font-weight:500;background:rgba(255,255,255,0.82);border:1px solid rgba(15,118,110,0.22);color:#0f766e;box-shadow:0 8px 20px -10px rgba(15,23,42,0.12);}',
+      '.rjkn-mission-pill{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 20px;border-radius:9999px;font-size:12.5px;font-weight:500;background:rgba(255,255,255,0.82);border:1px solid rgba(15,118,110,0.22);color:#0f766e;box-shadow:0 8px 20px -10px rgba(15,23,42,0.12);}',
       'html[data-theme="dark"] .rjkn-mission-pill{background:rgba(45,212,191,0.14);border-color:rgba(94,234,212,0.30);color:#ccfbf1;}',
 
       /* Single Warm Ivory Ceramic "เข้าสู่ระบบ" CTA Button */
@@ -844,9 +847,9 @@
       '.rjkn-enter-main{font-size:17px;font-weight:600;letter-spacing:-0.01em;color:#1c1917;}',
       '.rjkn-enter-sub{font-family:"SF Mono","JetBrains Mono",monospace;font-size:9px;letter-spacing:0.13em;text-transform:uppercase;color:#854d0e;}',
 
-      '.rjkn-hint{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#64748b;}',
+      '.rjkn-hint{display:inline-flex;align-items:center;justify-content:center;gap:7px;max-width:320px;line-height:1.45;font-size:11px;color:#64748b;}',
       'html[data-theme="dark"] .rjkn-hint{color:rgba(203,213,225,0.82);}',
-      '.rjkn-eq{display:inline-flex;align-items:flex-end;gap:2px;height:11px;}',
+      '.rjkn-eq{display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex-shrink:0;}',
       '.rjkn-eq span{width:2.2px;border-radius:999px;background:#0f766e;animation:rjknEq 1.05s ease-in-out infinite;}',
       'html[data-theme="dark"] .rjkn-eq span{background:#5eead4;}',
       '.rjkn-eq span:nth-child(1){height:5px;animation-delay:0s;}',
@@ -872,7 +875,7 @@
       'html[data-theme="dark"] .rjkn-dock-lang{background:rgba(255,255,255,0.08);}',
       '.rjkn-dock-lang button{border:none;background:transparent;padding:4px 8px;border-radius:9999px;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10px;color:#64748b;cursor:pointer;}',
       '.rjkn-dock-lang button.is-active{background:#0f766e;color:#ffffff;}',
-      '@media (max-width:640px){#rjKeynoteDock{right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:3px 5px;gap:4px;}.rjkn-dock-btn{padding:5px 9px;font-size:10.5px;}}',
+      '@media (max-width:640px){.rjkn-org-pill{font-size:9px;letter-spacing:0.10em;padding:5px 12px;}#rjKeynoteDock{right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:3px 5px;gap:4px;}.rjkn-dock-btn{padding:5px 9px;font-size:10.5px;}}',
       '@media (prefers-reduced-motion:reduce){.rjkn-orb,.rjkn-crest-outer,.rjkn-crest-spin,.rjkn-lab-sub,.rjkn-line,.rjkn-enter-btn::before,.rjkn-eq span{animation:none!important;}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -1013,6 +1016,13 @@
     btnMusicEl = dock.querySelector('#rjknDockMusic');
     btnDockToggleEl = dock.querySelector('#rjknDockToggle');
     dockLangSwitchEl = dock.querySelector('#rjknDockLang');
+
+    if (btnVoiceEl) {
+      btnVoiceEl.addEventListener('click', function () {
+        if (voicePlaying || voiceLoading) stopVoice();
+        else startKeynoteNarration(currentLang);
+      });
+    }
 
     if (btnDockToggleEl) {
       btnDockToggleEl.addEventListener('click', function () {
