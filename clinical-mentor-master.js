@@ -20,7 +20,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.138-ai-master-ultra-3.0';
+  var VERSION = '2027.140-ai-master-ultra-4.0';
   if (global.RJCLOUD_MENTOR_MASTER && global.RJCLOUD_MENTOR_MASTER.version === VERSION) {
     return;
   }
@@ -40,28 +40,42 @@
     appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
   };
   var MEMORY_KEY = 'rjcloud_mentor_master_memory_v2';
+  var QUIET_MODE_KEY = 'rjcloud_mentor_quiet_v4';
   var LANG_KEY = 'rjcloud_lang_v2';
   var USER_KEYS = ['rjcloud_user_v2', 'rjcloud_organ_state_v2027', 'rjcloud_active_session_v2027'];
   var SKILLLAB_HISTORY_KEY = 'rjcloud_skilllab_history_v2';
 
-  var CLINICAL_SYNONYMS = {
-    'สมองตาย': ['brain death', 'brainstem', 'apnea', 'ก้านสมอง', 'แพทยสภา', 'lazarus'],
-    'brain death': ['สมองตาย', 'apnea', 'brainstem', 'lazarus', 'coma'],
-    'cold chain': ['cit', '2-4', 'น้ำแข็ง', 'อุณหภูมิ', 'ขนส่ง', 'preservation'],
-    'cit': ['cold chain', 'ชั่วโมง', 'ระยะเวลาทอง', 'หัวใจ', 'ไต', 'ตับ'],
-    'spikes': ['แจ้งข่าวร้าย', 'empathy', 'decoupling', 'สื่อสาร', 'ญาติ'],
-    'decoupling': ['แยกช่วง', 'spikes', 'ขอบริจาค', 'กดดัน', 'โศกเศร้า'],
-    'dmg': ['donor management', 'map', 'urine', 'icu', 'vasopressor', 'เบาจืด'],
-    'ค่าใช้จ่าย': ['ฟรี', 'สภากาชาด', 'ซื้อขาย', 'cost', 'fair', 'ethics'],
-    'รดน้ำศพ': ['ตกแต่งร่าง', 'สมเกียรติ', 'พิธีศพ', 'dignity', 'funeral']
-  };
-
-  var CIT_ORGANS = [
-    { id: 'heart',     icon: '❤️', th: 'หัวใจ / ปอด', en: 'Heart / Lungs', minH: 4,  maxH: 6  },
-    { id: 'intestine', icon: '🩹', th: 'ลำไส้เล็ก',   en: 'Intestine',     minH: 6,  maxH: 8  },
-    { id: 'liver',     icon: '🫀', th: 'ตับ',         en: 'Liver',         minH: 8,  maxH: 12 },
-    { id: 'pancreas',  icon: '🧬', th: 'ตับอ่อน',     en: 'Pancreas',      minH: 12, maxH: 18 },
-    { id: 'kidneys',   icon: '🫘', th: 'ไต 2 ข้าง',   en: 'Kidneys',       minH: 24, maxH: 36 }
+  var IRT_VIGNETTE_FALLBACKS = [
+    {
+      domain: 'braindeath', mod: 12, difficulty: 0.8, isIrt: true,
+      qTH: '[เคสจำลอง ICU] ผู้ป่วยสมองตายน้ำหนัก 60 กก. ปัสสาวะออก 320 mL/hr ต่อเนื่อง 2 ชม. และ Serum Na+ พุ่งเป็น 161 mEq/L ควรจัดการอย่างไรเป็นอันดับแรก?',
+      qEN: '[ICU Vignette] A 60 kg brain-dead donor produces 320 mL/hr urine for 2 hrs with Serum Na+ 161 mEq/L. What is the priority management?',
+      optsTH: ['ให้ยาขับปัสสาวะเพิ่มทันที', 'ประเมินภาวะเบาจืด (Diabetes Insipidus) พิจารณาให้ DDAVP และทดแทนสารน้ำควบคุม Na+ 135–155 mEq/L', 'งดสารน้ำทุกชนิดและรอสังเกตอาการ 12 ชม.'],
+      optsEN: ['Administer loop diuretics immediately', 'Treat suspected Diabetes Insipidus with DDAVP and fluid replacement targeting Na+ 135–155 mEq/L', 'Restrict all IV fluids for 12 hours'],
+      ans: 1,
+      expTH: 'บทที่ 12: ปัสสาวะ > 3 mL/kg/hr (320/60 = 5.3 mL/kg/hr) ร่วมกับ Na+ > 155 mEq/L บ่งชี้ภาวะเบาจืด (DI) ต้องให้ DDAVP และปรับสารน้ำเพื่อรักษาอวัยวะค่ะ',
+      expEN: 'Module 12: Urine > 3 mL/kg/hr (5.3 mL/kg/hr) with Na+ > 155 mEq/L indicates Diabetes Insipidus—treat promptly with DDAVP and balanced fluids.'
+    },
+    {
+      domain: 'braindeath', mod: 11, difficulty: 0.6, isIrt: true,
+      qTH: '[เคสจำลองสมองตาย] ผล Apnea Test ของผู้ป่วยอุณหภูมิ 36.2°C พบ PaCO2 เพิ่มจาก 40 เป็น 64 mmHg โดยไม่มีการหายใจเอง แต่ญาติเห็นแขนขยับกระตุกเล็กน้อย (Lazarus Sign) ข้อใดสรุปได้ถูกต้อง?',
+      qEN: '[Brain Death Vignette] At 36.2°C, Apnea Test PaCO2 rises from 40 to 64 mmHg with no respiratory effort, but an arm twitches (Lazarus Sign). Which is accurate?',
+      optsTH: ['ผล Apnea Test ผ่านเกณฑ์สมองตาย และ Lazarus Sign เป็นเพียงปฏิกิริยาไขสันหลัง ไม่ใช่สมองฟื้น', 'ต้องยกเลิกการวินิจฉัยสมองตายเพราะแขนยังขยับได้', 'ต้องรอให้ PaCO2 สูงเกิน 90 mmHg ก่อนจึงจะสรุปได้'],
+      optsEN: ['Apnea Test is positive for brain death; Lazarus Sign is a spinal reflex, not brain recovery', 'Cancel brain death diagnosis because the arm moved', 'Wait until PaCO2 exceeds 90 mmHg before concluding'],
+      ans: 0,
+      expTH: 'บทที่ 11: อุณหภูมิ >= 35°C และ PaCO2 >= 60 mmHg (เพิ่ม >= 20 mmHg) ถือว่าผ่านเกณฑ์ Apnea Test ส่วน Lazarus Sign เกิดจากไขสันหลังค่ะ',
+      expEN: 'Module 11: Temp >= 35°C and PaCO2 >= 60 mmHg (+24 mmHg rise) confirms a positive Apnea Test; Lazarus Sign is a spinal cord reflex.'
+    },
+    {
+      domain: 'transplant', mod: 14, difficulty: 0.9, isIrt: true,
+      qTH: '[เคสจำลอง Cold Chain] ทีมผ่าตัด Cross-Clamp เวลา 08:00 น. และต้องขนส่งหัวใจกับไตไปต่างจังหวัด ข้อใดปฏิบัติได้ถูกต้องตามมาตรฐาน?',
+      qEN: '[Cold-Chain Vignette] Cross-clamp occurs at 08:00 for heart and kidney transport. Which protocol is standard?',
+      optsTH: ['แช่น้ำแข็งแห้ง -18°C เพื่อให้เย็นนานที่สุด', 'บรรจุ Triple Bag แช่น้ำยา UW/HTK ในน้ำแข็งบดละลาย 2–4°C โดยเร่งส่งหัวใจภายใน 4–6 ชม. และไตภายใน 24–36 ชม.', 'ส่งไตก่อนหัวใจเพราะไตมีเวลาทองสั้นกว่า'],
+      optsEN: ['Pack with dry ice at -18°C for maximum cooling', 'Triple-bag in UW/HTK with melting crushed ice at 2–4°C; prioritize heart (4–6h) over kidneys (24–36h)', 'Prioritize kidneys first since their CIT window is shorter'],
+      ans: 1,
+      expTH: 'บทที่ 14: หัวใจมีเวลาทอง CIT สั้นที่สุด (4–6 ชม.) และต้องเก็บที่ 2–4°C ในน้ำแข็งบดละลาย ห้ามใช้น้ำแข็งแห้งเด็ดขาดค่ะ',
+      expEN: 'Module 14: Heart has the tightest CIT (4–6 hrs) and all organs require 2–4°C melting crushed ice—never dry ice.'
+    }
   ];
 
   var SCREENER_ITEMS = [
@@ -144,10 +158,11 @@
   var state = {
     open: false,
     mode: 'mentor', // 'mentor' | 'bedside'
-    bedsideTab: 'cit', // 'cit' | 'screener' | 'sbar' | 'dmg'
+    bedsideTab: 'cit', // 'cit' | 'calc' | 'screener' | 'sbar' | 'dmg'
     socraticMode: false,
     lang: 'th',
     busy: false,
+    irtBusy: false,
     speaking: false,
     micLive: false,
     stageView: 1,
@@ -157,6 +172,10 @@
     citClampTime: '',
     screenerChecks: { gcs: false, apnea: false, reflex: false, confound: false, contra: false },
     sbarOpts: { ward: 'ICU', familyNotified: false, dmgStable: true, copied: false },
+    calc: { basePaco2: 40, postPaco2: 64, temp: 36.2, weight: 60, map: 72, urineHr: 90, spo2: 98, na: 144 },
+    whisperVisible: false,
+    whisperText: '',
+    whisperAction: '',
     cloudStatus: ''
   };
 
@@ -222,9 +241,20 @@
     return nextBkt;
   }
 
-  /* Cross-Device Cloud Learner Twin (Firestore Zero-PII `mentorTwin` field) */
-  async function syncCloudLearnerTwin(mode, ctx, mem) {
-    if (!isRealHostEnv() || !ctx || !ctx.license || ctx.license === 'GUEST' || ctx.license.length < 4) return;
+  /* Item Response Theory (2PL Logistic Model) Ability Theta Update in [-2.5, +2.5] */
+  function updateIrtTheta(memObj, difficultyB, isCorrect) {
+    var theta = typeof memObj.theta === 'number' && Number.isFinite(memObj.theta) ? memObj.theta : 0.0;
+    var b = typeof difficultyB === 'number' && Number.isFinite(difficultyB) ? difficultyB : 0.0;
+    var a = 1.25;
+    var pCorrect = 1 / (1 + Math.exp(-a * (theta - b)));
+    var step = 0.42 * ((isCorrect ? 1 : 0) - pCorrect);
+    memObj.theta = Math.max(-2.5, Math.min(2.5, Number((theta + step).toFixed(2))));
+    return memObj.theta;
+  }
+
+  /* Zero-PII Institutional Cohort Misconception Telemetry (Aggregated Counter Only) */
+  async function recordCohortMisconception(domainKey, isCorrect) {
+    if (!isRealHostEnv() || !domainKey) return;
     try {
       var mods = await Promise.all([
         import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
@@ -236,52 +266,22 @@
       var auth = authMod.getAuth(app);
       if (!auth.currentUser) await authMod.signInAnonymously(auth).catch(function () {});
       var db = fsMod.getFirestore(app);
-      var lic = String(ctx.license).trim().toUpperCase();
-      var userRef = fsMod.doc(db, 'artifacts', FIRESTORE_APP_ID, 'public', 'data', 'elearning_users', lic);
-
-      if (mode === 'pull') {
-        var snap = await fsMod.getDoc(userRef);
-        if (snap.exists()) {
-          var twin = snap.data() && snap.data().mentorTwin;
-          if (twin && twin.updatedAt) {
-            var localTs = Date.parse(mem.lastVisitAt || 0) || 0;
-            var cloudTs = Date.parse(twin.updatedAt) || 0;
-            if (cloudTs > localTs && twin.bkt) {
-              mem.bkt = Object.assign(createDefaultBkt(), twin.bkt);
-              mem.bktStrength = Object.assign(createDefaultBktStrength(), twin.bktStrength || {});
-              mem.bktUpdatedAt = Object.assign({}, twin.bktUpdatedAt || {});
-              mem.quizCorrect = Math.max(mem.quizCorrect || 0, Number(twin.quizCorrect || 0));
-              mem.quizTotal = Math.max(mem.quizTotal || 0, Number(twin.quizTotal || 0));
-              saveMemory(mem, true);
-              state.cloudStatus = 'synced';
-              if (state.open) renderModalContent();
-              return;
-            }
-          }
-        }
-        state.cloudStatus = 'synced';
-      } else if (mode === 'push') {
-        await fsMod.setDoc(userRef, {
-          mentorTwin: {
-            version: '3.0',
-            bkt: mem.bkt || createDefaultBkt(),
-            bktStrength: mem.bktStrength || createDefaultBktStrength(),
-            bktUpdatedAt: mem.bktUpdatedAt || {},
-            quizCorrect: Number(mem.quizCorrect || 0),
-            quizTotal: Number(mem.quizTotal || 0),
-            updatedAt: new Date().toISOString()
-          }
-        }, { merge: true });
-        state.cloudStatus = 'synced';
-      }
+      var payload = { updatedAt: new Date().toISOString() };
+      payload['total_' + domainKey] = fsMod.increment(1);
+      if (!isCorrect) payload['miss_' + domainKey] = fsMod.increment(1);
+      await fsMod.setDoc(
+        fsMod.doc(db, 'artifacts', FIRESTORE_APP_ID, 'public', 'data', 'site_analytics', 'mentor_misconceptions'),
+        payload,
+        { merge: true }
+      );
     } catch (_) {}
   }
 
-  /* Load External Deep Knowledge Index (Phase 3.0-B Hybrid RAG) */
+  /* Load External Deep Knowledge Index (Hybrid RAG — v2027140 Clean JSON) */
   function loadExternalKnowledgeIndex() {
     if (externalRagLoaded || !isRealHostEnv()) return;
     externalRagLoaded = true;
-    fetch('./mentor-knowledge-index.json?v=2027138', { cache: 'force-cache' })
+    fetch('./mentor-knowledge-index.json?v=2027140', { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (data && Array.isArray(data.chunks) && data.chunks.length > 0) {
@@ -384,6 +384,7 @@
       bkt: createDefaultBkt(),
       bktStrength: createDefaultBktStrength(),
       bktUpdatedAt: {},
+      theta: 0.0,
       quizCorrect: 0,
       quizTotal: 0,
       lastVisitAt: new Date().toISOString()
@@ -394,7 +395,8 @@
         return Object.assign(def, raw, {
           bkt: Object.assign(createDefaultBkt(), raw.bkt || {}),
           bktStrength: Object.assign(createDefaultBktStrength(), raw.bktStrength || {}),
-          bktUpdatedAt: Object.assign({}, raw.bktUpdatedAt || {})
+          bktUpdatedAt: Object.assign({}, raw.bktUpdatedAt || {}),
+          theta: typeof raw.theta === 'number' ? raw.theta : 0.0
         });
       }
     } catch (_) {}
@@ -484,25 +486,25 @@
   // ==========================================================================
   function detectAgenticCommand(rawText, lang, ctx, mem) {
     var q = String(rawText || '').trim();
-    var low = q.toLowerCase();
-    var isEn = lang === 'en';
-
-    // 0. Multi-Step Agentic Planner (Compound Workflow / 5-Min Rescue Plan)
-    var isMultiStep = /(แผนกู้คะแนน|กู้คะแนน|rescue\s*plan|จัดแผนติว|วางแผนติว|วิเคราะห์จุดอ่อน.*ติว|analyze.*quiz|study\s*plan)/i.test(low);
-    if (isMultiStep) {
-      var bkt = computeEffectiveBkt(ctx, mem);
-      var weak2 = getWeakestBktDomains(bkt, 2);
-      var w1 = weak2[0] || BKT_DOMAINS[0];
-      var w2 = weak2[1] || BKT_DOMAINS[1];
+    // 1. Open Bedside ER/ICU Pocket Mode (Specific Tool Detection including 4.0 Calculator)
+    if (/(คำนวณ|เครื่องคิดเลข|calculator|paco2|ml\/kg|คู่มือหน้างาน|คู่มือ\s*icu|คู่มือ\s*er|bedside|pocket\s*mode|dmg\s*chart|ตาราง\s*cit|จับเวลา\s*cit|sbar|คัดกรองสมองตาย)/i.test(low)) {
+      var subTab = /(คำนวณ|เครื่องคิดเลข|calculator|paco2|ml\/kg)/i.test(low)
+        ? 'calc'
+        : (/sbar|ส่งเวร/i.test(low) ? 'sbar' : (/คัดกรอง|screener|60/i.test(low) ? 'screener' : (/dmg|map|icu/i.test(low) ? 'dmg' : 'cit')));
       return {
-        tool: 'multi_rescue',
-        lessonId: w1.mod,
-        banner: isEn
-          ? ('⚡ Multi-Step Plan: 1) Weakest BKT = ' + w1.en + ' -> 2) Loaded Flash Drill -> 3) Mod ' + w1.mod + ' ready')
-          : ('⚡ แผนอัตโนมัติ 3 ขั้น: 1) พบจุดอ่อน ' + w1.th + ' -> 2) เปิดโจทย์ติวแล้ว -> 3) พร้อมวาร์ปบทที่ ' + w1.mod),
-        reply: isEn
-          ? ('5-Minute Rescue Plan ready! Step 1: Review Module ' + w1.mod + ' (' + w1.en + ' ' + Math.round((bkt[w1.key] || 0.45) * 100) + '%) & Module ' + w2.mod + ' (' + w2.en + '). Step 2: Answer the targeted Flash Quiz I just opened below to boost your BKT mastery before Post-test.')
-          : ('จัดแผนกู้คะแนน 5 นาทีให้เรียบร้อยค่ะ! ขั้นที่ 1 ทบทวนบทที่ ' + w1.mod + ' (' + w1.th + ' ' + Math.round((bkt[w1.key] || 0.45) * 100) + '%) และบทที่ ' + w2.mod + ' (' + w2.th + ') ขั้นที่ 2 ลองทำโจทย์ติวเฉพาะจุดที่เค้าเปิดรอไว้ด้านล่างได้เลยนะคะ')
+        tool: 'bedside',
+        bedsideTab: subTab,
+        banner: isEn ? '⚡ Agentic Action: Opened Bedside ER/ICU Copilot (' + subTab.toUpperCase() + ')' : '⚡ Agentic Action: เปิดเครื่องมือหน้างาน ER/ICU Copilot (' + subTab.toUpperCase() + ') ให้แล้วค่ะ',
+        reply: isEn ? 'Switched to Bedside ER/ICU Copilot with Live CIT Timer, Apnea/DMG Calculator, 60s Screener & SBAR Builder.' : 'เปิดเครื่องมือหน้างาน ER/ICU Copilot ให้เรียบร้อยค่ะ (นาฬิกา CIT • เครื่องคิดเลข Apnea/DMGs • คัดกรอง 60 วิ • ส่งเวร SBAR)'
+      };
+    }
+
+    // 1B. Generate IRT Mini-Clinical Vignette Quiz
+    if (/(สร้างเคส|โจทย์เคส|irt|vignette|case\s*quiz|เคสจำลอง)/i.test(low)) {
+      return {
+        tool: 'irt_quiz',
+        banner: isEn ? '⚡ Agentic Action: Generating IRT Clinical Vignette' : '⚡ Agentic Action: กำลังสร้างโจทย์เคสจำลอง IRT ตามระดับความสามารถค่ะ',
+        reply: isEn ? 'Generating a fresh clinical mini-case calibrated to your current IRT ability level (θ).' : 'กำลังสร้างโจทย์เคสคลินิกจำลองใหม่ให้เหมาะกับระดับความสามารถ IRT (θ) ของท่านค่ะ'
       };
     }
 
@@ -596,6 +598,11 @@
     if (cmd.tool === 'quiz') {
       state.mode = 'mentor';
       state.activeQuiz = pickAdaptiveQuiz(ctx, state.memory);
+      return;
+    }
+    if (cmd.tool === 'irt_quiz') {
+      state.mode = 'mentor';
+      launchGenerativeIrtQuiz(ctx);
       return;
     }
     if (cmd.tool === 'lesson') {
@@ -697,17 +704,17 @@
 
     var socraticDirective = state.socraticMode
       ? (isEn
-        ? 'SOCRATIC TUTOR MODE ON: Give 1 concise clinical clue grounded in the Rajavithi modules, then ask 1 thoughtful guiding question so the clinician reasons through the answer actively.'
-        : 'โหมดอาจารย์ชวนคิด (SOCRATIC MODE ON): ให้คำใบ้คลินิกสั้นๆ 1 ประโยคพร้อมอ้างอิงบทเรียน แล้วตั้งคำถามชวนคิดต่อ 1 ข้อให้ผู้เรียนลองคิดตามก่อนเฉลยเต็มค่ะ')
+        ? 'SOCRATIC TUTOR MODE ON: Give 1 concise clinical clue grounded in the Rajavithi modules with [MOD:X] tag, then ask 1 thoughtful guiding question.'
+        : 'โหมดอาจารย์ชวนคิด (SOCRATIC MODE ON): ให้คำใบ้คลินิกสั้นๆ 1 ประโยคพร้อมแท็ก [MOD:X] แล้วตั้งคำถามชวนคิดต่อ 1 ข้อให้ผู้เรียนลองคิดตามก่อนเฉลยเต็มค่ะ')
       : (isEn
-        ? 'DIRECT CLINICAL MODE: Reply concisely in 100% pure English (2–4 crisp clinical sentences) citing exact Rajavithi module numbers.'
-        : 'โหมดตอบตรงคลินิก: ตอบเป็นภาษาไทยที่สุภาพ อบอุ่น กระชับ ชัดเจน (2–4 ประโยค) อ้างอิงเลขบทเรียนจริงของ รพ.ราชวิถีเสมอ');
+        ? 'DIRECT CLINICAL MODE: Reply concisely in 100% pure English (2–4 crisp clinical sentences) and always include exact module tags like [MOD:11] or [MOD:14].'
+        : 'โหมดตอบตรงคลินิก: ตอบเป็นภาษาไทยที่สุภาพ อบอุ่น กระชับ ชัดเจน (2–4 ประโยค) และใส่แท็กอ้างอิงบทเรียนเช่น [MOD:11] หรือ [MOD:14] เสมอเพื่อให้ผู้เรียนกดวาร์ปได้ทันที');
 
     var sysPrompt = [
       isEn
-        ? 'You are AI Master Ultra 3.0 — Autonomous Clinical Co-Pilot for Organ Cloud 2.0 (Center of Excellence in Organ Transplantation, Rajavithi Hospital, Thailand).'
-        : 'คุณคือ AI Master Ultra 3.0 — อาจารย์พี่เลี้ยงคลินิกอัจฉริยะ (Autonomous Clinical Co-Pilot) ประจำหลักสูตร organ cloud 2.0 โรงพยาบาลราชวิถี',
-      'UNIFIED CLOUD LEARNER TWIN (Zero-PII): Name=' + (ctx.name || 'Clinician') + ', Profession=' + (ctx.profession || 'MDT') + ', Stage=' + ctx.stage + '/10, Study=' + ctx.studyPct + '%, BKT=[' + bktSummary + '], ' + lab6Summary + ', Posttest=' + ctx.posttest + '.',
+        ? 'You are AI Master Ultra 4.0 — Proactive Multimodal Clinical Co-Pilot for Organ Cloud 2.0 (Center of Excellence in Organ Transplantation, Rajavithi Hospital, Thailand).'
+        : 'คุณคือ AI Master Ultra 4.0 — อาจารย์พี่เลี้ยงคลินิกอัจฉริยะ (Proactive Clinical Co-Pilot) ประจำหลักสูตร organ cloud 2.0 โรงพยาบาลราชวิถี',
+      'UNIFIED CLOUD LEARNER TWIN (Zero-PII): Name=' + (ctx.name || 'Clinician') + ', Profession=' + (ctx.profession || 'MDT') + ', Stage=' + ctx.stage + '/10, Study=' + ctx.studyPct + '%, IRT_theta=' + (mem.theta || 0) + ', BKT=[' + bktSummary + '], ' + lab6Summary + ', Posttest=' + ctx.posttest + '.',
       'GROUNDED RAJAVITHI HYBRID RAG KNOWLEDGE:\n' + ragContext,
       socraticDirective
     ].join('\n\n');
@@ -763,14 +770,82 @@
     return FLASH_QUIZ_BANK[Math.floor(Math.random() * FLASH_QUIZ_BANK.length)];
   }
 
-  // ==========================================================================
-  // 5. 24kHz STUDIO VOICE READOUT & HANDS-FREE MIC INPUT
-  // ==========================================================================
-  function stopMentorVoice() {
-    state.speaking = false;
-    if (voiceEl) { try { voiceEl.onended = null; voiceEl.onerror = null; voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {} }
-    if ('speechSynthesis' in global) { try { global.speechSynthesis.cancel(); } catch (_) {} }
-    updateVoiceButtonUi();
+  /* Pillar 2 (4.0): Generative Clinical IRT Mini-Case Quiz Engine */
+  async function generateIrtClinicalCase(ctx, mem, lang) {
+    var isEn = lang === 'en';
+    var bkt = computeEffectiveBkt(ctx, mem);
+    var weak = getWeakestBktDomains(bkt, 1)[0] || BKT_DOMAINS[0];
+    var theta = typeof mem.theta === 'number' ? mem.theta : 0.0;
+    var diffLevel = theta >= 0.7 ? 'advanced clinical vignette (2-3 lines with vitals/lab numbers)' : (theta <= -0.4 ? 'foundational clinical recall' : 'applied clinical scenario');
+    var modObj = KNOWLEDGE_GRAPH.find(function (m) { return m.id === weak.mod; }) || KNOWLEDGE_GRAPH[10];
+
+    var prompt = [
+      'Generate 1 fresh multiple-choice clinical question for Rajavithi Hospital Organ Cloud 2.0.',
+      'Target Domain: ' + weak.en + ' (Module ' + weak.mod + '). Grounded fact: ' + modObj.factEN,
+      'Difficulty calibration (IRT theta=' + theta + '): ' + diffLevel + '.',
+      'Language: ' + (isEn ? '100% pure English' : '100% natural Thai') + '.',
+      'Return ONLY valid JSON: {"q":"...","opts":["A","B","C"],"ans":0,"exp":"...","mod":' + weak.mod + '}'
+    ].join('\n');
+
+    try {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 12000) : null;
+      var res = await fetch(WORKER_URL, {
+        method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'callGemini', prompt: prompt, responseMimeType: 'application/json', temperature: 0.55, maxOutputTokens: 512 }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (tm) clearTimeout(tm);
+      if (res.ok) {
+        var data = JSON.parse((await res.text()) || '{}');
+        var raw = String(data.reply || data.text || '').trim();
+        var fb = raw.indexOf('{'), lb = raw.lastIndexOf('}');
+        if (fb !== -1 && lb > fb) {
+          var parsed = JSON.parse(raw.slice(fb, lb + 1));
+          if (parsed && parsed.q && Array.isArray(parsed.opts) && parsed.opts.length >= 3) {
+            return {
+              domain: weak.key,
+              mod: Number(parsed.mod) || weak.mod,
+              difficulty: Math.max(-1.0, Math.min(1.5, Number((theta + 0.3).toFixed(2)))),
+              isIrt: true,
+              qTH: parsed.q, qEN: parsed.q,
+              optsTH: parsed.opts.slice(0, 3), optsEN: parsed.opts.slice(0, 3),
+              ans: Math.max(0, Math.min(2, parseInt(parsed.ans, 10) || 0)),
+              expTH: parsed.exp || modObj.factTH, expEN: parsed.exp || modObj.factEN
+            };
+          }
+        }
+      }
+    } catch (_) {}
+
+    // Smart Local IRT Vignette Fallback
+    var pool = IRT_VIGNETTE_FALLBACKS.filter(function (v) { return v.domain === weak.key; });
+    var pick = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : IRT_VIGNETTE_FALLBACKS[Math.floor(Math.random() * IRT_VIGNETTE_FALLBACKS.length)];
+    return Object.assign({}, pick);
+  }
+
+  async function launchGenerativeIrtQuiz(ctx) {
+    if (state.irtBusy) return;
+    state.irtBusy = true;
+    renderModalContent();
+    var q = await generateIrtClinicalCase(ctx, state.memory, state.lang);
+    state.irtBusy = false;
+    state.activeQuiz = q;
+    renderModalContent();
+  }
+
+  /* Pillar 5 (4.0): Extract Clickable Module Citations from AI Replies */
+  function extractModuleCitations(text) {
+    var s = String(text || '');
+    var found = [];
+    var re = /(?:\[MOD:|บทที่\s*|Module\s*)([0-9]{1,2})/gi;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var n = parseInt(m[1], 10);
+      if (n >= 1 && n <= 20 && found.indexOf(n) === -1) found.push(n);
+    }
+    return found.slice(0, 3);
   }
 
   async function speakText24kHz(text, lang) {
@@ -940,14 +1015,25 @@
       'html[data-theme="dark"] .rjm-nav-btn{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.14);color:#e2e8f0;}',
       '.rjm-kv{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px dashed rgba(148,163,184,0.25);}',
       '.rjm-kv:last-child{border-bottom:none;}',
-      '.rjm-subtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;}',
-      '.rjm-subtab{padding:6px 4px;border-radius:12px;border:1px solid rgba(15,23,42,0.10);background:rgba(255,255,255,0.75);color:#475569;font-size:10.5px;font-weight:600;cursor:pointer;text-align:center;}',
+      '.rjm-subtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;}',
+      '.rjm-subtab{padding:6px 2px;border-radius:12px;border:1px solid rgba(15,23,42,0.10);background:rgba(255,255,255,0.75);color:#475569;font-size:10px;font-weight:600;cursor:pointer;text-align:center;white-space:nowrap;}',
       'html[data-theme="dark"] .rjm-subtab{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.12);color:#cbd5e1;}',
       '.rjm-subtab.is-active{background:#0f766e;color:#ffffff;border-color:#0f766e;}',
       '.rjm-check-row{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:12px;background:rgba(15,23,42,0.03);font-size:11.5px;line-height:1.4;cursor:pointer;}',
       'html[data-theme="dark"] .rjm-check-row{background:rgba(255,255,255,0.05);}',
       '.rjm-sbar-box{font-family:"SF Mono","JetBrains Mono",monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,0.05);border:1px solid rgba(15,118,110,0.22);}',
-      'html[data-theme="dark"] .rjm-sbar-box{background:rgba(0,0,0,0.28);border-color:rgba(94,234,212,0.24);}'
+      'html[data-theme="dark"] .rjm-sbar-box{background:rgba(0,0,0,0.28);border-color:rgba(94,234,212,0.24);}',
+      '.rjm-cite-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}',
+      '.rjm-cite-btn{padding:3px 9px;border-radius:9999px;border:1px solid rgba(15,118,110,0.28);background:rgba(15,118,110,0.10);color:#0f766e;font-size:10.5px;font-weight:600;cursor:pointer;}',
+      'html[data-theme="dark"] .rjm-cite-btn{background:rgba(94,234,212,0.14);border-color:rgba(94,234,212,0.30);color:#5eead4;}',
+      '.rjm-calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}',
+      '.rjm-calc-field{display:flex;flex-direction:column;gap:3px;font-size:10.5px;}',
+      '.rjm-calc-input{width:100%;padding:5px 8px;border-radius:10px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.85);color:#0f172a;font-family:"SF Mono","JetBrains Mono",monospace;font-size:12px;outline:none;}',
+      'html[data-theme="dark"] .rjm-calc-input{background:rgba(0,0,0,0.30);border-color:rgba(255,255,255,0.16);color:#f8fafc;}',
+      '.rjm-calc-badge{padding:7px 10px;border-radius:12px;font-size:11.5px;font-weight:600;line-height:1.45;}',
+      '#rjmWhisper{position:fixed;left:16px;bottom:calc(54px + env(safe-area-inset-bottom,0px));z-index:109;max-width:min(86vw,310px);display:none;align-items:center;gap:8px;padding:7px 10px 7px 12px;border-radius:18px;background:rgba(255,255,255,0.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(15,118,110,0.24);box-shadow:0 12px 28px -10px rgba(15,23,42,0.22);font-size:11.5px;color:#1e293b;cursor:pointer;}',
+      'html[data-theme="dark"] #rjmWhisper{background:rgba(15,23,42,0.92);border-color:rgba(94,234,212,0.28);color:#e2e8f0;}',
+      '#rjmWhisper.is-show{display:inline-flex;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -969,7 +1055,7 @@
     var isEn = state.lang === 'en';
     btn.innerHTML = state.speaking
       ? ('<span>■</span><span>' + (isEn ? 'Stop 24kHz Voice' : 'หยุดเสียงแนะนำ 24kHz') + '</span>')
-      : ('<span>🔊</span><span>' + (isEn ? 'Listen to AI Master 3.0 (24kHz)' : 'ฟังเสียงแนะนำจาก AI Master 3.0 (24kHz)') + '</span>');
+      : ('<span>🔊</span><span>' + (isEn ? 'Listen to AI Master 4.0 (24kHz)' : 'ฟังเสียงแนะนำจาก AI Master 4.0 (24kHz)') + '</span>');
   }
 
   function updateMicUi() {
@@ -1021,67 +1107,67 @@
     var subTabsHtml =
       '<div class="rjm-subtabs">' +
         '<button type="button" data-rjm-btab="cit" class="rjm-subtab ' + (tab === 'cit' ? 'is-active' : '') + '">⏱️ CIT</button>' +
+        '<button type="button" data-rjm-btab="calc" class="rjm-subtab ' + (tab === 'calc' ? 'is-active' : '') + '">🧮 Calc</button>' +
         '<button type="button" data-rjm-btab="screener" class="rjm-subtab ' + (tab === 'screener' ? 'is-active' : '') + '">📋 60s</button>' +
         '<button type="button" data-rjm-btab="sbar" class="rjm-subtab ' + (tab === 'sbar' ? 'is-active' : '') + '">🗣️ SBAR</button>' +
         '<button type="button" data-rjm-btab="dmg" class="rjm-subtab ' + (tab === 'dmg' ? 'is-active' : '') + '">🩺 DMGs</button>' +
       '</div>';
 
     var contentHtml = '';
-    if (tab === 'cit') {
-      var clampVal = state.citClampTime || formatNowHHMM();
-      var elapsedH = state.citClampTime ? computeElapsedHoursFromHHMM(state.citClampTime) : 0;
-      var elH = Math.floor(elapsedH), elM = Math.round((elapsedH - elH) * 60);
+    if (tab === 'calc') {
+      var c = state.calc || {};
+      var baseCo2 = Number(c.basePaco2 || 0), postCo2 = Number(c.postPaco2 || 0), temp = Number(c.temp || 0);
+      var deltaCo2 = Number((postCo2 - baseCo2).toFixed(1));
+      var tempOk = temp >= 35.0;
+      var apneaPositive = tempOk && (postCo2 >= 60 || deltaCo2 >= 20);
+
+      var wt = Math.max(10, Number(c.weight || 60));
+      var mapVal = Number(c.map || 0), uHr = Number(c.urineHr || 0), spo2 = Number(c.spo2 || 0), na = Number(c.na || 0);
+      var uoRate = Number((uHr / wt).toFixed(2));
+      var diAlert = uoRate > 3.0 && na > 155;
+      var dmgIssues = [];
+      if (mapVal < 60 || mapVal > 100) dmgIssues.push('MAP ' + mapVal + ' (Target 60–100)');
+      if (uoRate < 0.5 || uoRate > 3.0) dmgIssues.push('Urine ' + uoRate + ' mL/kg/hr (Target 0.5–3.0)');
+      if (spo2 < 95) dmgIssues.push('SpO₂ ' + spo2 + '% (Target ≥95%)');
+      if (na < 135 || na > 155) dmgIssues.push('Na⁺ ' + na + ' (Target 135–155)');
+
       contentHtml =
         '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-            '<span style="font-size:11px;font-weight:700;color:#0284c7;">⏱️ ' + (isEn ? 'LIVE ORGAN CIT COUNTDOWN (2–4°C)' : 'นาฬิกานับเวลาทองอวัยวะ CIT สด (2–4°C)') + '</span>' +
-            '<span style="font-family:monospace;font-size:10.5px;color:#0f766e;">' + (state.citClampTime ? ('+' + elH + 'h ' + elM + 'm') : (isEn ? 'Ready' : 'พร้อมจับเวลา')) + '</span>' +
+          '<div style="font-size:11px;font-weight:700;color:#0f766e;">🧮 ' + (isEn ? 'APNEA TEST EVALUATOR (MOD 11 • OFFLINE)' : 'ประเมินผล Apnea Test (บทที่ 11 • ออฟไลน์)') + '</div>' +
+          '<div class="rjm-calc-grid" style="grid-template-columns:repeat(3,1fr);">' +
+            '<label class="rjm-calc-field"><span>Base PaCO₂</span><input type="number" step="1" data-rjm-calc="basePaco2" value="' + baseCo2 + '" class="rjm-calc-input" /></label>' +
+            '<label class="rjm-calc-field"><span>Post PaCO₂</span><input type="number" step="1" data-rjm-calc="postPaco2" value="' + postCo2 + '" class="rjm-calc-input" /></label>' +
+            '<label class="rjm-calc-field"><span>Temp (°C)</span><input type="number" step="0.1" data-rjm-calc="temp" value="' + temp + '" class="rjm-calc-input" /></label>' +
           '</div>' +
-          '<div style="display:flex;align-items:center;gap:6px;">' +
-            '<label style="font-size:11px;opacity:0.8;">Cross-Clamp:</label>' +
-            '<input id="rjmCitTimeInput" type="time" value="' + escapeHtml(clampVal) + '" style="flex:1;padding:5px 10px;border-radius:10px;border:1px solid rgba(15,23,42,0.14);font-family:monospace;font-size:12.5px;" />' +
-            '<button type="button" id="rjmCitNowBtn" class="rjm-chip">' + (isEn ? 'Start Now' : 'เริ่มตอนนี้') + '</button>' +
+          '<div class="rjm-calc-badge" style="background:' + (apneaPositive ? 'rgba(15,118,110,0.14);color:#0f766e;' : 'rgba(217,119,6,0.14);color:#a16207;') + '">' +
+            (apneaPositive
+              ? (isEn ? ('✓ Meets Apnea Test Criteria (ΔPaCO₂ +' + deltaCo2 + ' mmHg, Temp ≥35°C)') : ('✓ ผ่านเกณฑ์ Apnea Test แพทยสภา (ΔPaCO₂ +' + deltaCo2 + ' mmHg, อุณหภูมิ ≥35°C)'))
+              : (!tempOk
+                ? (isEn ? '⚠️ Core Temp < 35°C — Warm patient before interpreting Apnea Test.' : '⚠️ อุณหภูมิกายต่ำกว่า 35°C — ต้องปรับอุณหภูมิให้ ≥35°C ก่อนแปรผลค่ะ')
+                : (isEn ? ('⏳ Not yet at threshold (ΔPaCO₂ +' + deltaCo2 + ' mmHg; need ≥60 or +20)') : ('⏳ ยังไม่ถึงเกณฑ์ (ΔPaCO₂ +' + deltaCo2 + ' mmHg; ต้อง ≥60 หรือเพิ่ม ≥20)')))) +
           '</div>' +
-          '<div style="display:flex;flex-direction:column;gap:7px;margin-top:2px;">' +
-            CIT_ORGANS.map(function (org) {
-              var remain = Math.max(0, org.maxH - elapsedH);
-              var pct = state.citClampTime ? Math.min(100, Math.round((elapsedH / org.maxH) * 100)) : 0;
-              var col = pct >= 85 ? '#be123c' : (pct >= 60 ? '#d97706' : '#0f766e');
-              var rH = Math.floor(remain), rM = Math.round((remain - rH) * 60);
-              return (
-                '<div style="font-size:11.5px;">' +
-                  '<div style="display:flex;justify-content:space-between;">' +
-                    '<span>' + org.icon + ' ' + escapeHtml(isEn ? org.en : org.th) + ' <span style="opacity:0.65;font-size:10px;">(' + org.minH + '–' + org.maxH + 'h)</span></span>' +
-                    '<strong style="font-family:monospace;color:' + col + ';">' + (state.citClampTime ? (remain <= 0 ? (isEn ? 'EXCEEDED' : 'เกินเวลาทอง!') : (rH + 'h ' + rM + 'm left')) : (org.minH + '–' + org.maxH + ' hrs')) + '</strong>' +
-                  '</div>' +
-                  '<div class="rjm-bkt-bar"><div class="rjm-bkt-fill" style="width:' + pct + '%;background:' + col + ';"></div></div>' +
-                '</div>'
-              );
-            }).join('') +
-          '</div>' +
-        '</div>';
-    } else if (tab === 'screener') {
-      var checkedCount = Object.keys(state.screenerChecks).filter(function (k) { return state.screenerChecks[k]; }).length;
-      var readyTrigger = checkedCount === SCREENER_ITEMS.length;
-      contentHtml =
-        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:7px;">' +
+        '</div>' +
+        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-            '<span style="font-size:11px;font-weight:700;color:#0f766e;">📋 ' + (isEn ? '60-SECOND DONOR TRIGGER SCREENER (ZERO-PII)' : 'คัดกรองผู้เข้าข่ายสมองตายใน 60 วิ (ZERO-PII)') + '</span>' +
-            '<strong style="font-family:monospace;font-size:11px;color:' + (readyTrigger ? '#0f766e' : '#d97706') + ';">' + checkedCount + '/5</strong>' +
+            '<span style="font-size:11px;font-weight:700;color:#0284c7;">💧 ' + (isEn ? 'ICU DMG RAPID EVALUATOR (MOD 12)' : 'ประเมินเป้าหมาย ICU DMGs (บทที่ 12)') + '</span>' +
+            '<strong style="font-family:monospace;font-size:11px;color:#0f766e;">UO: ' + uoRate + ' mL/kg/hr</strong>' +
           '</div>' +
-          SCREENER_ITEMS.map(function (it) {
-            var ck = Boolean(state.screenerChecks[it.id]);
-            return (
-              '<label class="rjm-check-row">' +
-                '<input type="checkbox" data-rjm-scr="' + it.id + '" ' + (ck ? 'checked' : '') + ' style="margin-top:2px;accent-color:#0f766e;" />' +
-                '<span>' + escapeHtml(isEn ? it.en : it.th) + '</span>' +
-              '</label>'
-            );
-          }).join('') +
-          '<div style="padding:8px 10px;border-radius:12px;font-size:11.5px;font-weight:600;background:' + (readyTrigger ? 'rgba(15,118,110,0.14);color:#0f766e;' : 'rgba(217,119,6,0.12);color:#a16207;') + '">' +
-            (readyTrigger
-              ? (isEn ? '✓ All 5 criteria met — Notify Transplant Coordinator (TC) & start ICU DMGs.' : '✓ ครบทั้ง 5 เกณฑ์ — แนะนำประสานทีมพยาบาล TC และเริ่มดูแล ICU DMGs ทันที (กดแท็บ SBAR เพื่อสร้างสคริปต์ส่งเวร)')
-              : (isEn ? 'Check all applicable clinical criteria to evaluate TC referral readiness.' : 'ติ๊กประเมินเกณฑ์ทางคลินิกทั้ง 5 ข้อเพื่อตรวจสอบความพร้อมในการประสานทีม TC ค่ะ')) +
+          '<div class="rjm-calc-grid">' +
+            '<label class="rjm-calc-field"><span>Weight (kg)</span><input type="number" step="1" data-rjm-calc="weight" value="' + wt + '" class="rjm-calc-input" /></label>' +
+            '<label class="rjm-calc-field"><span>Urine (mL/hr)</span><input type="number" step="10" data-rjm-calc="urineHr" value="' + uHr + '" class="rjm-calc-input" /></label>' +
+            '<label class="rjm-calc-field"><span>MAP (mmHg)</span><input type="number" step="1" data-rjm-calc="map" value="' + mapVal + '" class="rjm-calc-input" /></label>' +
+            '<label class="rjm-calc-field"><span>SpO₂ (%) / Na⁺</span><div style="display:flex;gap:4px;"><input type="number" data-rjm-calc="spo2" value="' + spo2 + '" class="rjm-calc-input" /><input type="number" data-rjm-calc="na" value="' + na + '" class="rjm-calc-input" /></div></label>' +
+          '</div>' +
+          '<div class="rjm-calc-badge" style="background:' + (diAlert ? 'rgba(190,18,60,0.14);color:#be123c;' : (dmgIssues.length === 0 ? 'rgba(15,118,110,0.14);color:#0f766e;' : 'rgba(217,119,6,0.14);color:#a16207;')) + '">' +
+            (diAlert
+              ? (isEn ? '🚨 Diabetes Insipidus Alert! (UO >3 mL/kg/hr + Na⁺ >155) — Consider DDAVP & hypotonic replacement (Mod 12).' : '🚨 เตือนภาวะเบาจืด (DI)! ปัสสาวะ ' + uoRate + ' mL/kg/hr ร่วมกับ Na⁺ ' + na + ' — พิจารณา DDAVP และปรับสารน้ำตามบทที่ 12 ค่ะ')
+              : (dmgIssues.length === 0
+                ? (isEn ? '✓ All 4 core ICU DMG targets are within optimal range!' : '✓ ค่า ICU DMGs ทั้ง 4 รายการอยู่ในเกณฑ์เหมาะสมครบถ้วนค่ะ')
+                : ('⚠️ ' + (isEn ? 'Out of target: ' : 'ค่าที่หลุดเกณฑ์: ') + dmgIssues.join(' • ')))) +
+          '</div>' +
+          '<div style="font-size:10px;opacity:0.65;">' + (isEn ? 'Educational clinical decision reference only • 100% Client-Side Zero-PII' : 'ใช้เพื่อสนับสนุนการเรียนรู้และอ้างอิงมาตรฐานเท่านั้น • คำนวณในเครื่อง 100% Zero-PII') + '</div>' +
+        '</div>';
+    } else if (tab === 'cit') {
           '</div>' +
         '</div>';
     } else if (tab === 'sbar') {
@@ -1225,7 +1311,13 @@
 
     var chatHtml = '<div class="rjm-msg is-ai">' + escapeHtml(greeting) + '</div>' +
       (state.memory.messages || []).map(function (m) {
-        return '<div class="rjm-msg ' + (m.role === 'user' ? 'is-user' : 'is-ai') + '">' + escapeHtml(m.text) + '</div>';
+        var cites = m.role === 'ai' ? extractModuleCitations(m.text) : [];
+        var citeHtml = cites.length > 0
+          ? ('<div class="rjm-cite-row">' + cites.map(function (num) {
+              return '<button type="button" data-rjm-jump="lesson:' + num + '" class="rjm-cite-btn">📖 ' + (isEn ? ('Mod ' + num) : ('เปิดบทที่ ' + num)) + '</button>';
+            }).join('') + '</div>')
+          : '';
+        return '<div class="rjm-msg ' + (m.role === 'user' ? 'is-user' : 'is-ai') + '">' + escapeHtml(m.text) + citeHtml + '</div>';
       }).join('');
 
     var quizHtml = '';
@@ -1235,7 +1327,7 @@
       quizHtml =
         '<div class="rjm-card" style="border-color:rgba(15,118,110,0.38);">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-            '<span style="font-size:10.5px;font-weight:700;color:#0f766e;">🎯 ' + (isEn ? ('ADAPTIVE BKT QUIZ • MODULE ' + q.mod) : ('ติวข้อสอบด่วน BKT • อ้างอิงบทที่ ' + q.mod)) + '</span>' +
+            '<span style="font-size:10.5px;font-weight:700;color:#0f766e;">' + (q.isIrt ? '✨ ' : '🎯 ') + (isEn ? ((q.isIrt ? 'IRT VIGNETTE' : 'BKT QUIZ') + ' • MODULE ' + q.mod) : ((q.isIrt ? 'เคสจำลอง IRT' : 'ติวข้อสอบ BKT') + ' • บทที่ ' + q.mod)) + '</span>' +
             '<button type="button" id="rjmCloseQuiz" style="border:none;background:transparent;cursor:pointer;font-size:12px;color:#64748b;">✕</button>' +
           '</div>' +
           '<div style="font-size:12.5px;font-weight:600;margin-bottom:8px;line-height:1.45;">' + escapeHtml(isEn ? q.qEN : q.qTH) + '</div>' +
@@ -1254,7 +1346,7 @@
       bktHtml +
       '<div class="rjm-card" style="display:flex;flex-direction:column;gap:9px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isEn ? 'AI Master 3.0 Co-Pilot' : 'ถาม หรือ พูดสั่ง AI Master 3.0') + '</span>' +
+          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isEn ? 'AI Master 4.0 Co-Pilot' : 'ถาม หรือ พูดสั่ง AI Master 4.0') + '</span>' +
           '<div style="display:flex;align-items:center;gap:6px;">' +
             '<button type="button" id="rjmSocraticToggle" class="rjm-chip" style="padding:3px 9px;font-size:10px;' + (state.socraticMode ? 'background:#0f766e;color:#ffffff;' : '') + '">' + (state.socraticMode ? '🎓 Socratic ON' : '⚡ Direct') + '</button>' +
             (state.memory.messages.length > 0 ? '<button type="button" id="rjmClearChat" style="border:none;background:transparent;font-size:10.5px;color:#64748b;cursor:pointer;">' + (isEn ? 'Clear' : 'ล้าง') + '</button>' : '') +
@@ -1262,14 +1354,14 @@
         '</div>' +
         '<form id="rjmChatForm" class="rjm-form">' +
           '<button type="button" id="rjmMicBtn" class="rjm-mic" title="Voice input">🎙️</button>' +
-          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isEn ? 'Ask or say “Rescue plan” / “Open CIT”...' : 'ถาม หรือสั่ง “จัดแผนติว” / “จับเวลา CIT”...') + '" />' +
+          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isEn ? 'Ask or say “IRT case” / “Open Calc”...' : 'ถาม หรือสั่ง “สร้างเคส IRT” / “เครื่องคิดเลข”...') + '" />' +
           '<button type="submit" id="rjmSendBtn" class="rjm-send">' + (state.busy ? '...' : (isEn ? 'Send' : 'ส่ง')) + '</button>' +
         '</form>' +
         '<div class="rjm-chips">' +
           '<button type="button" data-rjm-jump="lesson:11" class="rjm-chip">' + (isEn ? 'Mod 11 Brain Death' : 'บท 11 สมองตาย') + '</button>' +
           '<button type="button" data-rjm-jump="lesson:14" class="rjm-chip">' + (isEn ? 'Mod 14 Cold Chain' : 'บท 14 Cold Chain') + '</button>' +
-          '<button type="button" data-rjm-jump="skilllab" class="rjm-chip">✨ 3D AI Skill Lab</button>' +
           '<button type="button" id="rjmStartQuiz" class="rjm-chip">🎯 ' + (isEn ? 'Flash Quiz' : 'ติวข้อสอบด่วน') + '</button>' +
+          '<button type="button" id="rjmStartIrtQuiz" class="rjm-chip" style="border-color:rgba(161,98,7,0.34);color:#a16207;">' + (state.irtBusy ? '⏳...' : ('✨ ' + (isEn ? 'IRT Case' : 'สร้างเคส IRT'))) + '</button>' +
         '</div>' +
         '<div id="rjmChatLog" class="rjm-chat-log">' + chatHtml + '</div>' +
       '</div>' +
@@ -1299,22 +1391,22 @@
       '</div>';
 
     modalEl.innerHTML =
-      '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 3.0">' +
+      '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 4.0">' +
         '<div class="rjm-head">' +
           '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
             '<div style="min-width:0;flex:1;">' +
               '<div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px;">' +
-                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">3.0</span></span>' +
+                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">4.0</span></span>' +
               '</div>' +
               '<div style="font-size:10.5px;color:#0f766e;margin-top:2px;font-family:monospace;">' +
-                'Stage ' + ctx.stage + '/10 • ' + escapeHtml(ctx.license) + ' • ' + ctx.studyPct + '%' +
+                'Stage ' + ctx.stage + '/10 • ' + escapeHtml(ctx.license) + ' • θ=' + Number(state.memory.theta || 0).toFixed(1) +
               '</div>' +
             '</div>' +
             '<button type="button" id="rjmCloseBtn" class="rjm-close" aria-label="Close">✕</button>' +
           '</div>' +
           '<div class="rjm-progress">' + segsHtml + '</div>' +
           '<div class="rjm-mode-tabs">' +
-            '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 3.0' : 'พี่เลี้ยง AI 3.0') + '</button>' +
+            '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 4.0' : 'พี่เลี้ยง AI 4.0') + '</button>' +
             '<button type="button" data-rjm-mode="bedside" class="rjm-mode-btn ' + (state.mode === 'bedside' ? 'is-active' : '') + '">🩺 ' + (isEn ? 'Bedside ER/ICU' : 'คู่มือหน้างาน ER/ICU') + '</button>' +
           '</div>' +
         '</div>' +
@@ -1361,6 +1453,17 @@
         renderModalContent();
       });
     }
+
+    modalEl.querySelectorAll('[data-rjm-calc]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var key = inp.getAttribute('data-rjm-calc');
+        var v = parseFloat(inp.value);
+        if (key && Number.isFinite(v)) {
+          state.calc[key] = v;
+          renderModalContent();
+        }
+      });
+    });
 
     modalEl.querySelectorAll('[data-rjm-scr]').forEach(function (cb) {
       cb.addEventListener('change', function () {
@@ -1483,9 +1586,11 @@
     var quizBtn = modalEl.querySelector('#rjmStartQuiz');
     var loopQuizBtn = modalEl.querySelector('#rjmLoopQuizBtn');
     var rescueQuizBtn = modalEl.querySelector('#rjmRescueQuizBtn');
+    var irtBtn = modalEl.querySelector('#rjmStartIrtQuiz');
     if (quizBtn) quizBtn.addEventListener('click', startQuizFn);
     if (loopQuizBtn) loopQuizBtn.addEventListener('click', startQuizFn);
     if (rescueQuizBtn) rescueQuizBtn.addEventListener('click', startQuizFn);
+    if (irtBtn) irtBtn.addEventListener('click', function () { launchGenerativeIrtQuiz(ctx); });
 
     var closeQuiz = modalEl.querySelector('#rjmCloseQuiz');
     if (closeQuiz) closeQuiz.addEventListener('click', function () {
@@ -1499,15 +1604,18 @@
         var q = state.activeQuiz;
         if (!q) return;
         var ok = picked === q.ans;
+        var domKey = q.domain || 'braindeath';
         state.memory.quizTotal = (state.memory.quizTotal || 0) + 1;
         if (ok) state.memory.quizCorrect = (state.memory.quizCorrect || 0) + 1;
-        updateBktDomain(state.memory, q.domain || 'braindeath', ok);
-        var newPct = Math.round((state.memory.bkt[q.domain || 'braindeath'] || 0.5) * 100);
+        updateBktDomain(state.memory, domKey, ok);
+        var newTheta = updateIrtTheta(state.memory, q.difficulty || 0.2, ok);
+        recordCohortMisconception(domKey, ok);
+        var newPct = Math.round((state.memory.bkt[domKey] || 0.5) * 100);
         var feedback = (ok
           ? (isEn ? '✓ Spot on! ' : '✓ ถูกต้องยอดเยี่ยมค่ะ! ')
           : (isEn ? '💡 Almost! ' : '💡 เกือบถูกค่ะ! ')) +
           (isEn ? q.expEN : q.expTH) +
-          (isEn ? (' (BKT Mastery -> ' + newPct + '%)') : (' (อัปเดตกราฟความจำ BKT -> ' + newPct + '%)'));
+          (isEn ? (' [MOD:' + q.mod + '] (BKT ' + newPct + '% • θ=' + newTheta.toFixed(1) + ')') : (' [MOD:' + q.mod + '] (BKT ' + newPct + '% • θ=' + newTheta.toFixed(1) + ')'));
         state.memory.messages.push({ role: 'ai', text: feedback });
         saveMemory(state.memory);
         state.activeQuiz = null;
@@ -1537,55 +1645,36 @@
     state.stageView = ctx.stage;
     state.mode = initialMode === 'bedside' ? 'bedside' : 'mentor';
     state.open = true;
+    dismissAmbientWhisper(false);
     loadExternalKnowledgeIndex();
     if (fabEl) fabEl.classList.add('is-hidden');
-    if (modalEl) {
-      modalEl.classList.add('is-open');
-      renderModalContent();
+  /* Pillar 3 (4.0): Proactive Ambient Whisper (Polite & Quiet-Mode Safe) */
+  var whisperEl = null;
+
+  function dismissAmbientWhisper(rememberQuiet) {
+    state.whisperVisible = false;
+    if (whisperEl) whisperEl.classList.remove('is-show');
+    if (rememberQuiet) {
+      try { localStorage.setItem(QUIET_MODE_KEY, '1'); } catch (_) {}
     }
-    clearInterval(citTickTimer);
-    citTickTimer = setInterval(function () {
-      if (state.open && state.mode === 'bedside' && state.bedsideTab === 'cit' && state.citClampTime) {
-        renderModalContent();
-      }
-    }, 15000);
   }
 
-  function closeModal() {
-    state.open = false;
-    clearInterval(citTickTimer);
-    citTickTimer = null;
-    stopMentorVoice();
-    if (modalEl) modalEl.classList.remove('is-open');
-    if (fabEl) fabEl.classList.remove('is-hidden');
-  }
-
-  function syncFabLabel() {
-    if (!fabEl) return;
-    var isEn = getLang() === 'en';
-    var lbl = fabEl.querySelector('[data-rjm-fab-lbl]');
-    if (lbl) lbl.textContent = isEn ? 'AI Master' : 'พี่เลี้ยง AI';
-  }
-
-  /* Sweep and suppress any legacy floating "Mentor & Ask AI" button from learning-core.js */
-  function suppressLegacyMentorButtons() {
-    try {
-      var nodes = document.querySelectorAll('button, a, div[role="button"]');
-      for (var i = 0; i < nodes.length; i++) {
-        var el = nodes[i];
-        if (!el || el.id === 'rjMasterFab' || (modalEl && modalEl.contains(el))) continue;
-        if (el.getAttribute('data-rjm-legacy-hidden') === '1') continue;
-        var txt = String(el.textContent || '').trim();
-        if (!txt || txt.length > 48) continue;
-        if (/(Mentor\s*&\s*Ask\s*AI|พี่เลี้ยง\s*&\s*ถาม|Clinical\s*Mentor)/i.test(txt)) {
-          var cs = global.getComputedStyle ? global.getComputedStyle(el) : null;
-          if (cs && (cs.position === 'fixed' || cs.position === 'sticky' || /bottom/i.test(el.getAttribute('style') || ''))) {
-            el.setAttribute('data-rjm-legacy-hidden', '1');
-            el.style.setProperty('display', 'none', 'important');
-          }
-        }
-      }
-    } catch (_) {}
+  function scheduleProactiveWhisper() {
+    try { if (localStorage.getItem(QUIET_MODE_KEY) === '1') return; } catch (_) {}
+    setTimeout(function () {
+      if (state.open || document.hidden || !whisperEl) return;
+      var ctx = readLearnerContext();
+      var isEn = getLang() === 'en';
+      var msg = ctx.stage === 10
+        ? (isEn ? '🩺 Need Bedside CIT Timer or Apnea Calc?' : '🩺 เปิดนาฬิกา CIT หรือเครื่องคิดเลข Apnea ไหมคะ?')
+        : (ctx.stage >= 8
+          ? (isEn ? '✨ Try 1 quick IRT clinical case before Post-test?' : '✨ ลองทำเคสจำลอง IRT 1 ข้อก่อนสอบ Post-test ไหมคะ?')
+          : (isEn ? '💡 Tap AI Master 4.0 to jump to any module.' : '💡 แตะพี่เลี้ยง AI 4.0 ให้สรุปบทเรียนหรือติวด่วนได้นะคะ'));
+      var txtNode = whisperEl.querySelector('[data-rjm-wtxt]');
+      if (txtNode) txtNode.textContent = msg;
+      state.whisperVisible = true;
+      whisperEl.classList.add('is-show');
+    }, 35000);
   }
 
   function bootMentorMaster() {
@@ -1596,15 +1685,35 @@
       fabEl = document.createElement('button');
       fabEl.id = 'rjMasterFab';
       fabEl.type = 'button';
-      fabEl.setAttribute('aria-label', 'Open AI Master Ultra 3.0');
+      fabEl.setAttribute('aria-label', 'Open AI Master Ultra 4.0');
       fabEl.innerHTML =
         '<span class="rjm-fab-orb" aria-hidden="true"></span>' +
         '<span class="rjm-fab-label" data-rjm-fab-lbl>พี่เลี้ยง AI</span>' +
-        '<span class="rjm-fab-tag">3.0</span>';
+        '<span class="rjm-fab-tag">4.0</span>';
       fabEl.addEventListener('click', function () { openModal('mentor'); });
       document.body.appendChild(fabEl);
     } else {
       fabEl = document.getElementById('rjMasterFab');
+    }
+
+    if (!document.getElementById('rjmWhisper')) {
+      whisperEl = document.createElement('div');
+      whisperEl.id = 'rjmWhisper';
+      whisperEl.innerHTML =
+        '<span data-rjm-wtxt style="line-height:1.35;"></span>' +
+        '<button type="button" id="rjmWhisperClose" aria-label="Quiet mode" style="border:none;background:transparent;color:#64748b;font-size:12px;cursor:pointer;padding:2px 4px;flex-shrink:0;">✕</button>';
+      whisperEl.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.id === 'rjmWhisperClose') {
+          ev.stopPropagation();
+          dismissAmbientWhisper(true);
+          return;
+        }
+        dismissAmbientWhisper(false);
+        openModal('mentor');
+      });
+      document.body.appendChild(whisperEl);
+    } else {
+      whisperEl = document.getElementById('rjmWhisper');
     }
 
     if (!document.getElementById('rjMasterModal')) {
@@ -1620,6 +1729,7 @@
 
     syncFabLabel();
     suppressLegacyMentorButtons();
+    scheduleProactiveWhisper();
     setTimeout(suppressLegacyMentorButtons, 450);
     setTimeout(suppressLegacyMentorButtons, 1500);
 
