@@ -76,7 +76,42 @@
   var externalRagLoaded = false;
   var cloudTwinSyncedFor = '';
   var cloudSyncTimer = null;
-    { id: 19, domain: 'policy',     th: 'บทที่ 19 การทำงานร่วมกันของทีมสหวิชาชีพ (MDT) และตัวชี้วัด', en: 'Module 19 Multidisciplinary Team (MDT) & KPIs', kw: ['mdt', 'สหวิชาชีพ', 'kpi', 'ประสานงาน', 'tc', 'coordinator'], factTH: 'ความสำเร็จของการรับบริจาคและปลูกถ่ายอวัยวะเกิดจากความร่วมมือของทีมสหวิชาชีพ ทั้งแพทย์ พยาบาล ICU พยาบาลผู้ประสานงาน (TC) เภสัชกร และนักสังคมสงเคราะห์', factEN: 'Transplantation excellence depends on multidisciplinary coordination among physicians, ICU nurses, transplant coordinators, pharmacists, and social workers.' },
+
+  var BKT_DOMAINS = [
+    { key: 'braindeath', mod: 11, th: 'สมองตาย & ICU',   en: 'Brain Death & ICU' },
+    { key: 'spikes',     mod: 8,  th: 'สื่อสาร SPIKES',   en: 'SPIKES & Grief' },
+    { key: 'transplant', mod: 14, th: 'Cold Chain & OR',  en: 'Cold Chain & OR' },
+    { key: 'policy',     mod: 2,  th: 'จริยธรรม & กม.',    en: 'Ethics & Policy' }
+  ];
+
+  var BELIEF_TO_MODULE = {
+    bd:      { mod: 11, th: 'อธิบายภาวะสมองตาย (บทที่ 11)',        en: 'Brain Death Clarity (Mod 11)' },
+    dignity: { mod: 16, th: 'ความสมเกียรติและการคืนร่าง (บทที่ 16)', en: 'Body Dignity & Restoration (Mod 16)' },
+    fair:    { mod: 2,  th: 'ความโปร่งใสสภากาชาดไทย (บทที่ 2)',     en: 'Fairness & Zero Cost (Mod 2)' },
+    family:  { mod: 10, th: 'โอบรับความเชื่อญาติผู้ใหญ่ (บทที่ 10)', en: 'Family & Elder Beliefs (Mod 10)' },
+    ready:   { mod: 9,  th: 'หลัก Decoupling ไม่เร่งรัด (บทที่ 9)',  en: 'Decoupling & Readiness (Mod 9)' }
+  };
+
+  var KNOWLEDGE_GRAPH = [
+    { id: 1,  domain: 'policy',     th: 'บทที่ 1 นโยบายและมาตรฐานการรับบริจาคอวัยวะแห่งชาติ ปี 2027', en: 'Module 1 National Organ Donation Policy & 2027 Standards', kw: ['นโยบาย', 'ราชวิถี', '1989', '8 ชีวิต', 'policy', 'standard', '2027'], factTH: 'ผู้บริจาคอวัยวะสมองตาย 1 ท่านสามารถช่วยต่อชีวิตใหม่ได้สูงสุดถึง 8 ชีวิต (หัวใจ ปอด 2 ตับ ไต 2 ตับอ่อน ลำไส้เล็ก) และเนื้อเยื่อ/กระจกตาอีกหลายสิบราย รพ.ราชวิถีบุกเบิกเปลี่ยนหัวใจ–ปอดตั้งแต่ปี 1989', factEN: 'One deceased organ donor can save up to 8 lives plus restore sight and heal dozens via corneas and tissues. Rajavithi Hospital pioneered Thailand’s first heart-lung transplant in 1989.' },
+    { id: 2,  domain: 'policy',     th: 'บทที่ 2 กฎหมาย จริยธรรม และสภากาชาดไทย', en: 'Module 2 Legal Ethics & Thai Red Cross Allocation', kw: ['กฎหมาย', 'จริยธรรม', 'สภากาชาด', 'ค่าใช้จ่าย', 'ฟรี', 'ซื้อขาย', 'ethics', 'red cross', 'cost'], factTH: 'การจัดสรรอวัยวะทุกชิ้นอยู่ภายใต้ศูนย์รับบริจาคอวัยวะ สภากาชาดไทยอย่างโปร่งใส ห้ามซื้อขาย ครอบครัวผู้บริจาคไม่มีค่าผ่าตัดจัดเก็บอวัยวะเพิ่มเติม และได้รับเกียรติบัตรเชิดชูเกียรติ', factEN: 'All organs are transparently allocated by the Thai Red Cross Organ Donation Center. Commercialization is illegal, and donor families pay zero extra surgical recovery costs.' },
+    { id: 3,  domain: 'braindeath', th: 'บทที่ 3 การคัดกรองผู้ป่วยเข้าข่ายสมองตายใน ER และ ICU', en: 'Module 3 Proactive Donor Identification (ER/ICU)', kw: ['คัดกรอง', 'trigger', 'gcs', 'er', 'icu', 'donor identification'], factTH: 'เกณฑ์ Donor Trigger ใน ER/ICU คือผู้ป่วยบาดเจ็บสมองรุนแรงหรือหลอดเลือดสมองแตกที่ GCS <= 4–5 พึ่งเครื่องช่วยหายใจเต็มรูปแบบ และสูญเสีย Brainstem Reflex ควรแจ้งทีมพยาบาล TC ตั้งแต่เนิ่นๆ', factEN: 'ER/ICU Donor Triggers include severe irreversible brain injury with GCS <= 4–5, full ventilator dependence, and loss of brainstem reflexes—refer early to the Transplant Coordinator.' },
+    { id: 4,  domain: 'braindeath', th: 'บทที่ 4 ข้อบ่งชี้และข้อห้ามเด็ดขาดในการบริจาคอวัยวะ', en: 'Module 4 Eligibility & Absolute Contraindications', kw: ['ข้อห้าม', 'contraindication', 'มะเร็ง', 'ติดเชื้อ', 'sepsis', 'cancer'], factTH: 'ข้อห้ามเด็ดขาด ได้แก่ มะเร็งระยะแพร่กระจายที่ยังควบคุมไม่ได้ และภาวะติดเชื้อในกระแสเลือดรุนแรงที่ดื้อยา ทั้งนี้บางรายที่ไม่สามารถบริจาคอวัยวะได้อาจยังบริจาคกระจกตาได้ตามเกณฑ์ศูนย์ดวงตา', factEN: 'Absolute contraindications include active metastatic cancer and uncontrolled disseminated sepsis; corneal donation may still be evaluated separately by the Eye Bank.' },
+    { id: 5,  domain: 'braindeath', th: 'บทที่ 5 การบันทึกข้อมูลผู้บริจาคเชิงรุกและ NOED Dashboard', en: 'Module 5 Proactive Donor Registry & NOED Dashboard', kw: ['noed', 'dashboard', 'เชิงรุก', 'conversion', 'audit'], factTH: 'NOED Dashboard ใช้ติดตามผู้ป่วยเข้าข่ายสมองตายเชิงรุกตั้งแต่ ER/ICU จนถึงการเจรจาและการจัดเก็บอวัยวะ เพื่อลด Missed Potential Donor ภายใต้มาตรฐาน PDPA', factEN: 'The NOED Dashboard tracks potential donors from ER/ICU through recovery to reduce missed opportunities and improve conversion rates under PDPA safeguards.' },
+    { id: 6,  domain: 'braindeath', th: 'บทที่ 6 พยาธิสรีรวิทยาภาวะสมองตายและ Autonomic Storm', en: 'Module 6 Brain Death Pathophysiology & Autonomic Storm', kw: ['autonomic storm', 'เบาจืด', 'diabetes insipidus', 'di', 'hypotension', 'hypothermia'], factTH: 'ภาวะสมองตายก่อให้เกิด Autonomic Storm ความดันและชีพจรพุ่งสูงชั่วคราว ตามด้วยความดันตก ภาวะเบาจืด (ปัสสาวะมาก โซเดียมสูง) และอุณหภูมิกายต่ำ', factEN: 'Brainstem herniation triggers an initial Autonomic Storm followed by vasodilatory hypotension, Diabetes Insipidus (polyuria/hypernatremia), and hypothermia.' },
+    { id: 7,  domain: 'spikes',     th: 'บทที่ 7 จิตวิทยาความสูญเสียและภาวะโศกเศร้าของครอบครัว', en: 'Module 7 Family Grief Psychology in ICU', kw: ['โศกเศร้า', 'grief', 'ช็อก', 'ความเงียบ', 'silence', 'ญาติ'], factTH: 'ครอบครัวที่เผชิญความสูญเสียฉับพลันมักเกิดอาการช็อก ปฏิเสธ หรือโกรธ ทีมดูแลต้องเปิดพื้นที่ปลอดภัย ใช้ความเงียบเยียวยา (Therapeutic Silence) 3–5 วินาที และไม่เร่งรัด', factEN: 'Acute grief causes shock, disbelief, or anger. Provide a quiet safe space, hold 3–5 seconds of therapeutic silence during tears, and avoid rushing decisions.' },
+    { id: 8,  domain: 'spikes',     th: 'บทที่ 8 หลักการสื่อสารแบบ SPIKES สำหรับการแจ้งข่าวร้าย', en: 'Module 8 SPIKES Protocol for Breaking Bad News', kw: ['spikes', 'setting', 'perception', 'invitation', 'knowledge', 'empathy', 'แจ้งข่าวร้าย'], factTH: 'SPIKES ประกอบด้วย Setting (ห้องส่วนตัว) -> Perception (ถามความเข้าใจเดิม) -> Invitation -> Knowledge (ภาษาคนทั่วไป) -> Empathy (โอบรับอารมณ์) -> Strategy & Summary', factEN: 'SPIKES: Setting (private room), Perception, Invitation, Knowledge (plain language), Empathy (validate emotions), and Strategy & Summary.' },
+    { id: 9,  domain: 'spikes',     th: 'บทที่ 9 กลยุทธ์ Decoupling แยกช่วงแจ้งข่าวจากการขอบริจาค', en: 'Module 9 Decoupling Strategy', kw: ['decoupling', 'แยกช่วง', 'ขอบริจาค', 'เร่งรัด', 'rupture'], factTH: 'Decoupling คือการแยกช่วงแจ้งข่าวสมองตายออกจากการเปิดประเด็นบริจาคอวัยวะอย่างชัดเจน รอให้ญาติเข้าใจและยอมรับการเสียชีวิตก่อนเสมอ หากเผลอเร่งให้ขอโทษและหยุดทันที', factEN: 'Decoupling separates brain death notification from the organ donation discussion. Wait until death is understood before gently offering donation as an honored option.' },
+    { id: 10, domain: 'spikes',     th: 'บทที่ 10 การตอบข้อข้องใจ (Myth vs. Fact) และการเคารพสิทธิ์ญาติ', en: 'Module 10 Cultural Myths & Family Autonomy', kw: ['myth', 'fact', 'ชาติหน้า', 'มหาทาน', 'autonomy', 'เคารพสิทธิ์', 'ความเชื่อ'], factTH: 'ยืนยันตกแต่งร่างสมเกียรติ รดน้ำศพได้ปกติ แบ่งปันมุมมองเรื่องมหาทานบารมีอย่างเคารพความเชื่อญาติผู้ใหญ่ และเคารพสิทธิ์การตัดสินใจของครอบครัว 100%', factEN: 'Reassure dignified body restoration for normal funerals, honor cultural/spiritual beliefs, and affirm 100% unconditional respect for family autonomy.' },
+    { id: 11, domain: 'braindeath', th: 'บทที่ 11 การวินิจฉัยภาวะสมองตายตามเกณฑ์แพทยสภาและ Apnea Test', en: 'Module 11 Brain Death Criteria, Apnea Test & Lazarus Sign', kw: ['สมองตาย', 'แพทยสภา', '6 ชั่วโมง', 'apnea', 'lazarus', 'กระตุก', 'brain death', 'brainstem'], factTH: 'วินิจฉัยโดยคณะแพทย์ที่ไม่ใช่ทีมปลูกถ่ายครบ 2 ครั้งห่างกัน >= 6 ชม. อุณหภูมิ >= 35°C ไม่ตกฤทธิ์ยา และผล Apnea Test (PaCO2 >= 60 mmHg) หายใจเองไม่ได้ ส่วน Lazarus Sign เป็นปฏิกิริยาไขสันหลัง ไม่ใช่สมองฟื้น', factEN: 'Confirmed by an independent panel across 2 exams >=6 hrs apart (temp >=35°C, no sedatives) plus positive Apnea Test (PaCO2 >=60 mmHg). Lazarus sign is a spinal reflex, not brain recovery.' },
+    { id: 12, domain: 'braindeath', th: 'บทที่ 12 การดูแลผู้บริจาคสมองตายใน ICU (Donor Management Goals)', en: 'Module 12 ICU Donor Management Goals (DMGs)', kw: ['dmg', 'dmgs', 'map', 'urine', 'spo2', 'sodium', 'ddavp', 'icu'], factTH: 'เป้าหมาย ICU DMGs: MAP 60–100 mmHg, Urine Output 0.5–3.0 mL/kg/hr (ให้ DDAVP หากเบาจืด), SpO2 >= 95%, PaO2 >= 100 mmHg, Na+ 135–155 mEq/L และอุณหภูมิ 36.0–37.5°C', factEN: 'ICU DMGs: MAP 60–100 mmHg, urine output 0.5–3.0 mL/kg/hr (treat DI with DDAVP), SpO2 >=95%, PaO2 >=100 mmHg, Na+ 135–155 mEq/L, core temp 36.0–37.5°C.' },
+    { id: 13, domain: 'transplant', th: 'บทที่ 13 การประสานงานห้องผ่าตัดและจัดเก็บอวัยวะหลายระบบ', en: 'Module 13 Multi-Organ Procurement & OR Coordination', kw: ['or', 'ห้องผ่าตัด', 'procurement', 'cross-clamp', 'perfusion', 'honor walk'], factTH: 'ประสานเวลาทีมศัลยแพทย์หัวใจ ปอด ตับ ไต ให้พร้อมเพรียงก่อน Aortic Cross-Clamp และ Cold Perfusion พร้อมยืนสงบนิ่งให้เกียรติผู้บริจาค (Moment of Silence)', factEN: 'Synchronize thoracic and abdominal surgical teams prior to Aortic Cross-Clamp and cold perfusion, honoring the donor with a Moment of Silence.' },
+    { id: 14, domain: 'transplant', th: 'บทที่ 14 มาตรฐาน Cold Chain (2–4°C) และระยะเวลาทอง CIT', en: 'Module 14 Cold-Chain 2–4°C & CIT Golden Windows', kw: ['cold chain', 'cit', '2-4', 'น้ำแข็ง', 'น้ำแข็งแห้ง', 'หัวใจ', 'ปอด', 'ตับ', 'ไต', 'เวลาทอง'], factTH: 'เก็บรักษาที่ 2–4°C ใน Triple Bag แช่น้ำยา UW/HTK ล้อมด้วยน้ำแข็งบดละลาย (ห้ามใช้น้ำแข็งแห้ง) เวลาทอง CIT: หัวใจ/ปอด 4–6 ชม., ลำไส้เล็ก 6–8 ชม., ตับ 8–12 ชม., ตับอ่อน 12–18 ชม., ไต 24–36 ชม.', factEN: 'Store at 2–4°C in triple sterile bags with UW/HTK surrounded by melting crushed ice (never dry ice). CIT windows: Heart/Lungs 4–6h, Intestine 6–8h, Liver 8–12h, Pancreas 12–18h, Kidneys 24–36h.' },
+    { id: 15, domain: 'transplant', th: 'บทที่ 15 การจัดเก็บและถนอมกระจกตาร่วมกับศูนย์ดวงตา สภากาชาดไทย', en: 'Module 15 Cornea Recovery & Eye Bank', kw: ['กระจกตา', 'ดวงตา', 'cornea', 'eye bank', 'ศูนย์ดวงตา'], factTH: 'จัดเก็บกระจกตาภายใน 6–8 ชม. ปิดเปลือกตาและวางก๊อซชุบน้ำเกลือหมาดประคบเย็นเบาๆ เก็บในน้ำยาศูนย์ดวงตาได้ 7–14 วัน ช่วยคืนแสงสว่างได้ถึง 2 ราย', factEN: 'Recover corneas within 6–8 hrs using moistened gauze over closed eyelids. Viable 7–14 days in Eye Bank media, restoring sight to 2 recipients.' },
+    { id: 16, domain: 'spikes',     th: 'บทที่ 16 การคืนร่างผู้บริจาคอย่างสมเกียรติและการดูแลครอบครัว', en: 'Module 16 Dignified Donor Restoration & Bereavement Care', kw: ['คืนร่าง', 'ตกแต่งร่าง', 'สมเกียรติ', 'รดน้ำศพ', 'พิธีศพ', 'dignity', '12-24'], factTH: 'ทีมศัลยแพทย์เย็บตกแต่งร่างอย่างประณีตสมเกียรติ ส่งมอบร่างคืนครอบครัวภายในประมาณ 12–24 ชั่วโมง จัดพิธีรดน้ำศพและพิธีทางศาสนาได้ตามปกติทุกประการ', factEN: 'Surgeons restore the body with full dignity, returning the donor within 12–24 hours for normal open-casket and religious funeral ceremonies.' },
+    { id: 17, domain: 'transplant', th: 'บทที่ 17 ภาพรวมการปลูกถ่ายไต หัวใจ ปอด และตับ โรงพยาบาลราชวิถี', en: 'Module 17 Kidney, Heart, Lung & Liver Transplantation', kw: ['ปลูกถ่ายไต', 'ปลูกถ่ายหัวใจ', 'ปลูกถ่ายตับ', 'crossmatch', 'hla', 'abo'], factTH: 'ตรวจความเข้ากันได้ของหมู่เลือด ABO, HLA และ Crossmatch ก่อนปลูกถ่ายเพื่อป้องกัน Hyperacute Rejection การปลูกถ่ายไตช่วยให้ผู้ป่วยพ้นการฟอกเลือดและมีคุณภาพชีวิตดีขึ้นมาก', factEN: 'ABO, HLA, and crossmatch testing prevent hyperacute rejection. Kidney transplantation frees ESRD patients from dialysis with superior survival.' },
+    { id: 18, domain: 'transplant', th: 'บทที่ 18 การดูแลหลังปลูกถ่ายและการใช้ยากดภูมิคุ้มกันอย่างปลอดภัย', en: 'Module 18 Post-Transplant Care & Immunosuppression', kw: ['ยากดภูมิ', 'tacrolimus', 'rejection', 'สลัดอวัยวะ', 'nsaid', 'rsvp', 'red flag'], factTH: 'ทานยากดภูมิคุ้มกันตรงเวลาทุกวัน ห้ามหยุดยาเอง งดอาหารดิบ NSAIDs และสมุนไพรไม่ทราบแหล่ง สัญญาณเตือน Red Flags: ไข้ ปัสสาวะน้อย ปวดแผลปลูกถ่าย เหนื่อย หรือ RSVP สำหรับดวงตา', factEN: 'Take immunosuppressants strictly on time; avoid raw foods, NSAIDs, and unverified herbs. Urgent red flags: fever, low urine output, graft tenderness, dyspnea, or RSVP eye signs.' },
+    { id: 19, domain: 'policy',     th: 'บทที่ 19 การทำงานร่วมกันของทีมสหวิชาชีพ (MDT) และตัวชี้วัด', en: 'Module 19 Multidisciplinary Team (MDT) & KPIs', kw: ['mdt', 'สหวิชาชีพ', 'kpi', 'ประสานงาน', 'tc', 'coordinator', 'sbar'], factTH: 'ความสำเร็จของการรับบริจาคและปลูกถ่ายอวัยวะเกิดจากความร่วมมือของทีมสหวิชาชีพ ทั้งแพทย์ พยาบาล ICU พยาบาลผู้ประสานงาน (TC) เภสัชกร และนักสังคมสงเคราะห์ โดยใช้โครงสร้างส่งเวร SBAR', factEN: 'Transplantation excellence depends on multidisciplinary coordination among physicians, ICU nurses, transplant coordinators, pharmacists, and social workers using structured SBAR handoffs.' },
     { id: 20, domain: 'spikes',     th: 'บทที่ 20 กรณีศึกษาคุณฌิชา และการเตรียมสอบรับประกาศนียบัตร', en: 'Module 20 Nicha Case & Certification Prep', kw: ['ฌิชา', 'nicha', 'osce', 'post-test', 'สอบ', 'ใบประกาศ', 'skill lab', 'cneu'], factTH: 'เกณฑ์รับใบประกาศนียบัตร QR 2 ภาษา: เรียนครบ >= 80% (หรือเทียบโอน Onsite) + ผ่านห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา + สอบ Post-test >= 80% (พยาบาลวิชาชีพได้รับหน่วยคะแนน CNEU)', factEN: 'Certification criteria: >=80% modules (or onsite credit transfer) + 3D AI Skill Lab Nicha case + Post-test >=80% for bilingual QR digital certificate.' }
   ];
 
@@ -256,30 +291,6 @@
       .catch(function () {});
   }
 
-  function createDefaultBkt() {
-    return { braindeath: 0.45, spikes: 0.45, transplant: 0.45, policy: 0.45 };
-  }
-
-  /* Bayesian Knowledge Tracing Posterior Update P(L_t | obs) */
-  function updateBktDomain(bktMap, domainKey, isCorrect) {
-    var next = Object.assign(createDefaultBkt(), bktMap || {});
-    var prior = typeof next[domainKey] === 'number' ? next[domainKey] : 0.45;
-    var pSlip = 0.10;
-    var pGuess = 0.25;
-    var pTransit = 0.18;
-    var posterior = prior;
-    if (isCorrect) {
-      var num = prior * (1 - pSlip);
-      posterior = num / (num + (1 - prior) * pGuess);
-    } else {
-      var numW = prior * pSlip;
-      posterior = numW / (numW + (1 - prior) * (1 - pGuess));
-    }
-    var updated = posterior + (1 - posterior) * (isCorrect ? pTransit : 0.05);
-    next[domainKey] = Math.max(0.12, Math.min(0.98, Number(updated.toFixed(2))));
-    return next;
-  }
-
   function readLearnerContext() {
     var user = null;
     try {
@@ -440,53 +451,6 @@
     return BKT_DOMAINS.slice().sort(function (a, b) {
       return (bkt[a.key] || 0.45) - (bkt[b.key] || 0.45);
     }).slice(0, count || 2);
-  }
-
-  function loadMemory(licenseId) {
-    var def = {
-      license: licenseId || 'GUEST',
-      messages: [],
-      bkt: createDefaultBkt(),
-      quizCorrect: 0,
-      quizTotal: 0,
-      lastVisitAt: new Date().toISOString()
-    };
-    try {
-      var raw = JSON.parse(localStorage.getItem(MEMORY_KEY) || 'null');
-      if (raw && raw.license === (licenseId || 'GUEST') && Array.isArray(raw.messages)) {
-        return Object.assign(def, raw, { bkt: Object.assign(createDefaultBkt(), raw.bkt || {}) });
-      }
-    } catch (_) {}
-    return def;
-  }
-
-  function saveMemory(mem) {
-    try {
-      mem.messages = (mem.messages || []).slice(-14);
-      mem.lastVisitAt = new Date().toISOString();
-      localStorage.setItem(MEMORY_KEY, JSON.stringify(mem));
-    } catch (_) {}
-  }
-
-  function computeEffectiveBkt(ctx, mem) {
-    var base = Object.assign(createDefaultBkt(), (mem && mem.bkt) || {});
-    // Blend completed lessons into domain mastery gently
-    var doneSet = Array.isArray(ctx.completedLessons) ? ctx.completedLessons : [];
-    var domainCounts = { braindeath: 0, spikes: 0, transplant: 0, policy: 0 };
-    var domainTotals = { braindeath: 6, spikes: 5, transplant: 6, policy: 3 };
-    doneSet.forEach(function (id) {
-      var m = KNOWLEDGE_GRAPH.find(function (x) { return x.id === Number(id); });
-      if (m && domainCounts[m.domain] !== undefined) domainCounts[m.domain] += 1;
-    });
-    Object.keys(base).forEach(function (k) {
-      var studyRatio = ctx.isExempt ? 0.80 : (domainCounts[k] / Math.max(1, domainTotals[k]));
-      var boosted = Math.max(base[k], 0.35 + studyRatio * 0.50);
-      if (k === 'spikes' && ctx.labScore !== null) {
-        boosted = Math.max(boosted, Math.min(0.96, ctx.labScore / 100));
-      }
-      base[k] = Math.min(0.98, Number(boosted.toFixed(2)));
-    });
-    return base;
   }
 
   function buildDynamicGreeting(ctx, lang) {
@@ -1221,6 +1185,11 @@
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
             '<button type="button" data-rjm-jump="lesson:' + rec.mod + '" class="rjm-chip">' + (isEn ? ('📖 Open Mod ' + rec.mod) : ('📖 เปิดบทที่ ' + rec.mod + ' ทันที')) + '</button>' +
+            '<button type="button" id="rjmLoopQuizBtn" class="rjm-chip">🎯 ' + (isEn ? 'Drill Weak Area' : 'ติวเฉพาะจุดอ่อน') + '</button>' +
+          '</div>' +
+        '</div>';
+    }
+
     /* BKT Mastery Matrix Strip + Forgetting Curve Decay Alert */
     var decayNote = (bkt._decayedDomains && bkt._decayedDomains.length > 0)
       ? '<div style="font-size:10.5px;color:#a16207;margin-top:6px;">⏳ ' + (isEn ? 'Memory decay detected — tap Flash Quiz for a 30s refresher!' : 'ตรวจพบความจำบางหมวดเริ่มลดลงตามเวลา — แตะ ติวข้อสอบด่วน เพื่อทบทวน 30 วิค่ะ') + '</div>'
