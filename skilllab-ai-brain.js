@@ -223,6 +223,229 @@
   };
 
   // ==========================================================================
+  // 2. BILINGUAL LANGUAGE PURITY GUARD (100% TH / 100% EN + JARGON DETECTOR)
+  // ==========================================================================
+  var HEAVY_JARGON_RE = /\b(apnea\s*test|brainstem\s*reflex(es)?|gcs|glasgow|intracranial|herniation|cerebral\s*perfusion|eeg|angiography|lazarus\s*sign|vasopressor|inotropes?|ventilator\s*mode|ischemic|asystole|cardiopulmonary|decoupling|spikes)\b/i;
+  var PLAIN_THAI_EXPLAIN_RE = /(ก้านสมองหยุด|เสียชีวิตถาวร|ไม่ฟื้น|ไม่ใช่โคม่า|เครื่องช่วยหายใจช่วย|เป่าลมให้หน้าอก|ตกแต่งร่าง|ไม่มีค่าใช้จ่าย|สภากาชาด)/;
+
+  function hasThaiScript(str) {
+    return /[\u0E00-\u0E7F]/.test(String(str || ''));
+  }
+
+  function classifyInputInThaiMode(text) {
+    var raw = String(text || '').trim();
+    if (!raw) return { kind: 'thai_plain', jargonTerms: [] };
+    var thaiChars = (raw.match(/[\u0E00-\u0E7F]/g) || []).length;
+    var latinWords = raw.match(/[A-Za-z]{2,}/g) || [];
+    var jargonMatches = raw.match(new RegExp(HEAVY_JARGON_RE.source, 'gi')) || [];
+    if (thaiChars === 0 && latinWords.length >= 2) {
+      return { kind: 'full_english', jargonTerms: jargonMatches };
+    }
+    if (jargonMatches.length > 0 && !PLAIN_THAI_EXPLAIN_RE.test(raw)) {
+      return { kind: 'thai_heavy_jargon', jargonTerms: jargonMatches };
+    }
+    return { kind: 'thai_plain', jargonTerms: jargonMatches };
+  }
+
+  function isLeakedEnglishInThaiMode(str) {
+    var raw = String(str || '').trim();
+    if (!raw) return false;
+    var thaiChars = (raw.match(/[\u0E00-\u0E7F]/g) || []).length;
+    var latinWords = raw.match(/[A-Za-z]{3,}/g) || [];
+    if (thaiChars < 6 && latinWords.length >= 3) return true;
+    if (latinWords.length >= 10 && latinWords.length * 4 > thaiChars) return true;
+    return false;
+  }
+
+  function sanitizeIdentityForLang(idObj, targetLang, scenarioRef) {
+    var sc = scenarioRef || FALLBACK_SCENARIO_CACHE;
+    var base = Object.assign(sc.createDefaultIdentity(), idObj || {});
+    if (targetLang === 'en') {
+      if (!base.addressTermEN || hasThaiScript(base.addressTermEN)) {
+        base.addressTermEN = base.roleId === 'doctor' ? 'Doctor' : (base.roleId === 'nurse' || base.roleId === 'tc_nurse' ? 'Nurse' : 'Clinician');
+      }
+    } else {
+      if (!base.addressTerm || !hasThaiScript(base.addressTerm)) {
+        base.addressTerm = base.roleId === 'doctor' ? 'คุณหมอ' : (base.roleId === 'nurse' || base.roleId === 'tc_nurse' ? 'คุณพยาบาล' : 'คุณ');
+      }
+    }
+    return base;
+  }
+
+  function getEnglishCueForState(emotion, stepNum) {
+    var map = {
+      GRIEF: 'Eyes glistening with tears, shoulders trembling softly',
+      SHOCK: 'Frozen in disbelief, gripping the tissue tightly',
+      CONFUSED: 'Furrowing her brow, looking up with quiet uncertainty',
+      ANGRY: 'Pulling back slightly, voice strained and protective',
+      CALM: 'Taking a slow breath, dabbing tears with steadier eyes',
+      PEACEFUL: 'Nodding gently with quiet gratitude and composure',
+      THINKING: 'Pausing thoughtfully, weighing her husband’s kindness',
+      LISTENING: 'Looking up attentively, waiting for your next words'
+    };
+    return map[emotion] || (stepNum <= 4 ? map.GRIEF : map.CALM);
+  }
+
+  function getPureEnglishFallbackLine(stepObj, causedRupture, idObj, scenarioRef) {
+    var sc = scenarioRef || FALLBACK_SCENARIO_CACHE;
+    var cleanId = sanitizeIdentityForLang(idObj, 'en', sc);
+    if (causedRupture) {
+      return sc.formatNichaLine('Wait, {ADDR_EN}... Please don’t rush me about organ donation right now. I can barely process that Pat is gone.', cleanId);
+    }
+    var tpl = (stepObj && stepObj.relativeLineEN) || 'Thank you, {ADDR_EN}... Please tell me gently what is happening with Pat.';
+    var out = sc.formatNichaLine(tpl, cleanId);
+    return hasThaiScript(out) ? 'Thank you for being here with me... Could you please explain this gently?' : out;
+  }
+
+  function getPureThaiFallbackLine(stepObj, causedRupture, idObj, scenarioRef) {
+    var sc = scenarioRef || FALLBACK_SCENARIO_CACHE;
+    var cleanId = sanitizeIdentityForLang(idObj, 'th', sc);
+    if (causedRupture) {
+      return sc.formatNichaLine('เดี๋ยวนะคะ{ADDR}... อย่าเพิ่งเร่งฌิชาเรื่องบริจาคอวัยวะตอนนี้เลยนะคะ ฌิชายังทำใจไม่ทันจริงๆ ค่ะ...', cleanId);
+    }
+    var tpl = (stepObj && stepObj.relativeLineTH) || 'ขอบคุณนะคะ{ADDR}... ช่วยค่อยๆ อธิบายให้ฌิชาฟังหน่อยได้ไหมคะ';
+    var out = sc.formatNichaLine(tpl, cleanId);
+    return isLeakedEnglishInThaiMode(out) ? 'ขอบคุณนะคะ ช่วยค่อยๆ อธิบายให้ฌิชาฟังทีละนิดได้ไหมคะ' : out;
+  }
+
+  // ==========================================================================
+  // 3. PILLAR 2 (5.0): ACOUSTIC PROSODY & BARGE-IN TRACKER (0 QUOTA COST)
+  // ==========================================================================
+  function createProsodyTracker() {
+    var nichaFinishedAt = 0;
+    var inputStartedAt = 0;
+    var turnBargeIn = false;
+    var totalBargeIns = 0;
+    var peakRms = 0;
+    var micStream = null;
+    var micCtx = null;
+    var micRaf = 0;
+
+    function stopMicMeter() {
+      if (micRaf) { cancelAnimationFrame(micRaf); micRaf = 0; }
+      if (micStream) {
+        try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {}
+        micStream = null;
+      }
+      if (micCtx) {
+        try { micCtx.close(); } catch (_) {}
+        micCtx = null;
+      }
+    }
+
+    function startMicMeter() {
+      peakRms = 0;
+      inputStartedAt = performance.now();
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        micStream = stream;
+        var AC = global.AudioContext || global.webkitAudioContext;
+        if (!AC) return;
+        micCtx = new AC();
+        var src = micCtx.createMediaStreamSource(stream);
+        var analyser = micCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        var buf = new Uint8Array(analyser.fftSize);
+        var sample = function () {
+          if (!micStream) return;
+          analyser.getByteTimeDomainData(buf);
+          var sum = 0;
+          for (var i = 0; i < buf.length; i++) {
+            var v = (buf[i] - 128) / 128;
+            sum += v * v;
+          }
+          var rms = Math.sqrt(sum / buf.length);
+          if (rms > peakRms) peakRms = rms;
+          micRaf = requestAnimationFrame(sample);
+        };
+        micRaf = requestAnimationFrame(sample);
+      }).catch(function () {});
+    }
+
+    return {
+      markNichaFinished: function () { nichaFinishedAt = performance.now(); },
+      markBargeIn: function () { turnBargeIn = true; totalBargeIns += 1; },
+      markInputStart: function () { if (!inputStartedAt) inputStartedAt = performance.now(); },
+      startMicMeter: startMicMeter,
+      stopMicMeter: stopMicMeter,
+      consumeTurnTelemetry: function (text, usedMic) {
+        stopMicMeter();
+        var now = performance.now();
+        var clean = String(text || '').trim();
+        var wordCount = clean ? Math.max(1, clean.split(/\s+/).length, Math.round(clean.length / 5)) : 0;
+        var elapsedSec = inputStartedAt > 0 ? Math.max(1.2, (now - inputStartedAt) / 1000) : Math.max(2.0, wordCount / 2.2);
+        var wpm = usedMic ? Math.round((wordCount / elapsedSec) * 60) : 0;
+        var naturalSilenceSec = nichaFinishedAt > 0 ? Math.max(0, Number(((inputStartedAt || now) - nichaFinishedAt) / 1000)) : 0;
+        var res = {
+          wpm: wpm,
+          peakRms: Number(peakRms.toFixed(3)),
+          naturalSilenceSec: Number(naturalSilenceSec.toFixed(1)),
+          rushedPace: Boolean((usedMic && wpm > 175) || clean.length > 290),
+          loudVoice: Boolean(usedMic && peakRms > 0.36),
+          wasBargeIn: turnBargeIn,
+          totalBargeIns: totalBargeIns,
+          usedMic: Boolean(usedMic)
+        };
+        turnBargeIn = false;
+        inputStartedAt = 0;
+        peakRms = 0;
+        return res;
+      }
+    };
+  }
+
+  // ==========================================================================
+  // 4. PILLAR 4 (5.0): EPISODIC COMMITMENT & CONTRADICTION MEMORY GRAPH
+  // ==========================================================================
+  var COMMITMENT_PATTERNS = [
+    { id: 'no_rush',      re: /(ไม่เร่ง|ไม่กดดัน|ให้เวลา|ตามความพร้อม|no\s*pressure|take\s*your\s*time|won'?t\s*rush)/i, labelTH: 'สัญญาว่าจะไม่เร่งรัดและให้เวลาครอบครัว', labelEN: 'Promised zero pressure and full time to decide' },
+    { id: 'zero_cost',    re: /(ไม่มีค่าใช้จ่าย|ไม่เสียค่าใช้จ่าย|ฟรี|สภากาชาดดูแลค่า|zero\s*(extra\s*)?cost|no\s*extra\s*fee)/i, labelTH: 'ยืนยันว่าไม่มีค่าใช้จ่ายเพิ่มเติม', labelEN: 'Confirmed zero extra surgical cost to family' },
+    { id: 'body_dignity', re: /(ตกแต่งร่าง|สมเกียรติ|รดน้ำศพได้|จัดพิธีได้ปกติ|restore.*dignity|open\s*casket|normal\s*funeral)/i, labelTH: 'รับรองว่าจะตกแต่งร่างอย่างสมเกียรติ', labelEN: 'Guaranteed dignified body restoration for funeral' },
+    { id: 'respect_all',  re: /(เคารพ.*ตัดสินใจ|ไม่ว่าครอบครัวจะเลือก|respect\s*(whatever|your)\s*decision)/i, labelTH: 'ยืนยันเคารพทุกการตัดสินใจของครอบครัว', labelEN: 'Affirmed 100% respect for any family choice' }
+  ];
+
+  function extractCommitments(text, turnNum, prevList) {
+    var list = Array.isArray(prevList) ? prevList.slice() : [];
+    var raw = String(text || '');
+    COMMITMENT_PATTERNS.forEach(function (p) {
+      if (p.re.test(raw) && !list.some(function (c) { return c.id === p.id; })) {
+        list.push({ id: p.id, turn: turnNum, labelTH: p.labelTH, labelEN: p.labelEN });
+      }
+    });
+    return list;
+  }
+
+  function detectCommitmentContradiction(text, commitments, lang) {
+    var list = Array.isArray(commitments) ? commitments : [];
+    var raw = String(text || '');
+    var isEn = lang === 'en';
+    var hasNoRush = list.find(function (c) { return c.id === 'no_rush' || c.id === 'respect_all'; });
+    if (hasNoRush && /(รีบเซ็น|รีบตัดสินใจ|ต้องเซ็นตอนนี้|เดี๋ยวอวัยวะเสื่อม|ไม่มีเวลาแล้ว|sign\s*now|hurry\s*up|must\s*decide\s*now)/i.test(raw)) {
+      return {
+        detected: true,
+        commitmentId: hasNoRush.id,
+        priorTurn: hasNoRush.turn,
+        note: isEn
+          ? ('Contradicted Turn ' + hasNoRush.turn + ' promise of zero pressure.')
+          : ('ขัดแย้งกับคำมั่นในเทิร์นที่ ' + hasNoRush.turn + ' ที่เคยบอกว่าจะไม่เร่งรัดค่ะ')
+      };
+    }
+    var hasZeroCost = list.find(function (c) { return c.id === 'zero_cost'; });
+    if (hasZeroCost && /(จ่ายค่าผ่าตัดเพิ่ม|ออกค่าใช้จ่ายเอง|pay\s*extra\s*for\s*surgery)/i.test(raw)) {
+      return {
+        detected: true,
+        commitmentId: 'zero_cost',
+        priorTurn: hasZeroCost.turn,
+        note: isEn
+          ? ('Contradicted Turn ' + hasZeroCost.turn + ' zero-cost reassurance.')
+          : ('ขัดแย้งกับเทิร์นที่ ' + hasZeroCost.turn + ' ที่เคยยืนยันว่าไม่มีค่าใช้จ่ายเพิ่มค่ะ')
+      };
+    }
+    return { detected: false, commitmentId: '', priorTurn: 0, note: '' };
+  }
+
+  // ==========================================================================
   // 5. PILLAR 2, 3 & 5: BELIEF GRAPH B_t, PSYCHOPHYSIOLOGY & MULTI-PARTY ROOM
   // ==========================================================================
   function createDefaultBeliefGraph() {
