@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.110-mobile-first-100';
+  var VERSION = '2027.111-top-collapsible-dock';
   if (global.RJCLOUD_KEYNOTE && global.RJCLOUD_KEYNOTE.version === VERSION) {
     return;
   }
@@ -139,11 +139,12 @@
 
   var welcomeOverlayEl = null;
   var dockEl = null;
+  var btnSummaryEl = null;
   var btnVoiceEl = null;
   var btnMusicEl = null;
-  var btnDockToggleEl = null;
+  var btnDockCollapseEl = null;
   var dockLangSwitchEl = null;
-  var dockCollapsed = typeof global.innerWidth === 'number' ? global.innerWidth <= 640 : false;
+  var dockCollapsed = true;
 
   // ==========================================================================
   // 2. DAWN SCORE AMBIENT MUSIC (60 BPM WEB AUDIO + AUTO-DUCKING) & CHIME
@@ -716,13 +717,29 @@
 
   function syncHudUi() {
     var isEn = currentLang === 'en';
+    var isAudioActive = voicePlaying || voiceLoading || musicOn;
+
+    if (btnSummaryEl) {
+      btnSummaryEl.classList.toggle('is-active', isAudioActive);
+      btnSummaryEl.setAttribute('aria-expanded', dockCollapsed ? 'false' : 'true');
+      var sumLbl = btnSummaryEl.querySelector('[data-kn-sum-label]');
+      if (sumLbl) {
+        if (voiceLoading) sumLbl.textContent = isEn ? 'Loading...' : 'เตรียมเสียง...';
+        else if (voicePlaying) sumLbl.textContent = isEn ? 'AI Playing' : 'กำลังพูด';
+        else if (musicOn) sumLbl.textContent = isEn ? 'Music On' : 'เพลงเปิดอยู่';
+        else sumLbl.textContent = isEn ? 'Audio' : 'เสียง & ภาษา';
+      }
+      var sumLang = btnSummaryEl.querySelector('[data-kn-sum-lang]');
+      if (sumLang) sumLang.textContent = currentLang.toUpperCase();
+    }
+
     if (btnVoiceEl) {
       btnVoiceEl.classList.toggle('is-active', voicePlaying || voiceLoading);
       btnVoiceEl.setAttribute('aria-pressed', voicePlaying || voiceLoading ? 'true' : 'false');
       var vLabel = btnVoiceEl.querySelector('[data-kn-vlabel]');
       if (vLabel) {
-        if (voiceLoading) vLabel.textContent = isEn ? 'Loading 24kHz...' : 'เตรียมเสียง 24kHz...';
-        else if (voicePlaying) vLabel.textContent = isEn ? 'Stop AI' : 'หยุดเสียง AI';
+        if (voiceLoading) vLabel.textContent = isEn ? 'Loading...' : 'เตรียมเสียง...';
+        else if (voicePlaying) vLabel.textContent = isEn ? 'Stop AI' : 'หยุด AI';
         else vLabel.textContent = isEn ? 'AI Voice' : 'เสียง AI';
       }
     }
@@ -730,16 +747,14 @@
       btnMusicEl.classList.toggle('is-active', musicOn);
       btnMusicEl.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
       var mLabel = btnMusicEl.querySelector('[data-kn-mlabel]');
-      if (mLabel) mLabel.textContent = isEn ? (musicOn ? 'Music On' : 'Music') : (musicOn ? 'เพลงเปิดอยู่' : 'เพลงบรรเลง');
+      if (mLabel) mLabel.textContent = isEn ? (musicOn ? 'Music On' : 'Music') : (musicOn ? 'เพลงเปิด' : 'เพลง');
     }
     if (dockEl) {
       dockEl.classList.toggle('is-visible', !welcomeOpen);
       dockEl.classList.toggle('is-collapsed', dockCollapsed);
     }
-    if (btnDockToggleEl) {
-      btnDockToggleEl.textContent = dockCollapsed ? '⋯' : '✕';
-      btnDockToggleEl.setAttribute('aria-expanded', dockCollapsed ? 'false' : 'true');
-      btnDockToggleEl.setAttribute('title', dockCollapsed ? (isEn ? 'More audio controls' : 'เปิดปุ่มเพลงและภาษา') : (isEn ? 'Minimize dock' : 'ย่อแถบเสียง'));
+    if (btnDockCollapseEl) {
+      btnDockCollapseEl.setAttribute('title', isEn ? 'Collapse menu' : 'พับเก็บแถบด้านบน');
     }
   }
 
@@ -776,20 +791,20 @@
       } catch (_) {}
     }
 
-    if (document.getElementById('rj-keynote-v110-style')) return;
+    if (document.getElementById('rj-keynote-v111-style')) return;
     [
       'rj-keynote-v48-style', 'rj-keynote-v49-style', 'rj-keynote-v51-style',
       'rj-keynote-v53-style', 'rj-keynote-v99-style', 'rj-keynote-v102-style',
       'rj-keynote-v103-style', 'rj-keynote-v104-style', 'rj-keynote-v105-style',
       'rj-keynote-v106-style', 'rj-keynote-v107-style', 'rj-keynote-v108-style',
-      'rj-keynote-v109-style'
+      'rj-keynote-v109-style', 'rj-keynote-v110-style'
     ].forEach(function (id) {
       var old = document.getElementById(id);
       if (old) old.remove();
     });
 
     var st = document.createElement('style');
-    st.id = 'rj-keynote-v110-style';
+    st.id = 'rj-keynote-v111-style';
     st.textContent = [
       /* Apple Ceramic Frameless Fullscreen Welcome Gate — 100% Mobile-First Flex Column */
       '#rjKeynoteWelcomeOverlay{position:fixed;inset:0;width:100%;height:100dvh;min-height:100svh;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;isolation:isolate;background:radial-gradient(ellipse 66% 52% at 50% 42%,rgba(255,255,255,0.96) 0%,transparent 62%),radial-gradient(ellipse 58% 48% at 14% 16%,rgba(45,212,191,0.20) 0%,transparent 56%),radial-gradient(ellipse 56% 48% at 86% 82%,rgba(251,191,36,0.18) 0%,transparent 56%),radial-gradient(ellipse 46% 42% at 78% 16%,rgba(251,113,133,0.12) 0%,transparent 58%),linear-gradient(160deg,#f7f9fc 0%,#e9eff5 54%,#eef2f7 100%);color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;transition:opacity 0.52s cubic-bezier(0.22,1,0.36,1),transform 0.56s cubic-bezier(0.22,1,0.36,1);}',
@@ -859,26 +874,35 @@
       '.rjkn-eq span:nth-child(3){height:7px;animation-delay:0.4s;}',
       '@keyframes rjknEq{0%,100%{transform:scaleY(0.42);opacity:0.65;}50%{transform:scaleY(1);opacity:1;}}',
 
-      /* Compact Floating Keynote Audio Dock (Pinned Bottom-Right • Non-Blocking on Mobile) */
-      '#rjKeynoteDock{position:fixed;right:14px;left:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147482000;display:inline-flex;align-items:center;gap:5px;padding:4px 6px;border-radius:9999px;background:rgba(255,255,255,0.86);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,0.96);box-shadow:0 12px 28px -10px rgba(15,23,42,0.18),inset 0 1px 0 #ffffff;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity 0.32s ease,transform 0.32s cubic-bezier(0.22,1,0.36,1);}',
-      'html[data-theme="dark"] #rjKeynoteDock{background:rgba(14,20,34,0.88);border-color:rgba(255,255,255,0.16);box-shadow:0 16px 36px -10px rgba(0,0,0,0.68);}',
-      '#rjKeynoteDock.is-visible{opacity:1;transform:translateY(0);pointer-events:auto;}',
-      '#rjKeynoteDock.is-collapsed .rjkn-dock-extra{display:none!important;}',
-      '.rjkn-dock-extra{display:inline-flex;align-items:center;gap:5px;}',
-      '.rjkn-dock-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:9999px;border:none;background:transparent;color:#334155;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background 0.2s ease,color 0.2s ease;}',
+      /* Top-Center Collapsible Audio & Language Pill (Dynamic Island Style • Zero Bottom Clutter) */
+      '#rjKeynoteDock{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;z-index:2147482000;display:inline-flex;align-items:center;justify-content:center;max-width:95vw;padding:4px 6px;border-radius:9999px;background:rgba(255,255,255,0.88);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);border:1px solid rgba(255,255,255,0.96);box-shadow:0 10px 26px -10px rgba(15,23,42,0.18),inset 0 1px 0 #ffffff;opacity:0;transform:translate3d(-50%,-14px,0);pointer-events:none;transition:opacity 0.28s ease,transform 0.32s cubic-bezier(0.22,1,0.36,1),padding 0.24s ease;}',
+      'html[data-theme="dark"] #rjKeynoteDock{background:rgba(14,20,34,0.90);border-color:rgba(255,255,255,0.16);box-shadow:0 14px 34px -10px rgba(0,0,0,0.72);}',
+      '#rjKeynoteDock.is-visible{opacity:1;transform:translate3d(-50%,0,0);pointer-events:auto;}',
+      '#rjKeynoteDock.is-collapsed .rjkn-dock-panel{display:none!important;}',
+      '#rjKeynoteDock:not(.is-collapsed) .rjkn-dock-summary{display:none!important;}',
+      '.rjkn-dock-summary{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:9999px;border:none;background:transparent;color:#334155;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;touch-action:manipulation;transition:color 0.18s ease;}',
+      'html[data-theme="dark"] .rjkn-dock-summary{color:#e2e8f0;}',
+      '.rjkn-dock-summary.is-active{color:#0f766e;}',
+      'html[data-theme="dark"] .rjkn-dock-summary.is-active{color:#5eead4;}',
+      '.rjkn-sum-dot{width:6px;height:6px;border-radius:9999px;background:#94a3b8;flex-shrink:0;transition:background 0.2s ease,box-shadow 0.2s ease;}',
+      '.rjkn-dock-summary.is-active .rjkn-sum-dot{background:#10b981;box-shadow:0 0 8px #34d399;animation:rjknPulse 1.6s ease-in-out infinite;}',
+      '.rjkn-sum-lang{font-family:"SF Mono","JetBrains Mono",monospace;font-size:9.5px;padding:1.5px 6px;border-radius:9999px;background:rgba(15,118,110,0.12);color:#0f766e;}',
+      'html[data-theme="dark"] .rjkn-sum-lang{background:rgba(94,234,212,0.16);color:#5eead4;}',
+      '.rjkn-dock-panel{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;}',
+      '.rjkn-dock-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:9999px;border:none;background:transparent;color:#334155;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;touch-action:manipulation;transition:background 0.2s ease,color 0.2s ease;}',
       'html[data-theme="dark"] .rjkn-dock-btn{color:#cbd5e1;}',
       '.rjkn-dock-btn:hover{background:rgba(15,118,110,0.08);color:#0f766e;}',
       '.rjkn-dock-btn.is-active{background:linear-gradient(180deg,#fffdf7 0%,#fbf0df 100%);color:#1c1917;box-shadow:0 4px 10px -4px rgba(133,77,14,0.28);}',
       'html[data-theme="dark"] .rjkn-dock-btn.is-active{background:rgba(45,212,191,0.22);color:#5eead4;}',
-      '.rjkn-dock-toggle{width:28px;height:28px;padding:0;border-radius:9999px;border:none;background:rgba(15,23,42,0.06);color:#64748b;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.2s ease,color 0.2s ease;}',
-      'html[data-theme="dark"] .rjkn-dock-toggle{background:rgba(255,255,255,0.10);color:#cbd5e1;}',
-      '.rjkn-dock-toggle:hover{background:rgba(15,118,110,0.14);color:#0f766e;}',
+      '.rjkn-dock-collapse{width:28px;height:28px;padding:0;border-radius:9999px;border:none;background:rgba(15,23,42,0.06);color:#64748b;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;touch-action:manipulation;transition:background 0.2s ease,color 0.2s ease;}',
+      'html[data-theme="dark"] .rjkn-dock-collapse{background:rgba(255,255,255,0.10);color:#cbd5e1;}',
+      '.rjkn-dock-collapse:hover{background:rgba(15,118,110,0.14);color:#0f766e;}',
       '.rjkn-dock-lang{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9999px;background:rgba(15,23,42,0.06);}',
       'html[data-theme="dark"] .rjkn-dock-lang{background:rgba(255,255,255,0.08);}',
-      '.rjkn-dock-lang button{border:none;background:transparent;padding:4px 8px;border-radius:9999px;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10px;color:#64748b;cursor:pointer;}',
+      '.rjkn-dock-lang button{border:none;background:transparent;padding:4px 7px;border-radius:9999px;font-family:"SF Mono","JetBrains Mono",monospace;font-size:10px;color:#64748b;cursor:pointer;}',
       '.rjkn-dock-lang button.is-active{background:#0f766e;color:#ffffff;}',
-      '@media (max-width:640px){#rjKeynoteDock{right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:3px 5px;gap:4px;}.rjkn-dock-btn{padding:5px 9px;font-size:10.5px;}}',
-      '@media (prefers-reduced-motion:reduce){.rjkn-orb,.rjkn-crest-outer,.rjkn-crest-spin,.rjkn-lab-sub,.rjkn-line,.rjkn-enter-btn::before,.rjkn-eq span{animation:none!important;}}'
+      '@media (max-width:640px){#rjKeynoteDock{top:calc(6px + env(safe-area-inset-top,0px));padding:3px 5px;}.rjkn-dock-btn{padding:5px 8px;font-size:10.5px;}}',
+      '@media (prefers-reduced-motion:reduce){.rjkn-orb,.rjkn-crest-outer,.rjkn-crest-spin,.rjkn-lab-sub,.rjkn-line,.rjkn-enter-btn::before,.rjkn-eq span,.rjkn-sum-dot{animation:none!important;}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -996,35 +1020,87 @@
 
     var dock = document.createElement('div');
     dock.id = 'rjKeynoteDock';
-    dock.setAttribute('aria-label', 'แผงควบคุมเสียง AI Keynote');
+    dock.className = 'is-collapsed';
+    dock.setAttribute('aria-label', 'แผงควบคุมเสียง AI และภาษา (พับเก็บได้ด้านบน)');
     dock.innerHTML =
-      '<button type="button" id="rjknDockVoice" class="rjkn-dock-btn" aria-pressed="false">' +
-        '<span>🔊</span><span data-kn-vlabel>เสียง AI</span>' +
+      '<button type="button" id="rjknDockSummary" class="rjkn-dock-summary" aria-expanded="false">' +
+        '<span class="rjkn-sum-dot" aria-hidden="true"></span>' +
+        '<span>🔊</span>' +
+        '<span data-kn-sum-label>เสียง &amp; ภาษา</span>' +
+        '<span class="rjkn-sum-lang" data-kn-sum-lang>' + currentLang.toUpperCase() + '</span>' +
+        '<span aria-hidden="true" style="font-size:10px;opacity:0.7;">▾</span>' +
       '</button>' +
-      '<span class="rjkn-dock-extra">' +
+      '<div class="rjkn-dock-panel">' +
+        '<button type="button" id="rjknDockVoice" class="rjkn-dock-btn" aria-pressed="false">' +
+          '<span>🔊</span><span data-kn-vlabel>เสียง AI</span>' +
+        '</button>' +
         '<button type="button" id="rjknDockMusic" class="rjkn-dock-btn" aria-pressed="false">' +
-          '<span>🎵</span><span data-kn-mlabel>เพลงบรรเลง</span>' +
+          '<span>🎵</span><span data-kn-mlabel>เพลง</span>' +
         '</button>' +
         '<div id="rjknDockLang" class="rjkn-dock-lang" data-lang="' + currentLang + '">' +
           '<button type="button" data-kn-lang="th" class="' + (currentLang === 'th' ? 'is-active' : '') + '">TH</button>' +
           '<button type="button" data-kn-lang="en" class="' + (currentLang === 'en' ? 'is-active' : '') + '">EN</button>' +
         '</div>' +
-      '</span>' +
-      '<button type="button" id="rjknDockToggle" class="rjkn-dock-toggle" aria-expanded="false">⋯</button>';
+        '<button type="button" id="rjknDockCollapse" class="rjkn-dock-collapse" aria-label="พับเก็บแถบควบคุม">▴</button>' +
+      '</div>';
 
     document.body.appendChild(dock);
     dockEl = dock;
+    btnSummaryEl = dock.querySelector('#rjknDockSummary');
     btnVoiceEl = dock.querySelector('#rjknDockVoice');
     btnMusicEl = dock.querySelector('#rjknDockMusic');
-    btnDockToggleEl = dock.querySelector('#rjknDockToggle');
+    btnDockCollapseEl = dock.querySelector('#rjknDockCollapse');
     dockLangSwitchEl = dock.querySelector('#rjknDockLang');
 
+    if (btnSummaryEl) {
+      btnSummaryEl.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        dockCollapsed = false;
+        syncHudUi();
+      });
+    }
+
+    if (btnDockCollapseEl) {
+      btnDockCollapseEl.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        dockCollapsed = true;
+        syncHudUi();
+      });
+    }
+
     if (btnVoiceEl) {
-      btnVoiceEl.addEventListener('click', function () {
+      btnVoiceEl.addEventListener('click', function (ev) {
+        ev.stopPropagation();
         if (voicePlaying || voiceLoading) stopVoice();
         else startKeynoteNarration(currentLang);
       });
     }
+
+    if (btnMusicEl) {
+      btnMusicEl.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (musicOn) stopMusic();
+        else startMusic();
+      });
+    }
+
+    if (dockLangSwitchEl) {
+      dockLangSwitchEl.querySelectorAll('[data-kn-lang]').forEach(function (b) {
+        b.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          setLanguage(b.getAttribute('data-kn-lang') === 'en' ? 'en' : 'th', { syncVoice: true });
+        });
+      });
+    }
+
+    // Auto-collapse cleanly when tapping anywhere outside the top pill
+    document.addEventListener('click', function (ev) {
+      if (!dockCollapsed && dockEl && ev.target && !dockEl.contains(ev.target)) {
+        dockCollapsed = true;
+        syncHudUi();
+      }
+    });
+  }
 
     if (btnDockToggleEl) {
       btnDockToggleEl.addEventListener('click', function () {
