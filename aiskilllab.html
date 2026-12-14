@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <!--
   ============================================================================
@@ -425,21 +426,28 @@
     @keyframes micBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 
     /* ========================================================================
-     * 3. PAT'S MOTHER SPEAKERPHONE — FROST GLASS + AMBIENT GREEN GLOW (NO SHAKE)
+     * 3. PAT'S MOTHER SPEAKERPHONE — TRANSLUCENT FROST (MATCHING NICHA) + FOLDABLE
      * ======================================================================== */
     #motherPhoneOverlay {
-      position: absolute; left: 14px; top: 96px; z-index: 38;
-      width: min(calc(100% - 28px), 344px);
-      border-radius: 26px; padding: 15px 16px;
-      background: linear-gradient(155deg, rgba(240, 253, 250, 0.24) 0%, rgba(15, 23, 42, 0.34) 100%);
-      backdrop-filter: blur(28px) saturate(185%); -webkit-backdrop-filter: blur(28px) saturate(185%);
-      border: 1.5px solid rgba(110, 231, 183, 0.42);
-      box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.36);
-      color: #f8fafc; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.72);
-      transition: box-shadow 0.4s ease, border-color 0.4s ease;
+      position: absolute; left: 12px; top: 96px; z-index: 38;
+      width: min(calc(100% - 24px), 360px);
+      border-radius: 24px; padding: 13px 14px;
+      background: linear-gradient(180deg, rgba(6, 10, 18, 0.08) 0%, rgba(6, 10, 18, 0.56) 100%);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: none;
+      color: #ffffff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.92);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #motherPhoneOverlay.is-collapsed {
+      width: auto; max-width: calc(100% - 24px);
+      padding: 7px 11px; border-radius: 9999px;
+    }
+    #motherPhoneOverlay.is-collapsed .phone-collapsible-body,
+    #motherPhoneOverlay.is-collapsed .phone-sub-label {
+      display: none !important;
     }
     #motherPhoneOverlay.is-ringing {
-      border-color: rgba(52, 211, 153, 0.78);
+      border: 1.5px solid rgba(52, 211, 153, 0.78);
       animation: phoneAmbientGreen 2.1s ease-in-out infinite;
     }
     @keyframes phoneAmbientGreen {
@@ -768,9 +776,11 @@
         phoneActive: false,
         phoneRinging: false,
         phoneAnswered: false,
+        phoneCollapsed: false,
         phoneEvent: null,
         phoneLastSpeaker: 'mother',
         phoneLastLine: '',
+        phoneLastMotherLine: '',
         brainState: null,
         sessionMemory: null,
         osceRx: null,
@@ -1002,12 +1012,27 @@
       }
 
       function updateLiveSpeakingUi() {
+        var nichaActive = state.isSpeaking && state.activeSpeaker === 'nicha';
+        var motherActive = state.isSpeaking && state.activeSpeaker === 'mother';
+
         var eq = document.getElementById('nichaEqWrap');
         if (eq) eq.classList.toggle('is-speaking', state.audioActuallyPlaying && state.activeSpeaker === 'nicha');
 
         var vBtn = document.getElementById('btnToggleVoice');
         if (vBtn) {
-          vBtn.textContent = state.isSpeaking
+          vBtn.textContent = nichaActive
+            ? (state.audioActuallyPlaying
+                ? (state.lang === 'en' ? '■ Stop' : '■ หยุดเสียง')
+                : (state.lang === 'en' ? '⏳ Loading...' : '⏳ โหลดเสียง...'))
+            : (state.lang === 'en' ? '🔊 Replay' : '🔊 ฟังซ้ำ');
+        }
+
+        var mEq = document.getElementById('motherEqWrap');
+        if (mEq) mEq.classList.toggle('is-speaking', state.audioActuallyPlaying && state.activeSpeaker === 'mother');
+
+        var mBtn = document.getElementById('btnToggleMotherVoice');
+        if (mBtn) {
+          mBtn.textContent = motherActive
             ? (state.audioActuallyPlaying
                 ? (state.lang === 'en' ? '■ Stop' : '■ หยุดเสียง')
                 : (state.lang === 'en' ? '⏳ Loading...' : '⏳ โหลดเสียง...'))
@@ -1330,6 +1355,8 @@
         state.phoneActive = false;
         state.phoneRinging = false;
         state.phoneAnswered = false;
+        state.phoneCollapsed = false;
+        state.phoneLastMotherLine = '';
         state.dockCollapsed = false;
 
         mount3DStageOnce();
@@ -1400,9 +1427,11 @@
         state.phoneActive = true;
         state.phoneRinging = true;
         state.phoneAnswered = false;
+        state.phoneCollapsed = false;
         state.phoneEvent = ev;
         state.phoneLastSpeaker = 'mother';
         state.phoneLastLine = state.lang === 'en' ? 'Pat’s mother is calling Khun Nicha’s phone...' : 'คุณแม่พี่ภัทรกำลังโทรเข้ามือถือคุณฌิชา...';
+        state.phoneLastMotherLine = '';
         startProceduralRingtone();
         renderRoomHud();
       }
@@ -1423,6 +1452,9 @@
           var lineTxt = state.lang === 'en' ? (turn.en || turn.th) : (turn.th || turn.en);
           state.phoneLastSpeaker = spk;
           state.phoneLastLine = lineTxt;
+          if (spk === 'mother') {
+            state.phoneLastMotherLine = lineTxt;
+          }
           if (spk === 'nicha') {
             state.dialogueTH = turn.th || state.dialogueTH;
             state.dialogueEN = turn.en || state.dialogueEN;
@@ -1619,6 +1651,7 @@
         if (state.phoneActive && state.phoneAnswered && motherReply) {
           state.phoneLastSpeaker = 'mother';
           state.phoneLastLine = motherReply;
+          state.phoneLastMotherLine = motherReply;
           state.history.push({ role: 'model', speakerLabel: isEn ? 'Pat’s Mother (Phone)' : 'คุณแม่พี่ภัทร (ลำโพง)', text: motherReply });
           renderRoomHud();
           speakCastVoice(motherReply, 'mother', function () {
@@ -1933,25 +1966,43 @@
         var phoneHtml = '';
         if (state.phoneActive && state.phoneEvent) {
           var isRing = state.phoneRinging;
+          var isFolded = Boolean(state.phoneCollapsed) && !isRing;
+          var motherSpeakingNow = state.isSpeaking && state.activeSpeaker === 'mother';
           var spkBadge = state.phoneLastSpeaker === 'mother'
             ? (isEn ? '👵 Pat’s Mother (Gacrux Voice)' : '👵 คุณแม่พี่ภัทร (เสียงคุณแม่)')
             : (isEn ? '👩 Khun Nicha (Sulafat Voice)' : '👩 คุณฌิชา (เสียงคุณฌิชา)');
           phoneHtml =
-            '<div id="motherPhoneOverlay" class="pointer-events-auto ' + (isRing ? 'is-ringing' : '') + '">' +
-              '<div class="flex items-center justify-between gap-2 mb-2">' +
+            '<div id="motherPhoneOverlay" class="pointer-events-auto ' + (isRing ? 'is-ringing ' : '') + (isFolded ? 'is-collapsed' : '') + '">' +
+              '<div class="flex items-center justify-between gap-2' + (isFolded ? '' : ' mb-2') + '">' +
                 '<div class="flex items-center gap-2 min-w-0">' +
-                  '<span class="w-9 h-9 rounded-full flex items-center justify-center text-lg shrink-0" style="background:rgba(16,185,129,0.28);border:1px solid rgba(110,231,183,0.45);">👵</span>' +
                   '<div class="min-w-0 leading-tight">' +
-                    '<div class="font-display text-xs sm:text-sm font-semibold truncate">' + escapeHtml(isEn ? state.phoneEvent.callerEN : state.phoneEvent.callerTH) + '</div>' +
-                    '<div class="text-[10.5px] text-emerald-200 truncate">' + (isRing ? (isEn ? 'Incoming call...' : 'สายเรียกเข้า...') : spkBadge) + '</div>' +
+                    '<div class="flex items-center gap-2 flex-wrap">' +
+                      '<span class="font-display text-sm font-semibold text-amber-100 truncate">' + escapeHtml(isEn ? state.phoneEvent.callerEN : state.phoneEvent.callerTH) + '</span>' +
+                      '<span id="motherEqWrap" class="voice-eq ' + (state.audioActuallyPlaying && state.activeSpeaker === 'mother' ? 'is-speaking' : '') + '"><span></span><span></span><span></span><span></span></span>' +
+                      (!isRing
+                        ? '<button id="btnToggleMotherVoice" type="button" class="hud-ghost-btn !min-h-[26px] !px-2.5 text-[11px]">' +
+                            (motherSpeakingNow ? (state.audioActuallyPlaying ? (isEn ? '■ Stop' : '■ หยุดเสียง') : (isEn ? '⏳ Loading...' : '⏳ โหลดเสียง...')) : (isEn ? '🔊 Replay' : '🔊 ฟังซ้ำ')) +
+                          '</button>'
+                        : '') +
+                    '</div>' +
+                    '<div class="phone-sub-label text-[10.5px] text-emerald-200 truncate mt-0.5">' + (isRing ? (isEn ? 'Incoming call...' : 'สายเรียกเข้า...') : spkBadge) + '</div>' +
                   '</div>' +
                 '</div>' +
-                '<button id="btnHangupPhone" type="button" class="hud-ghost-btn !min-h-[28px] !px-2.5 text-[11px] text-rose-200">✕</button>' +
+                '<div class="flex items-center gap-1 shrink-0">' +
+                  (!isRing
+                    ? '<button id="btnToggleMotherFold" type="button" class="hud-ghost-btn !min-h-[26px] !px-2.5 text-[11px]">' +
+                        (isFolded ? (isEn ? 'Expand ▴' : 'ขยาย ▴') : (isEn ? 'Fold ▾' : 'พับเก็บ ▾')) +
+                      '</button>'
+                    : '') +
+                  '<button id="btnHangupPhone" type="button" class="hud-ghost-btn !min-h-[26px] !px-2 text-[11px] text-rose-200" aria-label="วางสาย">✕</button>' +
+                '</div>' +
               '</div>' +
-              '<p class="text-xs leading-relaxed m-0 mb-2.5 text-slate-100">' + escapeHtml(state.phoneLastLine) + '</p>' +
-              (isRing
-                ? '<button id="btnAnswerPhone" type="button" class="phone-answer-btn">📞 ' + (isEn ? 'Answer Speakerphone (Mother ↔ Nicha)' : 'รับสายเปิดลำโพง (คุณแม่ ↔ คุณฌิชา)') + '</button>'
-                : '<div class="font-mono text-[10px] text-emerald-200/95">🔊 ' + (isEn ? 'Speakerphone Active — Type or speak to mediate as 3rd party' : 'เปิดลำโพงอยู่ — พิมพ์หรือกดไมค์ช่วยไกล่เกลี่ยในฐานะบุคคลที่ 3 ได้เลยค่ะ') + '</div>') +
+              '<div class="phone-collapsible-body">' +
+                '<p class="text-xs sm:text-[13.5px] leading-relaxed m-0 mb-2.5 text-white">' + escapeHtml(state.phoneLastLine) + '</p>' +
+                (isRing
+                  ? '<button id="btnAnswerPhone" type="button" class="phone-answer-btn">📞 ' + (isEn ? 'Answer Speakerphone (Mother ↔ Nicha)' : 'รับสายเปิดลำโพง (คุณแม่ ↔ คุณฌิชา)') + '</button>'
+                  : '<div class="font-mono text-[10px] text-emerald-200/95">🔊 ' + (isEn ? 'Speakerphone Active — Type or speak to mediate as 3rd party' : 'เปิดลำโพงอยู่ — พิมพ์หรือกดไมค์ช่วยไกล่เกลี่ยในฐานะบุคคลที่ 3 ได้เลยค่ะ') + '</div>') +
+              '</div>' +
             '</div>';
         }
 
@@ -2082,11 +2133,30 @@
         if (bMom) bMom.addEventListener('click', function () { triggerMotherPhoneCall(); });
         var bAns = hud.querySelector('#btnAnswerPhone');
         if (bAns) bAns.addEventListener('click', answerMotherSpeakerphone);
+        var bFoldMom = hud.querySelector('#btnToggleMotherFold');
+        if (bFoldMom) bFoldMom.addEventListener('click', function () {
+          state.phoneCollapsed = !state.phoneCollapsed;
+          renderRoomHud();
+        });
+        var bMomVoice = hud.querySelector('#btnToggleMotherVoice');
+        if (bMomVoice) bMomVoice.addEventListener('click', function () {
+          if (state.isSpeaking && state.activeSpeaker === 'mother') {
+            stopAllVoices();
+          } else {
+            var lineToSpeak = state.phoneLastMotherLine || state.phoneLastLine;
+            if (lineToSpeak) {
+              stopAllVoices();
+              speakCastVoice(lineToSpeak, 'mother');
+            }
+          }
+        });
         var bHang = hud.querySelector('#btnHangupPhone');
         if (bHang) bHang.addEventListener('click', function () {
           stopProceduralRingtone();
+          if (state.isSpeaking && state.activeSpeaker === 'mother') stopAllVoices();
           state.phoneActive = false;
           state.phoneRinging = false;
+          state.phoneCollapsed = false;
           renderRoomHud();
         });
 
@@ -2337,3 +2407,4 @@
   </script>
 </body>
 </html>
+```
