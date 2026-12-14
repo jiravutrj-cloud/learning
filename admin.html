@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#e6ebf0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Admin Mission Control — organ cloud 2.0 (v2027.148 • AI Master 6.0 Command Loop)</title>
+    <title>Admin Mission Control — organ cloud 2.0 (v2027.149 • AI Master 7.0 SBAR &amp; CRS Telemetry)</title>
 
     <!-- ซิงค์ธีมสว่างมาตรฐาน/มืดทันที + โหลดไฟล์โมดูลกลางเฉพาะบนโดเมนจริง (Zero-Build GitHub Pages) -->
     <script>
@@ -2199,7 +2199,7 @@
                 setWeeklyFocusDraft(payload);
                 const ok = await persistSettings(
                     { weeklyClinicalFocus: payload },
-                    '📢 ส่งจุดเน้นคลินิกประจำสัปดาห์ไปยัง AI Master Ultra 6.0 ทั่วประเทศเรียบร้อยค่ะ'
+                    '📢 ส่งจุดเน้นคลินิกประจำสัปดาห์ไปยัง AI Master Ultra 7.0 ทั่วประเทศเรียบร้อยค่ะ'
                 );
                 if (ok) setShowFocusComposer(false);
             };
@@ -3111,12 +3111,12 @@
                                     </div>
                                 </div>
 
-                                {/* AI Master Ultra 6.0 — National Clinical Misconception Heatmap & Command Loop (Zero-PII) */}
+                                {/* AI Master Ultra 7.0 — National Clinical Misconception Heatmap, SBAR Roleplay & CRS Command Loop (Zero-PII) */}
                                 <section className="spatial-card rounded-[28px] p-5 space-y-4">
                                     <div className="flex flex-wrap items-center justify-between gap-2.5">
                                         <div>
-                                            <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">AI MASTER ULTRA 6.0 • NATIONAL COMMAND LOOP &amp; ZERO-PII COHORT HEATMAP</span>
-                                            <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0">National Clinical Misconception Heatmap (วิเคราะห์จุดพลาดรายเขต + สั่งย้ำทั่วประเทศ)</h3>
+                                            <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">AI MASTER ULTRA 7.0 • NATIONAL COMMAND LOOP, SBAR &amp; CRS HEATMAP</span>
+                                            <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0">National Clinical Misconception Heatmap &amp; SBAR/CRS Telemetry (รายเขต 1–13)</h3>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2">
                                             <select
@@ -3146,7 +3146,7 @@
                                         <div className="neu-inset p-3.5 flex flex-wrap items-center justify-between gap-2.5 text-xs border border-sky-500/30">
                                             <div className="min-w-0 flex-1">
                                                 <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">
-                                                    ● ACTIVE WEEKLY FOCUS • MODULE {weeklyFocus.moduleId || 11} • LIVE ON AI MASTER 6.0
+                                                    ● ACTIVE WEEKLY FOCUS • MODULE {weeklyFocus.moduleId || 11} • LIVE ON AI MASTER 7.0
                                                 </span>
                                                 <p className="font-bold text-primary-adaptive m-0 mt-0.5">{weeklyFocus.titleTH}</p>
                                                 {weeklyFocus.messageTH && <p className="text-[11px] text-secondary-adaptive m-0 mt-0.5">{weeklyFocus.messageTH}</p>}
@@ -3199,10 +3199,89 @@
                                         })}
                                     </div>
 
+                                    {/* AI Master Ultra 7.0 — Live SBAR 3-Turn Roleplay, Zero-PII PDPA Guard & CRS Readiness Telemetry */}
+                                    {(() => {
+                                        const isAllReg = misconceptionRegion === 'ALL';
+                                        const sSumKey = isAllReg ? 'sbar_sum' : `reg_${misconceptionRegion}_sbar_sum`;
+                                        const sCntKey = isAllReg ? 'sbar_count' : `reg_${misconceptionRegion}_sbar_count`;
+                                        const sbarCount = Number(misconceptionStats?.[sCntKey] || 0);
+                                        const sbarSum = Number(misconceptionStats?.[sSumKey] || 0);
+                                        const sbarAvg = sbarCount > 0 ? Math.round(sbarSum / sbarCount) : null;
+                                        const sbarPiiHits = Number(misconceptionStats?.sbar_pii_hits || 0);
+                                        const totalGlobalSbar = Number(misconceptionStats?.sbar_count || 0);
+                                        const pdpaCleanPct = totalGlobalSbar > 0
+                                            ? Math.max(0, Math.round(((totalGlobalSbar - sbarPiiHits) / totalGlobalSbar) * 100))
+                                            : 100;
+
+                                        const scopedCrsUsers = usersList.filter(u => {
+                                            if (!u?.mentorTwin || typeof u.mentorTwin.crs !== 'number') return false;
+                                            if (isAllReg) return true;
+                                            const rId = resolveRegionId(u.department);
+                                            const targetId = misconceptionRegion === 'R13' ? 'BKK' : misconceptionRegion;
+                                            return rId === targetId;
+                                        });
+                                        const crsAvg = scopedCrsUsers.length > 0
+                                            ? Math.round(scopedCrsUsers.reduce((acc, u) => acc + Number(u.mentorTwin.crs || 0), 0) / scopedCrsUsers.length)
+                                            : null;
+                                        const crsReadyCount = scopedCrsUsers.filter(u => Number(u.mentorTwin.crs || 0) >= 82).length;
+
+                                        return (
+                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+                                                <div className="neu-inset p-3.5 space-y-1.5">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">📞 SBAR 3-TURN ROLEPLAY (7.0)</span>
+                                                        <span className="font-mono text-[10px] text-muted-adaptive">{sbarCount > 0 ? `${sbarCount} สาย` : 'รอข้อมูลฝึก'}</span>
+                                                    </div>
+                                                    <div className="flex items-baseline justify-between font-mono">
+                                                        <span className="text-xl font-extrabold text-accent-adaptive">{sbarAvg !== null ? `${sbarAvg}/100` : '—'}</span>
+                                                        <span className="text-[10.5px] text-secondary-adaptive">{isAllReg ? 'เฉลี่ยทั่วประเทศ' : `เฉพาะ ${misconceptionRegion}`}</span>
+                                                    </div>
+                                                    <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden">
+                                                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${sbarAvg !== null ? sbarAvg : 0}%`, backgroundColor: '#247870' }} />
+                                                    </div>
+                                                </div>
+
+                                                <div className="neu-inset p-3.5 space-y-1.5">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase">🛡️ ZERO-PII PDPA GUARD</span>
+                                                        <span className={`font-mono text-[10px] font-bold ${sbarPiiHits > 0 ? 'text-rose-adaptive' : 'text-accent-adaptive'}`}>
+                                                            {sbarPiiHits > 0 ? `เตือน ${sbarPiiHits} ครั้ง` : 'Zero-PII ✓'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-baseline justify-between font-mono">
+                                                        <span className={`text-xl font-extrabold ${pdpaCleanPct < 90 ? 'text-rose-adaptive' : 'text-prism-adaptive'}`}>
+                                                            {totalGlobalSbar > 0 ? `${pdpaCleanPct}%` : '100%'}
+                                                        </span>
+                                                        <span className="text-[10.5px] text-secondary-adaptive">ปลอดชื่อ/HN ผู้ป่วย</span>
+                                                    </div>
+                                                    <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden">
+                                                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pdpaCleanPct}%`, backgroundColor: pdpaCleanPct < 90 ? '#d9486b' : '#0369a1' }} />
+                                                    </div>
+                                                </div>
+
+                                                <div className="neu-inset p-3.5 space-y-1.5">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-mono text-[10px] font-bold text-amber-adaptive uppercase">📊 CLINICAL READINESS (CRS)</span>
+                                                        <span className="font-mono text-[10px] text-muted-adaptive">
+                                                            {scopedCrsUsers.length > 0 ? `พร้อมสอบ ${crsReadyCount}/${scopedCrsUsers.length}` : 'รอซิงก์ Twin'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-baseline justify-between font-mono">
+                                                        <span className="text-xl font-extrabold text-amber-adaptive">{crsAvg !== null ? `${crsAvg}%` : '—'}</span>
+                                                        <span className="text-[10.5px] text-secondary-adaptive">เกณฑ์พร้อม ≥ 82%</span>
+                                                    </div>
+                                                    <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden">
+                                                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${crsAvg !== null ? crsAvg : 0}%`, backgroundColor: '#b45309' }} />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
+
                                     {showFocusComposer && (
                                         <form onSubmit={handlePushWeeklyFocus} className="neu-inset p-4 space-y-3 border border-teal-500/30 text-xs">
                                             <div className="flex items-center justify-between">
-                                                <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">PUSH WEEKLY CLINICAL FOCUS → AI MASTER ULTRA 6.0 (ALL 13 REGIONS)</span>
+                                                <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">PUSH WEEKLY CLINICAL FOCUS → AI MASTER ULTRA 7.0 (ALL 13 REGIONS)</span>
                                                 <button type="button" onClick={() => setShowFocusComposer(false)} className="text-muted-adaptive hover:text-primary-adaptive">
                                                     <Icon name="X" size={15} />
                                                 </button>
@@ -3251,7 +3330,7 @@
                                             </div>
                                             <div className="flex justify-end gap-2 pt-1">
                                                 <button type="button" onClick={() => setShowFocusComposer(false)} className="neu-btn px-4 py-2 text-xs font-bold">ยกเลิก</button>
-                                                <button type="submit" className="rjc2-pill-btn px-5 py-2 text-xs font-display font-extrabold">📢 ส่งประกาศขึ้น AI Master 6.0 ทันที</button>
+                                                <button type="submit" className="rjc2-pill-btn px-5 py-2 text-xs font-display font-extrabold">📢 ส่งประกาศขึ้น AI Master 7.0 ทันที</button>
                                             </div>
                                         </form>
                                     )}
