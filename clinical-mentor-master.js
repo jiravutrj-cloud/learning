@@ -1,25 +1,24 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — CLINICAL MENTOR & AI NAVIGATOR (AI MASTER ULTRA 6.0)
+ * ORGAN CLOUD 2.0 — CLINICAL MENTOR & AI NAVIGATOR (AI MASTER ULTRA 7.0)
  * ----------------------------------------------------------------------------
- * File: clinical-mentor-master.js (v2027.148 • 100% Clean Complete Build)
- * Host: learn.coerj.com & coerj.com (Cross-Domain Ecosystem Brain)
+ * File: clinical-mentor-master.js (v2027.149 • Full 7.0-A & 7.0-B Complete)
+ * Host: learn.coerj.com & coerj.com (Spatial & Multimodal Ecosystem Brain)
  * Public Export: window.RJCLOUD_MENTOR_MASTER
  *
- * AI Master Ultra 6.0 Capabilities:
- *   1. Interactive SBAR Live Drill (Voice/Text 4-Axis S/B/A/R + Zero-PII PDPA Guard)
- *   2. National Admin Command Loop Receiver (Firestore weeklyClinicalFocus)
- *   3. 6-Domain Clinical Safety & Pharmacovigilance Verifier (✓ Verified Protocol)
- *   4. True JSON Multi-Tool Orchestrator + Dynamic Follow-Up Chips + Citations
- *   5. Voice-to-Calculator (Apnea/ICU DMGs) -> Auto-SBAR + Live CIT Countdown
- *   6. Offline-First Hybrid RAG Cache + BKT/Forgetting Curve + IRT (θ) + 45s Podcast
- *   7. Bi-Directional Closed-Loop OSCE Prescription <-> AI Skill Lab 6.0
+ * AI Master Ultra 7.0 Capabilities:
+ *   1. Spatial 3D Anatomy Co-Pilot Bridge (website.html Two-Way Control)
+ *   2. Adaptive Dual-Persona Engine (Public Empathy Mode <-> Clinician ER/ICU)
+ *   3. Multi-Turn Live SBAR Roleplay (3-Turn Attending/Red Cross + Zero-PII)
+ *   4. Zero-PII Bedside Monitor / ABG Numeric Crop-OCR Vision Reader
+ *   5. Hands-Free Shift Voice Loop (Auto-Listen after 24kHz TTS)
+ *   6. Unified Clinical Readiness Score (CRS) + 6-Domain Safety + Admin Loop
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.148-ai-master-ultra-6.0';
+  var VERSION = '2027.149-ai-master-ultra-7.0';
   if (global.RJCLOUD_MENTOR_MASTER && global.RJCLOUD_MENTOR_MASTER.version === VERSION) {
     return;
   }
@@ -197,6 +196,8 @@
   var state = {
     open: false,
     mode: 'mentor',       // 'mentor' | 'bedside'
+    persona: 'clinician', // 'public' | 'clinician'
+    handsFree: false,
     bedsideTab: 'cit',    // 'cit' | 'calc' | 'screener' | 'sbar' | 'dmg'
     sbarMode: 'builder',  // 'builder' | 'drill'
     socraticMode: false,
@@ -208,9 +209,17 @@
     calcMicLive: false,
     sbarMicLive: false,
     calcVoiceNote: '',
+    visionBusy: false,
+    visionNote: '',
     sbarVitalsNote: '',
     sbarDrillInput: '',
     sbarDrillResult: null,
+    sbarRole: 'physician', // 'physician' | 'redcross'
+    sbarTurns: [],
+    sbarBusy: false,
+    sbarCovered: { S: false, B: false, A: false, R: false },
+    sbarPiiFlagged: false,
+    anatomyCtx: null,      // { organId, organTH, organEN, citTH, citEN, livesTH, livesEN }
     stageView: 1,
     memory: null,
     activeQuiz: null,
@@ -356,6 +365,30 @@
     } catch (_) {}
   }
 
+  /* Pillar 3 & 6 (7.0): Zero-PII National SBAR Roleplay & CRS Telemetry */
+  async function recordSbarTelemetry(score, piiHit, regionCode) {
+    var s = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
+    var fb = await getFirestoreBundle();
+    if (!fb) return;
+    try {
+      var payload = {
+        sbar_sum: fb.fs.increment(s),
+        sbar_count: fb.fs.increment(1),
+        updatedAt: new Date().toISOString()
+      };
+      if (piiHit) payload.sbar_pii_hits = fb.fs.increment(1);
+      if (regionCode) {
+        payload['reg_' + regionCode + '_sbar_sum'] = fb.fs.increment(s);
+        payload['reg_' + regionCode + '_sbar_count'] = fb.fs.increment(1);
+      }
+      await fb.fs.setDoc(
+        fb.fs.doc(fb.db, 'artifacts', FIRESTORE_APP_ID, 'public', 'data', 'site_analytics', 'mentor_misconceptions'),
+        payload,
+        { merge: true }
+      );
+    } catch (_) {}
+  }
+
   /* Pillar 2 (6.0): Pull National Admin Command Loop (weeklyClinicalFocus) */
   async function pullWeeklyClinicalFocus() {
     if (weeklyFocusLoaded) return;
@@ -404,11 +437,15 @@
           if (typeof twin.theta === 'number') mem.theta = twin.theta;
           if (typeof twin.quizCorrect === 'number') mem.quizCorrect = Math.max(mem.quizCorrect || 0, twin.quizCorrect);
           if (typeof twin.quizTotal === 'number') mem.quizTotal = Math.max(mem.quizTotal || 0, twin.quizTotal);
+          if (typeof twin.lastSbarScore === 'number') mem.lastSbarScore = twin.lastSbarScore;
           saveMemory(mem, true);
           state.cloudStatus = 'synced';
           if (state.open) renderModalContent();
         }
       } else if (direction === 'push') {
+        var curCtx = readLearnerContext();
+        var curBkt = computeEffectiveBkt(curCtx, mem);
+        var crsObj = computeClinicalReadiness(curCtx, mem, curBkt);
         await fb.fs.setDoc(ref, {
           mentorTwin: {
             version: VERSION,
@@ -416,6 +453,8 @@
             theta: typeof mem.theta === 'number' ? mem.theta : 0.0,
             quizCorrect: Number(mem.quizCorrect || 0),
             quizTotal: Number(mem.quizTotal || 0),
+            lastSbarScore: typeof mem.lastSbarScore === 'number' ? mem.lastSbarScore : null,
+            crs: crsObj.score,
             updatedAt: new Date().toISOString()
           }
         }, { merge: true });
@@ -546,6 +585,7 @@
       theta: 0.0,
       quizCorrect: 0,
       quizTotal: 0,
+      lastSbarScore: null,
       lastVisitAt: new Date().toISOString()
     };
     try {
@@ -615,6 +655,60 @@
     }).slice(0, count || 2);
   }
 
+  /* Pillar 6 (7.0): Unified Clinical Readiness Score (CRS = 0..100) */
+  function computeClinicalReadiness(ctx, mem, bkt) {
+    var b = bkt || computeEffectiveBkt(ctx || {}, mem || {});
+    var bktAvg = ((b.braindeath || 0.45) + (b.spikes || 0.45) + (b.transplant || 0.45) + (b.policy || 0.45)) / 4;
+    var theta = (mem && typeof mem.theta === 'number') ? mem.theta : 0.0;
+    var irtProb = 1 / (1 + Math.exp(-theta));
+
+    var labNorm = 0.50;
+    if (ctx && ctx.beliefGraph) {
+      var vals = Object.keys(ctx.beliefGraph).map(function (k) { return Number(ctx.beliefGraph[k] || 0); });
+      if (vals.length > 0) labNorm = vals.reduce(function (a, c) { return a + c; }, 0) / vals.length;
+    } else if (ctx && typeof ctx.labScore === 'number') {
+      labNorm = Math.max(0.1, Math.min(1, ctx.labScore / 100));
+    }
+
+    var sbarNorm = (mem && typeof mem.lastSbarScore === 'number')
+      ? Math.max(0.1, Math.min(1, mem.lastSbarScore / 100))
+      : 0.60;
+
+    var raw = 100 * (0.35 * bktAvg + 0.25 * irtProb + 0.25 * labNorm + 0.15 * sbarNorm);
+    var score = Math.max(15, Math.min(99, Math.round(raw)));
+
+    var weakestBkt = getWeakestBktDomains(b, 1)[0] || BKT_DOMAINS[0];
+    var bottleneck = { key: 'ready', action: 'posttest', mod: 20, th: 'พร้อมสอบ Post-test ≥ 80% ในครั้งเดียว!', en: 'Ready to clear Post-test ≥ 80%!' };
+    if (score < 82) {
+      if (bktAvg <= labNorm && bktAvg <= sbarNorm) {
+        bottleneck = { key: 'bkt', action: 'lesson', mod: weakestBkt.mod, th: 'เสริมหมวด ' + weakestBkt.th + ' (บทที่ ' + weakestBkt.mod + ')', en: 'Reinforce ' + weakestBkt.en + ' (Mod ' + weakestBkt.mod + ')' };
+      } else if (labNorm <= sbarNorm) {
+        bottleneck = { key: 'lab6', action: 'skilllab', mod: 9, th: 'ฝึกเคส 3 มิติ AI Skill Lab คุณฌิชา', en: 'Practice 3D AI Skill Lab (Nicha)' };
+      } else {
+        bottleneck = { key: 'sbar', action: 'sbar_drill', mod: 19, th: 'ซ้อมส่งเวร SBAR 4 แกนให้ได้ ≥ 75%', en: 'Score ≥ 75% in SBAR Live Drill' };
+      }
+    }
+    return {
+      score: score,
+      ready: score >= 82,
+      bktPct: Math.round(bktAvg * 100),
+      irtPct: Math.round(irtProb * 100),
+      labPct: Math.round(labNorm * 100),
+      sbarPct: Math.round(sbarNorm * 100),
+      bottleneck: bottleneck
+    };
+  }
+
+  /* Pillar 1 (7.0): Spatial 3D Anatomy Command Bridge -> website.html */
+  function sendAnatomyCommand(command, value) {
+    try {
+      global.dispatchEvent(new CustomEvent('rjcloud:anatomy-command', {
+        detail: { command: command, value: value }
+      }));
+      return true;
+    } catch (_) { return false; }
+  }
+
   function buildDynamicGreeting(ctx, lang) {
     var hr = new Date().getHours();
     var isEn = lang === 'en';
@@ -622,28 +716,34 @@
     var timeWordEN = hr >= 5 && hr < 12 ? 'Good morning' : (hr >= 12 && hr < 17 ? 'Good afternoon' : (hr >= 17 && hr < 22 ? 'Good evening' : 'Welcome to your late-shift study'));
     var prof = String(ctx.profession || '');
     var roleTitleEN = /แพทย์|doctor/i.test(prof) ? 'Doctor' : (/พยาบาล|nurse/i.test(prof) ? 'Nurse' : 'Clinician');
-    var displayName = ctx.name ? ctx.name : (isEn ? roleTitleEN : 'บุคลากรทางการแพทย์');
+    var displayName = ctx.name ? ctx.name : (state.persona === 'public' ? (isEn ? 'friend' : 'คุณผู้เยี่ยมชม') : (isEn ? roleTitleEN : 'บุคลากรทางการแพทย์'));
 
-    if (isWebsiteHostContext()) {
+    if (state.persona === 'public') {
+      var orgHintTH = state.anatomyCtx && state.anatomyCtx.organTH ? (' ตอนนี้ท่านกำลังชม ' + state.anatomyCtx.organTH + ' ถามหรือสั่ง “หมุนดูด้านหลัง” / “แยกเดี่ยว” ได้เลยนะคะ') : ' ถามข้อสงสัยเรื่องการบริจาคอวัยวะ Myth vs. Fact หรือการดูแลหลังปลูกถ่ายด้วยภาษาเข้าใจง่ายได้เลยค่ะ';
+      var orgHintEN = state.anatomyCtx && state.anatomyCtx.organEN ? (' You are viewing the ' + state.anatomyCtx.organEN + '—ask anything or say “rotate back” / “solo view”!') : ' Ask anything about organ donation, Myth vs. Fact, or caring for loved ones after transplantation.';
+      return isEn ? (timeWordEN + ', ' + displayName + '.' + orgHintEN) : (timeWordTH + ' ' + displayName + orgHintTH);
+    }
+
+    if (isWebsiteHostContext() && state.anatomyCtx && state.anatomyCtx.organId) {
       return isEn
-        ? (timeWordEN + ', ' + displayName + '. Ask me anything about the 8 organs in 3D Anatomy, Cold-Chain CIT, or post-transplant care.')
-        : (timeWordTH + ' ' + displayName + ' ถามเรื่องอวัยวะทั้ง 8 ชนิดใน Anatomy 3D, เวลาทอง CIT หรือการดูแลหลังปลูกถ่ายได้เลยนะคะ');
+        ? (timeWordEN + ', ' + displayName + '. Active 3D Organ: ' + state.anatomyCtx.organEN + ' (CIT ' + (state.anatomyCtx.citEN || '-') + '). Ask clinical questions or control the 3D view directly.')
+        : (timeWordTH + ' ' + displayName + ' กำลังโฟกัสอวัยวะ 3 มิติ: ' + state.anatomyCtx.organTH + ' (เวลาทอง ' + (state.anatomyCtx.citTH || '-') + ') ถามเชิงคลินิกหรือสั่งคุมกล้อง 3 มิติได้เลยค่ะ');
     }
 
     if (isEn) {
       var tailEN = ctx.stage === 10
-        ? ' You have graduated! Tap 🩺 Bedside ER/ICU for live CIT, Voice Calc, or SBAR Voice Drill.'
+        ? ' You have graduated! Tap 🩺 Bedside ER/ICU for live CIT, Vision Scan, or 3-Turn SBAR Roleplay.'
         : (ctx.lowestBeliefKey && BELIEF_TO_MODULE[ctx.lowestBeliefKey]
           ? (' From AI Skill Lab 6.0, let’s reinforce ' + BELIEF_TO_MODULE[ctx.lowestBeliefKey].en + ' (' + ctx.lowestBeliefPct + '%).')
-          : (' Stage ' + ctx.stage + '/10. Ask any clinical question, speak ICU vitals, or try the new SBAR Voice Drill!'));
+          : (' Stage ' + ctx.stage + '/10. Ask any clinical question, scan/speak ICU vitals, or try 3-Turn SBAR Roleplay!'));
       return timeWordEN + ', ' + displayName + '.' + tailEN;
     }
 
     var tailTH = ctx.stage === 10
-      ? ' ยินดีด้วยที่เรียนจบครบ 100% ค่ะ! แตะแท็บ 🩺 คู่มือ ER/ICU เพื่อใช้เครื่องคิดเลขเสียง, นาฬิกา CIT หรือฝึกพูดส่งเวร SBAR ได้ตลอดเวลาค่ะ'
+      ? ' ยินดีด้วยที่เรียนจบครบ 100% ค่ะ! แตะแท็บ 🩺 คู่มือ ER/ICU เพื่อสแกนมอนิเตอร์, นาฬิกา CIT หรือซ้อมโทรส่งเวร SBAR 3 เทิร์นได้เลยค่ะ'
       : (ctx.lowestBeliefKey && BELIEF_TO_MODULE[ctx.lowestBeliefKey]
         ? (' จากกราฟความเชื่อ AI Skill Lab 6.0 ลองเสริมเรื่อง ' + BELIEF_TO_MODULE[ctx.lowestBeliefKey].th + ' (' + ctx.lowestBeliefPct + '%) อีกนิดจะสมบูรณ์แบบเลยค่ะ')
-        : (' ตอนนี้อยู่ขั้นที่ ' + ctx.stage + '/10 พิมพ์ถาม, พูดค่าสัญญาณชีพ หรือสั่ง “ฝึกส่งเวร SBAR” ได้เลยค่ะ'));
+        : (' ตอนนี้อยู่ขั้นที่ ' + ctx.stage + '/10 พิมพ์ถาม, เปิดโหมดไร้สัมผัส 🎧, สแกนมอนิเตอร์ หรือซ้อมส่งเวร SBAR ได้เลยค่ะ'));
     return timeWordTH + ' ' + displayName + tailTH;
   }
 
@@ -772,6 +872,207 @@
     return { score: score, axes: axes, piiHit: piiHit, reply: reply };
   }
 
+  /* Pillar 3 (7.0): Multi-Turn Live SBAR Roleplay Engine (3 Turns + Attending/Red Cross AI) */
+  async function submitSbarDrillTurn(rawText, ctx) {
+    var txt = String(rawText || '').trim();
+    if (!txt || state.sbarBusy) return;
+    var isEn = state.lang === 'en';
+    state.sbarBusy = true;
+    state.sbarDrillInput = '';
+    state.sbarTurns.push({ role: 'user', text: txt });
+
+    var evalNow = evaluateSbarDrill(txt, state.lang);
+    if (evalNow) {
+      evalNow.axes.forEach(function (ax) { if (ax.ok) state.sbarCovered[ax.key] = true; });
+      if (evalNow.piiHit) state.sbarPiiFlagged = true;
+    }
+    var userTurnCount = state.sbarTurns.filter(function (t) { return t.role === 'user'; }).length;
+    var coveredKeys = ['S', 'B', 'A', 'R'].filter(function (k) { return state.sbarCovered[k]; });
+    var missingKeys = ['S', 'B', 'A', 'R'].filter(function (k) { return !state.sbarCovered[k]; });
+    var cumScore = Math.max(0, coveredKeys.length * 25 - (state.sbarPiiFlagged ? 15 : 0));
+    var isFinalTurn = userTurnCount >= 3 || (missingKeys.length === 0 && !state.sbarPiiFlagged);
+
+    renderModalContent();
+
+    var aiRoleLabel = state.sbarRole === 'redcross'
+      ? (isEn ? 'Thai Red Cross Organ Donation Center Coordinator' : 'พยาบาลผู้ประสานงานศูนย์รับบริจาคอวัยวะ สภากาชาดไทย')
+      : (isEn ? 'ICU Attending Physician on Call' : 'แพทย์เวรเจ้าของไข้หอผู้ป่วยวิกฤต (ICU)');
+
+    var aiReply = '';
+    if (state.sbarPiiFlagged && evalNow && evalNow.piiHit) {
+      aiReply = evalNow.reply;
+    } else {
+      var sbarPrompt = [
+        'You are roleplaying a live 60-second clinical phone call as: ' + aiRoleLabel + ' (Rajavithi Hospital Protocol).',
+        'Language: ' + (isEn ? '100% pure English' : '100% natural polite Thai clinical handoff') + '.',
+        'Turn ' + userTurnCount + '/3. Covered SBAR axes so far: [' + coveredKeys.join(', ') + ']. Missing axes: [' + missingKeys.join(', ') + '].',
+        isFinalTurn
+          ? 'This is the final turn: acknowledge the handoff concisely (1-2 sentences), confirm next clinical step, and give 1 encouraging clinical note.'
+          : 'Respond in-character in 1-2 brief realistic sentences and ask 1 targeted probing question about the missing SBAR axis (e.g., core temp >=35°C, sedative washout, MAP/UO/Na+, family notification status, or TC panel request).',
+        'Recent transcript:\n' + state.sbarTurns.map(function (t) { return (t.role === 'user' ? 'CALLER: ' : 'RECEIVER: ') + t.text; }).join('\n')
+      ].join('\n');
+
+      try {
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 10000) : null;
+        var res = await fetch(WORKER_URL, {
+          method: 'POST', redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'callGemini', prompt: sbarPrompt, temperature: 0.4, maxOutputTokens: 320 }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (tm) clearTimeout(tm);
+        if (res.ok) {
+          var d = JSON.parse((await res.text()) || '{}');
+          var rTxt = String(d.reply || d.text || '').trim();
+          if (rTxt.length > 6) aiReply = rTxt;
+        }
+      } catch (_) {}
+    }
+
+    if (!aiReply) {
+      if (isFinalTurn) {
+        aiReply = isEn
+          ? ('Copy that—handoff complete (' + cumScore + '/100). I will mobilize the evaluation team right away.')
+          : ('รับทราบครบถ้วนค่ะ (คะแนน SBAR ' + cumScore + '/100) จะรีบประสานคณะแพทย์และทีม TC เข้าประเมินทันทีค่ะ');
+      } else {
+        var probeMapTH = {
+          S: 'รับสายค่ะ รบกวนแจ้งหอผู้ป่วยและค่า GCS ปัจจุบันของผู้ป่วยเข้าข่ายสมองตายด้วยนะคะ',
+          B: 'รับทราบค่ะ ตอนนี้อุณหภูมิกายเกิน 35 องศา และหยุดยานอนหลับหมดหรือยังคะ? แจ้งญาติเรื่องสมองตายแล้วหรือยัง?',
+          A: 'ขอบคุณค่ะ ขอทราบค่า MAP, อัตราปัสสาวะ, SpO₂ และโซเดียมในเลือดตอนนี้ด้วยนะคะว่าคงที่ไหม?',
+          R: 'ข้อมูลชัดมากค่ะ ตอนนี้ต้องการให้ทีมประสานคณะแพทย์ประเมินสมองตายหรือทีม TC เข้าไปดูแลต่อเลยไหมคะ?'
+        };
+        var probeMapEN = {
+          S: 'Go ahead—which unit is the patient in and what is their current GCS?',
+          B: 'Got it. Is core temp ≥35°C with sedatives cleared, and has the family been notified?',
+          A: 'Thanks—could you share current MAP, urine output, SpO₂, and serum sodium?',
+          R: 'Clear report. Would you like us to mobilize the brain-death evaluation panel and TC team now?'
+        };
+        var nextMiss = missingKeys[0] || 'A';
+        aiReply = isEn ? probeMapEN[nextMiss] : probeMapTH[nextMiss];
+      }
+    }
+
+    state.sbarTurns.push({ role: 'ai', text: aiReply });
+    state.sbarDrillResult = {
+      score: cumScore,
+      axes: ['S', 'B', 'A', 'R'].map(function (k) { return { key: k, ok: Boolean(state.sbarCovered[k]) }; }),
+      piiHit: state.sbarPiiFlagged,
+      finalized: isFinalTurn,
+      reply: aiReply
+    };
+    state.sbarBusy = false;
+
+    if (isFinalTurn && state.memory) {
+      state.memory.lastSbarScore = cumScore;
+      saveMemory(state.memory);
+      recordSbarTelemetry(cumScore, state.sbarPiiFlagged, ctx && ctx.regionCode);
+    }
+    renderModalContent();
+  }
+
+  function resetSbarRoleplay() {
+    state.sbarTurns = [];
+    state.sbarCovered = { S: false, B: false, A: false, R: false };
+    state.sbarPiiFlagged = false;
+    state.sbarDrillResult = null;
+    state.sbarDrillInput = '';
+    renderModalContent();
+  }
+
+  /* Pillar 4 (7.0): Zero-PII Bedside Monitor / ABG Numeric Crop-OCR Vision Reader */
+  async function processBedsideVisionFile(file) {
+    if (!file || state.visionBusy) return;
+    var isEn = state.lang === 'en';
+    state.visionBusy = true;
+    state.visionNote = isEn
+      ? '🔒 Cropping center numeric zone in-memory (Zero-PII) & reading vitals...'
+      : '🔒 กำลังตัดเฉพาะกรอบตัวเลขกลางภาพในเครื่อง (Zero-PII ตัดแถบชื่อ/HN ออก) และอ่านค่าสัญญาณชีพ...';
+    renderModalContent();
+
+    try {
+      var dataUrl = await new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(reader.result); };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      var croppedB64 = await new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () {
+          // Strict Privacy Crop: remove top 24% & bottom 18% (where hospital monitors/ABG slips place Patient Name & HN)
+          var sx = Math.round(img.width * 0.08);
+          var sy = Math.round(img.height * 0.24);
+          var sw = Math.max(80, Math.round(img.width * 0.84));
+          var sh = Math.max(80, Math.round(img.height * 0.58));
+          var scale = Math.min(1, 768 / Math.max(sw, sh));
+          var cw = Math.round(sw * scale), ch = Math.round(sh * scale);
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var c2d = cv.getContext('2d');
+          c2d.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+          var out = cv.toDataURL('image/jpeg', 0.82);
+          resolve(out.replace(/^data:image\/jpeg;base64,/i, ''));
+        };
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+
+      var visionPrompt = 'Extract ONLY numeric bedside vitals/ABG values visible in this cropped clinical monitor or lab slip image. Do NOT read or output any patient names or IDs. Return ONLY valid JSON with numeric values (omit unknown fields): {"map":72,"spo2":98,"temp":36.5,"na":144,"urineHr":120,"basePaco2":40,"postPaco2":64}.';
+
+      var res = await fetch(WORKER_URL, {
+        method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'callGemini',
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: visionPrompt },
+              { inlineData: { mimeType: 'image/jpeg', data: croppedB64 } }
+            ]
+          }],
+          prompt: visionPrompt,
+          responseMimeType: 'application/json',
+          temperature: 0.1,
+          maxOutputTokens: 256
+        })
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var parsedRes = JSON.parse((await res.text()) || '{}');
+      var rawTxt = String(parsedRes.reply || parsedRes.text || '').trim();
+      var fb = rawTxt.indexOf('{'), lb = rawTxt.lastIndexOf('}');
+      if (fb === -1 || lb <= fb) throw new Error('No numeric JSON detected');
+      var vals = JSON.parse(rawTxt.slice(fb, lb + 1));
+
+      var ranges = {
+        map: [25, 190], spo2: [50, 100], temp: [28, 43], na: [100, 195],
+        urineHr: [0, 2500], basePaco2: [15, 100], postPaco2: [20, 140], weight: [15, 220]
+      };
+      var applied = 0;
+      Object.keys(ranges).forEach(function (k) {
+        var n = Number(vals[k]);
+        if (Number.isFinite(n) && n >= ranges[k][0] && n <= ranges[k][1]) {
+          state.calc[k] = n;
+          applied += 1;
+        }
+      });
+
+      state.visionNote = applied > 0
+        ? (isEn ? ('✓ Zero-PII Vision OCR filled ' + applied + ' values! Image discarded from memory.') : ('✓ อ่านตัวเลขเข้าเครื่องคิดเลขแล้ว ' + applied + ' ค่า (ทำลายภาพออกจากหน่วยความจำทันที Zero-PII)'))
+        : (isEn ? 'Could not detect clear numbers—try closer framing or use Voice-to-Calc.' : 'อ่านตัวเลขไม่ชัดเจน ลองถ่ายใกล้เฉพาะตัวเลข หรือใช้ปุ่ม 🎙️ พูดค่าสัญญาณชีพแทนค่ะ');
+    } catch (_) {
+      state.visionNote = isEn
+        ? 'Vision OCR unavailable right now—use 🎙️ Speak Vitals or type numbers directly.'
+        : 'สแกนภาพไม่สำเร็จในขณะนี้ ใช้ปุ่ม 🎙️ พูดค่าสัญญาณชีพ หรือกรอกตัวเลขด้านล่างแทนได้ทันทีค่ะ';
+    } finally {
+      state.visionBusy = false;
+      renderModalContent();
+    }
+  }
+
   function saveOscePrescription(domainKey, modId) {
     var map = {
       braindeath: { focusKey: 'bd', mod: 11, th: 'อธิบายภาวะสมองตาย & Lazarus Sign ด้วยภาษาคนทั่วไป (บทที่ 11)', en: 'Explain Brain Death & Lazarus Sign in plain language (Mod 11)' },
@@ -781,7 +1082,7 @@
     };
     var item = map[domainKey] || map.spikes;
     var rx = {
-      source: 'ai-master-ultra-6.0',
+      source: 'ai-master-ultra-7.0',
       domainKey: domainKey || 'spikes',
       focusKey: item.focusKey,
       targetMod: Number(modId) || item.mod,
@@ -810,12 +1111,12 @@
     var nameStr = (ctx && ctx.name) ? ctx.name : (isEn ? 'Clinician' : 'บุคลากรทางการแพทย์');
 
     if (isEn) {
-      return 'Hello ' + nameStr + ', here is your 45-second AI Master 6.0 briefing. ' +
+      return 'Hello ' + nameStr + ', here is your 45-second AI Master 7.0 briefing. ' +
         'First priority — ' + w1.en + ' (' + Math.round((bkt[w1.key] || 0.45) * 100) + '% mastery): ' + m1.factEN + ' ' +
         'Second refresher — ' + w2.en + ': ' + m2.factEN + ' ' +
         'Keep going—one donor can save up to eight lives!';
     }
-    return 'สวัสดีค่ะคุณ' + nameStr + ' นี่คือสรุปเสียงส่วนตัว 45 วินาทีจากพี่เลี้ยง เอไอ มาสเตอร์ 6.0 ค่ะ ' +
+    return 'สวัสดีค่ะคุณ' + nameStr + ' นี่คือสรุปเสียงส่วนตัว 45 วินาทีจากพี่เลี้ยง เอไอ มาสเตอร์ 7.0 ค่ะ ' +
       'ประเด็นแรกที่ควรย้ำคือหมวด ' + w1.th + ' (ความแม่นยำ ' + Math.round((bkt[w1.key] || 0.45) * 100) + ' เปอร์เซ็นต์): ' + m1.factTH + ' ' +
       'ประเด็นที่สองคือหมวด ' + w2.th + ': ' + m2.factTH + ' ' +
       'สู้ๆ นะคะ เพราะหนึ่งผู้ให้ต่อชีวิตใหม่ได้ถึงแปดชีวิตค่ะ';
@@ -895,6 +1196,56 @@
     var q = String(rawText || '').trim();
     var low = q.toLowerCase();
     var isEn = lang === 'en';
+
+    // 0. Spatial 3D Anatomy Commands (website.html Two-Way Control)
+    if (isWebsiteHostContext() || state.anatomyCtx) {
+      if (/(หมุน.*หลัง|ดูด้านหลัง|มุมด้านหลัง|rotate\s*back|back\s*view|posterior)/i.test(low)) {
+        return {
+          tool: 'anatomy_3d', cmd: 'rotateBack', val: true,
+          banner: isEn ? '🔄 3D Anatomy: Rotated to Posterior View' : '🔄 สั่งหุ่น 3 มิติหมุนไปด้านหลังแล้วค่ะ',
+          reply: isEn ? 'Rotated the 3D body to the posterior view so you can clearly inspect both kidneys, adrenal glands, and ureters.' : 'หมุนหุ่น Anatomy 3D ไปด้านหลังให้เรียบร้อยค่ะ จะเห็นตำแหน่งไตคู่ ต่อมหมวกไต และท่อไตชัดเจนเลยค่ะ'
+        };
+      }
+      if (/(แยกเดี่ยว|ดูอวัยวะเดี่ยว|solo\s*mode|isolate)/i.test(low)) {
+        var soloOrg = /(หัวใจ|heart)/i.test(low) ? 'heart' : (/(ไต|kidney)/i.test(low) ? 'kidneys' : (/(ตับอ่อน|pancreas)/i.test(low) ? 'pancreas' : (/(ตับ|liver)/i.test(low) ? 'liver' : (/(ปอด|lung)/i.test(low) ? 'lungs' : (/(กระจกตา|cornea)/i.test(low) ? 'corneas' : null)))));
+        return {
+          tool: 'anatomy_3d', cmd: 'setSolo', val: { solo: true, organId: soloOrg },
+          banner: isEn ? '🔬 3D Anatomy: Isolated Solo View' : '🔬 สั่งแยกอวัยวะเดี่ยวบนหุ่น 3 มิติแล้วค่ะ',
+          reply: isEn ? 'Switched 3D Anatomy into Solo Isolation mode for close-up inspection.' : 'เปิดโหมดแยกอวัยวะเดี่ยวบนหุ่น 3 มิติให้เรียบร้อยค่ะ หมุนซูมดูรายละเอียดได้รอบทิศทางเลยค่ะ'
+        };
+      }
+      if (/(รวม\s*8|ดูทั้งหมด|รีเซ็ตมุม|reset\s*view|all\s*organs)/i.test(low)) {
+        return {
+          tool: 'anatomy_3d', cmd: 'resetView', val: true,
+          banner: isEn ? '✨ 3D Anatomy: Reset to All 8 Organs' : '✨ รีเซ็ตหุ่น 3 มิติกลับสู่มุมรวมทั้ง 8 อวัยวะค่ะ',
+          reply: isEn ? 'Reset the 3D Anatomy Observatory back to the full 8-organ view.' : 'รีเซ็ตมุมกล้องและแสดงรวมทั้ง 8 อวัยวะให้เรียบร้อยค่ะ'
+        };
+      }
+      if (/(โหมดพีช|แสงพีช|peach\s*mood|โหมด\s*mri|วงแหวน\s*mri)/i.test(low)) {
+        var isPeach = /(พีช|peach)/i.test(low);
+        return {
+          tool: 'anatomy_3d', cmd: isPeach ? 'setMood' : 'setScan', val: isPeach ? 'peach' : true,
+          banner: isPeach ? '🌸 3D Dome: Peach Horizon Lighting' : '◎ 3D Dome: MRI Scan Ring Active',
+          reply: isEn ? 'Updated the 3D Anatomy lighting and visualization mode.' : 'ปรับแสงและโหมดแสดงผลในหอสังเกตการณ์ 3 มิติให้เรียบร้อยค่ะ'
+        };
+      }
+    }
+
+    // 0B. Dual-Persona Switching
+    if (/(โหมดประชาชน|โหมดครอบครัว|public\s*mode)/i.test(low)) {
+      return {
+        tool: 'persona', val: 'public',
+        banner: isEn ? '👥 Switched to Public & Family Empathy Mode' : '👥 สลับเป็นโหมดประชาชน & ครอบครัวแล้วค่ะ',
+        reply: isEn ? 'Switched to Public & Family Mode with warm, jargon-free guidance.' : 'สลับเป็นโหมดประชาชนและครอบครัวเรียบร้อยค่ะ ถามทุกข้อสงสัยด้วยภาษาเข้าใจง่ายได้เลยนะคะ'
+      };
+    }
+    if (/(โหมดคลินิก|โหมดบุคลากร|clinician\s*mode)/i.test(low)) {
+      return {
+        tool: 'persona', val: 'clinician',
+        banner: isEn ? '🩺 Switched to Clinician ER/ICU Pro Mode' : '🩺 สลับเป็นโหมดบุคลากรคลินิก ER/ICU แล้วค่ะ',
+        reply: isEn ? 'Switched to Clinician Pro Mode with Bedside Calc, CIT Timer, CRS & SBAR Roleplay.' : 'สลับเป็นโหมดบุคลากรคลินิก ER/ICU เรียบร้อยค่ะ พร้อมเครื่องคิดเลข, นาฬิกา CIT และฝึกส่งเวร SBAR ค่ะ'
+      };
+    }
 
     // 1. Voice/Text Vitals Auto-Fill into Bedside Calculator
     var parsedVitals = parseBedsideVitalsFromText(q);
@@ -1012,6 +1363,20 @@
   function executeAgenticTool(cmd, ctx) {
     if (!cmd) return;
     state.lastAgentBanner = cmd.banner || '';
+    if (cmd.tool === 'anatomy_3d') {
+      if (cmd.cmd === 'setSolo' && cmd.val && cmd.val.organId) {
+        sendAnatomyCommand('selectOrgan', cmd.val.organId);
+        sendAnatomyCommand('setSolo', true);
+      } else {
+        sendAnatomyCommand(cmd.cmd, cmd.val);
+      }
+      return;
+    }
+    if (cmd.tool === 'persona') {
+      state.persona = cmd.val === 'public' ? 'public' : 'clinician';
+      if (state.persona === 'public') state.mode = 'mentor';
+      return;
+    }
     if (cmd.tool === 'fill_calc' && cmd.vitals) {
       Object.keys(cmd.vitals).forEach(function (k) { state.calc[k] = cmd.vitals[k]; });
       state.mode = 'bedside';
@@ -1088,21 +1453,33 @@
     var wfLine = state.weeklyFocus && state.weeklyFocus.active
       ? ('NATIONAL WEEKLY CLINICAL FOCUS FROM RAJAVITHI ADMIN: ' + (isEn ? (state.weeklyFocus.titleEN || state.weeklyFocus.titleTH) : state.weeklyFocus.titleTH))
       : '';
+    var anatomyLine = state.anatomyCtx && state.anatomyCtx.organId
+      ? ('LIVE 3D ANATOMY CONTEXT ON WEBSITE: User is viewing ' + state.anatomyCtx.organEN + ' (' + state.anatomyCtx.organTH + '), CIT=' + (state.anatomyCtx.citEN || '-') + ', Lives=' + (state.anatomyCtx.livesEN || '-') + '.')
+      : '';
+    var personaDirective = state.persona === 'public'
+      ? (isEn
+          ? 'DUAL-PERSONA = PUBLIC & FAMILY EMPATHY MODE: Speak warmly in plain, comforting everyday language. Zero heavy medical jargon. Address donation myths, dignity, zero cost, and post-transplant family care gently.'
+          : 'โหมดประชาชนและครอบครัว (PUBLIC EMPATHY MODE): ตอบด้วยภาษาอบอุ่น อ่อนโยน เข้าใจง่ายสำหรับประชาชนทั่วไป หลีกเลี่ยงศัพท์แพทย์ยากๆ เน้นไขข้อข้องใจ ความสมเกียรติ ไม่มีค่าใช้จ่าย และวิธีดูแลคนรักหลังปลูกถ่ายค่ะ')
+      : (isEn
+          ? 'DUAL-PERSONA = CLINICIAN ER/ICU PRO MODE: Provide crisp evidence-based clinical reasoning aligned with Rajavithi 2027 Protocol.'
+          : 'โหมดบุคลากรคลินิก ER/ICU: ตอบอย่างแม่นยำ กระชับ ตามเกณฑ์แพทยสภาและมาตรฐานโรงพยาบาลราชวิถีปี 2027 ค่ะ');
 
     var socraticDirective = state.socraticMode
       ? (isEn
           ? 'SOCRATIC TUTOR MODE ON: Give 1 concise clinical clue with [MOD:X] tag, then ask 1 thoughtful guiding question.'
           : 'โหมดอาจารย์ชวนคิด (SOCRATIC MODE ON): ให้คำใบ้คลินิกสั้นๆ 1 ประโยคพร้อมแท็ก [MOD:X] แล้วตั้งคำถามชวนคิดต่อ 1 ข้อให้ผู้เรียนลองคิดตามค่ะ')
       : (isEn
-          ? 'DIRECT CLINICAL MODE: Reply concisely in 100% pure English (2–4 crisp clinical sentences) and include exact module tags like [MOD:11] or [MOD:14].'
-          : 'โหมดตอบตรงคลินิก: ตอบเป็นภาษาไทยที่สุภาพ อบอุ่น กระชับ ชัดเจน (2–4 ประโยค) และใส่แท็กอ้างอิงบทเรียนเช่น [MOD:11] หรือ [MOD:14] เสมอค่ะ');
+          ? 'DIRECT MODE: Reply concisely in 100% pure English (2–4 crisp sentences) and include exact module tags like [MOD:11] or [MOD:14] when relevant.'
+          : 'โหมดตอบตรง: ตอบเป็นภาษาไทยที่สุภาพ อบอุ่น กระชับ ชัดเจน (2–4 ประโยค) และใส่แท็กอ้างอิงบทเรียนเช่น [MOD:11] หรือ [MOD:14] เมื่อเกี่ยวข้องค่ะ');
 
-    var jsonSpec = 'TRUE JSON MULTI-TOOL ORCHESTRATOR: Return ONLY valid JSON: {"reply":"...","tools":[{"name":"openBedsideTab|openLesson|launchIrtQuiz|fillBedsideCalc|openSbarDrill","args":{}}],"followUpChips":["short suggestion 1","short suggestion 2"]}. Only include tools if user requests an action. Always provide 2 short followUpChips in target language.';
+    var jsonSpec = 'TRUE JSON MULTI-TOOL ORCHESTRATOR: Return ONLY valid JSON: {"reply":"...","tools":[{"name":"openBedsideTab|openLesson|launchIrtQuiz|fillBedsideCalc|openSbarDrill|controlAnatomy3D","args":{}}],"followUpChips":["short suggestion 1","short suggestion 2"]}. For controlAnatomy3D use args {"command":"selectOrgan|rotateBack|resetView|setSolo|setMood","value":"heart|lungs|liver|kidneys|pancreas|intestine|corneas|tissues|true|peach"}. Always provide 2 short followUpChips in target language.';
 
     var sysPrompt = [
       isEn
-        ? 'You are AI Master Ultra 6.0 — Omnipresent Safety-Verified Clinical Co-Pilot for Organ Cloud 2.0 (Rajavithi Hospital, Thailand).'
-        : 'คุณคือ AI Master Ultra 6.0 — อาจารย์พี่เลี้ยงคลินิกอัจฉริยะมาตรฐานความปลอดภัย 6 ด้าน ประจำหลักสูตร organ cloud 2.0 โรงพยาบาลราชวิถี',
+        ? 'You are AI Master Ultra 7.0 — Spatial 3D-Aware, Dual-Persona & Safety-Verified Co-Pilot for Organ Cloud 2.0 (Rajavithi Hospital, Thailand).'
+        : 'คุณคือ AI Master Ultra 7.0 — ผู้ช่วยอัจฉริยะเชื่อมต่อ Anatomy 3D และพี่เลี้ยงคลินิกมาตรฐานความปลอดภัย 6 ด้าน ประจำระบบ organ cloud 2.0 โรงพยาบาลราชวิถี',
+      personaDirective,
+      anatomyLine,
       'CLOUD LEARNER TWIN (Zero-PII): Name=' + (ctx.name || 'Clinician') + ', Profession=' + (ctx.profession || 'MDT') + ', Stage=' + ctx.stage + '/10, Study=' + ctx.studyPct + '%, IRT_theta=' + (mem.theta || 0) + ', BKT=[' + bktSummary + '], ' + lab6Summary + ', Posttest=' + ctx.posttest + '.',
       wfLine,
       'GROUNDED RAJAVITHI HYBRID RAG KNOWLEDGE:\n' + ragContext,
@@ -1177,6 +1554,9 @@
             state.sbarMode = 'drill';
           } else if (tc.name === 'openLesson' && Number(args.moduleId) >= 1 && Number(args.moduleId) <= 20) {
             setTimeout((function (id) { return function () { navigateAction('lesson', { lessonId: id }); }; })(Number(args.moduleId)), 600);
+          } else if (tc.name === 'controlAnatomy3D' && args.command) {
+            sendAnatomyCommand(String(args.command), args.value);
+            state.lastAgentBanner = isEn ? ('🫀 3D Anatomy Action: ' + args.command) : ('🫀 สั่งควบคุมหุ่น 3 มิติ: ' + args.command);
           } else if (tc.name === 'launchIrtQuiz') {
             launchGenerativeIrtQuiz(ctx);
           }
@@ -1254,45 +1634,18 @@
               expTH: parsed.exp || modObj.factTH, expEN: parsed.exp || modObj.factEN
             };
           }
-        }
-      }
-    } catch (_) {}
-
-    var pool = IRT_VIGNETTE_FALLBACKS.filter(function (v) { return v.domain === weak.key; });
-    var pick = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : IRT_VIGNETTE_FALLBACKS[Math.floor(Math.random() * IRT_VIGNETTE_FALLBACKS.length)];
-    return Object.assign({}, pick);
-  }
-
-  async function launchGenerativeIrtQuiz(ctx, forcedDomain) {
-    if (state.irtBusy) return;
-    state.irtBusy = true;
-    renderModalContent();
-    var q = await generateIrtClinicalCase(ctx, state.memory, state.lang, forcedDomain);
-    state.irtBusy = false;
-    state.activeQuiz = q;
-    renderModalContent();
-  }
-
-  // ==========================================================================
-  // 5. VOICE 24kHz TTS & SPEECH RECOGNITION (CHAT, CALC & SBAR DRILL)
-  // ==========================================================================
-  function stopMentorVoice() {
-    state.speaking = false;
-    if (voiceEl) {
-      try { voiceEl.onended = null; voiceEl.onerror = null; voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {}
-    }
-    if ('speechSynthesis' in global) {
-      try { global.speechSynthesis.cancel(); } catch (_) {}
-    }
-    updateVoiceButtonUi();
-  }
-
-  async function speakText24kHz(text, lang) {
+  async function speakText24kHz(text, lang, onCompleteCb) {
     var clean = String(text || '').replace(/\[MOD:\d+\]/g, '').trim();
     if (!clean) return;
     if (state.speaking) { stopMentorVoice(); return; }
     state.speaking = true;
     updateVoiceButtonUi();
+
+    var finishVoice = function () {
+      state.speaking = false;
+      updateVoiceButtonUi();
+      if (typeof onCompleteCb === 'function') onCompleteCb();
+    };
 
     try {
       var res = await fetch(WORKER_URL, {
@@ -1305,7 +1658,7 @@
         var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
         if (b64 && voiceEl) {
           voiceEl.src = 'data:audio/wav;base64,' + b64;
-          voiceEl.onended = voiceEl.onerror = function () { state.speaking = false; updateVoiceButtonUi(); };
+          voiceEl.onended = voiceEl.onerror = finishVoice;
           await voiceEl.play();
           return;
         }
@@ -1316,16 +1669,25 @@
       try {
         var u = new SpeechSynthesisUtterance(clean);
         u.lang = lang === 'en' ? 'en-US' : 'th-TH';
-        u.onend = u.onerror = function () { state.speaking = false; updateVoiceButtonUi(); };
+        u.onend = u.onerror = finishVoice;
         global.speechSynthesis.speak(u);
         return;
       } catch (_) {}
     }
-    state.speaking = false;
-    updateVoiceButtonUi();
+    finishVoice();
   }
 
-  function toggleMicInput(inputEl) {
+  /* Pillar 5 (7.0): Hands-Free Shift Voice Loop Auto-Listen */
+  function startHandsFreeAutoListen() {
+    if (!state.handsFree || !state.open || state.mode !== 'mentor' || state.busy || state.speaking || !modalEl) return;
+    var inputEl = modalEl.querySelector('#rjmChatInput');
+    var formEl = modalEl.querySelector('#rjmChatForm');
+    if (inputEl && formEl && !state.micLive) {
+      toggleMicInput(inputEl, formEl, true);
+    }
+  }
+
+  function toggleMicInput(inputEl, formEl, autoSubmitOnEnd) {
     var SR = global.SpeechRecognition || global.webkitSpeechRecognition;
     if (!SR) return;
     if (state.micLive && recogRef) {
@@ -1341,12 +1703,30 @@
       recogRef = rec;
       state.micLive = true;
       updateMicUi();
+      var latestTranscript = '';
       rec.onresult = function (ev) {
         var tr = '';
         for (var i = 0; i < ev.results.length; i++) tr += ev.results[i][0].transcript;
-        if (inputEl && tr) inputEl.value = tr;
+        if (tr) {
+          latestTranscript = tr.trim();
+          if (inputEl) inputEl.value = latestTranscript;
+        }
       };
-      rec.onerror = rec.onend = function () { state.micLive = false; updateMicUi(); };
+      rec.onerror = function () { state.micLive = false; updateMicUi(); };
+      rec.onend = function () {
+        state.micLive = false;
+        updateMicUi();
+        if ((autoSubmitOnEnd || state.handsFree) && latestTranscript && formEl) {
+          if (/^(หยุด|จบการสนทนา|ปิดโหมดไร้สัมผัส|stop|end\s*session)/i.test(latestTranscript)) {
+            state.handsFree = false;
+            state.lastAgentBanner = state.lang === 'en' ? '🎧 Hands-Free Shift Loop paused.' : '🎧 ปิดโหมดไร้สัมผัสแล้วค่ะ';
+            renderModalContent();
+            return;
+          }
+          if (inputEl) inputEl.value = latestTranscript;
+          formEl.dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+      };
       rec.start();
     } catch (_) { state.micLive = false; updateMicUi(); }
   }
@@ -1411,7 +1791,8 @@
         for (var i = 0; i < ev.results.length; i++) tr += ev.results[i][0].transcript;
         if (tr) {
           state.sbarDrillInput = tr;
-          state.sbarDrillResult = evaluateSbarDrill(tr, state.lang);
+          var curCtx = readLearnerContext();
+          submitSbarDrillTurn(tr, curCtx);
         }
         state.sbarMicLive = false;
         renderModalContent();
@@ -1552,7 +1933,7 @@
     var isEn = state.lang === 'en';
     btn.innerHTML = state.speaking
       ? ('<span>■</span><span>' + (isEn ? 'Stop 24kHz Voice' : 'หยุดเสียงแนะนำ 24kHz') + '</span>')
-      : ('<span>🔊</span><span>' + (isEn ? 'Listen to AI Master 6.0 (24kHz)' : 'ฟังเสียงแนะนำจาก AI Master 6.0 (24kHz)') + '</span>');
+      : ('<span>🔊</span><span>' + (isEn ? 'Listen to AI Master 7.0 (24kHz)' : 'ฟังเสียงแนะนำจาก AI Master 7.0 (24kHz)') + '</span>');
   }
 
   function updateMicUi() {
@@ -1631,13 +2012,19 @@
       contentHtml =
         '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(15,118,110,0.34);">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
-            '<span style="font-size:11px;font-weight:700;color:#0f766e;">🎙️ ' + (isEn ? 'VOICE-TO-CALCULATOR (OFFLINE)' : 'พูดค่าสัญญาณชีพลงเครื่องคิดเลข') + '</span>' +
-            '<button type="button" id="rjmCalcMicBtn" class="rjm-chip" style="padding:4px 10px;' + (state.calcMicLive ? 'background:#be123c;color:#fff;border-color:#be123c;' : '') + '">' +
-              (state.calcMicLive ? (isEn ? '■ Stop Mic' : '■ กำลังฟัง...') : (isEn ? '🎙️ Speak Vitals' : '🎙️ พูดค่าสัญญาณชีพ')) +
-            '</button>' +
+            '<span style="font-size:11px;font-weight:700;color:#0f766e;">🎙️📷 ' + (isEn ? 'VOICE & ZERO-PII VISION CALC' : 'พูดค่า หรือ สแกนมอนิเตอร์ (Zero-PII)') + '</span>' +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+              '<button type="button" id="rjmCalcMicBtn" class="rjm-chip" style="padding:4px 9px;' + (state.calcMicLive ? 'background:#be123c;color:#fff;border-color:#be123c;' : '') + '">' +
+                (state.calcMicLive ? (isEn ? '■ Stop' : '■ ฟังอยู่...') : (isEn ? '🎙️ Speak' : '🎙️ พูดค่า')) +
+              '</button>' +
+              '<button type="button" id="rjmVisionScanBtn" class="rjm-chip" style="padding:4px 9px;border-color:rgba(2,132,199,0.34);color:#0284c7;">' +
+                (state.visionBusy ? '⏳ OCR...' : (isEn ? '📷 Scan Monitor/ABG' : '📷 สแกนตัวเลข')) +
+              '</button>' +
+              '<input type="file" id="rjmVisionFileInput" accept="image/*" capture="environment" style="display:none;" />' +
+            '</div>' +
           '</div>' +
           '<div style="font-size:11px;opacity:0.84;line-height:1.4;">' +
-            escapeHtml(state.calcVoiceNote || (isEn ? 'Example: “Weight 60, MAP 58, Urine 350, Na 162, Temp 36.4”' : 'ตัวอย่าง: “หนัก 60 MAP 58 ปัสสาวะ 350 โซเดียม 162 อุณหภูมิ 36.4”')) +
+            escapeHtml(state.visionNote || state.calcVoiceNote || (isEn ? 'Speak vitals or snap the center numbers of a monitor/ABG (top/bottom name bars are auto-cropped & discarded).' : 'พูดค่าสัญญาณชีพ หรือถ่ายภาพเฉพาะตัวเลขกลางจอมอนิเตอร์/ใบ ABG (ระบบตัดแถบชื่อ/HN ออกในเครื่องอัตโนมัติ 100%)')) +
           '</div>' +
         '</div>' +
         '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
@@ -1746,30 +2133,35 @@
 
       if (isDrill) {
         var dr = state.sbarDrillResult;
+        var turnNum = state.sbarTurns.filter(function (t) { return t.role === 'user'; }).length;
+        var sbarLogHtml = state.sbarTurns.length > 0
+          ? ('<div class="rjm-chat-log" style="max-height:135px;">' + state.sbarTurns.map(function (t) {
+              return '<div class="rjm-msg ' + (t.role === 'user' ? 'is-user' : 'is-ai') + '">' + escapeHtml(t.text) + '</div>';
+            }).join('') + '</div>')
+          : '<div style="font-size:11.5px;opacity:0.82;line-height:1.45;">' + (isEn ? '📞 Start a 3-turn simulated referral call. The AI Receiver will ask follow-up questions on any missing S-B-A-R axis!' : '📞 เริ่มจำลองสายโทรประสานงาน 3 เทิร์น! AI แพทย์เวร/ศูนย์สภากาชาดจะซักถามจี้จุดที่ตกหล่นจริงเหมือนหน้างาน (ห้ามระบุชื่อ/HN ผู้ป่วย)') + '</div>';
+
         contentHtml = sbarSwitch +
           '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(15,118,110,0.34);">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-              '<span style="font-size:11px;font-weight:700;color:#0f766e;">🎙️ ' + (isEn ? 'SBAR HANDOFF SIMULATOR (4 AXES + PDPA)' : 'จำลองโทรส่งเวรประสานทีม TC (ประเมิน 4 แกน S-B-A-R)') + '</span>' +
-              '<button type="button" id="rjmSbarMicBtn" class="rjm-chip" style="padding:4px 10px;' + (state.sbarMicLive ? 'background:#be123c;color:#fff;border-color:#be123c;' : '') + '">' +
-                (state.sbarMicLive ? (isEn ? '■ Listening...' : '■ กำลังฟัง...') : (isEn ? '🎙️ Speak SBAR' : '🎙️ กดไมค์พูด')) +
-              '</button>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<span style="font-size:11px;font-weight:700;color:#0f766e;">📞 ' + (isEn ? ('LIVE 3-TURN SBAR CALL (' + Math.min(3, turnNum) + '/3)') : ('จำลองสายส่งเวร SBAR 3 เทิร์น (' + Math.min(3, turnNum) + '/3)')) + '</span>' +
+              '<div style="display:flex;gap:4px;">' +
+                '<button type="button" id="rjmSbarRoleBtn" class="rjm-chip" style="padding:3px 8px;font-size:10px;">' + (state.sbarRole === 'redcross' ? '🏥 สภากาชาด (⇄)' : '👨‍⚕️ แพทย์เวร ICU (⇄)') + '</button>' +
+                '<button type="button" id="rjmSbarResetBtn" class="rjm-chip" style="padding:3px 8px;font-size:10px;">↺</button>' +
+              '</div>' +
             '</div>' +
-            '<textarea id="rjmSbarDrillInput" rows="3" class="rjm-calc-input" style="font-family:inherit;font-size:12px;resize:vertical;" placeholder="' + (isEn ? 'Speak or type your SBAR referral (no real patient names or HN)...' : 'ลองพูดหรือพิมพ์รายงานเคสเข้าข่ายสมองตายให้ครบ S-B-A-R (ห้ามระบุชื่อ/HN ผู้ป่วย)...') + '">' + escapeHtml(state.sbarDrillInput || '') + '</textarea>' +
-            '<button type="button" id="rjmEvalSbarBtn" class="rjm-voice-btn" style="padding:9px 14px;">✨ ' + (isEn ? 'Score My SBAR Handoff' : 'ตรวจคะแนน SBAR ทั้ง 4 แกน') + '</button>' +
-            (dr
-              ? '<div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed rgba(148,163,184,0.35);">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">' +
-                    '<strong style="color:' + (dr.piiHit ? '#be123c' : (dr.score >= 75 ? '#0f766e' : '#a16207')) + ';">' + (isEn ? 'SBAR Score: ' : 'คะแนนส่งเวร SBAR: ') + dr.score + '/100</strong>' +
-                    '<span style="font-family:monospace;font-size:10px;color:' + (dr.piiHit ? '#be123c' : '#0f766e') + ';">' + (dr.piiHit ? '⚠️ PII DETECTED' : '✓ ZERO-PII SAFE') + '</span>' +
-                  '</div>' +
-                  '<div class="rjm-chips">' +
-                    dr.axes.map(function (ax) {
-                      return '<span class="rjm-chip" style="cursor:default;' + (ax.ok ? 'background:rgba(15,118,110,0.16);color:#0f766e;' : 'background:rgba(190,18,60,0.10);color:#be123c;border-color:rgba(190,18,60,0.3);') + '">' + (ax.ok ? '✓ ' : '✗ ') + ax.key + '</span>';
-                    }).join('') +
-                  '</div>' +
-                  '<div style="font-size:11.5px;line-height:1.45;opacity:0.92;">' + escapeHtml(dr.reply) + '</div>' +
-                '</div>'
-              : '') +
+            '<div class="rjm-chips">' +
+              ['S', 'B', 'A', 'R'].map(function (k) {
+                var ok = Boolean(state.sbarCovered[k]);
+                return '<span class="rjm-chip" style="cursor:default;padding:3px 8px;font-size:10px;' + (ok ? 'background:rgba(15,118,110,0.16);color:#0f766e;' : 'opacity:0.65;') + '">' + (ok ? '✓ ' : '○ ') + k + '</span>';
+              }).join('') +
+              (dr ? '<span style="margin-left:auto;font-family:monospace;font-size:11px;font-weight:700;color:' + (dr.piiHit ? '#be123c' : '#0f766e') + ';">' + dr.score + '/100' + (dr.piiHit ? ' ⚠️PII' : ' ✓PDPA') + '</span>' : '') +
+            '</div>' +
+            sbarLogHtml +
+            '<div style="display:flex;gap:6px;align-items:flex-end;">' +
+              '<button type="button" id="rjmSbarMicBtn" class="rjm-mic ' + (state.sbarMicLive ? 'is-live' : '') + '" title="Speak SBAR">🎙️</button>' +
+              '<textarea id="rjmSbarDrillInput" rows="2" class="rjm-calc-input" style="flex:1;font-family:inherit;font-size:12px;resize:none;" placeholder="' + (isEn ? 'Speak or type your handoff turn (Zero-PII)...' : 'พูดหรือพิมพ์รายงาน/ตอบคำถามแพทย์เวร (Zero-PII)...') + '">' + escapeHtml(state.sbarDrillInput || '') + '</textarea>' +
+              '<button type="button" id="rjmEvalSbarBtn" class="rjm-send" style="height:36px;">' + (state.sbarBusy ? '...' : (isEn ? 'Send' : 'ส่ง')) + '</button>' +
+            '</div>' +
           '</div>';
       } else {
         var sbarTxt = buildSbarScript(isEn);
@@ -1831,11 +2223,55 @@
     var greeting = buildDynamicGreeting(ctx, state.lang);
     var bkt = computeEffectiveBkt(ctx, state.memory);
     var weak2 = getWeakestBktDomains(bkt, 2);
+    var crs = computeClinicalReadiness(ctx, state.memory, bkt);
+    var isPublicPersona = state.persona === 'public';
 
     var segsHtml = TEN_STAGES.map(function (st) {
       var cls = st.step < ctx.stage ? 'is-done' : (st.step === state.stageView ? 'is-now' : '');
       return '<span class="rjm-seg ' + cls + '"></span>';
     }).join('');
+
+    /* Pillar 1 (7.0): Spatial 3D Anatomy Co-Pilot Card (Active on website.html) */
+    var anatomyCardHtml = '';
+    if (isWebsiteHostContext() || state.anatomyCtx) {
+      var ac = state.anatomyCtx;
+      var activeOrganName = ac && ac.organId ? (isEn ? ac.organEN : ac.organTH) : (isEn ? 'All 8 Organs' : 'รวมทั้ง 8 อวัยวะ');
+      anatomyCardHtml =
+        '<div class="rjm-card" style="background:linear-gradient(135deg,rgba(15,118,110,0.10),rgba(2,132,199,0.08));border-color:rgba(15,118,110,0.34);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">' +
+            '<span style="font-size:10.5px;font-weight:700;color:#0f766e;">🫀 SPATIAL 3D ANATOMY CO-PILOT</span>' +
+            '<span style="font-family:monospace;font-size:10px;color:#0284c7;">' + escapeHtml(activeOrganName) + '</span>' +
+          '</div>' +
+          '<div class="rjm-chips">' +
+            '<button type="button" data-rjm-3d="rotateBack:true" class="rjm-chip">🔄 ' + (isEn ? 'Back View' : 'หมุนหลัง') + '</button>' +
+            '<button type="button" data-rjm-3d="setSolo:true" class="rjm-chip">🔬 ' + (isEn ? 'Solo Organ' : 'แยกเดี่ยว') + '</button>' +
+            '<button type="button" data-rjm-3d="selectOrgan:heart" class="rjm-chip">❤️ ' + (isEn ? 'Heart' : 'หัวใจ') + '</button>' +
+            '<button type="button" data-rjm-3d="selectOrgan:kidneys" class="rjm-chip">🫘 ' + (isEn ? 'Kidneys' : 'ไต') + '</button>' +
+            '<button type="button" data-rjm-3d="resetView:true" class="rjm-chip">↺ ' + (isEn ? 'Reset 8' : 'รวม 8') + '</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    /* Pillar 6 (7.0): Unified Clinical Readiness Score (CRS) Card (Clinician Mode) */
+    var crsCardHtml = '';
+    if (!isPublicPersona) {
+      var crsCol = crs.ready ? '#0f766e' : (crs.score >= 65 ? '#0284c7' : '#d97706');
+      var bn = crs.bottleneck;
+      crsCardHtml =
+        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:6px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+            '<div>' +
+              '<div style="font-size:10px;font-weight:700;color:' + crsCol + ';font-family:monospace;">📊 CLINICAL READINESS SCORE (CRS 7.0)</div>' +
+              '<div style="font-size:11.5px;font-weight:600;margin-top:2px;">' + (crs.ready ? '✓ ' : '🎯 ') + escapeHtml(isEn ? bn.en : bn.th) + '</div>' +
+            '</div>' +
+            '<div style="font-family:monospace;font-size:20px;font-weight:800;color:' + crsCol + ';shrink:0;">' + crs.score + '%</div>' +
+          '</div>' +
+          '<div class="rjm-bkt-bar"><div class="rjm-bkt-fill" style="width:' + crs.score + '%;background:' + crsCol + ';"></div></div>' +
+          '<div style="display:flex;justify-content:space-between;font-family:monospace;font-size:9.5px;opacity:0.78;">' +
+            '<span>BKT ' + crs.bktPct + '%</span><span>IRT ' + crs.irtPct + '%</span><span>Lab6 ' + crs.labPct + '%</span><span>SBAR ' + crs.sbarPct + '%</span>' +
+          '</div>' +
+        '</div>';
+    }
 
     /* Pillar 2 (6.0): National Admin Weekly Clinical Focus Card */
     var weeklyFocusHtml = '';
@@ -1973,79 +2409,99 @@
 
     var mentorBodyHtml =
       agentBannerHtml +
-      weeklyFocusHtml +
-      rescueHtml +
-      closedLoopHtml +
-      bktHtml +
+      anatomyCardHtml +
+      (!isPublicPersona ? weeklyFocusHtml : '') +
+      (!isPublicPersona ? rescueHtml : '') +
+      (!isPublicPersona ? crsCardHtml : '') +
+      (!isPublicPersona ? closedLoopHtml : '') +
+      (!isPublicPersona ? bktHtml : '') +
       '<div class="rjm-card" style="display:flex;flex-direction:column;gap:9px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isEn ? 'AI Master 6.0 Co-Pilot' : 'ถาม หรือ พูดสั่ง AI Master 6.0') + '</span>' +
-          '<div style="display:flex;align-items:center;gap:6px;">' +
-            '<button type="button" id="rjmSocraticToggle" class="rjm-chip" style="padding:3px 9px;font-size:10px;' + (state.socraticMode ? 'background:#0f766e;color:#ffffff;' : '') + '">' + (state.socraticMode ? '🎓 Socratic ON' : '⚡ Direct') + '</button>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isPublicPersona ? (isEn ? 'Ask Organ Cloud Guide' : 'ถามพี่เลี้ยง AI (โหมดประชาชน)') : (isEn ? 'AI Master 7.0 Co-Pilot' : 'ถาม หรือ พูดสั่ง AI Master 7.0')) + '</span>' +
+          '<div style="display:flex;align-items:center;gap:5px;">' +
+            '<button type="button" id="rjmHandsFreeBtn" class="rjm-chip" style="padding:3px 8px;font-size:10px;' + (state.handsFree ? 'background:#be123c;color:#ffffff;border-color:#be123c;' : '') + '">🎧 ' + (state.handsFree ? (isEn ? 'Hands-Free ON' : 'ไร้สัมผัส ON') : (isEn ? 'Hands-Free' : 'ไร้สัมผัส')) + '</button>' +
+            (!isPublicPersona ? '<button type="button" id="rjmSocraticToggle" class="rjm-chip" style="padding:3px 8px;font-size:10px;' + (state.socraticMode ? 'background:#0f766e;color:#ffffff;' : '') + '">' + (state.socraticMode ? '🎓 Socratic' : '⚡ Direct') + '</button>' : '') +
             (state.memory.messages.length > 0 ? '<button type="button" id="rjmClearChat" style="border:none;background:transparent;font-size:10.5px;color:#64748b;cursor:pointer;">' + (isEn ? 'Clear' : 'ล้าง') + '</button>' : '') +
           '</div>' +
         '</div>' +
         '<form id="rjmChatForm" class="rjm-form">' +
           '<button type="button" id="rjmMicBtn" class="rjm-mic" title="Voice input">🎙️</button>' +
-          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isEn ? 'Ask, speak vitals, or say “SBAR drill”...' : 'ถาม, พูดค่าสัญญาณชีพ หรือสั่ง “ฝึกส่งเวร SBAR”...') + '" />' +
+          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isPublicPersona ? (isEn ? 'Ask about organ donation or 3D organs...' : 'ถามเรื่องบริจาคอวัยวะ หรือสั่ง “หมุนดูไตด้านหลัง”...') : (isEn ? 'Ask, speak vitals, or say “SBAR drill”...' : 'ถาม, พูดค่าสัญญาณชีพ หรือสั่ง “ฝึกส่งเวร SBAR”...')) + '" />' +
           '<button type="submit" id="rjmSendBtn" class="rjm-send">' + (state.busy ? '...' : (isEn ? 'Send' : 'ส่ง')) + '</button>' +
         '</form>' +
-        '<div class="rjm-chips">' +
-          '<button type="button" id="rjmPodcastBtn" class="rjm-chip" style="border-color:rgba(2,132,199,0.34);color:#0284c7;">🎧 ' + (isEn ? '45s Podcast' : 'สรุปส่วนตัว 45 วิ') + '</button>' +
-          '<button type="button" id="rjmStartIrtQuiz" class="rjm-chip" style="border-color:rgba(161,98,7,0.34);color:#a16207;">' + (state.irtBusy ? '⏳...' : ('✨ ' + (isEn ? 'IRT Case' : 'สร้างเคส IRT'))) + '</button>' +
-          '<button type="button" id="rjmStartQuiz" class="rjm-chip">🎯 ' + (isEn ? 'Flash Quiz' : 'ติวข้อสอบด่วน') + '</button>' +
-          '<button type="button" data-rjm-rx="' + ((weak2[0] && weak2[0].key) || 'spikes') + ':' + ((weak2[0] && weak2[0].mod) || 11) + '" class="rjm-chip">🚪 ' + (isEn ? 'Lab 6.0 Rx' : 'ฝึกจุดอ่อนคุณฌิชา') + '</button>' +
-        '</div>' +
+        (isPublicPersona
+          ? '<div class="rjm-chips">' +
+              '<button type="button" data-rjm-followup="' + (isEn ? 'Can the family still hold a normal funeral?' : 'บริจาคอวัยวะแล้วรดน้ำศพได้ไหม?') + '" class="rjm-chip">🕊️ ' + (isEn ? 'Funeral Dignity' : 'รดน้ำศพได้ไหม?') + '</button>' +
+              '<button type="button" data-rjm-followup="' + (isEn ? 'Does the donor family pay extra surgery costs?' : 'ครอบครัวต้องเสียค่าผ่าตัดเพิ่มไหม?') + '" class="rjm-chip">💚 ' + (isEn ? 'Zero Extra Cost' : 'เสียค่าใช้จ่ายไหม?') + '</button>' +
+              '<button type="button" data-rjm-followup="' + (isEn ? 'How is organ allocation kept fair?' : 'การจัดสรรอวัยวะโปร่งใสแค่ไหน?') + '" class="rjm-chip">⚖️ ' + (isEn ? 'Red Cross Fairness' : 'ความโปร่งใสสภากาชาด') + '</button>' +
+            '</div>'
+          : '<div class="rjm-chips">' +
+              '<button type="button" id="rjmPodcastBtn" class="rjm-chip" style="border-color:rgba(2,132,199,0.34);color:#0284c7;">🎧 ' + (isEn ? '45s Podcast' : 'สรุปส่วนตัว 45 วิ') + '</button>' +
+              '<button type="button" id="rjmStartIrtQuiz" class="rjm-chip" style="border-color:rgba(161,98,7,0.34);color:#a16207;">' + (state.irtBusy ? '⏳...' : ('✨ ' + (isEn ? 'IRT Case' : 'สร้างเคส IRT'))) + '</button>' +
+              '<button type="button" id="rjmStartQuiz" class="rjm-chip">🎯 ' + (isEn ? 'Flash Quiz' : 'ติวข้อสอบด่วน') + '</button>' +
+              '<button type="button" data-rjm-rx="' + ((weak2[0] && weak2[0].key) || 'spikes') + ':' + ((weak2[0] && weak2[0].mod) || 11) + '" class="rjm-chip">🚪 ' + (isEn ? 'Lab 6.0 Rx' : 'ฝึกจุดอ่อนคุณฌิชา') + '</button>' +
+            '</div>') +
         '<div id="rjmChatLog" class="rjm-chat-log">' + chatHtml + '</div>' +
         followUpHtml +
       '</div>' +
 
-      quizHtml +
+      (!isPublicPersona ? quizHtml : '') +
 
-      '<div style="font-size:13px;font-weight:700;">' +
-        (isEn ? ('Step ' + stageObj.step + '/10: ' + stageObj.en) : ('ขั้นตอนที่ ' + stageObj.step + '/10: ' + stageObj.th)) +
-      '</div>' +
-      '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
-        '<div>' +
-          '<div style="font-size:10.5px;font-weight:700;color:#0f766e;">✅ ' + (isEn ? 'WHAT TO DO NOW' : 'สิ่งที่ต้องทำตอนนี้') + '</div>' +
-          '<div style="font-size:12px;margin-top:2px;line-height:1.48;opacity:0.9;">' + escapeHtml(isEn ? stageObj.doEN : stageObj.doTH) + '</div>' +
-        '</div>' +
-        '<div style="border-top:1px solid rgba(15,23,42,0.08);padding-top:8px;">' +
-          '<div style="font-size:10.5px;font-weight:700;color:#0284c7;">➡️ ' + (isEn ? 'NEXT MILESTONE' : 'เป้าหมายถัดไป') + '</div>' +
-          '<div style="font-size:12px;margin-top:2px;line-height:1.48;opacity:0.9;">' + escapeHtml(isEn ? stageObj.nextEN : stageObj.nextTH) + '</div>' +
-        '</div>' +
-      '</div>' +
+      (!isPublicPersona
+        ? '<div style="font-size:13px;font-weight:700;">' +
+            (isEn ? ('Step ' + stageObj.step + '/10: ' + stageObj.en) : ('ขั้นตอนที่ ' + stageObj.step + '/10: ' + stageObj.th)) +
+          '</div>' +
+          '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
+            '<div>' +
+              '<div style="font-size:10.5px;font-weight:700;color:#0f766e;">✅ ' + (isEn ? 'WHAT TO DO NOW' : 'สิ่งที่ต้องทำตอนนี้') + '</div>' +
+              '<div style="font-size:12px;margin-top:2px;line-height:1.48;opacity:0.9;">' + escapeHtml(isEn ? stageObj.doEN : stageObj.doTH) + '</div>' +
+            '</div>' +
+            '<div style="border-top:1px solid rgba(15,23,42,0.08);padding-top:8px;">' +
+              '<div style="font-size:10.5px;font-weight:700;color:#0284c7;">➡️ ' + (isEn ? 'NEXT MILESTONE' : 'เป้าหมายถัดไป') + '</div>' +
+              '<div style="font-size:12px;margin-top:2px;line-height:1.48;opacity:0.9;">' + escapeHtml(isEn ? stageObj.nextEN : stageObj.nextTH) + '</div>' +
+            '</div>' +
+          '</div>'
+        : '') +
 
       '<button type="button" id="rjmVoiceGuideBtn" class="rjm-voice-btn"></button>' +
 
-      '<div class="rjm-nav-row">' +
-        '<button type="button" id="rjmPrevStage" class="rjm-nav-btn">« ' + (isEn ? 'Prev' : 'ก่อนหน้า') + '</button>' +
-        '<button type="button" id="rjmMyStage" class="rjm-nav-btn">🎯 ' + (isEn ? 'My Step' : 'ขั้นของฉัน') + '</button>' +
-        '<button type="button" id="rjmNextStage" class="rjm-nav-btn">' + (isEn ? 'Next' : 'ถัดไป') + ' »</button>' +
-      '</div>';
+      (!isPublicPersona
+        ? '<div class="rjm-nav-row">' +
+            '<button type="button" id="rjmPrevStage" class="rjm-nav-btn">« ' + (isEn ? 'Prev' : 'ก่อนหน้า') + '</button>' +
+            '<button type="button" id="rjmMyStage" class="rjm-nav-btn">🎯 ' + (isEn ? 'My Step' : 'ขั้นของฉัน') + '</button>' +
+            '<button type="button" id="rjmNextStage" class="rjm-nav-btn">' + (isEn ? 'Next' : 'ถัดไป') + ' »</button>' +
+          '</div>'
+        : '');
 
     modalEl.innerHTML =
-      '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 6.0">' +
+      '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 7.0">' +
         '<div class="rjm-head">' +
           '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
             '<div style="min-width:0;flex:1;">' +
               '<div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px;">' +
-                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">6.0</span></span>' +
+                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">7.0</span></span>' +
               '</div>' +
               '<div style="font-size:10.5px;color:#0f766e;margin-top:2px;font-family:monospace;">' +
-                'Stage ' + ctx.stage + '/10 • ' + escapeHtml(ctx.license) + ' • θ=' + Number(state.memory.theta || 0).toFixed(1) + ' • 6-Guard ✓' +
+                (isPublicPersona
+                  ? ('Public & Family Mode • 3D Spatial Ready • 6-Guard ✓')
+                  : ('Stage ' + ctx.stage + '/10 • CRS ' + crs.score + '% • θ=' + Number(state.memory.theta || 0).toFixed(1) + ' • 6-Guard ✓')) +
               '</div>' +
             '</div>' +
-            '<button type="button" id="rjmCloseBtn" class="rjm-close" aria-label="Close">✕</button>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+              '<button type="button" id="rjmPersonaToggle" class="rjm-chip" style="padding:4px 9px;font-size:10.5px;">' + (isPublicPersona ? '👥 ประชาชน (⇄)' : '🩺 คลินิก (⇄)') + '</button>' +
+              '<button type="button" id="rjmCloseBtn" class="rjm-close" aria-label="Close">✕</button>' +
+            '</div>' +
           '</div>' +
-          '<div class="rjm-progress">' + segsHtml + '</div>' +
-          '<div class="rjm-mode-tabs">' +
-            '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 6.0' : 'พี่เลี้ยง AI 6.0') + '</button>' +
-            '<button type="button" data-rjm-mode="bedside" class="rjm-mode-btn ' + (state.mode === 'bedside' ? 'is-active' : '') + '">🩺 ' + (isEn ? 'Bedside ER/ICU' : 'คู่มือหน้างาน ER/ICU') + '</button>' +
-          '</div>' +
+          (!isPublicPersona ? '<div class="rjm-progress">' + segsHtml + '</div>' : '') +
+          (!isPublicPersona
+            ? '<div class="rjm-mode-tabs">' +
+                '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 7.0' : 'พี่เลี้ยง AI 7.0') + '</button>' +
+                '<button type="button" data-rjm-mode="bedside" class="rjm-mode-btn ' + (state.mode === 'bedside' ? 'is-active' : '') + '">🩺 ' + (isEn ? 'Bedside ER/ICU' : 'คู่มือหน้างาน ER/ICU') + '</button>' +
+              '</div>'
+            : '') +
         '</div>' +
         '<div class="rjm-body">' +
-          (state.mode === 'bedside' ? renderBedsideBody(isEn) : mentorBodyHtml) +
+          (!isPublicPersona && state.mode === 'bedside' ? renderBedsideBody(isEn) : mentorBodyHtml) +
         '</div>' +
       '</div>';
 
@@ -2060,6 +2516,31 @@
 
     var closeBtn = modalEl.querySelector('#rjmCloseBtn');
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+    var personaBtn = modalEl.querySelector('#rjmPersonaToggle');
+    if (personaBtn) {
+      personaBtn.addEventListener('click', function () {
+        state.persona = state.persona === 'public' ? 'clinician' : 'public';
+        if (state.persona === 'public') state.mode = 'mentor';
+        renderModalContent();
+      });
+    }
+
+    var handsFreeBtn = modalEl.querySelector('#rjmHandsFreeBtn');
+    if (handsFreeBtn) {
+      handsFreeBtn.addEventListener('click', function () {
+        state.handsFree = !state.handsFree;
+        renderModalContent();
+        if (state.handsFree) startHandsFreeAutoListen();
+      });
+    }
+
+    modalEl.querySelectorAll('[data-rjm-3d]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = String(btn.getAttribute('data-rjm-3d') || '').split(':');
+        if (parts[0]) sendAnatomyCommand(parts[0], parts[1] === 'true' ? true : parts[1]);
+      });
+    });
 
     modalEl.querySelectorAll('[data-rjm-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2091,6 +2572,17 @@
 
     var calcMicBtn = modalEl.querySelector('#rjmCalcMicBtn');
     if (calcMicBtn) calcMicBtn.addEventListener('click', startCalcVoiceCapture);
+
+    var visScanBtn = modalEl.querySelector('#rjmVisionScanBtn');
+    var visFileInp = modalEl.querySelector('#rjmVisionFileInput');
+    if (visScanBtn && visFileInp) {
+      visScanBtn.addEventListener('click', function () { visFileInp.click(); });
+      visFileInp.addEventListener('change', function () {
+        var f = visFileInp.files && visFileInp.files[0];
+        if (f) processBedsideVisionFile(f);
+        visFileInp.value = '';
+      });
+    }
 
     var calcToSbarBtn = modalEl.querySelector('#rjmCalcToSbarBtn');
     if (calcToSbarBtn) {
@@ -2146,6 +2638,16 @@
     var sbarMicBtn = modalEl.querySelector('#rjmSbarMicBtn');
     if (sbarMicBtn) sbarMicBtn.addEventListener('click', startSbarDrillVoiceCapture);
 
+    var sbarRoleBtn = modalEl.querySelector('#rjmSbarRoleBtn');
+    if (sbarRoleBtn) {
+      sbarRoleBtn.addEventListener('click', function () {
+        state.sbarRole = state.sbarRole === 'redcross' ? 'physician' : 'redcross';
+        renderModalContent();
+      });
+    }
+    var sbarResetBtn = modalEl.querySelector('#rjmSbarResetBtn');
+    if (sbarResetBtn) sbarResetBtn.addEventListener('click', resetSbarRoleplay);
+
     var sbarDrillInp = modalEl.querySelector('#rjmSbarDrillInput');
     if (sbarDrillInp) {
       sbarDrillInp.addEventListener('input', function () { state.sbarDrillInput = sbarDrillInp.value; });
@@ -2154,9 +2656,7 @@
     if (evalSbarBtn) {
       evalSbarBtn.addEventListener('click', function () {
         var val = sbarDrillInp ? sbarDrillInp.value : state.sbarDrillInput;
-        state.sbarDrillInput = val;
-        state.sbarDrillResult = evaluateSbarDrill(val, state.lang);
-        renderModalContent();
+        submitSbarDrillTurn(val, ctx);
       });
     }
 
@@ -2249,7 +2749,7 @@
     var formEl = modalEl.querySelector('#rjmChatForm');
     var inputEl = modalEl.querySelector('#rjmChatInput');
     var micBtn = modalEl.querySelector('#rjmMicBtn');
-    if (micBtn) micBtn.addEventListener('click', function () { toggleMicInput(inputEl); });
+    if (micBtn) micBtn.addEventListener('click', function () { toggleMicInput(inputEl, formEl, state.handsFree); });
 
     modalEl.querySelectorAll('[data-rjm-followup]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2276,10 +2776,13 @@
           saveMemory(state.memory);
           executeAgenticTool(cmd, ctx);
           renderModalContent();
+          if (state.handsFree && state.mode === 'mentor') {
+            speakText24kHz(cmd.reply, state.lang, function () { setTimeout(startHandsFreeAutoListen, 750); });
+          }
           return;
         }
 
-        // 2. Call AI Master 6.0 True JSON Orchestrator + 6-Domain Safety Verifier
+        // 2. Call AI Master 7.0 True JSON Orchestrator + 6-Domain Safety Verifier
         state.busy = true;
         state.lastAgentBanner = '';
         state.lastFollowUps = [];
@@ -2288,14 +2791,18 @@
         renderModalContent();
 
         var aiResult = await askAiMaster(qText, ctx, state.memory, state.lang);
+        var finalReplyText = typeof aiResult === 'string' ? aiResult : aiResult.text;
         state.busy = false;
         state.memory.messages.push({
           role: 'ai',
-          text: typeof aiResult === 'string' ? aiResult : aiResult.text,
+          text: finalReplyText,
           verified: Boolean(aiResult && aiResult.verified)
         });
         saveMemory(state.memory);
         renderModalContent();
+        if (state.handsFree && state.mode === 'mentor') {
+          speakText24kHz(finalReplyText, state.lang, function () { setTimeout(startHandsFreeAutoListen, 750); });
+        }
       });
     }
 
@@ -2345,6 +2852,7 @@
 
   function closeModal() {
     state.open = false;
+    state.handsFree = false;
     clearInterval(citTickTimer);
     citTickTimer = null;
     stopMentorVoice();
@@ -2387,11 +2895,13 @@
       var isEn = getLang() === 'en';
       var msg = (state.weeklyFocus && state.weeklyFocus.active)
         ? ('📢 ' + (isEn ? (state.weeklyFocus.titleEN || state.weeklyFocus.titleTH) : state.weeklyFocus.titleTH))
-        : (ctx.stage === 10
-          ? (isEn ? '🩺 Need Bedside CIT Timer, Voice Calc, or SBAR Drill?' : '🩺 เปิดนาฬิกา CIT, เครื่องคิดเลขเสียง หรือฝึก SBAR ไหมคะ?')
-          : (ctx.stage >= 8
-            ? (isEn ? '✨ Try 1 quick IRT case or SBAR Voice Drill?' : '✨ ลองทำเคส IRT หรือฝึกพูดส่งเวร SBAR ไหมคะ?')
-            : (isEn ? '💡 Tap AI Master 6.0 for 45s podcast or module jump.' : '💡 แตะพี่เลี้ยง AI 6.0 เพื่อฟังสรุป 45 วิ หรือติวด่วนได้นะคะ')));
+        : (state.persona === 'public'
+          ? (isEn ? '🫀 Ask AI Master 7.0 about any 3D organ or donation myths!' : '🫀 แตะพี่เลี้ยง AI 7.0 เพื่อถามเรื่องอวัยวะ 3 มิติหรือไขข้อข้องใจนะคะ')
+          : (ctx.stage === 10
+            ? (isEn ? '🩺 Need Bedside CIT, Monitor OCR, or 3-Turn SBAR?' : '🩺 เปิดนาฬิกา CIT, สแกนมอนิเตอร์ หรือซ้อม SBAR 3 เทิร์นไหมคะ?')
+            : (ctx.stage >= 8
+              ? (isEn ? '✨ Check your CRS Readiness or try 3-Turn SBAR!' : '✨ เช็กคะแนนความพร้อม CRS หรือซ้อม SBAR 3 เทิร์นไหมคะ?')
+              : (isEn ? '💡 Tap AI Master 7.0 for 45s podcast or hands-free Q&A.' : '💡 แตะพี่เลี้ยง AI 7.0 เพื่อฟังสรุป 45 วิ หรือคุยไร้สัมผัสได้นะคะ'))));
       var txtNode = whisperEl.querySelector('[data-rjm-wtxt]');
       if (txtNode) txtNode.textContent = msg;
       state.whisperVisible = true;
@@ -2402,6 +2912,8 @@
   function bootMentorMaster() {
     injectStyles();
     state.lang = getLang();
+    var initCtx = readLearnerContext();
+    state.persona = (isWebsiteHostContext() && (!initCtx || !initCtx.user)) ? 'public' : 'clinician';
     loadExternalKnowledgeIndex();
     pullWeeklyClinicalFocus();
 
@@ -2409,11 +2921,11 @@
       fabEl = document.createElement('button');
       fabEl.id = 'rjMasterFab';
       fabEl.type = 'button';
-      fabEl.setAttribute('aria-label', 'Open AI Master Ultra 6.0');
+      fabEl.setAttribute('aria-label', 'Open AI Master Ultra 7.0');
       fabEl.innerHTML =
         '<span class="rjm-fab-orb" aria-hidden="true"></span>' +
         '<span class="rjm-fab-label" data-rjm-fab-lbl>พี่เลี้ยง AI</span>' +
-        '<span class="rjm-fab-tag">6.0</span>';
+        '<span class="rjm-fab-tag">7.0</span>';
       fabEl.addEventListener('click', function () { openModal('mentor'); });
       document.body.appendChild(fabEl);
     } else {
@@ -2467,16 +2979,25 @@
       syncFabLabel();
       if (state.open) renderModalContent();
     });
+
+    /* Pillar 1 (7.0): Listen to live 3D organ selection from website.html */
+    global.addEventListener('rjcloud:anatomy-context', function (ev) {
+      var d = (ev && ev.detail) || null;
+      state.anatomyCtx = d && d.organId ? d : null;
+      if (state.open) renderModalContent();
+    });
   }
 
   global.RJCLOUD_MENTOR_MASTER = {
     version: VERSION,
     open: openModal,
     close: closeModal,
-    openBedside: function () { openModal('bedside'); },
-    openSbarDrill: function () { state.bedsideTab = 'sbar'; state.sbarMode = 'drill'; openModal('bedside'); },
+    openBedside: function () { state.persona = 'clinician'; openModal('bedside'); },
+    openSbarDrill: function () { state.persona = 'clinician'; state.bedsideTab = 'sbar'; state.sbarMode = 'drill'; openModal('bedside'); },
+    setPersona: function (p) { state.persona = p === 'public' ? 'public' : 'clinician'; if (state.open) renderModalContent(); },
     playMicroPodcast: function () { playMicroPodcast45s(readLearnerContext()); },
     prescribeOsce: launchSkillLabWithPrescription,
+    computeClinicalReadiness: function () { var c = readLearnerContext(); var m = loadMemory(c.license); return computeClinicalReadiness(c, m, computeEffectiveBkt(c, m)); },
     verifyClinicalSafety: verifyClinicalSafety,
     evaluateSbarDrill: evaluateSbarDrill,
     getLearnerContext: readLearnerContext,
