@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="th" data-theme="light">
 <head>
@@ -997,6 +998,8 @@
         verifyNotFoundNew: false,
         cloudLessons: null,
         cloudQuestions: null,
+        cloudAppsScriptUrl: '',
+        cloudGatewayUrl: '',
         liveConfig: { status: 'offline', allowPosttest: false, topic: '', url: '', documentUrl: '' },
         form: {
           name: '',
@@ -1014,6 +1017,9 @@
         otpInput: '',
         otpBusy: false,
         otpSentCode: '',
+        otpDeliveryStatus: '',   // 'sent' | 'failed' | 'preview'
+        otpDeliveryError: '',
+        otpResendWait: 0,
         examAnswers: {},
         examResult: null,
         audioPlayingId: null,
@@ -1024,6 +1030,7 @@
       };
 
       var toastTimer = null;
+      var otpCooldownTimer = null;
       var studyTickTimer = null;
       var voiceSyncTimer = null;
       var fallbackVoiceToken = 0;
@@ -1186,11 +1193,147 @@
             }
           }
           var setSnap = await fb.fs.getDoc(fb.fs.doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'elearning_config', 'settings'));
-          if (setSnap.exists() && setSnap.data().liveConfig) {
-            state.liveConfig = Object.assign({}, state.liveConfig, setSnap.data().liveConfig);
+          if (setSnap.exists()) {
+            var sd = setSnap.data() || {};
+            if (sd.liveConfig) state.liveConfig = Object.assign({}, state.liveConfig, sd.liveConfig);
+            if (sd.appsScriptUrl && /^https?:\/\//i.test(String(sd.appsScriptUrl))) {
+              state.cloudAppsScriptUrl = String(sd.appsScriptUrl).trim();
+            }
+            if (sd.gatewayUrl && /^https?:\/\//i.test(String(sd.gatewayUrl))) {
+              state.cloudGatewayUrl = String(sd.gatewayUrl).trim();
+            }
           }
           if (state.screen === 'classroom') renderApp();
         } catch (_) {}
+      }
+
+      /* Robust Multi-Backend Email OTP Dispatcher (Syncs Live Admin GAS URL + Checks Real JSON Result) */
+      function collectOtpEndpoints() {
+        var list = [];
+        var addUrl = function (u) {
+          var s = String(u || '').trim();
+          if (s && /^https?:\/\//i.test(s) && list.indexOf(s) === -1) list.push(s);
+        };
+        addUrl(state.cloudAppsScriptUrl);
+        try {
+          if (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.appsScriptUrl) addUrl(window.RJCLOUD_CONFIG.appsScriptUrl);
+          if (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.gatewayUrl) addUrl(window.RJCLOUD_CONFIG.gatewayUrl);
+          var storedGas = localStorage.getItem('rjcloud_gas_url');
+          if (storedGas) addUrl(storedGas);
+        } catch (_) {}
+        addUrl(GAS_URL);
+        addUrl(state.cloudGatewayUrl);
+        addUrl(WORKER_URL);
+        return list;
+      }
+
+      function startOtpResendCooldown(seconds) {
+        clearInterval(otpCooldownTimer);
+        state.otpResendWait = seconds || 30;
+        otpCooldownTimer = setInterval(function () {
+          state.otpResendWait = Math.max(0, state.otpResendWait - 1);
+          if (state.otpResendWait <= 0) {
+            clearInterval(otpCooldownTimer);
+            otpCooldownTimer = null;
+          }
+          if (state.screen === 'otp') {
+            var btn = document.getElementById('btnResendOtp');
+            if (btn) {
+              btn.disabled = state.otpResendWait > 0 || state.otpBusy;
+              btn.textContent = state.otpResendWait > 0
+                ? (state.lang === 'en' ? ('Resend OTP in ' + state.otpResendWait + 's') : ('ส่งรหัส OTP ใหม่ได้ใน ' + state.otpResendWait + ' วิ'))
+                : (state.lang === 'en' ? '🔄 Resend OTP Email' : '🔄 ส่งรหัส OTP ไปที่อีเมลอีกครั้ง');
+            }
+          }
+        }, 1000);
+      }
+
+      async function dispatchOtpEmailToLearner(email, name, otpCode) {
+        var cleanEmail = String(email || '').trim().toLowerCase();
+        var cleanName = String(name || '').trim();
+        if (!window.__RJ_IS_REAL_HOST) {
+          return { ok: true, mode: 'preview', otp: '202700', error: '' };
+        }
+
+        // 1. Prefer learning-core.js helper if deployed on learn.coerj.com
+        var core = window.RJCLOUD_CORE || window.RJLearningCore || null;
+        if (core) {
+          var coreFn = core.sendOtpEmail || core.sendOTP || core.sendOtp || core.requestOtp;
+          if (typeof coreFn === 'function') {
+            try {
+              var coreRes = await coreFn({ email: cleanEmail, name: cleanName, otp: otpCode, lang: state.lang });
+              if (coreRes === true || (coreRes && (coreRes.ok || coreRes.success || coreRes.status === 'success'))) {
+                return { ok: true, mode: 'core', otp: String((coreRes && (coreRes.otp || coreRes.code)) || otpCode), error: '' };
+              }
+            } catch (_) {}
+          }
+        }
+
+        // 2. Try Apps Script & Cloudflare Worker endpoints with both 'sendOTP' and 'sendOtp' action names
+        var endpoints = collectOtpEndpoints();
+        var actionNames = ['sendOTP', 'sendOtp'];
+        var lastError = '';
+
+        for (var i = 0; i < endpoints.length; i++) {
+          var ep = endpoints[i];
+          for (var a = 0; a < actionNames.length; a++) {
+            var act = actionNames[a];
+            try {
+              var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+              var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 14000) : null;
+              var res = await fetch(ep, {
+                method: 'POST',
+                redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                  action: act,
+                  email: cleanEmail,
+                  to: cleanEmail,
+                  recipient: cleanEmail,
+                  name: cleanName,
+                  userName: cleanName,
+                  otp: otpCode,
+                  code: otpCode,
+                  otpCode: otpCode,
+                  lang: state.lang,
+                  subject: state.lang === 'en'
+                    ? ('Your Organ Cloud 2.0 Verification Code: ' + otpCode)
+                    : ('รหัสยืนยันตัวตน OTP (organ cloud 2.0): ' + otpCode)
+                }),
+                signal: ctrl ? ctrl.signal : undefined
+              });
+              if (tm) clearTimeout(tm);
+              if (!res.ok) {
+                lastError = 'HTTP ' + res.status;
+                continue;
+              }
+              var rawTxt = String((await res.text()) || '').trim();
+              if (!rawTxt || /^<!doctype|^<html/i.test(rawTxt)) {
+                lastError = 'Apps Script returned HTML (check Web App "Anyone" access)';
+                break; // Move to next endpoint
+              }
+              var parsed = null;
+              try { parsed = JSON.parse(rawTxt); } catch (_) { parsed = null; }
+
+              if (parsed && typeof parsed === 'object') {
+                var isErr = parsed.ok === false || parsed.success === false || String(parsed.status || '').toLowerCase() === 'error' || Boolean(parsed.error);
+                if (!isErr) {
+                  var returnedOtp = String(parsed.otp || parsed.code || otpCode).trim();
+                  return { ok: true, mode: 'email', otp: returnedOtp || otpCode, error: '' };
+                }
+                lastError = String(parsed.message || parsed.error || 'Unknown action');
+                // If backend explicitly says unknown action, try next action casing; otherwise try next endpoint
+                if (!/unknown|invalid\s*action|not\s*found/i.test(lastError)) break;
+              } else if (/ok|sent|success/i.test(rawTxt)) {
+                return { ok: true, mode: 'email', otp: otpCode, error: '' };
+              }
+            } catch (err) {
+              lastError = (err && err.message) || 'Network timeout';
+            }
+          }
+        }
+
+        return { ok: false, mode: 'failed', otp: otpCode, error: lastError || 'Mail service unreachable' };
       }
 
       async function lookupLearnerInCloud(identifier, isInternational) {
@@ -2221,21 +2364,43 @@
        * ==================================================================== */
       function renderOtpScreen() {
         var isEn = state.lang === 'en';
+        var isFailed = state.otpDeliveryStatus === 'failed';
+        var isPreview = !window.__RJ_IS_REAL_HOST;
         return (
           renderGlassHeader({ backScreen: 'register', showExit: false }) +
-          '<main class="flex-1 w-full max-w-md mx-auto px-4 py-12 text-center space-y-6">' +
+          '<main class="flex-1 w-full max-w-md mx-auto px-4 py-10 text-center space-y-5">' +
             '<div class="space-y-1.5">' +
-              '<div class="text-4xl">🔐</div>' +
+              '<div class="text-4xl">' + (isFailed ? '⚠️' : '🔐') + '</div>' +
               '<h1 class="serif-emerald-gold text-4xl leading-none m-0">' + (isEn ? 'Verify 6-Digit OTP' : 'ยืนยันรหัส OTP 6 หลัก') + '</h1>' +
               '<p class="text-xs sm:text-sm m-0 pt-1" style="color:var(--sub);">' +
-                (isEn ? 'Sent to ' : 'ส่งรหัสไปที่ ') + '<strong style="color:var(--teal);">' + escapeHtml(state.form.email) + '</strong>' +
+                (isEn ? 'Target email: ' : 'อีเมลปลายทาง: ') + '<strong style="color:var(--teal);">' + escapeHtml(state.form.email) + '</strong>' +
               '</p>' +
-              (!window.__RJ_IS_REAL_HOST ? '<p class="text-[11px] font-mono m-0" style="color:var(--gold);">Preview Mode OTP: 202700</p>' : '') +
+              (isPreview
+                ? '<p class="text-[11px] font-mono m-0" style="color:var(--gold);">Preview Mode OTP: 202700</p>'
+                : (isFailed
+                    ? '<div class="editorial-block text-left text-xs mt-2 py-1.5 space-y-1" style="border-left-color:var(--rose);">' +
+                        '<div class="font-semibold" style="color:var(--rose);">' + (isEn ? 'Email server could not confirm delivery' : 'ระบบส่งอีเมลยังไม่สามารถยืนยันการส่งได้ในขณะนี้') + '</div>' +
+                        '<div style="color:var(--sub);">' + (isEn ? 'Please tap “Resend OTP” below or verify your Apps Script Web App URL in Admin -> Cloud.' : 'กรุณากด “ส่งรหัส OTP อีกครั้ง” ด้านล่าง หรือตรวจสอบลิงก์ Google Apps Script / โควต้าอีเมลในหน้า Admin -> Cloud ค่ะ') + '</div>' +
+                        (state.otpDeliveryError ? '<div class="font-mono text-[10px]" style="color:var(--muted);">Detail: ' + escapeHtml(state.otpDeliveryError) + '</div>' : '') +
+                      '</div>'
+                    : '<p class="text-[11.5px] m-0 pt-0.5" style="color:var(--teal);">✓ ' +
+                        (isEn ? 'OTP email dispatched! Please check your Inbox and Spam/Junk folder.' : 'ส่งอีเมลรหัส OTP แล้วค่ะ (หากไม่พบในกล่องจดหมาย โปรดตรวจโฟลเดอร์ Spam / จดหมายขยะ)') +
+                      '</p>')) +
             '</div>' +
             '<form id="otpForm" class="space-y-4">' +
               '<input id="fOtp" type="text" inputmode="numeric" maxlength="6" required value="' + escapeHtml(state.otpInput) + '" placeholder="000000" class="neu-input text-center font-mono text-2xl tracking-[0.35em]" />' +
               '<button type="submit" class="ivory-cta w-full text-sm">' + (isEn ? 'Verify & Enter Classroom →' : 'ยืนยันตัวตนและเข้าห้องเรียน →') + '</button>' +
             '</form>' +
+            '<div class="flex flex-wrap items-center justify-center gap-2 pt-1">' +
+              '<button type="button" id="btnResendOtp" ' + (state.otpResendWait > 0 || state.otpBusy ? 'disabled' : '') + ' class="neu-pill text-xs">' +
+                (state.otpBusy
+                  ? (isEn ? 'Sending...' : 'กำลังส่งใหม่...')
+                  : (state.otpResendWait > 0
+                      ? (isEn ? ('Resend OTP in ' + state.otpResendWait + 's') : ('ส่งรหัส OTP ใหม่ได้ใน ' + state.otpResendWait + ' วิ'))
+                      : (isEn ? '🔄 Resend OTP Email' : '🔄 ส่งรหัส OTP ไปที่อีเมลอีกครั้ง'))) +
+              '</button>' +
+              '<button type="button" data-go-screen="register" class="frameless-btn text-xs">✏️ ' + (isEn ? 'Change Email' : 'แก้ไขอีเมล') + '</button>' +
+            '</div>' +
           '</main>'
         );
       }
@@ -2710,27 +2875,46 @@
               return;
             }
             state.otpBusy = true;
+            state.otpDeliveryStatus = '';
+            state.otpDeliveryError = '';
             renderApp();
             var otpCode = String(Math.floor(100000 + Math.random() * 900000));
-            state.otpSentCode = window.__RJ_IS_REAL_HOST ? otpCode : '202700';
-
-            if (window.__RJ_IS_REAL_HOST) {
-              var eps = [GAS_URL, WORKER_URL];
-              for (var i = 0; i < eps.length; i++) {
-                try {
-                  var r = await fetch(eps[i], {
-                    method: 'POST', redirect: 'follow',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'sendOtp', email: state.form.email.trim().toLowerCase(), name: state.form.name.trim(), otp: otpCode })
-                  });
-                  if (r.ok) break;
-                } catch (_) {}
-              }
-            }
+            var sendRes = await dispatchOtpEmailToLearner(state.form.email, state.form.name, otpCode);
             state.otpBusy = false;
+            state.otpSentCode = sendRes.otp || (window.__RJ_IS_REAL_HOST ? otpCode : '202700');
+            state.otpDeliveryStatus = sendRes.ok ? (sendRes.mode === 'preview' ? 'preview' : 'sent') : 'failed';
+            state.otpDeliveryError = sendRes.error || '';
             state.otpInput = window.__RJ_IS_REAL_HOST ? '' : '202700';
             state.screen = 'otp';
-            showToast(state.lang === 'en' ? 'OTP sent to your email!' : 'ส่งรหัส OTP ไปยังอีเมลเรียบร้อยค่ะ');
+            if (sendRes.ok) {
+              startOtpResendCooldown(30);
+              showToast(state.lang === 'en' ? 'OTP sent to your email! Check Inbox/Spam.' : 'ส่งรหัส OTP ไปยังอีเมลเรียบร้อยค่ะ (ตรวจ Inbox และ Spam)');
+            } else {
+              showToast(state.lang === 'en' ? 'Failed to send OTP email. Please retry.' : '⚠️ ส่งอีเมล OTP ไม่สำเร็จ: ' + (sendRes.error || 'ตรวจสอบ Apps Script URL'));
+            }
+            renderApp();
+          });
+        }
+
+        // Resend OTP Button
+        var resendBtn = root.querySelector('#btnResendOtp');
+        if (resendBtn) {
+          resendBtn.addEventListener('click', async function () {
+            if (state.otpBusy || state.otpResendWait > 0) return;
+            state.otpBusy = true;
+            renderApp();
+            var newCode = String(Math.floor(100000 + Math.random() * 900000));
+            var rSend = await dispatchOtpEmailToLearner(state.form.email, state.form.name, newCode);
+            state.otpBusy = false;
+            state.otpSentCode = rSend.otp || newCode;
+            state.otpDeliveryStatus = rSend.ok ? (rSend.mode === 'preview' ? 'preview' : 'sent') : 'failed';
+            state.otpDeliveryError = rSend.error || '';
+            if (rSend.ok) {
+              startOtpResendCooldown(30);
+              showToast(state.lang === 'en' ? 'New OTP sent to your email!' : 'ส่งรหัส OTP ใหม่ไปยังอีเมลเรียบร้อยค่ะ');
+            } else {
+              showToast(state.lang === 'en' ? 'Could not send OTP email.' : '⚠️ ยังไม่สามารถส่งอีเมล OTP ได้: ' + (rSend.error || ''));
+            }
             renderApp();
           });
         }
@@ -3029,3 +3213,4 @@
   </script>
 </body>
 </html>
+```
