@@ -1721,6 +1721,7 @@
 
             // Cloud Data States
             const [usersList, setUsersList] = useState([]);
+            const [misconceptionStats, setMisconceptionStats] = useState(null);
             const [courseCatalog, setCourseCatalog] = useState(() => DEFAULT_COURSE_CATALOG);
             const [newCourseForm, setNewCourseForm] = useState({
                 id: '', code: '', titleTH: '', titleEN: '', subtitleTH: '', trainingHours: 8, cneuCredits: '8.0', active: true
@@ -1988,7 +1989,15 @@
                     (err) => console.warn('Content snapshot error:', err)
                 );
 
-                return () => { unsubUsers(); unsubOnsite(); unsubSettings(); unsubContent(); };
+                const unsubMisconceptions = onSnapshot(
+                    doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'site_analytics', 'mentor_misconceptions'),
+                    (snap) => {
+                        if (snap.exists()) setMisconceptionStats(snap.data());
+                    },
+                    () => {}
+                );
+
+                return () => { unsubUsers(); unsubOnsite(); unsubSettings(); unsubContent(); unsubMisconceptions(); };
             }, [adminSession]);
 
             // Redraw Profession-Aware Certificate Preview Canvas
@@ -3069,6 +3078,45 @@
                                                 <p className="text-[11px] text-muted-adaptive m-0 py-4 text-center">ยังไม่มีข้อมูลผลฝึก AI Skill Lab ในฐานข้อมูลค่ะ</p>
                                             )}
                                         </div>
+                                    </div>
+                                </section>
+
+                                {/* AI Master Ultra 5.0 — National Clinical Misconception Heatmap (Zero-PII) */}
+                                <section className="spatial-card rounded-[28px] p-5 space-y-3.5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">AI MASTER ULTRA 5.0 • ZERO-PII COHORT INTELLIGENCE</span>
+                                            <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0">National Clinical Misconception Heatmap (จุดที่บุคลากรทั่วประเทศมักตอบพลาด)</h3>
+                                        </div>
+                                        <span className="px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10.5px] text-accent-adaptive font-bold">
+                                            ● FIRESTORE LIVE
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                                        {[
+                                            { key: 'braindeath', label: 'สมองตาย & ICU DMGs (บท 11–12)' },
+                                            { key: 'spikes',     label: 'สื่อสาร SPIKES & Decoupling (บท 8–10)' },
+                                            { key: 'transplant', label: 'Cold Chain & CIT (บท 14–18)' },
+                                            { key: 'policy',     label: 'จริยธรรม & สภากาชาดไทย (บท 1–2)' }
+                                        ].map(dom => {
+                                            const tot = Number(misconceptionStats?.[`total_${dom.key}`] || 0);
+                                            const miss = Number(misconceptionStats?.[`miss_${dom.key}`] || 0);
+                                            const missPct = tot > 0 ? Math.round((miss / tot) * 100) : 0;
+                                            const barCol = missPct >= 35 ? '#d9486b' : (missPct >= 20 ? '#b45309' : '#247870');
+                                            const txtCls = missPct >= 35 ? 'text-rose-adaptive' : (missPct >= 20 ? 'text-amber-adaptive' : 'text-accent-adaptive');
+                                            return (
+                                                <div key={dom.key} className="neu-inset p-3.5 space-y-2">
+                                                    <div className="font-bold text-primary-adaptive leading-snug">{dom.label}</div>
+                                                    <div className="flex items-baseline justify-between font-mono">
+                                                        <span className={`text-xl font-extrabold ${txtCls}`}>{tot > 0 ? `${missPct}%` : '—'}</span>
+                                                        <span className="text-[10.5px] text-muted-adaptive">{tot > 0 ? `พลาด ${miss}/${tot}` : 'รอข้อมูลติว'}</span>
+                                                    </div>
+                                                    <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden">
+                                                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${tot > 0 ? Math.max(8, missPct) : 0}%`, backgroundColor: barCol }} />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </section>
 
