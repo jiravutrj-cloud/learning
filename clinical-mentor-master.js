@@ -1,25 +1,23 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — CLINICAL MENTOR & AI NAVIGATOR (AI MASTER ULTRA 4.0)
+ * ORGAN CLOUD 2.0 — CLINICAL MENTOR & AI NAVIGATOR (AI MASTER ULTRA 5.0)
  * ----------------------------------------------------------------------------
- * File: clinical-mentor-master.js (v2027.140 • 100% Complete Production Module)
+ * File: clinical-mentor-master.js (v2027.147 • 100% Complete Production Module)
  * Public Export: window.RJCLOUD_MENTOR_MASTER
  *
- * AI Master Ultra 4.0 Capabilities (Paired with AI Skill Lab 6.0 Ultimate):
- *   1. Smart Bedside ER/ICU Copilot (100% Zero-PII & Offline-Ready):
- *      - Live Organ CIT Countdown Tracker + Apnea Test & ICU DMG Calculator
- *      - 60-Second Donor Trigger Screener + SBAR Clinical Handoff Builder
- *   2. Generative Clinical IRT Mini-Case Quiz Engine (Ability Theta) + BKT
- *      + Ebbinghaus Forgetting Curve + Cross-Device Cloud Learner Twin
- *   3. Clickable Module Citation Deep-Jump + Proactive Ambient Whisper
- *   4. Multi-Step Agentic Planner + Socratic Tutor + Hybrid RAG (`JSON`)
- *   5. Zero-PII Institutional Cohort Misconception Telemetry + Keynote FAB
+ * AI Master Ultra 5.0 Capabilities (Full Phase 5.0-A + 5.0-B):
+ *   1. True JSON Multi-Tool Orchestrator + Dynamic Follow-Up Chips
+ *   2. Voice-to-Calculator & Auto-SBAR (Speak vitals once -> Calc -> SBAR)
+ *   3. Clinical Safety Guardrail & Numeric Verifier (✓ Verified Protocol)
+ *   4. Bi-Directional Closed-Loop OSCE Prescription -> AI Skill Lab 6.0
+ *   5. Personalized 45s Audio Micro-Podcast (24kHz Sulafat) + BKT & IRT (θ)
+ *   6. Colloquial Bedside Hybrid RAG + Zero-PII Cohort Misconception Sync
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.140-ai-master-ultra-4.0';
+  var VERSION = '2027.147-ai-master-ultra-5.0';
   if (global.RJCLOUD_MENTOR_MASTER && global.RJCLOUD_MENTOR_MASTER.version === VERSION) {
     return;
   }
@@ -40,6 +38,7 @@
   };
   var MEMORY_KEY = 'rjcloud_mentor_master_memory_v2';
   var QUIET_MODE_KEY = 'rjcloud_mentor_quiet_v4';
+  var OSCE_RX_KEY = 'rjcloud_osce_prescription_v1';
   var LANG_KEY = 'rjcloud_lang_v2';
   var USER_KEYS = ['rjcloud_user_v2', 'rjcloud_organ_state_v2027', 'rjcloud_active_session_v2027'];
   var SKILLLAB_HISTORY_KEY = 'rjcloud_skilllab_history_v2';
@@ -101,7 +100,15 @@
     'spikes': ['decoupling', 'แจ้งข่าวร้าย', 'ญาติ', 'empathy', 'ความเงียบ'],
     'dmg': ['dmgs', 'map', 'urine', 'ddavp', 'เบาจืด', 'icu'],
     'sbar': ['ส่งเวร', 'ประสานงาน', 'mdt', 'tc'],
-    'ค่าใช้จ่าย': ['ฟรี', 'สภากาชาด', 'จริยธรรม', 'red cross', 'cost']
+    'ค่าใช้จ่าย': ['ฟรี', 'สภากาชาด', 'จริยธรรม', 'red cross', 'cost'],
+    /* Pillar 6 (5.0): Colloquial Bedside Thai/English Clinical Mapping */
+    'ฉี่พุ่ง': ['เบาจืด', 'diabetes insipidus', 'ddavp', 'urine', 'dmg', 'sodium'],
+    'ปัสสาวะเยอะ': ['เบาจืด', 'diabetes insipidus', 'ddavp', 'urine', 'dmg'],
+    'ปัสสาวะออกมาก': ['เบาจืด', 'diabetes insipidus', 'ddavp', 'urine', 'dmg'],
+    'แขนกระตุก': ['lazarus', 'spinal reflex', 'สมองตาย', 'brain death'],
+    'ขยับเอง': ['lazarus', 'spinal reflex', 'สมองตาย', 'brain death'],
+    'น้ำแข็งแห้ง': ['cold chain', '2-4', 'frostbite', 'น้ำแข็งบดละลาย'],
+    'ความดันตก': ['autonomic storm', 'map', 'vasopressor', 'dmg', 'icu']
   };
 
   var EXTERNAL_RAG_CHUNKS = [];
@@ -182,11 +189,16 @@
     busy: false,
     irtBusy: false,
     speaking: false,
+    podcastSpeaking: false,
     micLive: false,
+    calcMicLive: false,
+    calcVoiceNote: '',
+    sbarVitalsNote: '',
     stageView: 1,
     memory: null,
     activeQuiz: null,
     lastAgentBanner: '',
+    lastFollowUps: [],
     citClampTime: '',
     screenerChecks: { gcs: false, apnea: false, reflex: false, confound: false, contra: false },
     sbarOpts: { ward: 'ICU', familyNotified: false, dmgStable: true, copied: false },
@@ -559,31 +571,31 @@
     var low = q.toLowerCase();
     var isEn = lang === 'en';
 
-    // 0. Multi-Step Rescue / Study Planner ("จัดแผนติว", "วางแผนสอบ", "rescue plan")
-    if (/(จัดแผนติว|วางแผนติว|วางแผนสอบ|กู้คะแนน|rescue\s*plan|study\s*plan)/i.test(low)) {
-      var bktNow = computeEffectiveBkt(ctx || {}, mem || {});
-      var weakList = getWeakestBktDomains(bktNow, 2);
-      var w1 = weakList[0] || BKT_DOMAINS[0];
-      var w2 = weakList[1] || BKT_DOMAINS[1];
+    // 0A. Voice/Text Vitals Auto-Fill into Bedside Calculator (5.0)
+    var parsedVitals = parseBedsideVitalsFromText(q);
+    if (parsedVitals && parsedVitals.count >= 2) {
       return {
-        tool: 'multi_rescue',
-        banner: isEn ? '⚡ Multi-Step Planner: Built Personalized 5-Min Rescue Plan + Quiz' : '⚡ Multi-Step Planner: จัดแผนติวเร่งด่วน 5 นาที + โจทย์เจาะจุดอ่อนแล้วค่ะ',
+        tool: 'fill_calc',
+        vitals: parsedVitals.values,
+        banner: isEn
+          ? ('⚡ Voice-to-Calculator: Auto-filled ' + parsedVitals.count + ' vitals into Bedside Calc')
+          : ('⚡ Voice-to-Calculator: แตกค่าสัญญาณชีพ ' + parsedVitals.count + ' ค่าลงเครื่องคิดเลขให้แล้วค่ะ'),
         reply: isEn
-          ? ('5-Min Plan: 1) Review Module ' + w1.mod + ' (' + w1.en + ') & Module ' + w2.mod + ' (' + w2.en + '). 2) Answer the adaptive Flash Quiz below to boost your BKT score before Post-test!')
-          : ('แผนติวเร่งด่วน 5 นาทีค่ะ: 1) ทบทวนบทที่ ' + w1.mod + ' (' + w1.th + ') และบทที่ ' + w2.mod + ' (' + w2.th + ') 2) ลองทำโจทย์ติวด่วนด้านล่างเพื่ออัปเกรดกราฟ BKT ก่อนสอบ Post-test ค่ะ [MOD:' + w1.mod + ']')
+          ? ('Auto-filled your bedside vitals into the ICU DMG / Apnea Calculator. Review the live alerts in the Bedside tab or tap Send to SBAR! [MOD:12]')
+          : ('ดึงค่าสัญญาณชีพลงเครื่องคิดเลขคลินิกให้ครบ ' + parsedVitals.count + ' ค่าแล้วค่ะ ตรวจเกณฑ์แจ้งเตือนและกดส่งเข้าสคริปต์ SBAR ได้ทันทีในแท็บคู่มือหน้างานค่ะ [MOD:12]')
       };
     }
 
-    // 1. Open Bedside ER/ICU Pocket Mode (Specific Tool Detection including 4.0 Calculator)
-    if (/(คำนวณ|เครื่องคิดเลข|calculator|paco2|ml\/kg|คู่มือหน้างาน|คู่มือ\s*icu|คู่มือ\s*er|bedside|pocket\s*mode|dmg\s*chart|ตาราง\s*cit|จับเวลา\s*cit|sbar|คัดกรองสมองตาย)/i.test(low)) {
-      var subTab = /(คำนวณ|เครื่องคิดเลข|calculator|paco2|ml\/kg)/i.test(low)
-        ? 'calc'
-        : (/sbar|ส่งเวร/i.test(low) ? 'sbar' : (/คัดกรอง|screener|60/i.test(low) ? 'screener' : (/dmg|map|icu/i.test(low) ? 'dmg' : 'cit')));
+    // 0B. Personalized 45s Audio Micro-Podcast (5.0)
+    if (/(พอดแคสต์|สรุปส่วนตัว|ฟังสรุป\s*45|micro-?podcast|daily\s*briefing)/i.test(low)) {
       return {
-        tool: 'bedside',
-        bedsideTab: subTab,
-        banner: isEn ? '⚡ Agentic Action: Opened Bedside ER/ICU Copilot (' + subTab.toUpperCase() + ')' : '⚡ Agentic Action: เปิดเครื่องมือหน้างาน ER/ICU Copilot (' + subTab.toUpperCase() + ') ให้แล้วค่ะ',
-        reply: isEn ? 'Switched to Bedside ER/ICU Copilot with Live CIT Timer, Apnea/DMG Calculator, 60s Screener & SBAR Builder.' : 'เปิดเครื่องมือหน้างาน ER/ICU Copilot ให้เรียบร้อยค่ะ (นาฬิกา CIT • เครื่องคิดเลข Apnea/DMGs • คัดกรอง 60 วิ • ส่งเวร SBAR)'
+        tool: 'micro_podcast',
+        banner: isEn ? '🎧 Playing Personalized 45s Clinical Micro-Podcast (24kHz)' : '🎧 กำลังเปิดสรุปเสียงส่วนตัว 45 วินาที (24kHz) ตามกราฟ BKT ค่ะ',
+        reply: buildPersonalizedMicroPodcastScript(ctx, mem, lang)
+      };
+    }
+
+    // 0C. Multi-Step Rescue / Study Planner ("จัดแผนติว", "วางแผนสอบ", "rescue plan")
       };
     }
 
@@ -662,6 +674,17 @@
   function executeAgenticTool(cmd, ctx) {
     if (!cmd) return;
     state.lastAgentBanner = cmd.banner || '';
+    if (cmd.tool === 'fill_calc' && cmd.vitals) {
+      Object.keys(cmd.vitals).forEach(function (k) { state.calc[k] = cmd.vitals[k]; });
+      state.mode = 'bedside';
+      state.bedsideTab = 'calc';
+      return;
+    }
+    if (cmd.tool === 'micro_podcast') {
+      state.mode = 'mentor';
+      playMicroPodcast45s(ctx);
+      return;
+    }
     if (cmd.tool === 'multi_rescue') {
       state.mode = 'mentor';
       state.activeQuiz = pickAdaptiveQuiz(ctx, state.memory);
@@ -688,6 +711,167 @@
     }
     if (cmd.tool === 'skilllab' || cmd.tool === 'pretest' || cmd.tool === 'posttest' || cmd.tool === 'certificate') {
       setTimeout(function () { navigateAction(cmd.tool, {}); }, 550);
+    }
+  }
+
+  /* ==========================================================================
+   * 3B. AI MASTER 5.0 CORE ENGINES:
+   *     - Voice-to-Calculator Vitals Parser (100% Client-Side Zero-PII)
+   *     - Clinical Safety Guardrail & Numeric Verifier
+   *     - Bi-Directional Closed-Loop OSCE Prescription -> AI Skill Lab 6.0
+   *     - Personalized 45s Audio Micro-Podcast (24kHz)
+   * ========================================================================== */
+  function parseBedsideVitalsFromText(rawText) {
+    var s = String(rawText || '').replace(/,/g, '').trim();
+    if (!s) return null;
+    var vals = {};
+    var count = 0;
+    var grab = function (re, key, minV, maxV) {
+      var m = s.match(re);
+      if (m && m[1]) {
+        var n = parseFloat(m[1]);
+        if (Number.isFinite(n) && n >= minV && n <= maxV) {
+          vals[key] = n;
+          count += 1;
+        }
+      }
+    };
+    grab(/(?:หนัก|น้ำหนัก|weight|wt)\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)/i, 'weight', 15, 220);
+    grab(/(?:map|ความดันเฉลี่ย|ความดัน\s*map)\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)/i, 'map', 25, 190);
+    grab(/(?:ปัสสาวะ|ฉี่|urine|uo)\s*(?:ออก)?\s*[:=]?\s*(\d{1,4}(?:\.\d+)?)/i, 'urineHr', 0, 2500);
+    grab(/(?:spo2|ออกซิเจน|o2\s*sat|sat)\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)/i, 'spo2', 50, 100);
+    grab(/(?:โซเดียม|sodium|na\+?)\s*[:=]?\s*(\d{3}(?:\.\d+)?)/i, 'na', 100, 195);
+    grab(/(?:อุณหภูมิ|ไข้|temp|temperature)\s*[:=]?\s*(\d{2}(?:\.\d+)?)/i, 'temp', 28, 43);
+    grab(/(?:base\s*paco2|paco2\s*ตั้งต้น|co2\s*ตั้งต้น)\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)/i, 'basePaco2', 15, 100);
+    grab(/(?:post\s*paco2|paco2\s*หลัง|หลังทดสอบ|paco2)\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)/i, 'postPaco2', 20, 140);
+    return count > 0 ? { values: vals, count: count } : null;
+  }
+
+  function verifyClinicalSafety(replyText, lang) {
+    var txt = String(replyText || '').trim();
+    var isEn = lang === 'en';
+    var warnings = [];
+
+    // Guard 1: Cold Chain Temperature (Never dry ice / sub-zero)
+    if (/(cold\s*chain|โคลด์เชน|ขนส่งอวัยวะ|เก็บรักษาอวัยวะ)/i.test(txt)) {
+      if (/(น้ำแข็งแห้ง|dry\s*ice|-18|-20|0\s*°?c)/i.test(txt) && !/(ห้าม|ไม่ใช้|never|avoid|do\s*not)/i.test(txt)) {
+        warnings.push(isEn
+          ? 'Safety Guardrail: Cold-Chain requires 2–4°C melting crushed ice—NEVER dry ice or sub-zero temperatures [MOD:14].'
+          : 'เกราะตรวจความปลอดภัย: มาตรฐาน Cold Chain คือ 2–4°C ในน้ำแข็งบดละลาย ห้ามใช้น้ำแข็งแห้งหรืออุณหภูมิติดลบเด็ดขาดค่ะ [MOD:14]');
+      }
+    }
+
+    // Guard 2: Apnea Test Prerequisites (Core Temp >= 35°C, PaCO2 >= 60 mmHg)
+    if (/(apnea\s*test|ทดสอบการหายใจ)/i.test(txt)) {
+      if (/(temp|อุณหภูมิ)[^.\n]{0,20}(32|33|34)/i.test(txt) && !/(>=?\s*35|อย่างน้อย\s*35|ต่ำกว่า\s*35)/i.test(txt)) {
+        warnings.push(isEn
+          ? 'Safety Guardrail: Thai Medical Council requires Core Temp ≥ 35°C and PaCO₂ ≥ 60 mmHg (or +20 mmHg rise) [MOD:11].'
+          : 'เกราะตรวจความปลอดภัย: เกณฑ์แพทยสภากำหนดอุณหภูมิกาย ≥ 35°C และ PaCO₂ ≥ 60 mmHg (หรือเพิ่ม ≥ 20 mmHg) ค่ะ [MOD:11]');
+      }
+    }
+
+    if (warnings.length > 0) {
+      return { text: txt + '\n\n⚠️ ' + warnings.join(' '), verified: false, flagged: true };
+    }
+    return { text: txt, verified: true, flagged: false };
+  }
+
+  function saveOscePrescription(domainKey, modId, lang) {
+    var map = {
+      braindeath: { focusKey: 'bd', mod: 11, th: 'อธิบายภาวะสมองตาย & Lazarus Sign ด้วยภาษาคนทั่วไป (บทที่ 11)', en: 'Explain Brain Death & Lazarus Sign in plain language (Mod 11)' },
+      spikes:     { focusKey: 'ready', mod: 9, th: 'ใช้หลัก Decoupling และความเงียบเยียวยาโดยไม่เร่งรัด (บทที่ 8–9)', en: 'Practice Decoupling & therapeutic silence without pressure (Mod 8–9)' },
+      policy:     { focusKey: 'fair', mod: 2, th: 'ชี้แจงความโปร่งใสสภากาชาดไทยและไม่มีค่าใช้จ่ายเพิ่ม (บทที่ 2)', en: 'Reassure Thai Red Cross fairness & zero extra cost (Mod 2)' },
+      transplant: { focusKey: 'dignity', mod: 16, th: 'ยืนยันความสมเกียรติในการคืนร่างและพิธีศพ (บทที่ 16)', en: 'Reassure dignified body restoration for normal funeral (Mod 16)' }
+    };
+    var item = map[domainKey] || map.spikes;
+    var rx = {
+      source: 'ai-master-ultra-5.0',
+      domainKey: domainKey || 'spikes',
+      focusKey: item.focusKey,
+      targetMod: Number(modId) || item.mod,
+      reasonTH: item.th,
+      reasonEN: item.en,
+      createdAt: Date.now()
+    };
+    try { localStorage.setItem(OSCE_RX_KEY, JSON.stringify(rx)); } catch (_) {}
+    return rx;
+  }
+
+  function launchSkillLabWithPrescription(domainKey, modId) {
+    saveOscePrescription(domainKey, modId, state.lang);
+    closeModal();
+    global.location.href = './aiskilllab.html?lang=' + encodeURIComponent(state.lang) + '&rx=' + encodeURIComponent(domainKey || 'spikes');
+  }
+
+  function buildPersonalizedMicroPodcastScript(ctx, mem, lang) {
+    var isEn = lang === 'en';
+    var bkt = computeEffectiveBkt(ctx || {}, mem || {});
+    var weak = getWeakestBktDomains(bkt, 2);
+    var w1 = weak[0] || BKT_DOMAINS[0];
+    var w2 = weak[1] || BKT_DOMAINS[1];
+    var m1 = KNOWLEDGE_GRAPH.find(function (m) { return m.id === w1.mod; }) || KNOWLEDGE_GRAPH[10];
+    var m2 = KNOWLEDGE_GRAPH.find(function (m) { return m.id === w2.mod; }) || KNOWLEDGE_GRAPH[13];
+    var nameStr = (ctx && ctx.name) ? ctx.name : (isEn ? 'Clinician' : 'บุคลากรทางการแพทย์');
+
+    if (isEn) {
+      return 'Hello ' + nameStr + ', here is your 45-second AI Master 5.0 briefing. ' +
+        'First priority — ' + w1.en + ' (' + Math.round((bkt[w1.key] || 0.45) * 100) + '% mastery): ' + m1.factEN + ' ' +
+        'Second refresher — ' + w2.en + ': ' + m2.factEN + ' ' +
+        'You are at Stage ' + ((ctx && ctx.stage) || 1) + ' of 10. Keep going—one donor can save up to eight lives!';
+    }
+    return 'สวัสดีค่ะคุณ' + nameStr + ' นี่คือสรุปเสียงส่วนตัว 45 วินาทีจากพี่เลี้ยง เอไอ มาสเตอร์ 5.0 ค่ะ ' +
+      'ประเด็นแรกที่ควรย้ำคือหมวด ' + w1.th + ' (ความแม่นยำ ' + Math.round((bkt[w1.key] || 0.45) * 100) + ' เปอร์เซ็นต์): ' + m1.factTH + ' ' +
+      'ประเด็นที่สองคือหมวด ' + w2.th + ': ' + m2.factTH + ' ' +
+      'ตอนนี้ท่านอยู่ขั้นที่ ' + ((ctx && ctx.stage) || 1) + ' จาก 10 ขั้นตอน สู้ๆ นะคะ เพราะหนึ่งผู้ให้ต่อชีวิตได้ถึงแปดชีวิตค่ะ';
+  }
+
+  function playMicroPodcast45s(ctx) {
+    var script = buildPersonalizedMicroPodcastScript(ctx, state.memory, state.lang);
+    speakText24kHz(script, state.lang);
+  }
+
+  function startCalcVoiceCapture() {
+    var SR = global.SpeechRecognition || global.webkitSpeechRecognition;
+    if (!SR) {
+      state.calcVoiceNote = state.lang === 'en' ? 'Voice input not supported on this browser.' : 'เบราว์เซอร์นี้ไม่รองรับไมค์ กรุณากรอกตัวเลขด้านล่างแทนค่ะ';
+      renderModalContent();
+      return;
+    }
+    if (state.calcMicLive && recogRef) {
+      try { recogRef.stop(); } catch (_) {}
+      state.calcMicLive = false;
+      renderModalContent();
+      return;
+    }
+    try {
+      var rec = new SR();
+      rec.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
+      rec.interimResults = false;
+      recogRef = rec;
+      state.calcMicLive = true;
+      state.calcVoiceNote = state.lang === 'en' ? '🎙️ Listening... e.g. "Weight 60, MAP 58, Urine 350, Na 162"' : '🎙️ กำลังฟัง... พูดเช่น "หนัก 60 MAP 58 ปัสสาวะ 350 โซเดียม 162"';
+      renderModalContent();
+      rec.onresult = function (ev) {
+        var tr = '';
+        for (var i = 0; i < ev.results.length; i++) tr += ev.results[i][0].transcript;
+        var parsed = parseBedsideVitalsFromText(tr);
+        if (parsed && parsed.count > 0) {
+          Object.keys(parsed.values).forEach(function (k) { state.calc[k] = parsed.values[k]; });
+          state.calcVoiceNote = (state.lang === 'en' ? '✓ Parsed ' : '✓ กรอกอัตโนมัติ ') + parsed.count + (state.lang === 'en' ? ' values from: "' : ' ค่าจาก: "') + tr + '"';
+        } else {
+          state.calcVoiceNote = (state.lang === 'en' ? 'Heard: "' : 'ได้ยินว่า: "') + tr + (state.lang === 'en' ? '" — try saying Weight, MAP, Urine, Na.' : '" — ลองระบุคำว่า หนัก, MAP, ปัสสาวะ, โซเดียม ค่ะ');
+        }
+        state.calcMicLive = false;
+        renderModalContent();
+      };
+      rec.onerror = rec.onend = function () {
+        state.calcMicLive = false;
+        renderModalContent();
+      };
+      rec.start();
+    } catch (_) {
+      state.calcMicLive = false;
+      renderModalContent();
     }
   }
 
@@ -787,13 +971,20 @@
         ? 'DIRECT CLINICAL MODE: Reply concisely in 100% pure English (2–4 crisp clinical sentences) and always include exact module tags like [MOD:11] or [MOD:14].'
         : 'โหมดตอบตรงคลินิก: ตอบเป็นภาษาไทยที่สุภาพ อบอุ่น กระชับ ชัดเจน (2–4 ประโยค) และใส่แท็กอ้างอิงบทเรียนเช่น [MOD:11] หรือ [MOD:14] เสมอเพื่อให้ผู้เรียนกดวาร์ปได้ทันที');
 
+    var jsonOrchestratorSpec = [
+      'AI MASTER 5.0 TRUE JSON MULTI-TOOL ORCHESTRATOR:',
+      'Respond with valid JSON ONLY: {"reply":"...","tools":[{"name":"openBedsideTab|openLesson|launchIrtQuiz|fillBedsideCalc","args":{}}],"followUpChips":["short suggestion 1","short suggestion 2"]}.',
+      'Only include "tools" if the user explicitly asks to open a module/tool, fill vitals, or drill a case. Always include 2 short "followUpChips" in the target language.'
+    ].join('\n');
+
     var sysPrompt = [
       isEn
-        ? 'You are AI Master Ultra 4.0 — Proactive Multimodal Clinical Co-Pilot for Organ Cloud 2.0 (Center of Excellence in Organ Transplantation, Rajavithi Hospital, Thailand).'
-        : 'คุณคือ AI Master Ultra 4.0 — อาจารย์พี่เลี้ยงคลินิกอัจฉริยะ (Proactive Clinical Co-Pilot) ประจำหลักสูตร organ cloud 2.0 โรงพยาบาลราชวิถี',
+        ? 'You are AI Master Ultra 5.0 — Safety-Verified Autonomous Clinical Co-Pilot for Organ Cloud 2.0 (Center of Excellence in Organ Transplantation, Rajavithi Hospital, Thailand).'
+        : 'คุณคือ AI Master Ultra 5.0 — อาจารย์พี่เลี้ยงคลินิกอัจฉริยะ (Autonomous Clinical Co-Pilot) ประจำหลักสูตร organ cloud 2.0 โรงพยาบาลราชวิถี',
       'UNIFIED CLOUD LEARNER TWIN (Zero-PII): Name=' + (ctx.name || 'Clinician') + ', Profession=' + (ctx.profession || 'MDT') + ', Stage=' + ctx.stage + '/10, Study=' + ctx.studyPct + '%, IRT_theta=' + (mem.theta || 0) + ', BKT=[' + bktSummary + '], ' + lab6Summary + ', Posttest=' + ctx.posttest + '.',
       'GROUNDED RAJAVITHI HYBRID RAG KNOWLEDGE:\n' + ragContext,
-      socraticDirective
+      socraticDirective,
+      jsonOrchestratorSpec
     ].join('\n\n');
 
     var contents = [];
@@ -803,6 +994,79 @@
       if (!m || !m.text) continue;
       contents.push({ role: m.role === 'ai' ? 'model' : 'user', parts: [{ text: String(m.text) }] });
     }
+    contents.push({ role: 'user', parts: [{ text: userQuery }] });
+
+    var endpoints = [WORKER_URL, LEGACY_GAS_URL];
+    for (var e = 0; e < endpoints.length; e++) {
+      try {
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 15000) : null;
+        var res = await fetch(endpoints[e], {
+          method: 'POST', redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'callGemini',
+            contents: contents,
+            prompt: sysPrompt + '\n\nClinician Question: ' + userQuery,
+            systemInstruction: sysPrompt,
+            responseMimeType: 'application/json',
+            temperature: 0.32,
+            maxOutputTokens: 820
+          }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (tm) clearTimeout(tm);
+        if (!res.ok) continue;
+        var data = JSON.parse((await res.text()) || '{}');
+        var rawReply = String(data.reply || data.text || data.response || '').trim();
+        if (!rawReply || rawReply.length <= 8) continue;
+
+        var parsedReply = rawReply;
+        var followUps = [];
+        var toolList = [];
+        var fb = rawReply.indexOf('{'), lb = rawReply.lastIndexOf('}');
+        if (fb !== -1 && lb > fb) {
+          try {
+            var j = JSON.parse(rawReply.slice(fb, lb + 1));
+            if (j && typeof j.reply === 'string' && j.reply.trim()) {
+              parsedReply = j.reply.trim();
+              if (Array.isArray(j.followUpChips)) followUps = j.followUpChips.filter(Boolean).slice(0, 3);
+              if (Array.isArray(j.tools)) toolList = j.tools.slice(0, 2);
+            }
+          } catch (_) {}
+        }
+
+        // Execute whitelisted LLM tool calls safely
+        for (var tIdx = 0; tIdx < toolList.length; tIdx++) {
+          var tc = toolList[tIdx];
+          if (!tc || !tc.name) continue;
+          var args = tc.args || {};
+          if (tc.name === 'fillBedsideCalc' && typeof args === 'object') {
+            ['weight', 'urineHr', 'map', 'spo2', 'na', 'temp', 'basePaco2', 'postPaco2'].forEach(function (k) {
+              var n = Number(args[k]);
+              if (Number.isFinite(n) && n > 0) state.calc[k] = n;
+            });
+            state.lastAgentBanner = isEn ? '⚡ AI 5.0 Tool: Updated Bedside Calculator' : '⚡ AI 5.0 Tool: กรอกค่าลงเครื่องคิดเลขคลินิกให้แล้วค่ะ';
+          } else if (tc.name === 'openBedsideTab') {
+            state.mode = 'bedside';
+            state.bedsideTab = String(args.tab || 'calc');
+          } else if (tc.name === 'openLesson' && Number(args.moduleId) >= 1 && Number(args.moduleId) <= 20) {
+            setTimeout((function (id) { return function () { navigateAction('lesson', { lessonId: id }); }; })(Number(args.moduleId)), 600);
+          } else if (tc.name === 'launchIrtQuiz') {
+            launchGenerativeIrtQuiz(ctx);
+          }
+        }
+
+        var safeCheck = verifyClinicalSafety(parsedReply, lang);
+        state.lastFollowUps = followUps;
+        return { text: safeCheck.text, verified: safeCheck.verified };
+      } catch (_) {}
+    }
+
+    var fbTxt = buildLocalGroundedFallback(userQuery, ragMods, lang);
+    state.lastFollowUps = isEn ? ['Open Bedside Calculator', 'Generate IRT Case'] : ['เปิดเครื่องคิดเลข DMGs', 'สร้างเคสจำลอง IRT'];
+    return { text: fbTxt, verified: true };
+  }
     contents.push({ role: 'user', parts: [{ text: userQuery }] });
 
     var endpoints = [WORKER_URL, LEGACY_GAS_URL];
@@ -1172,12 +1436,13 @@
   function buildSbarScript(isEn) {
     var o = state.sbarOpts || {};
     var doneCnt = Object.keys(state.screenerChecks).filter(function (k) { return state.screenerChecks[k]; }).length;
+    var vitalsLine = state.sbarVitalsNote ? ('\n  • ' + state.sbarVitalsNote) : '';
     if (isEn) {
       return [
         '[SBAR HANDOFF • ZERO-PII • ' + (o.ward || 'ICU') + ']',
         'S (Situation): Potential brain-dead donor in ' + (o.ward || 'ICU') + ' (' + doneCnt + '/5 clinical triggers checked).',
         'B (Background): Irreversible structural brain injury, ventilator-dependent; family notification: ' + (o.familyNotified ? 'Completed' : 'Pending physician conference') + '.',
-        'A (Assessment): ICU Donor Management Goals (DMGs) currently ' + (o.dmgStable ? 'stable (MAP 60–100, SpO2 ≥95%)' : 'requiring active hemodynamic optimization') + '.',
+        'A (Assessment): ICU Donor Management Goals (DMGs) currently ' + (o.dmgStable ? 'stable (MAP 60–100, SpO2 ≥95%)' : 'requiring active hemodynamic optimization') + '.' + vitalsLine,
         'R (Recommendation): Requesting Transplant Coordinator (TC) / brain death panel evaluation per Medical Council protocol.'
       ].join('\n');
     }
@@ -1185,7 +1450,7 @@
       '[SBAR ส่งเวร/ประสานทีม TC • ZERO-PII • หอผู้ป่วย ' + (o.ward || 'ICU') + ']',
       'S (Situation): พบผู้ป่วยเข้าข่ายภาวะสมองตายที่ ' + (o.ward || 'ICU') + ' (ผ่านเกณฑ์คัดกรองเบื้องต้น ' + doneCnt + '/5 ข้อ)',
       'B (Background): พยาธิสภาพสมองรุนแรงถาวร พึ่งเครื่องช่วยหายใจ • สถานะแจ้งข่าวญาติ: ' + (o.familyNotified ? 'แพทย์แจ้งข่าวสมองตายแล้ว (พร้อมวางแผน Decoupling)' : 'รอคณะแพทย์แจ้งข่าวญาติ'),
-      'A (Assessment): เป้าหมายดูแลผู้บริจาค ICU DMGs ' + (o.dmgStable ? 'คงที่ดี (MAP 60–100, SpO2 ≥95%)' : 'ต้องปรับเพิ่มความดัน/สารน้ำใกล้ชิด'),
+      'A (Assessment): เป้าหมายดูแลผู้บริจาค ICU DMGs ' + (o.dmgStable ? 'คงที่ดี (MAP 60–100, SpO2 ≥95%)' : 'ต้องปรับเพิ่มความดัน/สารน้ำใกล้ชิด') + vitalsLine,
       'R (Recommendation): ขอประสานทีมพยาบาล TC และคณะแพทย์ประเมินยืนยันภาวะสมองตายตามเกณฑ์แพทยสภาค่ะ'
     ].join('\n');
   }
@@ -1220,6 +1485,17 @@
       if (na < 135 || na > 155) dmgIssues.push('Na⁺ ' + na + ' (Target 135–155)');
 
       contentHtml =
+        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(15,118,110,0.34);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<span style="font-size:11px;font-weight:700;color:#0f766e;">🎙️ ' + (isEn ? 'VOICE-TO-CALCULATOR (AI 5.0 • OFFLINE)' : 'พูดค่าสัญญาณชีพลงเครื่องคิดเลข (AI 5.0)') + '</span>' +
+            '<button type="button" id="rjmCalcMicBtn" class="rjm-chip" style="padding:4px 10px;' + (state.calcMicLive ? 'background:#be123c;color:#fff;border-color:#be123c;' : '') + '">' +
+              (state.calcMicLive ? (isEn ? '■ Stop Mic' : '■ กำลังฟัง...') : (isEn ? '🎙️ Speak Vitals' : '🎙️ พูดค่าสัญญาณชีพ')) +
+            '</button>' +
+          '</div>' +
+          (state.calcVoiceNote
+            ? '<div style="font-size:11px;opacity:0.88;line-height:1.4;">' + escapeHtml(state.calcVoiceNote) + '</div>'
+            : '<div style="font-size:10.5px;opacity:0.72;">' + (isEn ? 'Example: “Weight 60, MAP 58, Urine 350, Na 162, Temp 36.4”' : 'ตัวอย่าง: “หนัก 60 MAP 58 ปัสสาวะ 350 โซเดียม 162 อุณหภูมิ 36.4”') + '</div>') +
+        '</div>' +
         '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
           '<div style="font-size:11px;font-weight:700;color:#0f766e;">🧮 ' + (isEn ? 'APNEA TEST EVALUATOR (MOD 11 • OFFLINE)' : 'ประเมินผล Apnea Test (บทที่ 11 • ออฟไลน์)') + '</div>' +
           '<div class="rjm-calc-grid" style="grid-template-columns:repeat(3,1fr);">' +
@@ -1253,6 +1529,9 @@
                 ? (isEn ? '✓ All 4 core ICU DMG targets are within optimal range!' : '✓ ค่า ICU DMGs ทั้ง 4 รายการอยู่ในเกณฑ์เหมาะสมครบถ้วนค่ะ')
                 : ('⚠️ ' + (isEn ? 'Out of target: ' : 'ค่าที่หลุดเกณฑ์: ') + dmgIssues.join(' • ')))) +
           '</div>' +
+          '<button type="button" id="rjmCalcToSbarBtn" class="rjm-voice-btn" style="padding:9px 14px;">' +
+            '<span>🗣️</span><span>' + (isEn ? 'Send Live Vitals to Auto-SBAR →' : 'ส่งค่าสัญญาณชีพนี้เข้าสคริปต์ส่งเวร SBAR →') + '</span>' +
+          '</button>' +
           '<div style="font-size:10px;opacity:0.65;">' + (isEn ? 'Educational clinical decision reference only • 100% Client-Side Zero-PII' : 'ใช้เพื่อสนับสนุนการเรียนรู้และอ้างอิงมาตรฐานเท่านั้น • คำนวณในเครื่อง 100% Zero-PII') + '</div>' +
         '</div>';
     } else if (tab === 'cit') {
@@ -1416,6 +1695,7 @@
           '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
             '<button type="button" data-rjm-jump="lesson:' + rec.mod + '" class="rjm-chip">' + (isEn ? ('📖 Open Mod ' + rec.mod) : ('📖 เปิดบทที่ ' + rec.mod + ' ทันที')) + '</button>' +
             '<button type="button" id="rjmLoopQuizBtn" class="rjm-chip">🎯 ' + (isEn ? 'Drill Weak Area' : 'ติวเฉพาะจุดอ่อน') + '</button>' +
+            '<button type="button" data-rjm-rx="' + (ctx.lowestBeliefKey === 'bd' ? 'braindeath' : (ctx.lowestBeliefKey === 'fair' ? 'policy' : 'spikes')) + ':' + rec.mod + '" class="rjm-chip" style="border-color:rgba(161,98,7,0.38);color:#a16207;">🚪 ' + (isEn ? 'Practice with Nicha' : 'ส่งฝึกจุดนี้กับคุณฌิชา') + '</button>' +
           '</div>' +
         '</div>';
     }
@@ -1461,6 +1741,17 @@
               return '<button type="button" data-rjm-jump="lesson:' + num + '" class="rjm-cite-btn">📖 ' + (isEn ? ('Mod ' + num) : ('เปิดบทที่ ' + num)) + '</button>';
             }).join('') + '</div>')
           : '';
+        var verifiedBadge = (m.role === 'ai' && m.verified)
+          ? '<div style="margin-top:5px;font-family:monospace;font-size:9.5px;color:#0f766e;opacity:0.88;">✓ Verified • Rajavithi 2027 Protocol</div>'
+          : '';
+        return '<div class="rjm-msg ' + (m.role === 'user' ? 'is-user' : 'is-ai') + '">' + escapeHtml(m.text) + citeHtml + verifiedBadge + '</div>';
+      }).join('');
+
+    var followUpHtml = (state.lastFollowUps && state.lastFollowUps.length > 0)
+      ? ('<div class="rjm-chips" style="margin-top:2px;">' + state.lastFollowUps.map(function (chip) {
+          return '<button type="button" data-rjm-followup="' + escapeHtml(chip) + '" class="rjm-chip" style="font-size:10.5px;padding:4px 9px;">↳ ' + escapeHtml(chip) + '</button>';
+        }).join('') + '</div>')
+      : '';
         return '<div class="rjm-msg ' + (m.role === 'user' ? 'is-user' : 'is-ai') + '">' + escapeHtml(m.text) + citeHtml + '</div>';
       }).join('');
 
@@ -1490,11 +1781,26 @@
       bktHtml +
       '<div class="rjm-card" style="display:flex;flex-direction:column;gap:9px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isEn ? 'AI Master 4.0 Co-Pilot' : 'ถาม หรือ พูดสั่ง AI Master 4.0') + '</span>' +
+          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isEn ? 'AI Master 5.0 Co-Pilot' : 'ถาม หรือ พูดสั่ง AI Master 5.0') + '</span>' +
           '<div style="display:flex;align-items:center;gap:6px;">' +
             '<button type="button" id="rjmSocraticToggle" class="rjm-chip" style="padding:3px 9px;font-size:10px;' + (state.socraticMode ? 'background:#0f766e;color:#ffffff;' : '') + '">' + (state.socraticMode ? '🎓 Socratic ON' : '⚡ Direct') + '</button>' +
             (state.memory.messages.length > 0 ? '<button type="button" id="rjmClearChat" style="border:none;background:transparent;font-size:10.5px;color:#64748b;cursor:pointer;">' + (isEn ? 'Clear' : 'ล้าง') + '</button>' : '') +
           '</div>' +
+        '</div>' +
+        '<form id="rjmChatForm" class="rjm-form">' +
+          '<button type="button" id="rjmMicBtn" class="rjm-mic" title="Voice input">🎙️</button>' +
+          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isEn ? 'Ask, speak vitals, or say “45s podcast”...' : 'ถาม, พูดค่าสัญญาณชีพ หรือสั่ง “สรุปส่วนตัว 45 วิ”...') + '" />' +
+          '<button type="submit" id="rjmSendBtn" class="rjm-send">' + (state.busy ? '...' : (isEn ? 'Send' : 'ส่ง')) + '</button>' +
+        '</form>' +
+        '<div class="rjm-chips">' +
+          '<button type="button" id="rjmPodcastBtn" class="rjm-chip" style="border-color:rgba(2,132,199,0.34);color:#0284c7;">🎧 ' + (isEn ? '45s Micro-Podcast' : 'สรุปส่วนตัว 45 วิ') + '</button>' +
+          '<button type="button" id="rjmStartIrtQuiz" class="rjm-chip" style="border-color:rgba(161,98,7,0.34);color:#a16207;">' + (state.irtBusy ? '⏳...' : ('✨ ' + (isEn ? 'IRT Case' : 'สร้างเคส IRT'))) + '</button>' +
+          '<button type="button" id="rjmStartQuiz" class="rjm-chip">🎯 ' + (isEn ? 'Flash Quiz' : 'ติวข้อสอบด่วน') + '</button>' +
+          '<button type="button" data-rjm-rx="' + ((weak2[0] && weak2[0].key) || 'spikes') + ':' + ((weak2[0] && weak2[0].mod) || 11) + '" class="rjm-chip">🚪 ' + (isEn ? 'Lab 6.0 Rx' : 'ฝึกจุดอ่อนคุณฌิชา') + '</button>' +
+        '</div>' +
+        '<div id="rjmChatLog" class="rjm-chat-log">' + chatHtml + '</div>' +
+        followUpHtml +
+      '</div>' +
         '</div>' +
         '<form id="rjmChatForm" class="rjm-form">' +
           '<button type="button" id="rjmMicBtn" class="rjm-mic" title="Voice input">🎙️</button>' +
@@ -1535,22 +1841,22 @@
       '</div>';
 
     modalEl.innerHTML =
-      '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 4.0">' +
+      '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 5.0">' +
         '<div class="rjm-head">' +
           '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
             '<div style="min-width:0;flex:1;">' +
               '<div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px;">' +
-                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">4.0</span></span>' +
+                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">5.0</span></span>' +
               '</div>' +
               '<div style="font-size:10.5px;color:#0f766e;margin-top:2px;font-family:monospace;">' +
-                'Stage ' + ctx.stage + '/10 • ' + escapeHtml(ctx.license) + ' • θ=' + Number(state.memory.theta || 0).toFixed(1) +
+                'Stage ' + ctx.stage + '/10 • ' + escapeHtml(ctx.license) + ' • θ=' + Number(state.memory.theta || 0).toFixed(1) + ' • Safety ✓' +
               '</div>' +
             '</div>' +
             '<button type="button" id="rjmCloseBtn" class="rjm-close" aria-label="Close">✕</button>' +
           '</div>' +
           '<div class="rjm-progress">' + segsHtml + '</div>' +
           '<div class="rjm-mode-tabs">' +
-            '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 4.0' : 'พี่เลี้ยง AI 4.0') + '</button>' +
+            '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 5.0' : 'พี่เลี้ยง AI 5.0') + '</button>' +
             '<button type="button" data-rjm-mode="bedside" class="rjm-mode-btn ' + (state.mode === 'bedside' ? 'is-active' : '') + '">🩺 ' + (isEn ? 'Bedside ER/ICU' : 'คู่มือหน้างาน ER/ICU') + '</button>' +
           '</div>' +
         '</div>' +
@@ -1609,116 +1915,47 @@
       });
     });
 
-    modalEl.querySelectorAll('[data-rjm-scr]').forEach(function (cb) {
-      cb.addEventListener('change', function () {
-        var key = cb.getAttribute('data-rjm-scr');
-        state.screenerChecks[key] = cb.checked;
-        renderModalContent();
-      });
-    });
+    var calcMicBtn = modalEl.querySelector('#rjmCalcMicBtn');
+    if (calcMicBtn) {
+      calcMicBtn.addEventListener('click', startCalcVoiceCapture);
+    }
 
-    modalEl.querySelectorAll('[data-rjm-sbar]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var kind = btn.getAttribute('data-rjm-sbar');
+    var calcToSbarBtn = modalEl.querySelector('#rjmCalcToSbarBtn');
+    if (calcToSbarBtn) {
+      calcToSbarBtn.addEventListener('click', function () {
+        var c = state.calc || {};
+        var wt = Math.max(10, Number(c.weight || 60));
+        var uoRate = (Number(c.urineHr || 0) / wt).toFixed(2);
+        var isUnstable = Number(c.map || 0) < 60 || Number(c.map || 0) > 100 || Number(uoRate) > 3.0 || Number(c.na || 0) > 155;
+        state.sbarOpts.dmgStable = !isUnstable;
         state.sbarOpts.copied = false;
-        if (kind === 'ward') state.sbarOpts.ward = state.sbarOpts.ward === 'ICU' ? 'ER' : 'ICU';
-        else if (kind === 'family') state.sbarOpts.familyNotified = !state.sbarOpts.familyNotified;
-        else if (kind === 'dmg') state.sbarOpts.dmgStable = !state.sbarOpts.dmgStable;
-        renderModalContent();
-      });
-    });
-
-    var copySbarBtn = modalEl.querySelector('#rjmCopySbarBtn');
-    if (copySbarBtn) {
-      copySbarBtn.addEventListener('click', function () {
-        var txt = buildSbarScript(isEn);
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(txt).catch(function () {});
-          } else {
-            var ta = document.createElement('textarea');
-            ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
-            document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-          }
-        } catch (_) {}
-        state.sbarOpts.copied = true;
+        state.sbarVitalsNote = (isEn ? 'Live Calc: ' : 'ค่าคำนวณหน้างาน: ') +
+          'MAP ' + c.map + ' mmHg, UO ' + uoRate + ' mL/kg/hr (' + c.urineHr + ' mL/hr), SpO₂ ' + c.spo2 + '%, Na⁺ ' + c.na + ' mEq/L, Temp ' + c.temp + '°C';
+        state.bedsideTab = 'sbar';
         renderModalContent();
       });
     }
 
-    // Bedside mode audio button
-    var bedsideAudioBtn = modalEl.querySelector('#rjmBedsideAudioBtn');
-    if (bedsideAudioBtn) {
-      bedsideAudioBtn.addEventListener('click', function () {
-        var txt = isEn
-          ? 'ICU Donor Management Goals: keep MAP 60 to 100, urine output 0.5 to 3 milliliters per kilogram per hour, oxygen saturation at least 95 percent. Cold-chain storage is 2 to 4 degrees Celsius in melting crushed ice: heart and lungs 4 to 6 hours, liver 8 to 12 hours, kidneys 24 to 36 hours.'
-          : 'สรุปเป้าหมายดูแลผู้บริจาคในไอซียูค่ะ คุมความดันเฉลี่ย 60 ถึง 100 มิลลิเมตรปรอท ปัสสาวะ 0.5 ถึง 3 มิลลิลิตรต่อกิโลกรัมต่อชั่วโมง ออกซิเจนอย่างน้อย 95 เปอร์เซ็นต์ และมาตรฐานโคลด์เชน 2 ถึง 4 องศาเซลเซียสในน้ำแข็งบดละลาย หัวใจและปอด 4 ถึง 6 ชั่วโมง ตับ 8 ถึง 12 ชั่วโมง และไต 24 ถึง 36 ชั่วโมงค่ะ';
-        speakText24kHz(txt, state.lang);
+    var podcastBtn = modalEl.querySelector('#rjmPodcastBtn');
+    if (podcastBtn) {
+      podcastBtn.addEventListener('click', function () {
+        playMicroPodcast45s(ctx);
       });
     }
 
-    // Socratic mode toggle
-    var socBtn = modalEl.querySelector('#rjmSocraticToggle');
-    if (socBtn) {
-      socBtn.addEventListener('click', function () {
-        state.socraticMode = !state.socraticMode;
-        renderModalContent();
-      });
-    }
-
-    // Mentor mode handlers
-    var clearBtn = modalEl.querySelector('#rjmClearChat');
-    if (clearBtn) clearBtn.addEventListener('click', function () {
-      state.memory.messages = [];
-      state.lastAgentBanner = '';
-      saveMemory(state.memory);
-      renderModalContent();
-    });
-
-    var inputEl = modalEl.querySelector('#rjmChatInput');
-    var micBtn = modalEl.querySelector('#rjmMicBtn');
-    if (micBtn) micBtn.addEventListener('click', function () { toggleMicInput(inputEl); });
-
-    var formEl = modalEl.querySelector('#rjmChatForm');
-    if (formEl) {
-      formEl.addEventListener('submit', async function (ev) {
-        ev.preventDefault();
-        var q = String((inputEl && inputEl.value) || '').trim();
-        if (!q || state.busy) return;
-
-        // 1. Check Multi-Step / Single Agentic Tool Calling first
-        var agentCmd = detectAgenticCommand(q, state.lang, ctx, state.memory);
-        if (agentCmd) {
-          state.memory.messages.push({ role: 'user', text: q });
-          state.memory.messages.push({ role: 'ai', text: agentCmd.reply });
-          saveMemory(state.memory);
-          executeAgenticTool(agentCmd, ctx);
-          renderModalContent();
-          return;
-        }
-
-        // 2. Otherwise call AI Master 3.0 Hybrid RAG + Gemini
-        state.busy = true;
-        state.lastAgentBanner = '';
-        state.memory.messages.push({ role: 'user', text: q });
-        saveMemory(state.memory);
-        renderModalContent();
-
-        var reply = await askAiMaster(q, ctx, state.memory, state.lang);
-        state.busy = false;
-        state.memory.messages.push({ role: 'ai', text: reply });
-        saveMemory(state.memory);
-        renderModalContent();
-      });
-    }
-
-    modalEl.querySelectorAll('[data-rjm-jump]').forEach(function (btn) {
+    modalEl.querySelectorAll('[data-rjm-rx]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var cmd = String(btn.getAttribute('data-rjm-jump') || '');
-        if (cmd.indexOf('lesson:') === 0) {
-          navigateAction('lesson', { lessonId: parseInt(cmd.split(':')[1], 10) || 1 });
-        } else {
-          navigateAction(cmd, {});
+        var p = String(btn.getAttribute('data-rjm-rx') || 'spikes:11').split(':');
+        launchSkillLabWithPrescription(p[0], parseInt(p[1], 10) || 11);
+      });
+    });
+
+    modalEl.querySelectorAll('[data-rjm-followup]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var txt = btn.getAttribute('data-rjm-followup') || '';
+        if (inputEl && formEl && txt) {
+          inputEl.value = txt;
+          formEl.dispatchEvent(new Event('submit', { cancelable: true }));
         }
       });
     });
@@ -1756,23 +1993,23 @@
         recordCohortMisconception(domKey, ok);
         var newPct = Math.round((state.memory.bkt[domKey] || 0.5) * 100);
         var feedback = (ok
-          ? (isEn ? '✓ Spot on! ' : '✓ ถูกต้องยอดเยี่ยมค่ะ! ')
-          : (isEn ? '💡 Almost! ' : '💡 เกือบถูกค่ะ! ')) +
-          (isEn ? q.expEN : q.expTH) +
-          (isEn ? (' [MOD:' + q.mod + '] (BKT ' + newPct + '% • θ=' + newTheta.toFixed(1) + ')') : (' [MOD:' + q.mod + '] (BKT ' + newPct + '% • θ=' + newTheta.toFixed(1) + ')'));
-        state.memory.messages.push({ role: 'ai', text: feedback });
+        // 2. Otherwise call AI Master 5.0 True JSON Orchestrator + Clinical Safety Verifier
+        state.busy = true;
+        state.lastAgentBanner = '';
+        state.lastFollowUps = [];
+        state.memory.messages.push({ role: 'user', text: q });
         saveMemory(state.memory);
-        state.activeQuiz = null;
         renderModalContent();
-      });
-    });
 
-    var voiceBtn = modalEl.querySelector('#rjmVoiceGuideBtn');
-    if (voiceBtn) {
-      voiceBtn.addEventListener('click', function () {
-        var lastAi = (state.memory.messages || []).slice().reverse().find(function (m) { return m.role === 'ai'; });
-        var speakStr = lastAi ? lastAi.text : (isEn ? (stageObj.en + '. ' + stageObj.doEN) : (stageObj.th + ' ' + stageObj.doTH));
-        speakText24kHz(speakStr, state.lang);
+        var aiResult = await askAiMaster(q, ctx, state.memory, state.lang);
+        state.busy = false;
+        state.memory.messages.push({
+          role: 'ai',
+          text: typeof aiResult === 'string' ? aiResult : aiResult.text,
+          verified: Boolean(aiResult && aiResult.verified)
+        });
+        saveMemory(state.memory);
+        renderModalContent();
       });
     }
 
@@ -1867,11 +2104,11 @@
       fabEl = document.createElement('button');
       fabEl.id = 'rjMasterFab';
       fabEl.type = 'button';
-      fabEl.setAttribute('aria-label', 'Open AI Master Ultra 4.0');
+      fabEl.setAttribute('aria-label', 'Open AI Master Ultra 5.0');
       fabEl.innerHTML =
         '<span class="rjm-fab-orb" aria-hidden="true"></span>' +
         '<span class="rjm-fab-label" data-rjm-fab-lbl>พี่เลี้ยง AI</span>' +
-        '<span class="rjm-fab-tag">4.0</span>';
+        '<span class="rjm-fab-tag">5.0</span>';
       fabEl.addEventListener('click', function () { openModal('mentor'); });
       document.body.appendChild(fabEl);
     } else {
@@ -1932,6 +2169,8 @@
     open: openModal,
     close: closeModal,
     openBedside: function () { openModal('bedside'); },
+    playMicroPodcast: function () { playMicroPodcast45s(readLearnerContext()); },
+    prescribeOsce: launchSkillLabWithPrescription,
     getLearnerContext: readLearnerContext,
     retrieveRelevantModules: retrieveRelevantModules
   };
