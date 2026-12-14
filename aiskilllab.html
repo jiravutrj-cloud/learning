@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="th" data-theme="light">
 <head>
@@ -13,7 +14,7 @@
   <script>
     (function () {
       window.__RJ_MODULE_VER = '2027147';
-      window.__RJ_UI_VER = '2027169';
+      window.__RJ_UI_VER = '2027170';
 
       try {
         var params = new URLSearchParams(window.location.search);
@@ -663,10 +664,21 @@
       var toastTimer = null;
       var recogRef = null;
       var voiceAudioEl = null;
-      try { voiceAudioEl = new Audio(); voiceAudioEl.playsInline = true; } catch (_) {}
+      var lipSyncCtx = null;
+      var lipSyncAnalyser = null;
+      var lipSyncSourceNode = null;
+      var lipSyncDataArr = null;
+      var currentVoiceLevel = 0;
+      var lipSyncLoopRaf = 0;
+      try { voiceAudioEl = new Audio(); voiceAudioEl.playsInline = true; voiceAudioEl.crossOrigin = 'anonymous'; } catch (_) {}
 
       function escapeHtml(s) {
-        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function showToast(msg) {
@@ -677,6 +689,92 @@
         el.classList.add('is-show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3000);
+      }
+
+      function renderSparkleSwitchHtml(id) {
+        return (
+          '<button type="button" id="' + escapeHtml(id) + '" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด" aria-pressed="' + (state.isDark ? 'true' : 'false') + '">' +
+            '<span class="sw-aura" aria-hidden="true"></span>' +
+            '<span class="sw-thumb" aria-hidden="true">' +
+              '<span class="sw-icon-sun">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<circle cx="12" cy="12" r="4" />' +
+                  '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />' +
+                '</svg>' +
+              '</span>' +
+              '<span class="sw-icon-moon">' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">' +
+                  '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />' +
+                '</svg>' +
+              '</span>' +
+            '</span>' +
+            '<span class="sw-spark-layer" aria-hidden="true"></span>' +
+          '</button>'
+        );
+      }
+
+      function spawnThemeSparkleBurst(btnEl, toDark) {
+        if (!btnEl) return;
+        var layer = btnEl.querySelector('.sw-spark-layer');
+        if (!layer) return;
+        var rect = btnEl.getBoundingClientRect();
+        var ox = toDark ? (rect.height * 0.5) : (rect.width - rect.height * 0.5);
+        var oy = rect.height * 0.5;
+        var pal = toDark ? ['#e0e7ff', '#a5b4fc', '#7dd3fc', '#ffffff'] : ['#fef08a', '#fbbf24', '#fb923c', '#ffffff'];
+        for (var i = 0; i < 11; i++) {
+          var dot = document.createElement('span');
+          dot.className = 'sw-spark-dot';
+          var ang = (Math.PI * 2 * i) / 11 + (Math.random() - 0.5) * 0.45;
+          var dist = 22 + Math.random() * 22;
+          var sz = 2.8 + Math.random() * 2.4;
+          var col = pal[i % pal.length];
+          dot.style.left = ox + 'px';
+          dot.style.top = oy + 'px';
+          dot.style.width = sz.toFixed(1) + 'px';
+          dot.style.height = sz.toFixed(1) + 'px';
+          dot.style.background = col;
+          dot.style.boxShadow = '0 0 8px ' + col;
+          dot.style.setProperty('--tx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+          dot.style.setProperty('--ty', (Math.sin(ang) * dist).toFixed(1) + 'px');
+          dot.style.setProperty('--dur', (0.46 + Math.random() * 0.30).toFixed(2) + 's');
+          layer.appendChild(dot);
+          (function (d) { setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850); })(dot);
+        }
+      }
+
+      function toggleTheme(btnEl) {
+        state.isDark = !state.isDark;
+        var mode = state.isDark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', mode);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', state.isDark ? '#070b14' : '#eef2f7');
+        if (btnEl) {
+          btnEl.setAttribute('aria-pressed', state.isDark ? 'true' : 'false');
+          spawnThemeSparkleBurst(btnEl, state.isDark);
+        }
+        try {
+          localStorage.setItem('rjcloud_theme_v3', mode);
+          localStorage.setItem('rjcloud_theme_v2', mode);
+        } catch (_) {}
+        if (fxCtrl && typeof fxCtrl.setTheme === 'function') {
+          try { fxCtrl.setTheme(state.isDark); } catch (_) {}
+        }
+      }
+
+      function setLanguage(nextLang) {
+        var lang = nextLang === 'en' ? 'en' : 'th';
+        state.lang = lang;
+        document.documentElement.setAttribute('lang', lang);
+        try { localStorage.setItem('rjcloud_lang_v2', lang); } catch (_) {}
+        try { window.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang, source: 'aiskilllab' } })); } catch (_) {}
+        renderActivePhase();
+      }
+
+      function clearEmotionBeats() {
+        for (var i = 0; i < beatTimers.length; i++) {
+          clearTimeout(beatTimers[i]);
+        }
+        beatTimers = [];
       }
 
       function getBrain() { return window.RJCLOUD_SKILLLAB_BRAIN || null; }
@@ -732,75 +830,94 @@
           .trim();
       }
 
-      /* ======================================================================
-       * THEME & LANGUAGE SYNC (WITH SPARKLE BURST)
-       * ====================================================================== */
-      function spawnSparkleBurst(btnEl, toDark) {
-        if (!btnEl) return;
-        var layer = btnEl.querySelector('.sw-spark-layer');
-        if (!layer) return;
-        var rect = btnEl.getBoundingClientRect();
-        var ox = toDark ? (rect.height * 0.5) : (rect.width - rect.height * 0.5);
-        var oy = rect.height * 0.5;
-        var pal = toDark ? ['#e0e7ff', '#a5b4fc', '#7dd3fc', '#ffffff'] : ['#fef08a', '#fbbf24', '#fb923c', '#ffffff'];
-        for (var i = 0; i < 10; i++) {
-          var dot = document.createElement('span');
-          dot.className = 'sw-spark-dot';
-          var ang = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
-          var dist = 20 + Math.random() * 20;
-          var sz = 2.6 + Math.random() * 2.2;
-          dot.style.left = ox + 'px'; dot.style.top = oy + 'px';
-          dot.style.width = sz.toFixed(1) + 'px'; dot.style.height = sz.toFixed(1) + 'px';
-          dot.style.background = pal[i % pal.length];
-          dot.style.setProperty('--tx', (Math.cos(ang) * dist).toFixed(1) + 'px');
-          dot.style.setProperty('--ty', (Math.sin(ang) * dist).toFixed(1) + 'px');
-          layer.appendChild(dot);
-          (function (d) { setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 750); })(dot);
+      function startLipSyncLoop() {
+        if (lipSyncLoopRaf) return;
+        function tickLipSync() {
+          if (!state.isSpeaking) {
+            lipSyncLoopRaf = 0;
+            currentVoiceLevel = 0;
+            pushLipSyncToFx(0);
+            return;
+          }
+          updateVoiceLevelMeter();
+          lipSyncLoopRaf = requestAnimationFrame(tickLipSync);
         }
+        lipSyncLoopRaf = requestAnimationFrame(tickLipSync);
       }
 
-      function toggleTheme(btnEl) {
-        state.isDark = !state.isDark;
-        var mode = state.isDark ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', mode);
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', state.isDark ? '#070b14' : '#eef2f7');
-        try { localStorage.setItem('rjcloud_theme_v3', mode); localStorage.setItem('rjcloud_theme_v2', mode); } catch (_) {}
-        if (btnEl) spawnSparkleBurst(btnEl, state.isDark);
-        if (fxCtrl && typeof fxCtrl.setTheme === 'function') {
-          try { fxCtrl.setTheme(state.isDark); } catch (_) {}
+      function stopLipSyncLoop() {
+        if (lipSyncLoopRaf) {
+          cancelAnimationFrame(lipSyncLoopRaf);
+          lipSyncLoopRaf = 0;
         }
-        renderActivePhase();
+        currentVoiceLevel = 0;
+        pushLipSyncToFx(0);
       }
 
-      function setLanguage(nextLang) {
-        var lang = nextLang === 'en' ? 'en' : 'th';
-        if (lang === state.lang) return;
-        state.lang = lang;
-        document.documentElement.setAttribute('lang', lang);
-        try { localStorage.setItem('rjcloud_lang_v2', lang); } catch (_) {}
-        renderActivePhase();
+      function updateVoiceLevelMeter() {
+        if (!state.isSpeaking) {
+          currentVoiceLevel = 0;
+          pushLipSyncToFx(0);
+          return 0;
+        }
+        var ae = getAudioEngine();
+        var lvl = 0;
+        if (ae && typeof ae.getLiveVoiceLevel === 'function') {
+          var rawAe = Number(ae.getLiveVoiceLevel());
+          if (rawAe > 0.005) lvl = Math.max(0, Math.min(1, rawAe));
+        }
+        if (lvl === 0 && lipSyncAnalyser && lipSyncDataArr) {
+          try {
+            lipSyncAnalyser.getByteTimeDomainData(lipSyncDataArr);
+            var sumSq = 0;
+            for (var i = 0; i < lipSyncDataArr.length; i++) {
+              var norm = (lipSyncDataArr[i] - 128) / 128;
+              sumSq += norm * norm;
+            }
+            var rms = Math.sqrt(sumSq / lipSyncDataArr.length);
+            if (rms > 0.004) lvl = Math.max(0, Math.min(1, rms * 4.2));
+          } catch (_) {}
+        }
+        if (lvl === 0) {
+          // Natural syllable envelope fallback when SpeechSynthesis or CORS-restricted audio plays
+          var t = performance.now() * 0.001;
+          var env = Math.abs(Math.sin(t * 7.8) * Math.cos(t * 3.2)) + 0.14 * Math.abs(Math.sin(t * 14.5));
+          lvl = Math.max(0.10, Math.min(0.88, env * 0.78));
+        }
+        currentVoiceLevel = currentVoiceLevel * 0.42 + lvl * 0.58;
+        pushLipSyncToFx(currentVoiceLevel);
+        return currentVoiceLevel;
       }
 
-      function renderSparkleSwitchHtml(idAttr) {
-        return (
-          '<button type="button" id="' + idAttr + '" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด" aria-pressed="' + (state.isDark ? 'true' : 'false') + '">' +
-            '<span class="sw-aura" aria-hidden="true"></span>' +
-            '<span class="sw-thumb" aria-hidden="true">' +
-              '<span class="sw-icon-sun"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>' +
-              '<span class="sw-icon-moon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>' +
-            '</span>' +
-            '<span class="sw-spark-layer" aria-hidden="true"></span>' +
-          '</button>'
-        );
+      function attachAudioLipSyncAnalyser(audioElement) {
+        if (!audioElement) return;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!lipSyncCtx) lipSyncCtx = new AC();
+          if (lipSyncCtx.state === 'suspended') {
+            lipSyncCtx.resume().catch(function () {});
+          }
+          if (!lipSyncSourceNode) {
+            lipSyncSourceNode = lipSyncCtx.createMediaElementSource(audioElement);
+            lipSyncAnalyser = lipSyncCtx.createAnalyser();
+            lipSyncAnalyser.fftSize = 256;
+            lipSyncDataArr = new Uint8Array(lipSyncAnalyser.fftSize);
+            lipSyncSourceNode.connect(lipSyncAnalyser);
+            lipSyncAnalyser.connect(lipSyncCtx.destination);
+          }
+        } catch (_) {}
       }
 
-      /* ======================================================================
-       * 24kHz STUDIO AUDIO, RMS LIP-SYNC & MID-SENTENCE EMOTION BEATS
-       * ====================================================================== */
-      function clearEmotionBeats() {
-        beatTimers.forEach(function (tm) { clearTimeout(tm); });
-        beatTimers = [];
+      function pushLipSyncToFx(level) {
+        var lv = Math.max(0, Math.min(1, Number(level) || 0));
+        window.__RJ_NICHA_VOICE_LEVEL = lv;
+        if (!fxCtrl) return;
+        try {
+          if (typeof fxCtrl.setVoiceLevel === 'function') fxCtrl.setVoiceLevel(lv);
+          else if (typeof fxCtrl.setLipSync === 'function') fxCtrl.setLipSync(lv);
+          else if (typeof fxCtrl.updateVoiceEnergy === 'function') fxCtrl.updateVoiceEnergy(lv);
+        } catch (_) {}
       }
 
       function applyFxAffect(affect) {
@@ -830,6 +947,9 @@
       function unlockVoiceOnGesture() {
         var ae = getAudioEngine();
         if (ae && typeof ae.unlock === 'function') { try { ae.unlock(); } catch (_) {} }
+        if (voiceAudioEl) {
+          attachAudioLipSyncAnalyser(voiceAudioEl);
+        }
         if (!voiceAudioEl) return;
         try {
           voiceAudioEl.muted = true;
@@ -851,6 +971,7 @@
       function stopSpeech() {
         voiceToken += 1;
         state.isSpeaking = false;
+        stopLipSyncLoop();
         clearEmotionBeats();
         var ae = getAudioEngine();
         if (ae && typeof ae.stopActive === 'function') { try { ae.stopActive(); } catch (_) {} }
@@ -868,6 +989,7 @@
         stopSpeech();
         var tok = ++voiceToken;
         state.isSpeaking = true;
+        startLipSyncLoop();
         if (fxCtrl && typeof fxCtrl.setSpeaking === 'function') { try { fxCtrl.setSpeaking(true); } catch (_) {} }
         if (affect && Array.isArray(affect.emotionBeats) && affect.emotionBeats.length > 0) scheduleEmotionBeats(affect.emotionBeats);
         else if (affect) applyFxAffect(affect);
@@ -876,6 +998,7 @@
         var finish = function () {
           if (voiceToken !== tok) return;
           state.isSpeaking = false;
+          stopLipSyncLoop();
           clearEmotionBeats();
           if (fxCtrl && typeof fxCtrl.setSpeaking === 'function') { try { fxCtrl.setSpeaking(false); } catch (_) {} }
           if (prosodyTracker && typeof prosodyTracker.markNichaFinished === 'function') prosodyTracker.markNichaFinished();
@@ -905,7 +1028,7 @@
           } catch (_) {}
         }
 
-        // 2. Direct Cloudflare Worker 24kHz TTS
+        // 2. Direct Cloudflare Worker 24kHz TTS with WebAudio RMS Lip-Sync Analyser
         if (window.__RJ_IS_REAL_HOST) {
           try {
             var res = await fetch(WORKER_URL, {
@@ -918,6 +1041,7 @@
               var data = JSON.parse((await res.text()) || '{}');
               var b64 = (data.inlineData && data.inlineData.data) || data.audioBase64 || '';
               if (b64 && voiceAudioEl) {
+                attachAudioLipSyncAnalyser(voiceAudioEl);
                 await new Promise(function (resolve) {
                   voiceAudioEl.muted = false;
                   voiceAudioEl.volume = 0.98;
@@ -933,7 +1057,7 @@
           } catch (_) {}
         }
 
-        // 3. Browser SpeechSynthesis preview fallback
+        // 3. Browser SpeechSynthesis preview fallback (with syllable lip-sync envelope)
         if ('speechSynthesis' in window) {
           try {
             var u = new SpeechSynthesisUtterance(clean);
@@ -975,8 +1099,7 @@
               isDark: state.isDark,
               lang: state.lang,
               getVoiceLevel: function () {
-                var ae = getAudioEngine();
-                return (ae && typeof ae.getLiveVoiceLevel === 'function') ? ae.getLiveVoiceLevel() : (state.isSpeaking ? 0.52 : 0);
+                return state.isSpeaking ? updateVoiceLevelMeter() : 0;
               }
             };
 
@@ -1155,6 +1278,8 @@
         var headRig = new THREE.Group();
         headRig.position.set(0, 1.24, -0.08);
         var glbLoaded = false;
+        var glbJawMeshes = [];
+        var glbHeadBone = null;
 
         // Articulated Fallback Avatar (disposed automatically when real GLB loads)
         var fallbackGrp = new THREE.Group();
@@ -1179,6 +1304,21 @@
             nichaRoot.remove(fallbackGrp);
             var model = gltf.scene;
             model.position.set(0, 0.02, -0.06);
+            model.traverse(function (obj) {
+              if (obj.isMesh && obj.morphTargetDictionary && obj.morphTargetInfluences) {
+                var dict = obj.morphTargetDictionary;
+                var jawKeys = ['jawOpen', 'mouthOpen', 'viseme_aa', 'V_Open', 'Mouth_Open'];
+                for (var k = 0; k < jawKeys.length; k++) {
+                  if (typeof dict[jawKeys[k]] === 'number') {
+                    glbJawMeshes.push({ mesh: obj, idx: dict[jawKeys[k]] });
+                    break;
+                  }
+                }
+              }
+              if (obj.isBone && !glbHeadBone && /head/i.test(obj.name || '') && !/top|end/i.test(obj.name || '')) {
+                glbHeadBone = obj;
+              }
+            });
             nichaRoot.add(model);
           }, undefined, function () {});
         }
@@ -1211,13 +1351,26 @@
           var cm = new Date().getMinutes();
           if (cm !== lastClockMin) { lastClockMin = cm; paintClock(); }
 
-          // Gaze Tracking, Avert Gaze, Thinking & Lip-Sync on Fallback Rig
-          if (!glbLoaded) {
-            var desiredPitch = gazeTargetMode === 'avert_down' ? 0.24 : (thinkingNow ? -0.10 : 0.03);
-            var desiredYaw = gazeTargetMode === 'avert_side' ? 0.34 : Math.atan2(camera.position.x, camera.position.z) * 0.45;
+          // Gaze Tracking, Avert Gaze, Thinking & Real-Time Audio Lip-Sync (Both GLB & Fallback)
+          updateVoiceLevelMeter();
+          var desiredPitch = gazeTargetMode === 'avert_down' ? 0.24 : (thinkingNow ? -0.10 : 0.03);
+          var desiredYaw = gazeTargetMode === 'avert_side' ? 0.34 : Math.max(-0.42, Math.min(0.42, Math.atan2(camera.position.x, camera.position.z) * 0.45));
+
+          if (glbLoaded) {
+            for (var j = 0; j < glbJawMeshes.length; j++) {
+              var jm = glbJawMeshes[j];
+              var targetOpen = speakingNow ? Math.max(0.08, Math.min(0.85, currentVoiceLevel * 0.92)) : 0;
+              jm.mesh.morphTargetInfluences[jm.idx] += (targetOpen - jm.mesh.morphTargetInfluences[jm.idx]) * 0.38;
+            }
+            if (glbHeadBone) {
+              glbHeadBone.rotation.x += (desiredPitch - glbHeadBone.rotation.x) * 0.06;
+              glbHeadBone.rotation.y += (desiredYaw - glbHeadBone.rotation.y) * 0.06;
+            }
+          } else {
             headRig.rotation.x += (desiredPitch - headRig.rotation.x) * 0.07;
             headRig.rotation.y += (desiredYaw - headRig.rotation.y) * 0.07;
-            mouthMesh.scale.y = speakingNow ? (0.35 + Math.abs(Math.sin(t * 14)) * 0.95) : 0.32;
+            var lipScale = speakingNow ? (0.32 + Math.max(0.15, currentVoiceLevel) * 1.15) : 0.32;
+            mouthMesh.scale.y += (lipScale - mouthMesh.scale.y) * 0.35;
             torso.position.y = 0.86 + Math.sin(t * 2.0) * 0.007;
           }
 
@@ -1240,7 +1393,8 @@
             if (aff.gazeMode) gazeTargetMode = aff.gazeMode;
           },
           setGaze: function (g) { gazeTargetMode = g || 'auto'; },
-          setSpeaking: function (b) { speakingNow = Boolean(b); },
+          setSpeaking: function (b) { speakingNow = Boolean(b); if (!b) mouthMesh.scale.y = 0.32; },
+          setVoiceLevel: function (lv) { currentVoiceLevel = Math.max(0, Math.min(1, Number(lv) || 0)); },
           setThinking: function (b) { thinkingNow = Boolean(b); },
           setListening: function () {},
           triggerProp: function (kind) {
@@ -2407,3 +2561,4 @@
   </script>
 </body>
 </html>
+```
