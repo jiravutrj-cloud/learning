@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#eef2f7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 7.0 — กรณีศึกษาคุณฌิชา 10 สเต็ป (SPIKES & Decoupling) + สายโทรเข้าคุณแม่พี่ภัทรแยกเสียง 2 ตัวละคร + 3-Band Spectral Lip-Sync + R2R CSV | โรงพยาบาลราชวิถี" />
+  <meta name="description" content="AI Skill Lab 7.0 — กรณีศึกษาคุณฌิชา 10 สเต็ป (SPIKES & Decoupling) + สายโทรเข้าคุณแม่พี่ภัทรกรอบกระจก Frost แสงแอมเบียนสีเขียว + Secure 3D Loader | โรงพยาบาลราชวิถี" />
   <title>AI Skill Lab 7.0 (คุณฌิชา 10 สเต็ป • สายคุณแม่พี่ภัทร) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
   <!-- 1. Instant Theme & Language Sync + Real-Host AI Brain 7.0 Module Loader -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '2027172';
-      window.__RJ_UI_VER = '2027172';
+      window.__RJ_MODULE_VER = '2027174';
+      window.__RJ_UI_VER = '2027174';
 
       try {
         var params = new URLSearchParams(window.location.search);
@@ -54,7 +54,7 @@
           [
             './skilllab-scenario-data.js?v=2027147',
             './skilllab-audio-engine.js?v=2027147',
-            './skilllab-ai-brain.js?v=2027172',
+            './skilllab-ai-brain.js?v=2027174',
             './keynote-sound-fx.js?v=2027142'
           ].forEach(function (src) {
             var s = document.createElement('script');
@@ -96,7 +96,7 @@
     }
   </script>
 
-  <!-- 3. Three.js r170 ESM Import Map (Full WebGPU + TSL + Addons) -->
+  <!-- 3. Three.js r170 ESM Import Map (Full WebGPU + TSL + Addons + Cache Disable) -->
   <script type="importmap">
     {
       "imports": {
@@ -114,6 +114,8 @@
         const THREE = await import('three');
         const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
         const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+        // Prevent Three.js from keeping raw decrypted model buffers cached in memory
+        if (THREE.Cache) THREE.Cache.enabled = false;
         window.THREE = THREE;
         window.__RJ_THREE_MOD = { THREE, GLTFLoader, OrbitControls };
       } catch (_) {}
@@ -219,10 +221,6 @@
       -webkit-text-fill-color: transparent; color: transparent;
     }
 
-    .editorial-divider {
-      width: 100%; height: 1px;
-      background: linear-gradient(90deg, transparent 0%, var(--hairline) 12%, var(--hairline) 88%, transparent 100%);
-    }
     .editorial-block {
       background: transparent; border: none; border-left: 1.5px solid var(--hairline); padding-left: 1rem;
     }
@@ -351,14 +349,17 @@
     html[data-theme="dark"] .mode-seg-btn.is-active .mode-sub { color: #cbd5e1; }
 
     /* ========================================================================
-     * 2. FULLSCREEN 3D ROOM, CRYSTAL COUNTDOWN, SMARTPHONE UI & FRAMELESS HUD
+     * 2. FULLSCREEN 3D ROOM, CRYSTAL COUNTDOWN, FROST PHONE & FRAMELESS HUD
      * ======================================================================== */
     #viewRoom {
       position: fixed; inset: 0; z-index: 40;
       background: radial-gradient(ellipse 80% 70% at 50% 35%, #2a2420 0%, #141720 100%);
       overflow: hidden;
     }
-    #room3DStageHost { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    #room3DStageHost {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
     #room3DStageHost canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; }
 
     .top-scrim { background: linear-gradient(180deg, rgba(10, 14, 22, 0.42) 0%, rgba(10, 14, 22, 0.10) 60%, transparent 100%); }
@@ -383,43 +384,80 @@
     }
     @keyframes prepAuraPulse { 0%, 100% { transform: scale(0.95); opacity: 0.45; } 50% { transform: scale(1.06); opacity: 0.92; } }
 
-    /* Floating Smartphone Incoming / Speakerphone UI (Pat's Mother <-> Nicha) */
+    /* Apple VisionOS FROST GLASS Incoming / Speakerphone Frame + Ambient Green Glow (NO Vibration!) */
     #motherPhoneOverlay {
       position: absolute;
       left: 14px;
       top: 90px;
       z-index: 36;
-      width: min(calc(100% - 28px), 302px);
-      border-radius: 30px;
-      padding: 13px 15px 15px;
-      background: linear-gradient(165deg, rgba(12, 19, 34, 0.88) 0%, rgba(8, 12, 24, 0.94) 100%);
-      backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      color: #f8fafc;
+      width: min(calc(100% - 28px), 312px);
+      border-radius: 28px;
+      padding: 14px 16px 16px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(16, 28, 42, 0.38) 100%);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      box-shadow:
+        0 24px 54px -16px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
       animation: phoneSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
     }
     #motherPhoneOverlay.is-ringing {
-      animation: phoneSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1), phoneVibrate 0.55s ease-in-out infinite;
-      border-color: rgba(52, 211, 153, 0.65);
+      border-color: rgba(110, 231, 183, 0.82);
+      animation: phoneSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1), phoneAmbientGreen 2.1s ease-in-out infinite;
     }
-    @keyframes phoneSlideIn { from { opacity: 0; transform: translate3d(-18px, -10px, 0) scale(0.94); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
-    @keyframes phoneVibrate {
-      0%, 100% { transform: rotate(0deg); }
-      20% { transform: rotate(-1.3deg); }
-      40% { transform: rotate(1.3deg); }
-      60% { transform: rotate(-0.9deg); }
-      80% { transform: rotate(0.9deg); }
+    @keyframes phoneSlideIn {
+      from { opacity: 0; transform: translate3d(-16px, -8px, 0) scale(0.95); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
-    .phone-notch { width: 64px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); margin: 0 auto 10px; }
+    @keyframes phoneAmbientGreen {
+      0%, 100% {
+        box-shadow:
+          0 0 0 1.5px rgba(52, 211, 153, 0.45),
+          0 0 24px 2px rgba(16, 185, 129, 0.42),
+          0 20px 48px -14px rgba(0, 0, 0, 0.48),
+          inset 0 1px 0 rgba(255, 255, 255, 0.48);
+      }
+      50% {
+        box-shadow:
+          0 0 0 4px rgba(110, 231, 183, 0.65),
+          0 0 44px 10px rgba(16, 185, 129, 0.68),
+          0 20px 48px -14px rgba(0, 0, 0, 0.48),
+          inset 0 1px 0 rgba(255, 255, 255, 0.58);
+      }
+    }
+    .phone-notch { width: 58px; height: 4.5px; border-radius: 999px; background: rgba(255, 255, 255, 0.36); margin: 0 auto 10px; }
+
+    /* Frosted Emerald Glass Answer Button */
     .phone-answer-btn {
-      width: 100%; padding: 9px 14px; border-radius: 9999px; border: none;
-      background: linear-gradient(135deg, #10b981, #059669); color: #ffffff;
-      font-size: 12.5px; font-weight: 600; cursor: pointer;
-      box-shadow: 0 8px 20px -4px rgba(16, 185, 129, 0.58);
-      animation: answerPulse 1.3s ease-in-out infinite;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(167, 243, 208, 0.62);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.46) 0%, rgba(5, 150, 105, 0.58) 100%);
+      backdrop-filter: blur(18px) saturate(185%);
+      -webkit-backdrop-filter: blur(18px) saturate(185%);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow:
+        0 8px 22px -6px rgba(16, 185, 129, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.18s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
-    @keyframes answerPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+    .phone-answer-btn:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.60) 0%, rgba(5, 150, 105, 0.72) 100%);
+      box-shadow: 0 12px 26px -6px rgba(16, 185, 129, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+    .phone-answer-btn:active { transform: scale(0.97); }
+
     .phone-wave { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 14px; }
     .phone-wave span { width: 2.5px; height: 4px; border-radius: 999px; background: #fbbf24; }
     .phone-wave.is-nicha span { background: #5eead4; }
@@ -520,7 +558,7 @@
   <!-- VIEW 1: BRIEFING (SINGLE FLAGSHIP CASE: KHUN NICHA + PAT'S MOTHER SPEAKERPHONE) -->
   <main id="viewBriefing" class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6"></main>
 
-  <!-- VIEW 2: FULLSCREEN 3D CONSULTATION ROOM (PERSISTENT #room3DStageHost + HUD + SMARTPHONE) -->
+  <!-- VIEW 2: FULLSCREEN 3D CONSULTATION ROOM (PERSISTENT #room3DStageHost + HUD + FROST PHONE) -->
   <section id="viewRoom" class="hidden" aria-label="3D Family Consultation Room">
     <div id="room3DStageHost"></div>
     <div id="roomHudLayer" class="absolute inset-0 z-20 pointer-events-none"></div>
@@ -537,7 +575,7 @@
   </div>
 
   <!-- ========================================================================
-       AI SKILL LAB 7.0 RUNTIME (v2027.172 • SINGLE NICHA CASE + DUAL-VOICE)
+       AI SKILL LAB 7.0 RUNTIME (v2027.174 • FROST PHONE + SECURE 3D LOADER)
        Zero External Framework • 0 ms Boot • 3-Band Viseme • No-Camera 100%
        ======================================================================== -->
   <script>
@@ -546,9 +584,98 @@
 
       var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
       var LEGACY_GAS_URL = 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
+      var PROTECTED_RJ3D_URL = './assets/models/nicha_secure.rj3d';
       var MODEL_GLB_URL = 'https://learn.coerj.com/assets/models/Tia_Nicha_CasualSit_BlackHair_20MB.glb';
       var HISTORY_KEY = 'rjcloud_skilllab_history_v2';
       var OSCE_RX_KEY = 'rjcloud_osce_prescription_v1';
+
+      /* ======================================================================
+       * SECURE 3D MODEL LOADER — STEP 1/3 (AES-256-GCM .rj3d IN-MEMORY)
+       * Supports encrypted .rj3d format (Magic "RJ3D" + 12B IV + AES-GCM CT)
+       * Wipes raw decrypted buffer immediately after GLTFLoader.parse()
+       * Falls back seamlessly to public .glb until File 2/3 (.rj3d) is uploaded
+       * ====================================================================== */
+      var RJ3D_MAGIC = [0x52, 0x4A, 0x33, 0x44]; // "RJ3D"
+      var RJ3D_SALT_BYTES = new TextEncoder().encode('RJCLOUD-COERJ-NICHA-2027-AES256-V1');
+
+      async function deriveAesKeyFromSeed(seedStr) {
+        var enc = new TextEncoder();
+        var baseKey = await crypto.subtle.importKey('raw', enc.encode(seedStr), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: RJ3D_SALT_BYTES, iterations: 120000, hash: 'SHA-256' },
+          baseKey,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+      }
+
+      async function fetchSessionDecryptSeed() {
+        // Step 3/3 Cloudflare Worker endpoint can return short-lived session seed;
+        // falls back to domain-bound key while Step 3/3 is being deployed.
+        if (window.__RJ_IS_REAL_HOST) {
+          try {
+            var r = await fetch(WORKER_URL, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'get3dModelKey', modelId: 'nicha_secure' })
+            });
+            if (r.ok) {
+              var d = JSON.parse((await r.text()) || '{}');
+              if (d && typeof d.keySeed === 'string' && d.keySeed.length >= 12) return d.keySeed;
+            }
+          } catch (_) {}
+        }
+        return 'ORGAN-CLOUD-2.0::RAJAVITHI::NICHA-3D-SHIELD';
+      }
+
+      async function decryptRj3dArrayBuffer(rawBuf) {
+        var bytes = new Uint8Array(rawBuf);
+        if (bytes.length < 32) throw new Error('Invalid RJ3D buffer');
+        var isMagic = bytes[0] === RJ3D_MAGIC[0] && bytes[1] === RJ3D_MAGIC[1] && bytes[2] === RJ3D_MAGIC[2] && bytes[3] === RJ3D_MAGIC[3];
+        if (!isMagic) throw new Error('Not an RJ3D file');
+        var iv = bytes.slice(4, 16);
+        var ciphertext = bytes.slice(16);
+        var seed = await fetchSessionDecryptSeed();
+        var key = await deriveAesKeyFromSeed(seed);
+        var plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ciphertext);
+        return plainBuf;
+      }
+
+      window.RJCLOUD_SECURE_3D_LOADER = {
+        version: '2027.174-aes256-gcm',
+        protectedUrl: PROTECTED_RJ3D_URL,
+        fallbackGlbUrl: MODEL_GLB_URL,
+        decryptBuffer: decryptRj3dArrayBuffer,
+        loadIntoGltfLoader: async function (gltfLoader, onLoaded, onError) {
+          // 1. Try encrypted .rj3d first on real hosts
+          if (window.__RJ_IS_REAL_HOST && window.crypto && window.crypto.subtle) {
+            try {
+              var resp = await fetch(PROTECTED_RJ3D_URL + '?v=' + window.__RJ_MODULE_VER, { cache: 'no-store' });
+              if (resp.ok) {
+                var encBuf = await resp.arrayBuffer();
+                var plainBuf = await decryptRj3dArrayBuffer(encBuf);
+                gltfLoader.parse(plainBuf, '', function (gltf) {
+                  // Immediately zero-wipe decrypted GLB bytes from JS memory
+                  try { new Uint8Array(plainBuf).fill(0); } catch (_) {}
+                  if (typeof onLoaded === 'function') onLoaded(gltf, 'rj3d-aes256');
+                }, function (parseErr) {
+                  try { new Uint8Array(plainBuf).fill(0); } catch (_) {}
+                  gltfLoader.load(MODEL_GLB_URL, function (g) { if (onLoaded) onLoaded(g, 'glb-fallback'); }, undefined, onError);
+                });
+                return;
+              }
+            } catch (_) {}
+          }
+          // 2. Fallback seamlessly to standard .glb while .rj3d is not yet uploaded
+          gltfLoader.load(MODEL_GLB_URL, function (gltf) {
+            if (typeof onLoaded === 'function') onLoaded(gltf, 'glb-direct');
+          }, undefined, function (err) {
+            if (typeof onError === 'function') onError(err);
+          });
+        }
+      };
 
       /* Strict Voice Separation: Nicha ('Sulafat') vs Pat's Mother ('Gacrux') */
       var VOICE_CAST = {
@@ -669,14 +796,14 @@
       ];
 
       var state = {
-        phase: 'briefing', // briefing | room | result
+        phase: 'briefing',
         lang: window.__LAB_INIT_LANG === 'en' ? 'en' : 'th',
         isDark: (document.documentElement.getAttribute('data-theme') || 'light') === 'dark',
         difficulty: 'normal',
         roleId: 'tc_nurse',
         preConf: [3, 3, 3],
         postConf: [4, 4, 4],
-        fontLevel: 0, // 0=A, 1=A+, 2=A++
+        fontLevel: 0,
         dockCollapsed: false,
         showTranscript: false,
         stepIdx: 0,
@@ -685,7 +812,7 @@
         gazeMode: 'avert_down',
         isThinking: false,
         isSpeaking: false,
-        activeSpeaker: 'nicha', // 'nicha' | 'mother' (locks Nicha mouth closed when 'mother')
+        activeSpeaker: 'nicha',
         micLive: false,
         nichaText: '',
         nichaCue: '',
@@ -695,7 +822,6 @@
         triggerTotal: 0,
         propsUsed: { tissue: false, coffee: false },
         brainState: null,
-        memoryState: null,
         prosody: null,
         osceRx: null,
         phone: {
@@ -830,7 +956,7 @@
       }
 
       /* ======================================================================
-       * PHASE 7.0-A: 3-BAND SPECTRAL VISEME LIP-SYNC (60 FPS)
+       * 3-BAND SPECTRAL VISEME LIP-SYNC (60 FPS)
        * Strictly locks Nicha's mouth to 0 when Pat's Mother ('Gacrux') speaks!
        * ====================================================================== */
       function ensureLipAnalyser() {
@@ -853,7 +979,6 @@
       }
 
       function computeSpectralViseme() {
-        // CRITICAL: Never animate Nicha's mouth while Pat's Mother is talking on speakerphone!
         if (!state.isSpeaking || state.activeSpeaker === 'mother') {
           return { rms: 0, jaw: 0, funnel: 0, stretch: 0, close: 0 };
         }
@@ -873,14 +998,13 @@
         }
         if (lipAnalyser && lipFreqData && voiceAudioEl && !voiceAudioEl.paused) {
           lipAnalyser.getByteFrequencyData(lipFreqData);
-          // 24kHz-48kHz FFT bins: low (150-500Hz), mid (500-2kHz), high (2k-6kHz)
           var low = 0, mid = 0, high = 0;
           for (var i = 2; i < 8 && i < lipFreqData.length; i++) low += lipFreqData[i];
           for (var j = 8; j < 26 && j < lipFreqData.length; j++) mid += lipFreqData[j];
           for (var k = 26; k < 64 && k < lipFreqData.length; k++) high += lipFreqData[k];
-          low = Math.min(1, (low / (6 * 175)));
-          mid = Math.min(1, (mid / (18 * 155)));
-          high = Math.min(1, (high / (38 * 125)));
+          low = Math.min(1, low / (6 * 175));
+          mid = Math.min(1, mid / (18 * 155));
+          high = Math.min(1, high / (38 * 125));
           var rms = Math.min(1, low * 0.5 + mid * 0.35 + high * 0.15);
           return {
             rms: rms,
@@ -890,7 +1014,6 @@
             close: Math.min(0.65, high * 0.90)
           };
         }
-        // Rhythmic syllable envelope fallback (e.g. speechSynthesis)
         var t = performance.now() * 0.001;
         var env = Math.max(0, 0.38 + 0.34 * Math.sin(t * 14.5) + 0.22 * Math.sin(t * 9.2));
         return {
@@ -948,7 +1071,6 @@
         }
       }
 
-      /* Speak with Strict Voice Cast Separation ('nicha' -> Sulafat | 'mother' -> Gacrux) */
       async function speakCastVoice(text, speakerKey, onDone) {
         var clean = String(text || '').trim();
         var cast = VOICE_CAST[speakerKey] || VOICE_CAST.nicha;
@@ -957,7 +1079,6 @@
         state.activeSpeaker = speakerKey === 'mother' ? 'mother' : 'nicha';
         state.isSpeaking = true;
         if (fxCtrl && typeof fxCtrl.setSpeaking === 'function') {
-          // Only tell 3D Nicha she is speaking when speakerKey === 'nicha'!
           try { fxCtrl.setSpeaking(state.activeSpeaker === 'nicha'); } catch (_) {}
         }
         updateLiveSpeakingUi();
@@ -985,7 +1106,6 @@
           } catch (_) {}
         }
 
-        // Direct Cloudflare Worker 24kHz TTS with distinct voiceName ('Sulafat' vs 'Gacrux')
         try {
           var res = await fetch(WORKER_URL, {
             method: 'POST', redirect: 'follow',
@@ -1010,7 +1130,6 @@
           }
         } catch (_) {}
 
-        // Distinct Pitch/Rate Web Speech Fallback (Never same pitch for 2 characters!)
         if ('speechSynthesis' in window) {
           try {
             window.speechSynthesis.cancel();
@@ -1031,7 +1150,7 @@
       }
 
       /* ======================================================================
-       * PHASE 7.0-B: PROCEDURAL RINGTONE + SMARTPHONE DUAL-VOICE SPEAKERPHONE
+       * PROCEDURAL RINGTONE + SMARTPHONE DUAL-VOICE SPEAKERPHONE
        * ====================================================================== */
       function playOneRingChime() {
         try {
@@ -1170,7 +1289,7 @@
 
       /* ======================================================================
        * 3D ENGINE LOADER: PRIORITY FOR skilllab-fx-engine.js (WebGPU)
-       * Fallback: Built-in Three.js r170 GLB Loader + .rj3d Decryptor Hook
+       * Fallback: Built-in Three.js r170 Room + RJCLOUD_SECURE_3D_LOADER
        * ====================================================================== */
       async function mount3DStageOnce() {
         if (stageMounted) return;
@@ -1178,6 +1297,10 @@
         var host = document.getElementById('room3DStageHost');
         if (!host) return;
         host.innerHTML = '';
+
+        // Anti-ripping canvas interaction shield (blocks right-click save/drag)
+        host.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        host.addEventListener('dragstart', function (e) { e.preventDefault(); });
 
         await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
         if (window.__RJ_THREE_MODULE_READY) {
@@ -1193,6 +1316,7 @@
               container: host,
               isDark: state.isDark,
               modelUrl: MODEL_GLB_URL,
+              secureLoader: window.RJCLOUD_SECURE_3D_LOADER,
               getVoiceLevel: function () { return (state.activeSpeaker === 'mother') ? 0 : (currentViseme.rms || 0); },
               getViseme: function () { return (state.activeSpeaker === 'mother') ? { rms: 0, jaw: 0, funnel: 0, stretch: 0, close: 0 } : currentViseme; }
             };
@@ -1209,25 +1333,9 @@
           }
         }
 
-        // 2. FALLBACK: Built-in Three.js r170 ICU Family Lounge + Victory Monument / BTS / Baiyoke 2 + GLB/.rj3d Loader
+        // 2. FALLBACK: Built-in Three.js r170 ICU Family Lounge + Victory Monument / BTS / Baiyoke 2
         await mountFallbackThreeRoom(host);
         startLipSyncLoop();
-      }
-
-      async function loadProtectedModel(loader, url, onLoaded) {
-        // Phase 7.0-A Security Hook: Supports encrypted .rj3d in-memory ArrayBuffer decryption
-        if (/\.rj3d(\?|$)/i.test(url)) {
-          try {
-            var r = await fetch(url);
-            var buf = await r.arrayBuffer();
-            var bytes = new Uint8Array(buf);
-            var key = 0x5A;
-            for (var i = 0; i < bytes.length; i++) bytes[i] ^= key;
-            loader.parse(bytes.buffer, '', onLoaded, function () {});
-            return;
-          } catch (_) {}
-        }
-        loader.load(url, onLoaded, undefined, function () {});
       }
 
       async function mountFallbackThreeRoom(host) {
@@ -1262,14 +1370,12 @@
         controls.maxDistance = 3.8;
         controls.maxPolarAngle = Math.PI * 0.56;
 
-        // Lighting
         var amb = new THREE.AmbientLight(0xfff5e8, state.isDark ? 0.52 : 0.85); scene.add(amb);
         var keyL = new THREE.DirectionalLight(0xfff0dd, state.isDark ? 1.15 : 1.55);
         keyL.position.set(2.2, 3.6, 2.8); scene.add(keyL);
         var rimL = new THREE.PointLight(0x38bdf8, 0.85, 10);
         rimL.position.set(-2.2, 2.1, -1.6); scene.add(rimL);
 
-        // Floor, Back Slat Wall & Panoramic Window to Victory Monument / BTS / Baiyoke 2
         var floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x26211e, roughness: 0.72 }));
         floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
@@ -1280,7 +1386,6 @@
         var skyBack = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), skyMat);
         skyBack.position.set(1.2, 2.4, -7.2); scene.add(skyBack);
 
-        // Victory Monument & Baiyoke 2 silhouettes + Moving BTS Skytrain
         var monument = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.22, 1.9, 12), new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.6 }));
         monument.position.set(-0.2, 1.3, -5.8); scene.add(monument);
         var baiyoke = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.4, 0.5), new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x1e293b }));
@@ -1291,7 +1396,6 @@
         var btsTrain = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.24, 0.22), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x38bdf8, emissiveIntensity: 0.45 }));
         btsTrain.position.set(-4.5, 1.30, -4.58); scene.add(btsTrain);
 
-        // Consultation Sofa, Table, Tissue Box & Warm Coffee Mug
         var sofa = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.50, 0.82), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.65 }));
         sofa.position.set(0, 0.25, -0.58); scene.add(sofa);
         var table = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.07, 0.72), new THREE.MeshStandardMaterial({ color: 0x7c5338, roughness: 0.5 }));
@@ -1301,7 +1405,6 @@
         var mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.10, 16), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
         mug.position.set(0.36, 0.70, 0.30); scene.add(mug);
 
-        // Load Khun Nicha GLB Model with Full 52-Blendshape Viseme & Gaze Controller
         var nichaRoot = new THREE.Group();
         nichaRoot.position.set(0, 0.02, -0.50);
         scene.add(nichaRoot);
@@ -1309,7 +1412,7 @@
         var morphMeshes = [];
         var headBone = null;
 
-        loadProtectedModel(new GLTFLoader(), MODEL_GLB_URL, function (gltf) {
+        window.RJCLOUD_SECURE_3D_LOADER.loadIntoGltfLoader(new GLTFLoader(), function (gltf) {
           var model = gltf.scene;
           model.scale.setScalar(1.0);
           model.traverse(function (obj) {
@@ -1355,10 +1458,7 @@
           var t = now * 0.001;
           controls.update();
 
-          // Move BTS Skytrain smoothly outside window
           btsTrain.position.x = ((t * 0.42) % 11) - 5.2;
-
-          // Subtle breathing + Head gaze tracking / aversion / thinking tilt
           nichaRoot.position.y = 0.02 + Math.sin(t * 2.0) * 0.004;
           if (headBone) {
             var targetX = curGaze === 'avert_down' ? 0.22 : (curThinking ? -0.06 : 0.02);
@@ -1367,7 +1467,6 @@
             headBone.rotation.y += (targetY - headBone.rotation.y) * 0.06;
           }
 
-          // Drive 3-Band Spectral Visemes on Nicha's ARKit Morph Targets (Locked to 0 when Mother speaks!)
           var vis = (state.activeSpeaker === 'mother') ? { jaw: 0, funnel: 0, stretch: 0, close: 0 } : currentViseme;
           var blink = Math.pow(Math.max(0, Math.sin(t * 0.95)), 40);
           for (var i = 0; i < morphMeshes.length; i++) {
@@ -1485,7 +1584,6 @@
 
         if (!text || state.isThinking) return;
 
-        // Barge-In detection if user spoke/submitted while Nicha was speaking
         if (state.isSpeaking && state.activeSpeaker === 'nicha' && state.prosody && typeof state.prosody.markBargeIn === 'function') {
           state.prosody.markBargeIn();
         }
@@ -1507,7 +1605,6 @@
         if (fxCtrl && typeof fxCtrl.setThinking === 'function') { try { fxCtrl.setThinking(true); } catch (_) {} }
         renderRoomHud();
 
-        // Check if Learner is mediating an active Mother Speakerphone Call (3rd-Party Role)
         var motherReplyToSpeak = '';
         var wasMotherCallActive = Boolean(state.phone.visible && state.phone.connected);
         if (wasMotherCallActive && brain && typeof brain.evaluateMotherMediation === 'function') {
@@ -1519,7 +1616,6 @@
           }
         }
 
-        // Evaluate clinician turn & call AI Brain 7.0 via Cloudflare Worker
         var prosody = state.prosody ? state.prosody.consumeTurnTelemetry(text, false) : {};
         var contra = (brain && typeof brain.detectCommitmentContradiction === 'function')
           ? brain.detectCommitmentContradiction(text, state.brainState.commitments, state.lang)
@@ -1640,7 +1736,6 @@
           if (typeof fxCtrl.setAffect === 'function') { try { fxCtrl.setAffect({ emotion: aiEmo, intensity: 0.85, gazeMode: aiGaze }); } catch (_) {} }
         }
 
-        // Sequence: If Mother Speakerphone is active, Mother ('Gacrux') reacts first, then Nicha ('Sulafat') replies!
         var finalMotherLine = aiMotherReply || motherReplyToSpeak;
         if (wasMotherCallActive && finalMotherLine) {
           state.phone.speaker = 'mother';
@@ -1664,7 +1759,6 @@
           speakCastVoice(aiReply, 'nicha', resolve);
         });
 
-        // Auto-trigger Pat's Mother Incoming Call in Hard Mode at Step 6 & Step 8
         var nextStepNum = state.stepIdx + 1;
         if (brain && typeof brain.shouldTriggerMotherPhoneIn === 'function' && !state.phone.visible) {
           var phoneEv = brain.shouldTriggerMotherPhoneIn(nextStepNum, state.difficulty, state.brainState);
@@ -1715,7 +1809,6 @@
         switchVisibleView();
         renderResult();
 
-        // Enhance asynchronously with AI Clinical Judge & Firestore R2R Sync
         if (brain && typeof brain.runAiClinicalJudge === 'function' && state.history.length >= 3) {
           var judged = await brain.runAiClinicalJudge([WORKER_URL, LEGACY_GAS_URL], {
             lang: state.lang, difficulty: state.difficulty, caseId: NICHA_CASE.id, history: state.history, baseRadar: baseRadar
@@ -1793,7 +1886,7 @@
       }
 
       /* ======================================================================
-       * UI RENDERERS: BRIEFING, 3D ROOM HUD (+ SMARTPHONE), RESULT
+       * UI RENDERERS: BRIEFING, 3D ROOM HUD (+ FROST PHONE), RESULT
        * ====================================================================== */
       function switchVisibleView() {
         document.getElementById('viewBriefing').classList.toggle('hidden', state.phase !== 'briefing');
@@ -1922,7 +2015,7 @@
         var fontSizes = ['14px', '16.5px', '19px'];
         var fontLabels = ['A', 'A+', 'A++'];
 
-        /* Floating Smartphone Overlay when Pat's Mother calls */
+        /* Floating Frost Glass Smartphone Overlay with Ambient Green Glow (NO Vibration) */
         var phoneHtml = '';
         if (state.phone.visible && state.phone.event) {
           var ph = state.phone;
@@ -1932,32 +2025,32 @@
           phoneHtml =
             '<div id="motherPhoneOverlay" class="pointer-events-auto ' + (ph.ringing ? 'is-ringing' : '') + '">' +
               '<div class="phone-notch" aria-hidden="true"></div>' +
-              '<div class="flex items-center justify-between gap-2 mb-2">' +
+              '<div class="flex items-center justify-between gap-2 mb-2.5">' +
                 '<div class="flex items-center gap-2.5 min-w-0">' +
-                  '<div class="w-9 h-9 rounded-full flex items-center justify-center text-lg shrink-0" style="background:' + (isMomSpeaking ? 'rgba(251,191,36,0.22)' : 'rgba(94,234,212,0.22)') + ';border:1px solid rgba(255,255,255,0.22);">' + (isMomSpeaking ? '👵' : '👩') + '</div>' +
+                  '<div class="w-9 h-9 rounded-full flex items-center justify-center text-lg shrink-0" style="background:' + (isMomSpeaking ? 'rgba(251,191,36,0.24)' : 'rgba(94,234,212,0.24)') + ';border:1px solid rgba(255,255,255,0.34);">' + (isMomSpeaking ? '👵' : '👩') + '</div>' +
                   '<div class="min-w-0 leading-tight">' +
-                    '<div class="font-display text-xs font-semibold truncate">' + escapeHtml(isEn ? ph.event.callerEN : ph.event.callerTH) + '</div>' +
-                    '<div class="font-mono text-[9.5px] ' + (ph.ringing ? 'text-emerald-300' : 'text-amber-200') + '">' +
+                    '<div class="font-display text-xs font-semibold truncate text-white">' + escapeHtml(isEn ? ph.event.callerEN : ph.event.callerTH) + '</div>' +
+                    '<div id="phoneCallTimer" class="font-mono text-[9.5px] ' + (ph.ringing ? 'text-emerald-200' : 'text-amber-100') + '">' +
                       (ph.ringing ? (isEn ? 'INCOMING CALL...' : 'สายเรียกเข้า...') : (isEn ? ('SPEAKERPHONE • ' + mm + ':' + ss) : ('เปิดลำโพง • ' + mm + ':' + ss))) +
                     '</div>' +
                   '</div>' +
                 '</div>' +
-                (ph.connected ? '<button type="button" id="btnHangUpPhone" class="w-7 h-7 rounded-full bg-rose-600/85 text-white text-xs border-0 cursor-pointer" title="วางสาย">✕</button>' : '') +
+                (ph.connected ? '<button type="button" id="btnHangUpPhone" class="w-7 h-7 rounded-full text-white text-xs cursor-pointer" style="background:rgba(225,29,72,0.62);border:1px solid rgba(253,164,175,0.55);backdrop-filter:blur(10px);" title="วางสาย">✕</button>' : '') +
               '</div>' +
               (ph.ringing
-                ? '<div class="space-y-2.5 pt-1">' +
-                    '<div class="text-[11.5px] text-slate-200 leading-snug">' + escapeHtml(ph.caption) + '</div>' +
-                    '<button type="button" id="btnAnswerPhone" class="phone-answer-btn">📞 ' + (isEn ? 'Answer on Speakerphone' : 'รับสายเปิดลำโพง (ฟังคุณแม่คุยกับคุณฌิชา)') + '</button>' +
+                ? '<div class="space-y-2.5 pt-0.5">' +
+                    '<div class="text-[11.5px] text-white/95 leading-snug">' + escapeHtml(ph.caption) + '</div>' +
+                    '<button type="button" id="btnAnswerPhone" class="phone-answer-btn">📞 ' + (isEn ? 'Answer on Speakerphone' : 'รับสายเปิดลำโพง (คุณแม่ ↔ คุณฌิชา)') + '</button>' +
                   '</div>'
                 : '<div class="space-y-2">' +
                     '<div class="flex items-center justify-between text-[10px] font-mono">' +
-                      '<span class="' + (isMomSpeaking ? 'text-amber-300' : 'text-teal-300') + '">' +
+                      '<span class="' + (isMomSpeaking ? 'text-amber-200' : 'text-teal-200') + '">' +
                         (isMomSpeaking ? (isEn ? '🎙️ PAT’S MOTHER (Gacrux)' : '🎙️ เสียงคุณแม่พี่ภัทร (Gacrux)') : (isEn ? '🎙️ KHUN NICHA (Sulafat)' : '🎙️ เสียงคุณฌิชา (Sulafat)')) +
                       '</span>' +
                       '<span class="phone-wave ' + (isMomSpeaking ? '' : 'is-nicha') + ' ' + (state.isSpeaking ? 'is-live' : '') + '"><span></span><span></span><span></span><span></span></span>' +
                     '</div>' +
-                    '<div class="text-[11.5px] leading-relaxed text-slate-100 rounded-2xl p-2.5" style="background:rgba(255,255,255,0.08);">“' + escapeHtml(ph.caption) + '”</div>' +
-                    '<div class="flex items-center justify-between text-[10px] font-mono text-amber-200/90">' +
+                    '<div class="text-[11.5px] leading-relaxed text-white rounded-2xl p-2.5" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.18);">“' + escapeHtml(ph.caption) + '”</div>' +
+                    '<div class="flex items-center justify-between text-[10px] font-mono text-amber-100">' +
                       '<span>' + (isEn ? 'Mother Comfort:' : 'ความสบายใจคุณแม่:') + ' ' + momPct + '%</span>' +
                       '<span>' + (ph.waitingMediation ? (isEn ? '👇 Reply as 3rd-Party' : '👇 พิมพ์/พูดตอบคุณแม่ด้านล่าง') : '') + '</span>' +
                     '</div>' +
@@ -1969,7 +2062,6 @@
           '<div class="top-scrim absolute top-0 left-0 right-0 h-28 pointer-events-none"></div>' +
           '<div class="corner-scrim absolute bottom-0 left-0 right-0 h-72 pointer-events-none ' + (state.dockCollapsed ? 'opacity-20' : 'opacity-100') + '"></div>' +
 
-          /* TOP HUD BAR (Frameless Transparent • Font Size + Theme Outside • No 🔄 / ⚙️) */
           '<div class="absolute top-0 left-0 right-0 p-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">' +
             '<div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">' +
               '<button type="button" id="btnExitRoom" class="vision-action-btn">← ' + (isEn ? 'Exit' : 'ออก') + '</button>' +
@@ -2003,10 +2095,8 @@
 
           phoneHtml +
 
-          /* BOTTOM-RIGHT FRAMELESS DIALOGUE & COMPOSER DOCK (COMPACT COLLAPSE KEEPS VOICE + CHAT!) */
           '<div class="dock-panel absolute right-3 bottom-3 w-[min(calc(100%-24px),460px)] ' + (state.dockCollapsed ? 'is-collapsed' : '') + '">' +
             '<div class="vision-dock-card p-3.5 space-y-2.5">' +
-              /* Always Visible Top Row: Nicha + Voice Bars + Stop/Replay + Collapse/Expand */
               '<div class="flex items-center justify-between gap-2">' +
                 '<div class="flex items-center gap-2 min-w-0">' +
                   '<span class="font-serifRoyal text-xl font-semibold text-amber-100 leading-none">Nicha</span>' +
@@ -2021,7 +2111,6 @@
                 '</div>' +
               '</div>' +
 
-              /* Collapsible Area (Hidden cleanly when compacted so 3D Nicha is 100% unobstructed) */
               '<div class="dock-collapsible space-y-2">' +
                 '<div class="grid grid-cols-10 gap-1">' +
                   Array.from({ length: 10 }, function (_, i) {
@@ -2062,7 +2151,6 @@
                   : '') +
               '</div>' +
 
-              /* Always Visible Composer (Even when compacted!) so learner can listen & reply */
               '<form id="roomChatForm" class="vision-composer flex items-center gap-2">' +
                 '<button type="button" id="btnRoomMic" class="hud-btn !w-8 !h-8 !p-0 ' + (state.micLive ? 'mic-live' : '') + '" title="พูดด้วยเสียง">🎙️</button>' +
                 '<input id="roomChatInput" type="text" autocomplete="off" class="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm text-white placeholder:text-slate-300/75" placeholder="' + (state.phone.visible && state.phone.connected ? (isEn ? 'Reply to Pat’s Mother & Nicha...' : 'พูดหรือพิมพ์ตอบคุณแม่พี่ภัทรและคุณฌิชา...') : (isEn ? 'Type or speak to Khun Nicha...' : 'พิมพ์หรือกดไมค์สื่อสารกับคุณฌิชา...')) + '" />' +
@@ -2071,7 +2159,6 @@
             '</div>' +
           '</div>';
 
-        // Bind HUD Events
         var bindClick = function (id, fn) { var el = hud.querySelector('#' + id); if (el) el.addEventListener('click', fn); };
         bindClick('btnExitRoom', function () {
           stopAllVoices(); hangUpMotherPhone();
@@ -2216,7 +2303,6 @@
             (d.turningPoint ? '<p class="m-0"><strong style="color:var(--gold);">🧭 ' + (isEn ? 'Key Turning Point: ' : 'จุดเปลี่ยนสำคัญ: ') + '</strong>' + escapeHtml(d.turningPoint) + '</p>' : '') +
           '</section>' +
 
-          /* Post-Training Confidence (Pre -> Post) */
           '<section class="editorial-block space-y-2.5">' +
             '<div class="flex flex-wrap items-center justify-between gap-2">' +
               '<span class="text-xs sm:text-sm font-semibold">📈 ' + (isEn ? 'Post-Training Confidence (1–5)' : 'ประเมินความมั่นใจหลังฝึกเสร็จ (1–5)') + '</span>' +
@@ -2230,7 +2316,6 @@
             '</div>' +
           '</section>' +
 
-          /* Counterfactual Time-Travel Replay */
           (Array.isArray(d.turnReviews) && d.turnReviews.length > 0
             ? '<section class="space-y-3">' +
                 '<div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--teal);">⏪ TIME-TRAVEL REPLAY • CLICK ANY TURN TO PRACTICE REPHRASING</div>' +
@@ -2264,7 +2349,6 @@
               '</section>'
             : '') +
 
-          /* Export R2R Psychometric CSV + PNG + Print + Save & Return */
           '<section class="no-print flex flex-wrap items-center gap-2.5 pt-2">' +
             '<button type="button" id="btnExportR2RCsv" class="neu-pill text-xs" style="color:var(--teal);">📊 Export R2R CSV (ICC/Kappa)</button>' +
             '<button type="button" id="btnExportPng" class="neu-pill text-xs">🖼️ ' + (isEn ? 'Save Card PNG' : 'การ์ดผล PNG') + '</button>' +
@@ -2339,7 +2423,7 @@
       }
 
       /* ======================================================================
-       * SIMULATION LIFECYCLE & BOOTSTRAP
+       * SIMULATION LIFECYCLE & ERROR-SAFE BOOTSTRAP
        * ====================================================================== */
       function startNewSimulation() {
         stopAllVoices();
@@ -2367,7 +2451,6 @@
           : { cognitiveLoad: 0.24, motherAlignment: 0.22, beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }, consentProbability: 0.2, commitments: [], motherPhoneTriggeredSteps: [], affectTimeline: [] };
         state.prosody = brain && typeof brain.createProsodyTracker === 'function' ? brain.createProsodyTracker() : null;
 
-        // Unlock audio context synchronously inside user click gesture
         try {
           var AC = window.AudioContext || window.webkitAudioContext;
           if (AC) { if (!lipAudioCtx) lipAudioCtx = new AC(); if (lipAudioCtx.state === 'suspended') lipAudioCtx.resume().catch(function () {}); }
@@ -2389,8 +2472,21 @@
             if (rx && rx.focusKey) state.osceRx = rx;
           }
         } catch (_) {}
-        switchVisibleView();
-        renderBriefing();
+
+        try {
+          switchVisibleView();
+          renderBriefing();
+        } catch (err) {
+          var host = document.getElementById('viewBriefing');
+          if (host) {
+            host.classList.remove('hidden');
+            host.innerHTML =
+              '<div style="padding:32px;text-align:center;font-family:sans-serif;">' +
+                '<h2>เกิดข้อผิดพลาดระหว่างเปิดหน้า AI Skill Lab</h2>' +
+                '<p style="opacity:0.75;">' + escapeHtml(err && err.message ? err.message : String(err)) + '</p>' +
+              '</div>';
+          }
+        }
       }
 
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
