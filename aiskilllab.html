@@ -13,7 +13,7 @@
   <script>
     (function () {
       window.__RJ_MODULE_VER = '202799';
-      window.__RJ_UI_VER = '2027130';
+      window.__RJ_UI_VER = '2027147';
       var h = window.location.hostname || '';
       var proto = window.location.protocol || '';
       var isSandbox = proto === 'about:' || proto === 'blob:' || proto === 'data:' || proto === 'file:' ||
@@ -259,6 +259,8 @@
           shouldTriggerMotherPhoneIn: function () { return null; },
           splitIntoSpeechChunks: function (t) { return t ? [t] : []; },
           readCrossSessionProfile: function () { return { attempts: 0, avgScore: null, weakestAxis: '', lastDecision: '' }; },
+          readOscePrescription: function () { return null; },
+          clearOscePrescription: function () {},
           updateCognitiveAffectState: function (prev) { return prev || { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false, beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }, consentProbability: 0.22, doubtStack: [], resolvedDoubts: [], commitments: [], contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0, lastRepairWhisper: '', affectTimeline: [] }; },
           normalizeEmotionBeats: function (beats) { return Array.isArray(beats) ? beats : []; },
           buildAdaptiveRepairWhisper: function () { return ''; },
@@ -509,6 +511,9 @@
               ? BRAIN.readCrossSessionProfile()
               : { attempts: 0, avgScore: null, weakestAxis: '', lastDecision: '' };
           }), crossSessionProfile = _cp[0], setCrossSessionProfile = _cp[1];
+          var _rx = useState(function () {
+            return typeof BRAIN.readOscePrescription === 'function' ? BRAIN.readOscePrescription() : null;
+          }), oscePrescription = _rx[0], setOscePrescription = _rx[1];
           var _rw = useState(''), repairWhisper = _rw[0], setRepairWhisper = _rw[1];
           var _ca = useState(''), contradictionAlert = _ca[0], setContradictionAlert = _ca[1];
           var _mp = useState(null), motherCallEvent = _mp[0], setMotherCallEvent = _mp[1];
@@ -948,6 +953,7 @@
               var sysInst = BRAIN.buildLanguageSystemInstruction(lang, thInputInfo, difficulty, curStep.step, {
                 brain5State: brain5State,
                 crossSessionProfile: crossSessionProfile,
+                oscePrescription: oscePrescription,
                 prosody: prosody,
                 contradiction: localContra
               });
@@ -1188,6 +1194,8 @@
               hist.unshift(savePayload);
               localStorage.setItem('rjcloud_skilllab_history_v2', JSON.stringify(hist.slice(0, 30)));
               if (typeof BRAIN.readCrossSessionProfile === 'function') setCrossSessionProfile(BRAIN.readCrossSessionProfile());
+              if (typeof BRAIN.clearOscePrescription === 'function') BRAIN.clearOscePrescription();
+              setOscePrescription(null);
             } catch (_) {}
 
             if (window.__RJ_IS_REAL_HOST && typeof BRAIN.syncSkillLabResultToFirestore === 'function') {
@@ -1326,6 +1334,21 @@
                       h('span', null, isEn
                         ? ('AI Brain 6.0 Adaptive Focus (' + crossSessionProfile.attempts + ' prior runs): Refining ' + crossSessionProfile.weakestAxis.toUpperCase())
                         : ('AI Brain 6.0 Adaptive Focus (ฝึกแล้ว ' + crossSessionProfile.attempts + ' รอบ): เน้นพัฒนาแกน ' + crossSessionProfile.weakestAxis.toUpperCase()))
+                    ),
+                    oscePrescription && h('div', { className: 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full neu-inset-sm text-[11px] text-amber-800 dark:text-amber-200 mx-auto max-w-full' },
+                      h('span', null, '🎯'),
+                      h('span', { className: 'truncate' }, isEn
+                        ? ('AI Master 5.0 Prescription: ' + (oscePrescription.reasonEN || ''))
+                        : ('ใบสั่งฝึกจาก AI Master 5.0: ' + (oscePrescription.reasonTH || ''))),
+                      h('button', {
+                        type: 'button',
+                        onClick: function () {
+                          if (typeof BRAIN.clearOscePrescription === 'function') BRAIN.clearOscePrescription();
+                          setOscePrescription(null);
+                        },
+                        className: 'border-0 bg-transparent cursor-pointer text-[11px] opacity-70 hover:opacity-100',
+                        title: isEn ? 'Dismiss prescription' : 'ปิดใบสั่งฝึก'
+                      }, '✕')
                     )
                   ),
 
