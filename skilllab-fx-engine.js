@@ -1,8 +1,14 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE + RJ3D SHIELD (v2027.175)
+ * © 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์
+ * Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
+ * All Rights Reserved.
+ *
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE + RJ3D SHIELD (v2027.181)
  * ----------------------------------------------------------------------------
  * File: skilllab-fx-engine.js (Complete Production Module • Zero Placeholders)
+ * License: Educational, Clinical OSCE Training & R2R Research Use Only.
+ *          Unauthorized model extraction, reverse engineering, or commercial use prohibited.
  *
  * Capabilities:
  * 1. RJ3D Shield (AES-256-GCM + PBKDF2 120,000 iters In-Memory Model Guard):
@@ -14,24 +20,18 @@
  * 2. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD
  * 3. Ultimate Clinical Affective Engine (52 ARKit Blendshapes, Dual-Emotion,
  *    Intra-Sentence Emotion Beats, Camera Eye Contact ±43°, Ponytail Physics,
- *    Pinky Auto-Fit, and 3-Band Spectral Viseme + Audio RMS Lip-Sync).
+ *    Pinky Auto-Fit, and Natural Thai Phoneme 15-Viseme + Real Audio RMS Lip-Sync).
  * 4. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
- *    with Victory Monument, Skywalk, BTS Trains, Roundabout Traffic & Baiyoke II.
+ *    with Official Framed Rajavithi COE Copyright Plaque, Victory Monument,
+ *    Skywalk, BTS Trains, Roundabout Traffic & Baiyoke II.
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.176';
-  const WORKER_KEY_ENDPOINT = 'https://organ-cloud-api.jiravut-rj.workers.dev';
-  const RJ3D_DEFAULT_SEED = 'ORGAN-CLOUD-2.0::RAJAVITHI::NICHA-3D-SHIELD';
-  const RJ3D_MAGIC_BYTES = [0x52, 0x4A, 0x33, 0x44]; // "RJ3D"
-  const GLB_MAGIC_UINT32 = 0x46546C67; // "glTF" (little-endian)
-
-  const AUTO_RJ3D_CANDIDATES = [
-    './assets/models/nicha_secure.rj3d',
-    './nicha_secure.rj3d',
-    './models/nicha_secure.rj3d'
+  const ENGINE_VERSION = '2027.181';
+  const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
+  const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
   ];
 
   const AUTO_GLB_CANDIDATES = [
@@ -788,6 +788,78 @@
         return tex;
       }
 
+      /**
+       * Render official Rajavithi Hospital COE Copyright & Institutional Crest Plaque
+       * mounted inside the 3D ICU Family Consultation Room (Environmental IP Branding).
+       */
+      function makeRajavithiCopyrightPlaqueTexture() {
+        const w = 1024, h = 640;
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+
+        // Warm archival ivory parchment background
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#fdfcf8');
+        bg.addColorStop(0.55, '#f6f2e8');
+        bg.addColorStop(1, '#ede6d6');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Double emerald & antique gold border
+        ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 10; ctx.strokeRect(28, 28, w - 56, h - 56);
+        ctx.strokeStyle = '#b48a3e'; ctx.lineWidth = 3; ctx.strokeRect(46, 46, w - 92, h - 92);
+
+        // Subtle crest emblem at top center
+        ctx.save();
+        ctx.translate(w / 2, 134);
+        ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 118, 110, 0.10)'; ctx.fill();
+        ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 35, 0, Math.PI * 2);
+        ctx.strokeStyle = '#b48a3e'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#0f766e'; ctx.font = '700 18px "JetBrains Mono", monospace';
+        ctx.fillText('COE', 0, -6);
+        ctx.fillStyle = '#a16207'; ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText('RJ 2.0', 0, 14);
+        ctx.restore();
+
+        // Institutional ownership & copyright text
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#0f766e';
+        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.fillText('CENTER OF EXCELLENCE IN ORGAN TRANSPLANTATION', w / 2, 224);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '600 42px Anuphan, Prompt, sans-serif';
+        ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ', w / 2, 290);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 32px Anuphan, Prompt, sans-serif';
+        ctx.fillText('โรงพยาบาลราชวิถี กรมการแพทย์ กระทรวงสาธารณสุข', w / 2, 348);
+
+        // Divider rule
+        ctx.strokeStyle = 'rgba(180, 138, 62, 0.55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(190, 402); ctx.lineTo(w - 190, 402); ctx.stroke();
+
+        ctx.fillStyle = '#a16207';
+        ctx.font = '700 26px "JetBrains Mono", monospace';
+        ctx.fillText('ORGAN CLOUD 2.0  •  AI SKILL LAB 7.0', w / 2, 456);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '500 21px Anuphan, Prompt, sans-serif';
+        ctx.fillText('© 2026–2027 สงวนลิขสิทธิ์ • เพื่อการศึกษาและพัฒนาสมรรถนะบุคลากรทางการแพทย์', w / 2, 514);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 17px "JetBrains Mono", monospace';
+        ctx.fillText('RAJAVITHI HOSPITAL, THAILAND  •  ALL RIGHTS RESERVED', w / 2, 558);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
       function makeLiveClockTexture() {
         const c = document.createElement('canvas'); c.width = 256; c.height = 128;
         const ctx = c.getContext('2d');
@@ -802,9 +874,9 @@
         ctx.fillStyle = '#14171d'; ctx.fillRect(0, 0, 256, 128);
         ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, 244, 116);
         ctx.fillStyle = '#99f6e4'; ctx.font = 'bold 58px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(hh + ':' + mm, 128, 60);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '600 15px Inter, sans-serif';
-        ctx.fillText('RAJAVITHI · ICU LOUNGE', 128, 102);
+        ctx.fillText(hh + ':' + mm, 128, 56);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '600 13.5px Inter, sans-serif';
+        ctx.fillText('© RAJAVITHI COE · ICU LOUNGE', 128, 102);
         tex.needsUpdate = true;
       }
 
@@ -1119,6 +1191,27 @@
         const picLightArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.018, 0.44), brassMat); picLightArm.position.set(-0.12, 0.68, 0); artGrp.add(picLightArm);
         const picLightStrip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.38), ledWarmMat); picLightStrip.position.set(-0.20, 0.668, 0); artGrp.add(picLightStrip);
         artGrp.position.set(windowX + floorW - 0.09, 1.62, -0.35); room.add(artGrp);
+
+        // 3B. Official Framed Rajavithi COE Copyright Plaque on Travertine Back Wall
+        const plaqueGrp = new THREE.Group();
+        const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.45, 0.026), brassMat);
+        plaqueFrame.castShadow = true;
+        plaqueFrame.receiveShadow = true;
+        plaqueGrp.add(plaqueFrame);
+        const plaqueFace = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.65, 0.40),
+          new THREE.MeshStandardMaterial({ map: makeRajavithiCopyrightPlaqueTexture(), roughness: 0.48, metalness: 0.04 })
+        );
+        plaqueFace.position.z = 0.0145;
+        plaqueGrp.add(plaqueFace);
+        const plaqueGlass = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.65, 0.40),
+          new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, clearcoat: 0.85, transparent: true, opacity: 0.12, depthWrite: false })
+        );
+        plaqueGlass.position.z = 0.016;
+        plaqueGrp.add(plaqueGlass);
+        plaqueGrp.position.set(-0.45, 1.66, -2.13);
+        room.add(plaqueGrp);
 
         // 4. Walnut Credenza Console + Vase + Books + Live Rajavithi Clock
         const credGrp = new THREE.Group();
@@ -3049,6 +3142,8 @@
 
   global.RJCLOUD_SKILLLAB_FX = {
     version: ENGINE_VERSION,
+    copyrightTH: COPYRIGHT_NOTICE_TH,
+    copyrightEN: COPYRIGHT_NOTICE_EN,
     mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra-rj3d-shield',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
