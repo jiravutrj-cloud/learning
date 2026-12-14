@@ -29,9 +29,20 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.181';
+  const ENGINE_VERSION = '2027.182';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
+
+  const WORKER_KEY_ENDPOINT = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+  const RJ3D_DEFAULT_SEED = 'ORGAN-CLOUD-2.0::RAJAVITHI::NICHA-3D-SHIELD';
+  const RJ3D_MAGIC_BYTES = [0x52, 0x4A, 0x33, 0x44]; // "RJ3D"
+  const GLB_MAGIC_UINT32 = 0x46546C67; // "glTF"
+
+  const AUTO_RJ3D_CANDIDATES = [
+    './assets/models/nicha_secure.rj3d',
+    './nicha_secure.rj3d',
+    './assets/nicha_secure.rj3d',
+    './models/nicha_secure.rj3d'
   ];
 
   const AUTO_GLB_CANDIDATES = [
