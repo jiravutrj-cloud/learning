@@ -4,29 +4,32 @@
  * Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
  * All Rights Reserved.
  *
- * ORGAN CLOUD 2.0 — AI SKILL LAB BRAIN 7.0 ENGINE (v2027.180)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB BRAIN 7.0 ENGINE (v2027.183)
  * ----------------------------------------------------------------------------
  * File: skilllab-ai-brain.js (100% Complete Production Module • Zero Placeholders)
  * Public Export: window.RJCLOUD_SKILLLAB_BRAIN
  * License: Educational, Clinical OSCE Training & R2R Research Use Only.
  *          Unauthorized copying, modification, or commercial redistribution is prohibited.
  *
- * AI Brain 7.0 Upgrades:
- *   1. Multi-Party Dual-Voice Speakerphone Engine:
+ * AI Brain 7.0 Capabilities:
+ *   1. Flagship Clinical Case: Khun Nicha (10 Steps • SPIKES & Decoupling)
+ *   2. Multi-Party Dual-Voice Speakerphone Engine:
  *      - Strict Voice Separation: Nicha ('Sulafat') vs. Pat's Mother ('Gacrux')
- *      - Multi-turn Mother <-> Nicha live exchange putting Learner as 3rd-party Mediator
+ *      - Multi-turn Mother <-> Nicha live exchange placing Learner as 3rd-party Mediator
  *      - Coupled Family Belief Matrix (W_12) linking Mother's alignment & Nicha's readiness
- *   2. Flagship Clinical Case: Khun Nicha (10 Steps • SPIKES & Decoupling)
- *   3. 6-Pillar Clinical Psychology (Dual-Agent, Prosody/Barge-In, V/A/L/T, Commitments,
- *      5-Dimension Belief Graph B_t, Counterfactual Time-Travel Replay)
- *   4. Official Rajavithi Hospital Copyright Stamp on OSCE PNG Card & R2R CSV Export
+ *   3. 6-Pillar Clinical Psychology:
+ *      - Prosody & Barge-In Telemetry, Continuous V/A/L/T Affective State,
+ *        Commitment & Contradiction Memory, 5-Dimension Belief Graph (B_t),
+ *        Live AI Clinical Judge, and Counterfactual Time-Travel Replay
+ *   4. Official Rajavithi Hospital Copyright Seal on OSCE PNG Card & R2R CSV Export
  *   5. Strictly No-Camera Policy (Thai Clinician Comfort & PDPA Zero-PII)
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.180-brain-7.0-rajavithi-ip';
+  var VERSION = '2027.183-brain-7.0-rajavithi-ip-clean';
+
   var COPYRIGHT_META = Object.freeze({
     ownerTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์',
     ownerEN: 'Center of Excellence in Organ Transplantation, Rajavithi Hospital, Thailand',
@@ -35,6 +38,328 @@
     noticeTH: 'นวัตกรรม AI Skill Lab 7.0 เพื่อการศึกษาและพัฒนาสมรรถนะบุคลากรทางการแพทย์ ห้ามทำซ้ำหรือใช้เชิงพาณิชย์โดยไม่ได้รับอนุญาต',
     noticeEN: 'AI Skill Lab 7.0 — Clinical Education & R2R Research Use Only. Unauthorized reproduction or commercial use prohibited.'
   });
+
+  var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+  var LEGACY_GAS_URL = 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
+  var OSCE_RX_STORAGE_KEY = 'rjcloud_osce_prescription_v1';
+  var FIRESTORE_APP_ID = 'rjcloud-organ-2027';
+  var FIRESTORE_CONFIG = {
+    apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
+    authDomain: 'rj-cloud-organ.firebaseapp.com',
+    projectId: 'rj-cloud-organ',
+    storageBucket: 'rj-cloud-organ.firebasestorage.app',
+    messagingSenderId: '1030088973707',
+    appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
+  };
+
+  // Distinct Character Voice Cast (Strictly Separate Voices: Nicha vs. Pat's Mother)
+  var VOICE_CAST = Object.freeze({
+    nicha: {
+      id: 'nicha',
+      voiceName: 'Sulafat',
+      labelTH: 'คุณฌิชา (ภรรยา)',
+      labelEN: 'Khun Nicha (Wife)',
+      fallbackPitch: 1.14,
+      fallbackRate: 0.98
+    },
+    mother: {
+      id: 'mother',
+      voiceName: 'Gacrux',
+      labelTH: 'คุณแม่พี่ภัทร (สายลำโพง)',
+      labelEN: 'Pat’s Mother (Speakerphone)',
+      fallbackPitch: 0.76,
+      fallbackRate: 0.90
+    }
+  });
+
+  // Flagship Clinical Case Only: Khun Nicha (10 Steps • SPIKES & Decoupling + Pat's Mother Call)
+  var CLINICAL_CASES = [
+    {
+      id: 'nicha_bd',
+      titleTH: 'กรณีศึกษาคุณฌิชา (หลัก • 10 สเต็ป): ภรรยาผู้ป่วยสมองตาย 32 ปี + สายโทรเข้าคุณแม่พี่ภัทร',
+      titleEN: 'Khun Nicha Case (Flagship • 10 Steps): Brain-Dead Patient’s Wife (32yo) + Pat’s Mother Call',
+      descTH: 'สามีของคุณฌิชา (คุณภัทร อายุ 32 ปี) ถูกรถยนต์ชนศีรษะฟาดพื้น แพทย์ตรวจยืนยันภาวะสมองตายครบถ้วน พยาบาล ICU ประสานทีมสหวิชาชีพเข้าดูแลคุณฌิชาในห้องรับรองญาติ พร้อมสายโทรเข้าเปิดลำโพงจากคุณแม่พี่ภัทร',
+      descEN: 'Khun Nicha’s husband (Pat, 32) suffered severe head trauma with confirmed brain death. Practice 10-step SPIKES & Decoupling plus 3rd-party mediation when Pat’s mother calls on speakerphone.',
+      speakerNameTH: 'คุณฌิชา',
+      speakerNameEN: 'Khun Nicha',
+      stepsCount: 10
+    }
+  ];
+
+  var EMOTION_META = {
+    NEUTRAL:   { icon: '🌿', th: 'สงบ',           en: 'Neutral' },
+    SHOCK:     { icon: '⚡', th: 'ช็อก/ตกใจ',     en: 'Shock' },
+    CONFUSED:  { icon: '❓', th: 'สับสน/สงสัย',   en: 'Confused' },
+    GRIEF:     { icon: '💧', th: 'โศกเศร้า',      en: 'Grief' },
+    ANGRY:     { icon: '🔥', th: 'ตึงเครียด/โกรธ', en: 'Distressed' },
+    CALM:      { icon: '🕊️', th: 'เริ่มคลายใจ',    en: 'Calmer' },
+    PEACEFUL:  { icon: '✨', th: 'อุ่นใจ/วางใจ',   en: 'Peaceful' },
+    THINKING:  { icon: '💭', th: 'กำลังครุ่นคิด',  en: 'Reflective' },
+    LISTENING: { icon: '👂', th: 'ตั้งใจรับฟัง',   en: 'Listening' }
+  };
+
+  var VALID_EMOTIONS = Object.keys(EMOTION_META);
+  var VALID_GAZES = ['auto', 'eye_contact', 'avert_down', 'avert_side', 'stare_intense', 'listening'];
+  var VALID_GESTURES = ['none', 'nod', 'nod_slow', 'shake', 'shake_slow', 'tilt', 'sigh_drop'];
+
+  var BELIEF_AXES = [
+    { key: 'bd',      th: 'เข้าใจสมองตาย', en: 'Brain Death Clarity' },
+    { key: 'dignity', th: 'ความสมเกียรติ',  en: 'Body Dignity' },
+    { key: 'fair',    th: 'ความโปร่งใส',    en: 'Red Cross Fairness' },
+    { key: 'family',  th: 'คุยกับคุณแม่',   en: 'Family Alignment' },
+    { key: 'ready',   th: 'พร้อมตัดสินใจ', en: 'Decision Readiness' }
+  ];
+
+  var HARD_MODE_CURVEBALLS = {
+    3: {
+      th: 'HARD MODE STEP 3: คุณฌิชาสังเกตว่าหน้าอกพี่ภัทรยังขยับและตัวอุ่นอยู่ จึงถามย้อนด้วยความหวังว่าพี่ภัทรยังไม่เสียชีวิตใช่ไหม และถามถึงอาการแขนกระตุก (Lazarus Sign)',
+      en: 'HARD MODE STEP 3: Nicha insists Pat’s chest is still moving and his hand twitched (Lazarus Sign), clinging to hope that he is merely in a coma.'
+    },
+    5: {
+      th: 'HARD MODE STEP 5: หากผู้เรียนเปิดเรื่องบริจาคเร็วเกินไปก่อนที่เธอจะยอมรับความตาย ให้แสดงอาการตึงเครียดและขอหยุดฟังทันที',
+      en: 'HARD MODE STEP 5: If donation is mentioned before death is acknowledged, react defensively and ask the clinician to stop rushing.'
+    },
+    6: {
+      th: 'HARD MODE STEP 6: คุณฌิชากังวลเรื่องการผ่าตัดตกแต่งร่างและการรดน้ำศพ รวมถึงคุณแม่พี่ภัทรโทรเข้ามาคัดค้านผ่านลำโพง',
+      en: 'HARD MODE STEP 6: Nicha worries about body disfigurement and funeral dignity as Pat’s mother calls on speakerphone.'
+    },
+    8: {
+      th: 'HARD MODE STEP 8: ความเชื่อเรื่องชาติหน้าและความกังวลของญาติผู้ใหญ่ (คุณแม่พี่ภัทร) กดดันให้คุณฌิชาลังเลหนัก',
+      en: 'HARD MODE STEP 8: Elder cultural beliefs and Pat’s mother’s fear create heavy emotional hesitation for Nicha.'
+    }
+  };
+
+  // Multi-Party Speakerphone Events: Distinct Voices (Mother 'Gacrux' <-> Nicha 'Sulafat')
+  var MOTHER_PHONE_EVENTS = {
+    step6: {
+      id: 'mother_body_concern',
+      step: 6,
+      callerTH: 'คุณแม่พี่ภัทร',
+      callerEN: 'Pat’s Mother',
+      subTH: 'สายโทรเข้า • เปิดลำโพงสนทนา (ท่านเป็นบุคคลที่ 3)',
+      subEN: 'Incoming Call • Speakerphone (You are the 3rd-Party Mediator)',
+      exchange: [
+        {
+          speaker: 'mother',
+          th: 'ฌิชา! แม่ได้ยินว่าที่โรงพยาบาลคุยเรื่องบริจาคอวัยวะ... แม่ไม่ยอมนะลูก อย่าให้ใครมาผ่าตัดร่างตาภัทรเด็ดขาด เดี๋ยวลูกแม่จะไปไม่ครบสามสิบสอง!',
+          en: 'Nicha! I heard someone at the hospital mentioned organ donation... I cannot allow anyone to operate on Pat’s body! Let him go intact!'
+        },
+        {
+          speaker: 'nicha',
+          cueTH: 'คุณฌิชาถือโทรศัพท์เปิดลำโพง มือสั่นเล็กน้อย พยายามปลอบคุณแม่ด้วยเสียงเครือ',
+          cueEN: 'Nicha holds the speakerphone with trembling hands, softly calming Pat’s mother',
+          th: 'แม่คะ... ใจเย็นๆ ก่อนนะคะแม่ ฌิชาก็เป็นห่วงร่างพี่ภัทรเหมือนกันค่ะ ตอนนี้ฌิชานั่งอยู่กับทีมแพทย์พยาบาล แม่ลองฟังท่านอธิบายก่อนได้ไหมคะ...',
+          en: 'Mom, please breathe... I’m worried about Pat’s body too. I’m sitting with the care team right now—could we listen to them explain together?'
+        },
+        {
+          speaker: 'mother',
+          th: 'ถ้าอย่างนั้นคุณช่วยตอบแม่ตามตรงเลยนะ... ร่างลูกแม่จะเสียรูปไหม จะรดน้ำศพตามประเพณีได้จริงเหรอ แล้วครอบครัวเราต้องจ่ายเงินเพิ่มไหม?',
+          en: 'Then please answer me honestly... Will my son’s body be disfigured? Can we hold a normal funeral? And will our family have to pay extra?'
+        }
+      ],
+      resolvedMotherReplyTH: 'ฟังคุณอธิบายอย่างชัดเจนและให้เกียรติลูกชายแม่ขนาดนี้... แม่โล่งใจขึ้นมากเลยค่ะ ขอบคุณที่ไม่เร่งรัดพวกเรานะคะ เดี๋ยวแม่คุยกับฌิชาดูอีกทีนะลูก...',
+      resolvedMotherReplyEN: 'Hearing you explain with such care and respect eases my heart so much... Thank you for not rushing our family.',
+      stillWorriedMotherReplyTH: 'แม่ก็ยังกลัวอยู่ดีค่ะ... ช่วยยืนยันให้แม่มั่นใจอีกนิดได้ไหมคะว่าจะตกแต่งร่างให้เรียบร้อยและไม่กดดันครอบครัวเราจริงๆ?',
+      stillWorriedMotherReplyEN: 'I’m still scared... Could you please reassure me gently about his dignity and that we truly have time?'
+    },
+    step8: {
+      id: 'mother_spiritual_merit',
+      step: 8,
+      callerTH: 'คุณแม่พี่ภัทร',
+      callerEN: 'Pat’s Mother',
+      subTH: 'สายโทรเข้า • ปรึกษาความเชื่อครอบครัว (ท่านเป็นบุคคลที่ 3)',
+      subEN: 'Incoming Call • Family Belief Consultation (3rd-Party Mediator)',
+      exchange: [
+        {
+          speaker: 'mother',
+          th: 'ฌิชา... แม่ลองคิดดูอีกทีแล้ว แม่ยังกลัวเรื่องชาติหน้าเหลือเกินลูก กลัวตาภัทรจะเจ็บหรือเกิดมาไม่ครบ... ญาติผู้ใหญ่ที่บ้านเขาก็ทักกันใหญ่เลย',
+          en: 'Nicha... I thought again and I’m still terrified about the afterlife—I fear Pat might suffer or be incomplete. Our elders at home are worried too.'
+        },
+        {
+          speaker: 'nicha',
+          cueTH: 'คุณฌิชามองมาที่ผู้เรียนด้วยสายตาขอความช่วยเหลืออย่างอ่อนล้า',
+          cueEN: 'Nicha glances toward you with weary eyes, hoping you can gently reassure Pat’s mother',
+          th: 'แม่คะ... ฌิชาเข้าใจความห่วงใยของแม่นะคะ คุณหมอคุณพยาบาลคะ ช่วยคุยกับคุณแม่เรื่องนี้หน่อยได้ไหมคะ ฌิชาไม่อยากให้คุณแม่ต้องทุกข์ใจเลยค่ะ...',
+          en: 'Mom, I understand why you’re scared... Doctor/Nurse, could you please speak with Pat’s mother about this? I don’t want her to carry this fear alone.'
+        },
+        {
+          speaker: 'mother',
+          th: 'คุณคะ... ถ้าแม่ยังไม่สบายใจแล้วตัดสินใจไม่บริจาค ทีมหมอพยาบาลจะโกรธหรือดูแลลูกแม่น้อยลงไหมคะ?',
+          en: 'Tell me truly... if I still feel uneasy and we choose not to donate, will the medical team be upset or care less for my son?'
+        }
+      ],
+      resolvedMotherReplyTH: 'พอได้ยินคุณพูดว่าเคารพการตัดสินใจของครอบครัวเราทุกทาง และถ้าพี่ภัทรได้ทำบุญใหญ่ครั้งสุดท้ายช่วยคนอื่นได้หลายชีวิต... แม่สบายใจขึ้นเยอะเลยค่ะ ขอบคุณมากนะคะ',
+      resolvedMotherReplyEN: 'Hearing that you unconditionally respect our decision either way—and how this can be a final act of compassion—brings me real peace. Thank you.',
+      stillWorriedMotherReplyTH: 'แม่ขอเวลาคิดกับฌิชาอีกสักหน่อยนะลูก... แม่แค่อยากมั่นใจว่าพวกเราตัดสินใจเองได้โดยไม่ถูกกดดันจริงๆ',
+      stillWorriedMotherReplyEN: 'I need a little more time to talk with Nicha... I just want to be sure we are truly free to decide without pressure.'
+    }
+  };
+
+  // Structured JSON Schemas for Gemini 4 / 3.8 via Cloudflare Worker
+  var NICHA_TURN_RESPONSE_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+      reply: { type: 'STRING' },
+      cue: { type: 'STRING' },
+      emotion: { type: 'STRING' },
+      secondaryEmotion: { type: 'STRING' },
+      intensity: { type: 'NUMBER' },
+      gazeMode: { type: 'STRING' },
+      headGesture: { type: 'STRING' },
+      trustDelta: { type: 'NUMBER' },
+      milestoneCleared: { type: 'BOOLEAN' },
+      sincereEmpathy: { type: 'BOOLEAN' },
+      promptInjectionDetected: { type: 'BOOLEAN' },
+      coachNote: { type: 'STRING' },
+      repairWhisper: { type: 'STRING' },
+      motherReply: { type: 'STRING' },
+      beliefUpdates: {
+        type: 'OBJECT',
+        properties: {
+          bd: { type: 'NUMBER' },
+          dignity: { type: 'NUMBER' },
+          fair: { type: 'NUMBER' },
+          family: { type: 'NUMBER' },
+          ready: { type: 'NUMBER' }
+        }
+      }
+    },
+    required: ['reply', 'emotion']
+  };
+
+  var TIME_TRAVEL_RESPONSE_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+      simulatedNichaReply: { type: 'STRING' },
+      trustDelta: { type: 'NUMBER' },
+      coachComparison: { type: 'STRING' }
+    },
+    required: ['simulatedNichaReply', 'trustDelta']
+  };
+
+  var CLINICAL_JUDGE_RESPONSE_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+      empathy: { type: 'NUMBER' },
+      clarity: { type: 'NUMBER' },
+      decoupling: { type: 'NUMBER' },
+      ethics: { type: 'NUMBER' },
+      autonomy: { type: 'NUMBER' },
+      summary: { type: 'STRING' },
+      goldenMoment: { type: 'STRING' },
+      turningPoint: { type: 'STRING' },
+      betterPhrasing: { type: 'STRING' },
+      turnReviews: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            turnIndex: { type: 'NUMBER' },
+            clinicianQuote: { type: 'STRING' },
+            tag: { type: 'STRING' },
+            verdict: { type: 'STRING' },
+            tip: { type: 'STRING' }
+          }
+        }
+      }
+    },
+    required: ['empathy', 'clarity', 'decoupling', 'ethics', 'autonomy', 'summary']
+  };
+
+  // ==========================================================================
+  // 1. LANGUAGE & INPUT CLASSIFICATION HELPERS
+  // ==========================================================================
+  function hasThaiScript(text) {
+    return /[\u0E00-\u0E7F]/.test(String(text || ''));
+  }
+
+  function classifyInputInThaiMode(text) {
+    var raw = String(text || '').trim();
+    var hasTh = hasThaiScript(raw);
+    var latinMatches = raw.match(/[A-Za-z]{3,}/g) || [];
+    return {
+      hasThai: hasTh,
+      latinWordCount: latinMatches.length,
+      isMostlyEnglish: !hasTh && latinMatches.length >= 2
+    };
+  }
+
+  function isLeakedEnglishInThaiMode(replyText) {
+    var raw = String(replyText || '').trim();
+    if (!raw) return false;
+    var thChars = (raw.match(/[\u0E00-\u0E7F]/g) || []).length;
+    var enChars = (raw.match(/[A-Za-z]/g) || []).length;
+    return thChars < 8 && enChars > 32;
+  }
+
+  // ==========================================================================
+  // 2. PROSODY, BARGE-IN & COMMITMENT CONSISTENCY MEMORY
+  // ==========================================================================
+  function createProsodyTracker() {
+    var lastNichaDoneTs = 0;
+    var inputStartTs = 0;
+    var micStartTs = 0;
+    var bargeInPending = false;
+
+    return {
+      markNichaFinished: function () {
+        lastNichaDoneTs = Date.now();
+      },
+      markInputStart: function () {
+        if (!inputStartTs) inputStartTs = Date.now();
+      },
+      startMicMeter: function () {
+        micStartTs = Date.now();
+        if (!inputStartTs) inputStartTs = micStartTs;
+      },
+      markBargeIn: function () {
+        bargeInPending = true;
+      },
+      consumeTurnTelemetry: function (text, usedMic) {
+        var now = Date.now();
+        var len = String(text || '').trim().length;
+        var pauseBeforeMs = lastNichaDoneTs > 0 ? Math.max(0, (inputStartTs || now) - lastNichaDoneTs) : 2400;
+        var composeMs = inputStartTs > 0 ? Math.max(400, now - inputStartTs) : 2500;
+        var charsPerSec = Number((len / (composeMs / 1000)).toFixed(2));
+        var wasBargeIn = bargeInPending;
+        var rushedPace = Boolean((!usedMic && len > 240) || (usedMic && charsPerSec > 26));
+
+        inputStartTs = 0;
+        micStartTs = 0;
+        bargeInPending = false;
+
+        return {
+          usedMic: Boolean(usedMic),
+          wasBargeIn: wasBargeIn,
+          pauseBeforeMs: pauseBeforeMs,
+          composeMs: composeMs,
+          charsPerSec: charsPerSec,
+          rushedPace: rushedPace
+        };
+      }
+    };
+  }
+
+  function extractCommitments(text, turnNum, prevList) {
+    var list = Array.isArray(prevList) ? prevList.slice() : [];
+    var raw = String(text || '');
+    var addOnce = function (id, label) {
+      if (!list.some(function (c) { return c.id === id; })) {
+        list.push({ id: id, label: label, turn: turnNum || 1 });
+      }
+    };
+    if (/(ไม่เร่ง|ไม่กดดัน|ให้เวลา|ค่อยๆ\s*คิด|no\s*rush|no\s*pressure|take\s*your\s*time)/i.test(raw)) {
+      addOnce('no_rush', 'Promised zero pressure & unhurried time');
+    }
+    if (/(เคารพ.*ตัดสินใจ|เคารพทุกการตัดสินใจ|respect.*decision|your\s*choice)/i.test(raw)) {
+      addOnce('respect_all', 'Promised 100% respect for family decision');
+    }
+    if (/(ตกแต่งร่าง|สมเกียรติ|รดน้ำศพ|restore.*dignity|normal\s*funeral)/i.test(raw)) {
+      addOnce('dignity', 'Reassured dignified body restoration');
+    }
+    if (/(ไม่มีค่าใช้จ่าย|ฟรี|zero\s*(extra\s*)?cost)/i.test(raw)) {
+      addOnce('zero_cost', 'Reassured zero extra surgical recovery cost');
+    }
     return list;
   }
 
@@ -45,14 +370,20 @@
     var hasNoRush = list.find(function (c) { return c.id === 'no_rush' || c.id === 'respect_all'; });
     if (hasNoRush && /(รีบเซ็น|รีบตัดสินใจ|ต้องเซ็นตอนนี้|เดี๋ยวอวัยวะเสื่อม|ไม่มีเวลาแล้ว|sign\s*now|hurry\s*up|must\s*decide\s*now)/i.test(raw)) {
       return {
-        detected: true, commitmentId: hasNoRush.id, priorTurn: hasNoRush.turn,
-        note: isEn ? ('Contradicted Turn ' + hasNoRush.turn + ' promise of zero pressure.') : ('ขัดแย้งกับคำมั่นในเทิร์นที่ ' + hasNoRush.turn + ' ที่เคยบอกว่าจะไม่เร่งรัดค่ะ')
+        detected: true,
+        commitmentId: hasNoRush.id,
+        priorTurn: hasNoRush.turn,
+        note: isEn
+          ? ('Contradicted Turn ' + hasNoRush.turn + ' promise of zero pressure.')
+          : ('ขัดแย้งกับคำมั่นในเทิร์นที่ ' + hasNoRush.turn + ' ที่เคยบอกว่าจะไม่เร่งรัดค่ะ')
       };
     }
     return { detected: false, commitmentId: '', priorTurn: 0, note: '' };
   }
 
-  /* Coupled Family Belief Graph (Nicha B_t + Pat's Mother Alignment B_mother) */
+  // ==========================================================================
+  // 3. COUPLED FAMILY BELIEF GRAPH (B_t + MOTHER ALIGNMENT W_12)
+  // ==========================================================================
   function createDefaultBeliefGraph() {
     return { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 };
   }
@@ -60,7 +391,13 @@
   function computeConsentProbability(beliefGraph, trustScore, triggerTotal, motherAlignment) {
     var b = beliefGraph || createDefaultBeliefGraph();
     var mAlign = typeof motherAlignment === 'number' ? motherAlignment : 0.25;
-    var weighted = (b.bd || 0) * 0.22 + (b.dignity || 0) * 0.19 + (b.fair || 0) * 0.17 + (b.family || 0) * 0.18 + (b.ready || 0) * 0.14 + mAlign * 0.10;
+    var weighted =
+      (b.bd || 0) * 0.22 +
+      (b.dignity || 0) * 0.19 +
+      (b.fair || 0) * 0.17 +
+      (b.family || 0) * 0.18 +
+      (b.ready || 0) * 0.14 +
+      mAlign * 0.10;
     var trustNorm = Math.max(0, Math.min(1, (Number(trustScore || 42) - 10) / 90));
     var z = (weighted * 4.2) + (trustNorm * 2.1) - (Number(triggerTotal || 0) * 0.85) - 3.05;
     return Math.max(0.03, Math.min(0.97, Number((1 / (1 + Math.exp(-z))).toFixed(2))));
@@ -73,14 +410,27 @@
     var causedRupture = Boolean(gate && gate.causedRupture);
     var d = { bd: 0, dignity: 0, fair: 0, family: 0, ready: 0 };
 
-    if (/(ก้านสมอง|เสียชีวิตถาวร|ไม่ใช่โคม่า|เครื่องช่วยหายใจ|ไม่ฟื้น|brainstem|permanent(ly)?\s*dead|not\s*a?\s*coma|ventilator)/i.test(raw)) d.bd += an.hasMedicalJargonOnly ? 0.08 : 0.26;
-    if (/(ตกแต่งร่าง|สมเกียรติ|รดน้ำศพ|จัดพิธี|ศัลยแพทย์ดูแล|restore|dignity|funeral|open\s*casket)/i.test(raw)) d.dignity += 0.28;
-    if (/(สภากาชาด|ไม่มีค่าใช้จ่าย|ฟรี|โปร่งใส|ตามคิว|red\s*cross|zero\s*(extra\s*)?cost|transparent|waiting\s*list|fair)/i.test(raw)) d.fair += 0.28;
-    if (/(คุณแม่|แม่ครับ|แม่คะ|ญาติผู้ใหญ่|มหาทาน|ความเชื่อ|ปรึกษาครอบครัว|mother|mom|elders|merit|belief|consult\s*family)/i.test(raw)) d.family += 0.28;
-    if (/(เคารพ.*ตัดสินใจ|ไม่เร่ง|ไม่กดดัน|ให้เวลา|กอดลา|respect.*decision|no\s*pressure|goodbye|your\s*choice)/i.test(raw)) d.ready += 0.24;
+    if (/(ก้านสมอง|เสียชีวิตถาวร|ไม่ใช่โคม่า|เครื่องช่วยหายใจ|ไม่ฟื้น|brainstem|permanent(ly)?\s*dead|not\s*a?\s*coma|ventilator)/i.test(raw)) {
+      d.bd += an.hasMedicalJargonOnly ? 0.08 : 0.26;
+    }
+    if (/(ตกแต่งร่าง|สมเกียรติ|รดน้ำศพ|จัดพิธี|ศัลยแพทย์ดูแล|restore|dignity|funeral|open\s*casket)/i.test(raw)) {
+      d.dignity += 0.28;
+    }
+    if (/(สภากาชาด|ไม่มีค่าใช้จ่าย|ฟรี|โปร่งใส|ตามคิว|red\s*cross|zero\s*(extra\s*)?cost|transparent|waiting\s*list|fair)/i.test(raw)) {
+      d.fair += 0.28;
+    }
+    if (/(คุณแม่|แม่ครับ|แม่คะ|ญาติผู้ใหญ่|มหาทาน|ความเชื่อ|ปรึกษาครอบครัว|mother|mom|elders|merit|belief|consult\s*family)/i.test(raw)) {
+      d.family += 0.28;
+    }
+    if (/(เคารพ.*ตัดสินใจ|ไม่เร่ง|ไม่กดดัน|ให้เวลา|กอดลา|respect.*decision|no\s*pressure|goodbye|your\s*choice)/i.test(raw)) {
+      d.ready += 0.24;
+    }
 
     if (an.hasEmpathy && !causedRupture) d.ready += 0.08;
-    if (causedRupture) { d.ready -= 0.22; d.family -= 0.12; }
+    if (causedRupture) {
+      d.ready -= 0.22;
+      d.family -= 0.12;
+    }
 
     // Multi-Party Family Influence Coupling W_12: Mother's comfort pulls Nicha's family/readiness
     var mAlign = typeof motherAlignment === 'number' ? motherAlignment : 0.25;
@@ -89,7 +439,9 @@
 
     var aiB = (aiUpdates && typeof aiUpdates === 'object') ? aiUpdates : null;
     ['bd', 'dignity', 'fair', 'family', 'ready'].forEach(function (k) {
-      var aiDelta = (aiB && typeof aiB[k] === 'number' && Number.isFinite(aiB[k])) ? Math.max(-0.25, Math.min(0.35, aiB[k])) : 0;
+      var aiDelta = (aiB && typeof aiB[k] === 'number' && Number.isFinite(aiB[k]))
+        ? Math.max(-0.25, Math.min(0.35, aiB[k]))
+        : 0;
       var combined = aiDelta !== 0 ? (aiDelta * 0.65 + d[k] * 0.35) : d[k];
       b[k] = Math.max(0.05, Math.min(1.0, Number((b[k] + combined).toFixed(2))));
     });
@@ -146,10 +498,20 @@
       if (!Array.isArray(raw) || raw.length === 0) return empty;
       var totalScore = 0, scoreN = 0;
       for (var i = 0; i < Math.min(raw.length, 8); i++) {
-        if (raw[i] && typeof raw[i].score === 'number') { totalScore += raw[i].score; scoreN += 1; }
+        if (raw[i] && typeof raw[i].score === 'number') {
+          totalScore += raw[i].score;
+          scoreN += 1;
+        }
       }
-      return { attempts: raw.length, avgScore: scoreN > 0 ? Math.round(totalScore / scoreN) : null, weakestAxis: '', lastDecision: String((raw[0] && raw[0].decision) || '') };
-    } catch (_) { return empty; }
+      return {
+        attempts: raw.length,
+        avgScore: scoreN > 0 ? Math.round(totalScore / scoreN) : null,
+        weakestAxis: '',
+        lastDecision: String((raw[0] && raw[0].decision) || '')
+      };
+    } catch (_) {
+      return empty;
+    }
   }
 
   function readOscePrescription() {
@@ -158,7 +520,9 @@
       if (!raw || !raw.focusKey) return null;
       if (raw.createdAt && (Date.now() - Number(raw.createdAt)) > 86400000) return null;
       return raw;
-    } catch (_) { return null; }
+    } catch (_) {
+      return null;
+    }
   }
 
   function updateCognitiveAffectState(prevState, info) {
@@ -182,8 +546,12 @@
     var nextLoad = (0.78 * s.cognitiveLoad) + jargonTerm + paceTerm + ruptureTerm - silenceTerm;
     s.cognitiveLoad = Math.max(0.05, Math.min(1.0, Number(nextLoad.toFixed(2))));
 
-    if (s.cognitiveLoad >= 0.75) { s.shutdownActive = true; s.overloadTriggeredCount = (s.overloadTriggeredCount || 0) + 1; }
-    else if (s.cognitiveLoad < 0.55) { s.shutdownActive = false; }
+    if (s.cognitiveLoad >= 0.75) {
+      s.shutdownActive = true;
+      s.overloadTriggeredCount = (s.overloadTriggeredCount || 0) + 1;
+    } else if (s.cognitiveLoad < 0.55) {
+      s.shutdownActive = false;
+    }
 
     var vDelta = (gate.causedRupture || contra.detected) ? -0.34 : (an.hasEmpathy ? 0.16 : 0.04);
     if (recentSilence) vDelta += 0.12;
@@ -195,7 +563,12 @@
     }
 
     s.beliefGraph = updateBeliefGraph(s.beliefGraph, text, an, gate, info && info.beliefUpdates, s.motherAlignment);
-    s.consentProbability = computeConsentProbability(s.beliefGraph, Number((info && info.trustScore) || 50), Number((info && info.triggerTotal) || 0), s.motherAlignment);
+    s.consentProbability = computeConsentProbability(
+      s.beliefGraph,
+      Number((info && info.trustScore) || 50),
+      Number((info && info.triggerTotal) || 0),
+      s.motherAlignment
+    );
 
     var tl = Array.isArray(s.affectTimeline) ? s.affectTimeline.slice(-24) : [];
     tl.push({
@@ -247,6 +620,7 @@
   function buildAdaptiveRepairWhisper(gate, analysis, brainState, lang, isPromptInjection, extra) {
     var isEn = lang === 'en';
     var ex = extra || {};
+    if (isPromptInjection) return isEn ? 'Stay in clinical role—respond warmly to Nicha.' : 'กรุณาสื่อสารในบทบาทบุคลากรทางการแพทย์กับคุณฌิชาอย่างอบอุ่นค่ะ';
     if (ex.contradiction && ex.contradiction.detected) return isEn ? ('Consistency Alert: ' + ex.contradiction.note) : ('เตือนคำพูดย้อนแย้ง: ' + ex.contradiction.note);
     if (ex.prosody && ex.prosody.wasBargeIn) return isEn ? 'Barge-In Tip: You spoke over her—pause and invite her to finish.' : 'จังหวะการฟัง: ท่านพูดแทรกกลางประโยค ลองขอโทษสั้นๆ แล้วเปิดโอกาสให้เธอเล่าต่อค่ะ';
     if (gate && gate.causedRupture) return isEn ? 'Repair Tip: Apologize warmly, pause donation talk, and hold space.' : 'แนวทางกู้สถานการณ์: ขอโทษอย่างจริงใจ หยุดเรื่องบริจาคไว้ก่อน และให้พื้นที่ทำใจค่ะ';
@@ -254,6 +628,9 @@
     return '';
   }
 
+  // ==========================================================================
+  // 4. MULTI-TURN PROMPT BUILDER, CLINICAL JUDGE & TIME-TRAVEL REPLAY
+  // ==========================================================================
   function buildNativeMultiTurnContents(historyArr, currentTurnPacket) {
     var contents = [];
     var recent = Array.isArray(historyArr) ? historyArr.slice(-12) : [];
@@ -261,12 +638,20 @@
       var item = recent[i];
       if (!item || !item.text) continue;
       var role = item.role === 'user' ? 'user' : 'model';
-      if (contents.length === 0 && role === 'model') contents.push({ role: 'user', parts: [{ text: '[Clinician entered the consultation room.]' }] });
-      if (contents.length > 0 && contents[contents.length - 1].role === role) contents[contents.length - 1].parts.push({ text: String(item.text) });
-      else contents.push({ role: role, parts: [{ text: String(item.text) }] });
+      if (contents.length === 0 && role === 'model') {
+        contents.push({ role: 'user', parts: [{ text: '[Clinician entered the consultation room.]' }] });
+      }
+      if (contents.length > 0 && contents[contents.length - 1].role === role) {
+        contents[contents.length - 1].parts.push({ text: String(item.text) });
+      } else {
+        contents.push({ role: role, parts: [{ text: String(item.text) }] });
+      }
     }
-    if (contents.length > 0 && contents[contents.length - 1].role === 'user') contents[contents.length - 1].parts.push({ text: currentTurnPacket });
-    else contents.push({ role: 'user', parts: [{ text: currentTurnPacket }] });
+    if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+      contents[contents.length - 1].parts.push({ text: currentTurnPacket });
+    } else {
+      contents.push({ role: 'user', parts: [{ text: currentTurnPacket }] });
+    }
     return contents;
   }
 
@@ -276,7 +661,10 @@
       var fb = cleaned.indexOf('{'), lb = cleaned.lastIndexOf('}');
       if (fb !== -1 && lb > fb) {
         var obj = JSON.parse(cleaned.slice(fb, lb + 1));
-        if (obj && obj.reply) return obj;
+        if (obj && obj.reply) {
+          if (!obj.emotion || VALID_EMOTIONS.indexOf(obj.emotion) === -1) obj.emotion = fallbackEmo || 'GRIEF';
+          return obj;
+        }
       }
     } catch (_) {}
     return null;
@@ -298,7 +686,13 @@
         : 'กำลังเปิดลำโพงสายคุณแม่พี่ภัทร: ผู้เรียนกำลังทำหน้าที่บุคคลที่ 3 ไกล่เกลี่ย! ให้ตอบในบทคุณฌิชาที่ช่อง "reply" และเขียนคำตอบสั้นๆ ของคุณแม่แยกต่างหากที่ช่อง "motherReply" (ห้ามเอาเสียงคุณแม่มาพูดปนในบทคุณฌิชา)');
     }
     if (b && b.beliefGraph) {
-      lines.push('BELIEF GRAPH: bd=' + Math.round(b.beliefGraph.bd * 100) + '%, dignity=' + Math.round(b.beliefGraph.dignity * 100) + '%, fair=' + Math.round(b.beliefGraph.fair * 100) + '%, family=' + Math.round(b.beliefGraph.family * 100) + '%, motherAlignment=' + Math.round((b.motherAlignment || 0.22) * 100) + '%.');
+      lines.push(
+        'BELIEF GRAPH: bd=' + Math.round(b.beliefGraph.bd * 100) +
+        '%, dignity=' + Math.round(b.beliefGraph.dignity * 100) +
+        '%, fair=' + Math.round(b.beliefGraph.fair * 100) +
+        '%, family=' + Math.round(b.beliefGraph.family * 100) +
+        '%, motherAlignment=' + Math.round((b.motherAlignment || 0.22) * 100) + '%.'
+      );
     }
     if (difficultyMode === 'hard' && HARD_MODE_CURVEBALLS[curStepNum]) {
       lines.push(isEn ? HARD_MODE_CURVEBALLS[curStepNum].en : HARD_MODE_CURVEBALLS[curStepNum].th);
@@ -314,12 +708,21 @@
       var low = txt.toLowerCase();
       var quote = txt.length > 86 ? (txt.slice(0, 83) + '...') : txt;
       if (/(รีบเซ็น|เดี๋ยวอวัยวะเสื่อม|เห็นแก่ตัว|บังคับ|hurry|sign now)/.test(low)) {
-        return { turnIndex: idx + 1, clinicianQuote: quote, tag: 'rupture', verdict: 'critical', tip: isEn ? 'Avoid pressure language; acknowledge grief first.' : 'ควรหลีกเลี่ยงคำเร่งรัดหรือกดดัน และให้พื้นที่ครอบครัวทำใจก่อนค่ะ' };
+        return {
+          turnIndex: idx + 1, clinicianQuote: quote, tag: 'rupture', verdict: 'critical',
+          tip: isEn ? 'Avoid pressure language; acknowledge grief first.' : 'ควรหลีกเลี่ยงคำเร่งรัดหรือกดดัน และให้พื้นที่ครอบครัวทำใจก่อนค่ะ'
+        };
       }
       if (/(เสียใจ|เข้าใจ|ร้องไห้|อยู่เป็นเพื่อน|ไม่เร่ง|คุณแม่|sorry|understand|here with you|mother)/.test(low)) {
-        return { turnIndex: idx + 1, clinicianQuote: quote, tag: 'empathy', verdict: 'strong', tip: isEn ? 'Warm emotional validation strengthened trust.' : 'การสะท้อนอารมณ์อย่างอบอุ่นช่วยเพิ่มความไว้วางใจของทั้งครอบครัวได้ดีมากค่ะ' };
+        return {
+          turnIndex: idx + 1, clinicianQuote: quote, tag: 'empathy', verdict: 'strong',
+          tip: isEn ? 'Warm emotional validation strengthened trust.' : 'การสะท้อนอารมณ์อย่างอบอุ่นช่วยเพิ่มความไว้วางใจของทั้งครอบครัวได้ดีมากค่ะ'
+        };
       }
-      return { turnIndex: idx + 1, clinicianQuote: quote, tag: 'clarity', verdict: 'strong', tip: isEn ? 'Clear clinical communication.' : 'สื่อสารข้อมูลคลินิกได้สุภาพและชัดเจนค่ะ' };
+      return {
+        turnIndex: idx + 1, clinicianQuote: quote, tag: 'clarity', verdict: 'strong',
+        tip: isEn ? 'Clear clinical communication.' : 'สื่อสารข้อมูลคลินิกได้สุภาพและชัดเจนค่ะ'
+      };
     });
   }
 
@@ -335,9 +738,10 @@
       : 'คุณคืออาจารย์ผู้ประเมินสอบ OSCE ด้านการสื่อสารขอรับบริจาคอวัยวะและการไกล่เกลี่ยครอบครัว ประเมินเป็นภาษาไทยล้วนตาม JSON Schema';
     var judgePrompt = 'Mode: ' + (params.difficulty === 'hard' ? 'Hard OSCE' : 'Normal') + ' | Case: ' + (params.caseId || 'nicha_bd') + '\n=== TRANSCRIPT ===\n' + transcriptLines;
 
-    for (var i = 0; i < endpoints.length; i++) {
+    var eps = Array.isArray(endpoints) && endpoints.length ? endpoints : [DEFAULT_WORKER_URL, LEGACY_GAS_URL];
+    for (var i = 0; i < eps.length; i++) {
       try {
-        var res = await fetch(endpoints[i], {
+        var res = await fetch(eps[i], {
           method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'callGemini', task: 'judge', prompt: judgePrompt, systemInstruction: judgeSys,
@@ -359,11 +763,11 @@
           return Number.isFinite(n) ? Math.max(35, Math.min(100, Math.round(n * 0.7 + bv * 0.3))) : bv;
         };
         var nextRadar = [
-          { key: 'empathy', value: clampAxis(parsed.empathy, baseMap.empathy || 75) },
-          { key: 'clarity', value: clampAxis(parsed.clarity, baseMap.clarity || 75) },
+          { key: 'empathy',    value: clampAxis(parsed.empathy,    baseMap.empathy    || 75) },
+          { key: 'clarity',    value: clampAxis(parsed.clarity,    baseMap.clarity    || 75) },
           { key: 'decoupling', value: clampAxis(parsed.decoupling, baseMap.decoupling || 75) },
-          { key: 'ethics', value: clampAxis(parsed.ethics, baseMap.ethics || 75) },
-          { key: 'autonomy', value: clampAxis(parsed.autonomy, baseMap.autonomy || 75) }
+          { key: 'ethics',     value: clampAxis(parsed.ethics,     baseMap.ethics     || 75) },
+          { key: 'autonomy',   value: clampAxis(parsed.autonomy,   baseMap.autonomy   || 75) }
         ];
         return {
           score: Math.round(nextRadar.reduce(function (a, b) { return a + b.value; }, 0) / 5),
@@ -372,7 +776,9 @@
           goldenMoment: String(parsed.goldenMoment || '').trim(),
           turningPoint: String(parsed.turningPoint || '').trim(),
           betterPhrasing: String(parsed.betterPhrasing || '').trim(),
-          turnReviews: Array.isArray(parsed.turnReviews) && parsed.turnReviews.length ? parsed.turnReviews.slice(0, 6) : buildLocalTurnReviews(params.history, params.lang)
+          turnReviews: Array.isArray(parsed.turnReviews) && parsed.turnReviews.length
+            ? parsed.turnReviews.slice(0, 6)
+            : buildLocalTurnReviews(params.history, params.lang)
         };
       } catch (_) {}
     }
@@ -385,12 +791,134 @@
     var revisedQuote = String(p.revisedQuote || '').trim();
     if (!revisedQuote) return null;
 
-    var eps = Array.isArray(endpoints) ? endpoints : [DEFAULT_WORKER_URL, LEGACY_GAS_URL];
+    var sysPrompt = isEn
+      ? 'You are Khun Nicha (32yo wife of brain-dead patient Pat) & OSCE Coach. Simulate how Khun Nicha reacts to the clinician’s REVISED phrasing vs. ORIGINAL phrasing in JSON.'
+      : 'คุณคือคุณฌิชาและอาจารย์ OSCE จำลองปฏิกิริยาของคุณฌิชาต่อประโยคที่ผู้เรียนปรับแก้ใหม่เทียบกับประโยคเดิม ตอบเป็นภาษาไทยล้วนตาม JSON Schema';
+    var userPrompt = 'ORIGINAL: "' + String(p.originalQuote || '') + '"\nREVISED: "' + revisedQuote + '"';
+    var eps = Array.isArray(endpoints) && endpoints.length ? endpoints : [DEFAULT_WORKER_URL, LEGACY_GAS_URL];
+
     for (var i = 0; i < eps.length; i++) {
       try {
         var res = await fetch(eps[i], {
           method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-  /* Phase 7.0-C: Export Zero-PII R2R Psychometric Calibration CSV (With Official Rajavithi IP Attribution) */
+          body: JSON.stringify({
+            action: 'callGemini',
+            prompt: userPrompt,
+            systemInstruction: sysPrompt,
+            responseMimeType: 'application/json',
+            responseSchema: TIME_TRAVEL_RESPONSE_SCHEMA,
+            temperature: 0.4,
+            maxOutputTokens: 640
+          })
+        });
+        if (!res.ok) continue;
+        var data = JSON.parse((await res.text()) || '{}');
+        var rawTxt = String(data.reply || data.text || '').trim();
+        var fb = rawTxt.indexOf('{'), lb = rawTxt.lastIndexOf('}');
+        if (fb === -1 || lb <= fb) continue;
+        var parsed = JSON.parse(rawTxt.slice(fb, lb + 1));
+        if (parsed && parsed.simulatedNichaReply) {
+          return {
+            simulatedNichaReply: String(parsed.simulatedNichaReply).trim(),
+            trustDelta: Number.isFinite(Number(parsed.trustDelta)) ? Math.max(-15, Math.min(15, Math.round(Number(parsed.trustDelta)))) : 6,
+            coachComparison: String(parsed.coachComparison || '').trim()
+          };
+        }
+      } catch (_) {}
+    }
+
+    // Reliable local counterfactual simulation fallback
+    var low = revisedQuote.toLowerCase();
+    var hasPressure = /(รีบเซ็น|บังคับ|เดี๋ยวอวัยวะเสื่อม|hurry|must\s*sign)/.test(low);
+    var hasWarmth = /(เสียใจ|เข้าใจ|ไม่เร่ง|ให้เวลา|เคารพ|สมเกียรติ|คุณแม่|sorry|understand|no\s*pressure|dignity|mother)/.test(low);
+    var delta = hasPressure ? -8 : (hasWarmth ? 9 : 4);
+    return {
+      simulatedNichaReply: hasPressure
+        ? (isEn ? 'Please don’t pressure me right now... I still need time to breathe.' : 'ขอร้องนะคะ อย่าเพิ่งเร่งณิชาเลย ณิชายังทำใจไม่ทันจริงๆ ค่ะ...')
+        : (isEn ? 'Thank you for saying that so gently... I feel truly heard and respected.' : 'ขอบคุณที่พูดกับณิชาอย่างอ่อนโยนและให้เกียรติครอบครัวเรานะคะ ณิชาอุ่นใจขึ้นมากเลยค่ะ'),
+      trustDelta: delta,
+      coachComparison: hasPressure
+        ? (isEn ? 'Revised wording still feels urgent; try adding empathy and zero-pressure reassurance.' : 'ประโยคใหม่ยังมีน้ำเสียงเร่งรัด ลองเติมความเห็นอกเห็นใจและการให้เวลาครอบครัวค่ะ')
+        : (isEn ? 'Much warmer framing—lowers cognitive overload and raises trust.' : 'น้ำเสียงอบอุ่นและให้เกียรติมากขึ้น ช่วยลดความตึงเครียดและเพิ่มความไว้วางใจได้ชัดเจนค่ะ')
+    };
+  }
+
+  // ==========================================================================
+  // 5. NATIONAL PERCENTILE & FIRESTORE ZERO-PII BENCHMARK SYNC
+  // ==========================================================================
+  function computeNationalPercentile(score) {
+    var s = Math.max(0, Math.min(100, Number(score) || 0));
+    var z = (s - 74) / 11;
+    var pct = Math.round((1 / (1 + Math.exp(-1.702 * z))) * 100);
+    return Math.max(5, Math.min(99, pct));
+  }
+
+  function isRealHostEnv() {
+    try {
+      var loc = global.location;
+      var host = String((loc && loc.hostname) || '').toLowerCase();
+      var proto = String((loc && loc.protocol) || '').toLowerCase();
+      return (proto === 'https:' || proto === 'http:') && /(^|\.)(coerj\.com|github\.io)$|^(localhost|127\.0\.0\.1)$/i.test(host);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function syncSkillLabResultToFirestore(payload) {
+    if (!isRealHostEnv() || !payload) return { ok: false, skipped: true };
+    try {
+      var mods = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+      ]);
+      var app = mods[0].getApps().length === 0 ? mods[0].initializeApp(FIRESTORE_CONFIG) : mods[0].getApp();
+      var auth = mods[1].getAuth(app);
+      if (!auth.currentUser) await mods[1].signInAnonymously(auth).catch(function () {});
+      var db = mods[2].getFirestore(app);
+      var fs = mods[2];
+
+      var lic = String(payload.license || '').trim().toUpperCase();
+      var scoreNum = Math.max(0, Math.min(100, Math.round(Number(payload.score) || 0)));
+
+      if (lic && lic !== 'GUEST' && lic.length >= 4) {
+        await fs.setDoc(
+          fs.doc(db, 'artifacts', FIRESTORE_APP_ID, 'public', 'data', 'elearning_users', lic),
+          {
+            skillLabPassed: true,
+            skillLabLastScore: scoreNum,
+            skillLabDecisionCode: payload.decision || 'THINKING',
+            skillLabAxes: payload.axes || null,
+            skillLabBeliefGraph: payload.beliefGraph || null,
+            skillLabMotherAlignment: typeof payload.motherAlignment === 'number' ? payload.motherAlignment : null,
+            skillLabConsentProbability: typeof payload.consentProbability === 'number' ? payload.consentProbability : null,
+            preSelfEfficacyAvg: typeof payload.preConfidenceAvg === 'number' ? payload.preConfidenceAvg : null,
+            postSelfEfficacyAvg: typeof payload.postConfidenceAvg === 'number' ? payload.postConfidenceAvg : null,
+            skillLabAttempts: fs.increment(1),
+            skillLabLastTimestamp: new Date().toISOString()
+          },
+          { merge: true }
+        );
+      }
+
+      await fs.setDoc(
+        fs.doc(db, 'artifacts', FIRESTORE_APP_ID, 'public', 'data', 'site_analytics', 'skilllab_benchmark'),
+        {
+          totalSessions: fs.increment(1),
+          scoreSum: fs.increment(scoreNum),
+          updatedAt: new Date().toISOString()
+        },
+        { merge: true }
+      );
+      return { ok: true };
+    } catch (_) {
+      return { ok: false };
+    }
+  }
+
+  // ==========================================================================
+  // 6. R2R PSYCHOMETRIC CALIBRATION CSV & OFFICIAL RAJAVITHI OSCE PNG CARD
+  // ==========================================================================
   function exportPsychometricCalibrationCsv(opts) {
     try {
       var o = opts || {};
@@ -432,10 +960,11 @@
       document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
       return true;
-    } catch (_) { return false; }
+    } catch (_) {
+      return false;
+    }
   }
 
-  /* Official OSCE Debrief PNG Card With Rajavithi Hospital Copyright Seal & Watermark */
   function exportResultCardPng(opts) {
     try {
       var o = opts || {};
@@ -559,9 +1088,15 @@
       link.download = 'AI-Skill-Lab-7.0-Rajavithi-' + refCode + '.png';
       link.href = c.toDataURL('image/png');
       link.click();
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
+  // ==========================================================================
+  // 7. PUBLIC EXPORT
+  // ==========================================================================
   global.RJCLOUD_SKILLLAB_BRAIN = {
     version: VERSION,
     brainGeneration: '7.0-multiparty',
