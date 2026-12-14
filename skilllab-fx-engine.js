@@ -22,7 +22,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.175';
+  const ENGINE_VERSION = '2027.176';
   const WORKER_KEY_ENDPOINT = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   const RJ3D_DEFAULT_SEED = 'ORGAN-CLOUD-2.0::RAJAVITHI::NICHA-3D-SHIELD';
   const RJ3D_MAGIC_BYTES = [0x52, 0x4A, 0x33, 0x44]; // "RJ3D"
@@ -2595,106 +2595,106 @@
             headGoalYaw = THREE.MathUtils.clamp(propYaw * 0.72, -0.52, 0.52);
             headGoalPitch = THREE.MathUtils.clamp(propPitch * 0.72, -0.26, 0.42);
             eyeYawTarget = THREE.MathUtils.clamp(propYaw - sim.headYaw, -0.60, 0.60);
-            eyePitchTarget = THREE.MathUtils.clamp(propPitch - sim.headPitch, -0.45, 0.50);
-          } else if (state.eyeContact) {
-            tmpToCam.copy(camera.position).sub(tiaRig.headWorldPos);
-            let rawYaw = Math.atan2(tmpToCam.x, tmpToCam.z);
-            const rawPitch = -Math.atan2(tmpToCam.y, Math.max(0.15, Math.hypot(tmpToCam.x, tmpToCam.z)));
-            if (Math.abs(rawYaw) < 2.35) {
-              if (Math.abs(rawYaw) > 0.12) sim.gazeHoldSign = rawYaw > 0 ? 1 : -1;
-            } else if (sim.gazeHoldSign !== 0) {
-              rawYaw = sim.gazeHoldSign * Math.abs(rawYaw);
-            }
-            headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.86 + gazeOffsetYaw, -HEAD_MAX_YAW, HEAD_MAX_YAW);
-            headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.72 + gazeOffsetPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
-            eyeYawTarget = THREE.MathUtils.clamp((rawYaw - sim.headYaw) + eyeOnlyOffsetYaw, -0.82, 0.82);
-            eyePitchTarget = THREE.MathUtils.clamp((rawPitch - sim.headPitch) + eyeOnlyOffsetPitch, -0.58, 0.58);
-          }
-
-          const eyeX = THREE.MathUtils.clamp(eyeYawTarget * 1.05 + sim.saccadeX, -0.85, 0.85);
-          const eyeY = THREE.MathUtils.clamp(-eyePitchTarget * 1.05 + sim.saccadeY, -0.62, 0.58);
-          if (eyeX > 0.02) { target.eyeLookOutLeft = Math.min(0.85, eyeX * 0.92); target.eyeLookInRight = Math.min(0.85, eyeX * 0.92); }
-          else if (eyeX < -0.02) { target.eyeLookInLeft = Math.min(0.85, -eyeX * 0.92); target.eyeLookOutRight = Math.min(0.85, -eyeX * 0.92); }
-          if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
-          else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
-
-          // 3.7 Hybrid 3-Band Spectral Viseme + Audio-RMS + Phoneme Lip-Sync
+          // 3.7 Natural Thai Phoneme 15-Viseme + Real Audio-RMS Lip-Sync (Zero Distortion)
           let speakEnergy = 0;
           let liveRms = -1;
-          let liveViseme = state.directViseme;
-          if (!liveViseme && typeof state.visemeProvider === 'function') {
-            try { liveViseme = state.visemeProvider(); } catch (_) {}
-          }
-          if (!liveViseme && global.__RJ_NICHA_VISEME) {
-            liveViseme = global.__RJ_NICHA_VISEME;
-          }
 
-          if (state.directVoiceLevel >= 0) {
-            liveRms = state.directVoiceLevel;
-          } else if (typeof state.voiceLevelProvider === 'function') {
-            try {
-              const lvl = state.voiceLevelProvider();
-              if (typeof lvl === 'number' && lvl >= 0) liveRms = lvl;
-            } catch (_) {}
-          } else if (typeof global.__RJ_NICHA_VOICE_LEVEL === 'number' && global.__RJ_NICHA_VOICE_LEVEL >= 0) {
-            liveRms = global.__RJ_NICHA_VOICE_LEVEL;
+          if (state.speaking) {
+            if (state.directVoiceLevel >= 0) {
+              liveRms = state.directVoiceLevel;
+            } else if (typeof state.voiceLevelProvider === 'function') {
+              try {
+                const lvl = state.voiceLevelProvider();
+                if (typeof lvl === 'number' && lvl >= 0) liveRms = lvl;
+              } catch (_) {}
+            } else if (typeof global.__RJ_NICHA_VOICE_LEVEL === 'number' && global.__RJ_NICHA_VOICE_LEVEL >= 0) {
+              liveRms = global.__RJ_NICHA_VOICE_LEVEL;
+            }
           }
 
-          const effectiveSpeaking = state.speaking || (liveRms > 0.025);
-          if (liveRms >= 0) sim.smoothRms += (liveRms - sim.smoothRms) * (1 - Math.exp(-dt * 28.0));
-          else sim.smoothRms *= Math.exp(-dt * 14.0);
+          if (state.speaking && liveRms >= 0) {
+            const rmsAlpha = liveRms > sim.smoothRms ? (1 - Math.exp(-dt * 24.0)) : (1 - Math.exp(-dt * 15.0));
+            sim.smoothRms += (liveRms - sim.smoothRms) * rmsAlpha;
+          } else {
+            sim.smoothRms *= Math.exp(-dt * 18.0);
+          }
 
-          if (effectiveSpeaking) {
+          if (state.speaking) {
             const el = performance.now() - state.playStartMs;
             const useHybridRms = liveRms >= 0;
-            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.015) / 0.22, 0.0, 1.18) : 1.0;
+            // Gate cleanly to 0 during silence/pauses between words; soft natural speech ceiling
+            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.018) / 0.24, 0.0, 1.0) : 1.0;
 
-            if (liveViseme && useHybridRms && rmsGate > 0.03) {
-              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.88, (liveViseme.jaw || rmsGate * 0.55) * 0.82));
-              target.mouthFunnel = Math.max(target.mouthFunnel || 0, Math.min(0.75, (liveViseme.funnel || 0) * 0.72));
-              target.mouthStretchLeft = Math.max(target.mouthStretchLeft || 0, Math.min(0.68, (liveViseme.stretch || 0) * 0.65));
-              target.mouthStretchRight = Math.max(target.mouthStretchRight || 0, Math.min(0.68, (liveViseme.stretch || 0) * 0.65));
-              target.mouthClose = Math.max(target.mouthClose || 0, Math.min(0.55, (liveViseme.close || 0) * 0.52));
-              speakEnergy = rmsGate * 0.85;
-            } else if (state.timeline.length > 0 && el < state.totalDurMs) {
+            if (state.timeline.length > 0 && el < state.totalDurMs) {
               const cur = state.timeline.find(function (tk) { return el >= tk.start && el < tk.end; });
               if (cur && cur.viseme !== 'vrc.v_sil') {
                 const p = (el - cur.start) / Math.max(1, cur.dur);
-                const env = 0.45 + 0.55 * Math.sin(Math.min(1, p) * Math.PI * 0.85 + 0.15);
-                const w = cur.weight * env * (useHybridRms ? (0.14 + 0.86 * rmsGate) : 1.0);
-                if (w > 0.02) {
-                  target[cur.viseme] = Math.max(target[cur.viseme] || 0, Math.min(1.0, w));
+                const env = Math.sin(Math.min(1, p) * Math.PI);
+                const shapedEnv = 0.25 + 0.75 * Math.pow(Math.max(0, env), 0.75);
+                const modFactor = useHybridRms ? rmsGate : 0.85;
+                const w = cur.weight * shapedEnv * modFactor * 0.78;
+                if (w > 0.025) {
+                  target[cur.viseme] = Math.max(target[cur.viseme] || 0, Math.min(0.78, w));
                   const meta = VISEME_MAP[cur.viseme];
                   if (meta && meta.arkit) {
                     Object.entries(meta.arkit).forEach(function (kv) {
-                      target[kv[0]] = Math.max(target[kv[0]] || 0, Math.min(1.0, kv[1] * w));
+                      // Prevent tongueOut and excessive jawOpen distortion
+                      if (kv[0] === 'tongueOut') return;
+                      const cap = kv[0] === 'jawOpen' ? 0.34 : 0.42;
+                      target[kv[0]] = Math.max(target[kv[0]] || 0, Math.min(cap, kv[1] * w * 0.82));
                     });
                   }
                 }
                 speakEnergy = w;
-              } else if (useHybridRms && rmsGate > 0.18) {
-                target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, rmsGate * 0.42);
-                target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.26);
-                speakEnergy = rmsGate * 0.65;
+              } else if (useHybridRms && rmsGate > 0.12) {
+                // Soft fallback vowel when audio is audible on a trailing syllable
+                target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, rmsGate * 0.36);
+                target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.20);
+                speakEnergy = rmsGate * 0.50;
               }
-            } else if (rmsGate > 0.03) {
-              const s1 = useHybridRms ? rmsGate : Math.max(0, Math.sin(t * 10.5) * Math.cos(t * 4.2));
-              const s2 = useHybridRms ? (rmsGate * 0.6) : Math.max(0, Math.sin(t * 7.8 + 1.2));
-              target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, s1 * 0.62);
-              target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, s2 * 0.36);
-              target.jawOpen = Math.max(target.jawOpen || 0, s1 * 0.38 + s2 * 0.16);
-              speakEnergy = s1 * 0.75;
+            } else if (!useHybridRms || rmsGate > 0.08) {
+              // Smooth natural syllable oscillation modulated strictly by real RMS
+              const amp = useHybridRms ? rmsGate : 0.65;
+              const vowelCycle = Math.sin(t * 7.2);
+              const openAmt = amp * (0.48 + 0.28 * Math.max(0, Math.sin(t * 10.2)));
+              if (vowelCycle >= 0) {
+                target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, openAmt * 0.62);
+              } else {
+                target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, openAmt * 0.52);
+              }
+              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.32, openAmt * 0.34));
+              speakEnergy = openAmt * 0.72;
+            }
+
+            // Co-articulation guard: attenuate conflicting grief/anger lip morphs while speaking
+            // so mouth corners never twist or pull apart unnaturally
+            if (speakEnergy > 0.04) {
+              const duck = 1.0 - Math.min(0.72, speakEnergy * 0.92);
+              const conflictKeys = [
+                'mouthFrownLeft', 'mouthFrownRight', 'mouthShrugLower', 'mouthShrugUpper',
+                'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight',
+                'mouthRollLower', 'mouthStretchLeft', 'mouthStretchRight'
+              ];
+              for (let ci = 0; ci < conflictKeys.length; ci++) {
+                const ck = conflictKeys[ci];
+                if (target[ck] !== undefined) target[ck] *= duck;
+              }
+            }
+
+            // Hard physiological clamp on jawOpen to keep lips & teeth natural
+            if (target.jawOpen !== undefined) {
+              target.jawOpen = Math.min(0.36, target.jawOpen);
             }
 
             if (speakEnergy > 0.22 && state.emotion !== 'ANGRY') {
-              const accent = (speakEnergy - 0.22) * 0.22;
+              const accent = (speakEnergy - 0.22) * 0.20;
               target.browInnerUp = Math.min(1.0, (target.browInnerUp || 0) + accent);
               target.browOuterUpLeft = Math.min(0.7, (target.browOuterUpLeft || 0) + accent * 0.45);
               target.browOuterUpRight = Math.min(0.7, (target.browOuterUpRight || 0) + accent * 0.55);
             }
           }
 
-          const mlr = 1 - Math.exp(-dt * 20.0);
+          const mlr = 1 - Math.exp(-dt * 16.0);
           const keys = new Set(Object.keys(sim.weights).concat(Object.keys(target)));
           keys.forEach(function (k) {
             const n = (sim.weights[k] || 0) + ((target[k] || 0) - (sim.weights[k] || 0)) * mlr;
