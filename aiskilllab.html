@@ -12,8 +12,8 @@
   <!-- 1. Instant Theme & Language Sync + Real-Host AI Brain 7.0 Module Loader -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '2027174';
-      window.__RJ_UI_VER = '2027174';
+      window.__RJ_MODULE_VER = '2027176';
+      window.__RJ_UI_VER = '2027176';
 
       try {
         var params = new URLSearchParams(window.location.search);
@@ -122,11 +122,11 @@
 
       if (window.__RJ_IS_REAL_HOST) {
         try {
-          await import('./skilllab-fx-engine.js?v=2027147');
+          await import('./skilllab-fx-engine.js?v=2027176');
         } catch (_) {
           await new Promise(function (resolve) {
             const s = document.createElement('script');
-            s.src = './skilllab-fx-engine.js?v=2027147';
+            s.src = './skilllab-fx-engine.js?v=2027176';
             s.onload = resolve;
             s.onerror = resolve;
             document.head.appendChild(s);
@@ -812,6 +812,8 @@
         gazeMode: 'avert_down',
         isThinking: false,
         isSpeaking: false,
+        audioActuallyPlaying: false,
+        usingSpeechSynth: false,
         activeSpeaker: 'nicha',
         micLive: false,
         nichaText: '',
@@ -956,8 +958,9 @@
       }
 
       /* ======================================================================
-       * 3-BAND SPECTRAL VISEME LIP-SYNC (60 FPS)
-       * Strictly locks Nicha's mouth to 0 when Pat's Mother ('Gacrux') speaks!
+       * REAL-AUDIO-GATED LIP-SYNC (60 FPS)
+       * Mouth stays 100% still while TTS is fetching, and strictly locked to 0
+       * when Pat's Mother ('Gacrux') speaks!
        * ====================================================================== */
       function ensureLipAnalyser() {
         try {
@@ -969,7 +972,7 @@
             var src = lipAudioCtx.createMediaElementSource(voiceAudioEl);
             lipAnalyser = lipAudioCtx.createAnalyser();
             lipAnalyser.fftSize = 256;
-            lipAnalyser.smoothingTimeConstant = 0.62;
+            lipAnalyser.smoothingTimeConstant = 0.70;
             src.connect(lipAnalyser);
             lipAnalyser.connect(lipAudioCtx.destination);
             lipFreqData = new Uint8Array(lipAnalyser.frequencyBinCount);
@@ -979,50 +982,48 @@
       }
 
       function computeSpectralViseme() {
-        if (!state.isSpeaking || state.activeSpeaker === 'mother') {
-          return { rms: 0, jaw: 0, funnel: 0, stretch: 0, close: 0 };
+        var zero = { rms: 0, jaw: 0, funnel: 0, stretch: 0, close: 0 };
+        if (!state.isSpeaking || !state.audioActuallyPlaying || state.activeSpeaker === 'mother') {
+          return zero;
         }
         var ae = getAudioEngine();
         if (ae && typeof ae.getLiveVoiceLevel === 'function') {
           var lv = Number(ae.getLiveVoiceLevel() || 0);
-          if (lv > 0.01) {
-            var tA = performance.now() * 0.008;
+          if (lv > 0.005) {
             return {
               rms: Math.min(1, lv),
-              jaw: Math.min(1, lv * 1.15),
-              funnel: Math.min(0.65, lv * (0.35 + 0.25 * Math.sin(tA * 1.7))),
-              stretch: Math.min(0.55, lv * (0.30 + 0.22 * Math.cos(tA * 1.3))),
-              close: lv < 0.08 ? 0.3 : 0
+              jaw: Math.min(0.45, lv * 0.65),
+              funnel: 0,
+              stretch: 0,
+              close: 0
             };
           }
         }
-        if (lipAnalyser && lipFreqData && voiceAudioEl && !voiceAudioEl.paused) {
+        if (lipAnalyser && lipFreqData && voiceAudioEl && !voiceAudioEl.paused && voiceAudioEl.currentTime > 0) {
           lipAnalyser.getByteFrequencyData(lipFreqData);
-          var low = 0, mid = 0, high = 0;
-          for (var i = 2; i < 8 && i < lipFreqData.length; i++) low += lipFreqData[i];
-          for (var j = 8; j < 26 && j < lipFreqData.length; j++) mid += lipFreqData[j];
-          for (var k = 26; k < 64 && k < lipFreqData.length; k++) high += lipFreqData[k];
-          low = Math.min(1, low / (6 * 175));
-          mid = Math.min(1, mid / (18 * 155));
-          high = Math.min(1, high / (38 * 125));
-          var rms = Math.min(1, low * 0.5 + mid * 0.35 + high * 0.15);
+          // Focus on human speech formants (approx 180Hz - 3400Hz)
+          var sum = 0, count = 0;
+          for (var i = 2; i < 36 && i < lipFreqData.length; i++) {
+            sum += lipFreqData[i];
+            count += 1;
+          }
+          var rms = count > 0 ? Math.min(1, (sum / (count * 135))) : 0;
+          if (rms < 0.03) return zero;
           return {
             rms: rms,
-            jaw: Math.min(1, low * 0.95 + mid * 0.35),
-            funnel: Math.min(0.75, low * 0.72),
-            stretch: Math.min(0.70, mid * 0.85),
-            close: Math.min(0.65, high * 0.90)
+            jaw: Math.min(0.42, rms * 0.60),
+            funnel: 0,
+            stretch: 0,
+            close: 0
           };
         }
-        var t = performance.now() * 0.001;
-        var env = Math.max(0, 0.38 + 0.34 * Math.sin(t * 14.5) + 0.22 * Math.sin(t * 9.2));
-        return {
-          rms: env,
-          jaw: Math.min(0.95, env * 1.05),
-          funnel: Math.max(0, 0.28 + 0.22 * Math.sin(t * 7.8)),
-          stretch: Math.max(0, 0.24 + 0.20 * Math.cos(t * 11.4)),
-          close: env < 0.18 ? 0.35 : 0.05
-        };
+        // Only synthesize gentle rhythm if Web Speech API is genuinely speaking right now
+        if (state.usingSpeechSynth && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+          var t = performance.now() * 0.001;
+          var env = Math.max(0, 0.24 + 0.22 * Math.sin(t * 11.5) + 0.14 * Math.sin(t * 7.2));
+          return { rms: env, jaw: Math.min(0.36, env * 0.55), funnel: 0, stretch: 0, close: 0 };
+        }
+        return zero;
       }
 
       function startLipSyncLoop() {
@@ -1033,13 +1034,14 @@
           var vis = computeSpectralViseme();
           currentViseme = vis;
           window.__RJ_NICHA_VOICE_LEVEL = vis.rms;
-          window.__RJ_NICHA_VISEME = vis;
+          window.__RJ_NICHA_VISEME = null;
 
-          if (fxCtrl) {
-            if (typeof fxCtrl.setViseme === 'function') { try { fxCtrl.setViseme(vis); } catch (_) {} }
+          if (fxCtrl && state.audioActuallyPlaying && state.activeSpeaker === 'nicha') {
             if (typeof fxCtrl.setVoiceLevel === 'function') { try { fxCtrl.setVoiceLevel(vis.rms); } catch (_) {} }
             if (typeof fxCtrl.setLipSync === 'function') { try { fxCtrl.setLipSync(vis.rms); } catch (_) {} }
             if (typeof fxCtrl.updateVoiceEnergy === 'function') { try { fxCtrl.updateVoiceEnergy(vis.rms); } catch (_) {} }
+          } else if (fxCtrl) {
+            if (typeof fxCtrl.setVoiceLevel === 'function') { try { fxCtrl.setVoiceLevel(0); } catch (_) {} }
           }
         }
         lipSyncRafId = requestAnimationFrame(tick);
@@ -1049,11 +1051,15 @@
         phonePlaybackToken += 1;
         stopProceduralRingtone();
         state.isSpeaking = false;
+        state.audioActuallyPlaying = false;
+        state.usingSpeechSynth = false;
+        currentViseme = { rms: 0, jaw: 0, funnel: 0, stretch: 0, close: 0 };
+        window.__RJ_NICHA_VOICE_LEVEL = 0;
         clearEmotionBeats();
         var ae = getAudioEngine();
         if (ae && typeof ae.stopAll === 'function') { try { ae.stopAll(); } catch (_) {} }
         if (voiceAudioEl) {
-          try { voiceAudioEl.onended = null; voiceAudioEl.onerror = null; voiceAudioEl.pause(); voiceAudioEl.currentTime = 0; } catch (_) {}
+          try { voiceAudioEl.onplaying = null; voiceAudioEl.onended = null; voiceAudioEl.onerror = null; voiceAudioEl.pause(); voiceAudioEl.currentTime = 0; } catch (_) {}
         }
         if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
         if (fxCtrl && typeof fxCtrl.setSpeaking === 'function') { try { fxCtrl.setSpeaking(false); } catch (_) {} }
@@ -1062,13 +1068,30 @@
 
       function updateLiveSpeakingUi() {
         var eq = document.getElementById('nichaEqWrap');
-        if (eq) eq.classList.toggle('is-speaking', state.isSpeaking && state.activeSpeaker === 'nicha');
+        if (eq) eq.classList.toggle('is-speaking', state.audioActuallyPlaying && state.activeSpeaker === 'nicha');
         var vBtn = document.getElementById('btnToggleVoice');
         if (vBtn) {
           vBtn.textContent = state.isSpeaking
-            ? (state.lang === 'en' ? '■ Stop' : '■ หยุดเสียง')
+            ? (state.audioActuallyPlaying
+                ? (state.lang === 'en' ? '■ Stop' : '■ หยุดเสียง')
+                : (state.lang === 'en' ? '⏳ Loading...' : '⏳ โหลดเสียง...'))
             : (state.lang === 'en' ? '🔊 Replay' : '🔊 ฟังซ้ำ');
         }
+      }
+
+      function beginNichaLipSyncNow(text, durationMs) {
+        state.audioActuallyPlaying = true;
+        if (state.activeSpeaker === 'nicha' && fxCtrl) {
+          var estMs = (typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs > 300)
+            ? durationMs
+            : Math.max(1200, String(text || '').length * 88);
+          if (typeof fxCtrl.triggerSpeech === 'function') {
+            try { fxCtrl.triggerSpeech(text, estMs); } catch (_) {}
+          } else if (typeof fxCtrl.setSpeaking === 'function') {
+            try { fxCtrl.setSpeaking(true); } catch (_) {}
+          }
+        }
+        updateLiveSpeakingUi();
       }
 
       async function speakCastVoice(text, speakerKey, onDone) {
@@ -1078,13 +1101,20 @@
 
         state.activeSpeaker = speakerKey === 'mother' ? 'mother' : 'nicha';
         state.isSpeaking = true;
+        // Keep mouth completely closed while fetching audio from Worker!
+        state.audioActuallyPlaying = false;
+        state.usingSpeechSynth = false;
         if (fxCtrl && typeof fxCtrl.setSpeaking === 'function') {
-          try { fxCtrl.setSpeaking(state.activeSpeaker === 'nicha'); } catch (_) {}
+          try { fxCtrl.setSpeaking(false); } catch (_) {}
         }
         updateLiveSpeakingUi();
 
         var finish = function () {
           state.isSpeaking = false;
+          state.audioActuallyPlaying = false;
+          state.usingSpeechSynth = false;
+          currentViseme = { rms: 0, jaw: 0, funnel: 0, stretch: 0, close: 0 };
+          window.__RJ_NICHA_VOICE_LEVEL = 0;
           if (fxCtrl && typeof fxCtrl.setSpeaking === 'function') { try { fxCtrl.setSpeaking(false); } catch (_) {} }
           if (state.prosody && typeof state.prosody.markNichaFinished === 'function') {
             state.prosody.markNichaFinished();
@@ -1096,12 +1126,28 @@
         var ae = getAudioEngine();
         if (ae && typeof ae.speakText === 'function' && window.__RJ_IS_REAL_HOST) {
           try {
+            var startedLip = false;
+            var pollTimer = setInterval(function () {
+              if (!startedLip && state.isSpeaking && typeof ae.getLiveVoiceLevel === 'function' && ae.getLiveVoiceLevel() > 0.015) {
+                startedLip = true;
+                clearInterval(pollTimer);
+                beginNichaLipSyncNow(clean, 0);
+              }
+            }, 35);
             var okAe = await ae.speakText({
               text: clean,
               voiceName: cast.voiceName,
               lang: state.lang,
-              endpoints: [WORKER_URL, LEGACY_GAS_URL]
+              endpoints: [WORKER_URL, LEGACY_GAS_URL],
+              onPlayStart: function (durMs) {
+                if (!startedLip) {
+                  startedLip = true;
+                  clearInterval(pollTimer);
+                  beginNichaLipSyncNow(clean, durMs);
+                }
+              }
             });
+            clearInterval(pollTimer);
             if (okAe) { finish(); return; }
           } catch (_) {}
         }
@@ -1118,6 +1164,12 @@
             if (b64 && voiceAudioEl) {
               ensureLipAnalyser();
               await new Promise(function (resolve) {
+                voiceAudioEl.onplaying = function () {
+                  var durMs = Number.isFinite(voiceAudioEl.duration) && voiceAudioEl.duration > 0.2
+                    ? Math.round(voiceAudioEl.duration * 1000)
+                    : 0;
+                  beginNichaLipSyncNow(clean, durMs);
+                };
                 voiceAudioEl.onended = resolve;
                 voiceAudioEl.onerror = resolve;
                 voiceAudioEl.src = 'data:audio/wav;base64,' + b64;
@@ -1138,6 +1190,10 @@
               u.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
               u.pitch = cast.pitch;
               u.rate = cast.rate;
+              u.onstart = function () {
+                state.usingSpeechSynth = true;
+                beginNichaLipSyncNow(clean, 0);
+              };
               u.onend = resolve;
               u.onerror = resolve;
               window.speechSynthesis.speak(u);
@@ -1217,13 +1273,13 @@
         state.phone.seconds = 0;
         clearInterval(phoneSecTimer);
         phoneSecTimer = setInterval(function () {
-          if (!state.phone.visible || !state.phone.connected) { clearInterval(phoneSecTimer); return; }
+          if (!state.phone.connected) { clearInterval(phoneSecTimer); return; }
           state.phone.seconds += 1;
-          var el = document.getElementById('phoneCallTimer');
-          if (el) {
+          var tEl = document.getElementById('phoneCallTimer');
+          if (tEl) {
             var mm = String(Math.floor(state.phone.seconds / 60)).padStart(2, '0');
             var ss = String(state.phone.seconds % 60).padStart(2, '0');
-            el.textContent = mm + ':' + ss;
+            tEl.textContent = (isEn ? 'SPEAKERPHONE • ' : 'เปิดลำโพง • ') + mm + ':' + ss;
           }
         }, 1000);
 
