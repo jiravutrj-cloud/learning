@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.149-ai-master-ultra-7.0';
+  var VERSION = '2027.150-ai-master-ultra-7.0-intelligence-ui';
   if (global.RJCLOUD_MENTOR_MASTER && global.RJCLOUD_MENTOR_MASTER.version === VERSION) {
     return;
   }
@@ -1859,98 +1859,137 @@
     var st = document.createElement('style');
     st.id = 'rj-mentor-master-style';
     st.textContent = [
-      '#rjMentorFab, #rjMentorBtn, #rjClinicalMentorBtn, [data-legacy-mentor="true"], [data-rjm-legacy-hidden="1"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}',
+      /* Suppress any legacy mentor floating buttons or old modals cleanly */
+      '#rjMentorFab, #rjMentorBtn, #rjClinicalMentorBtn, #rjMentorModal, [data-legacy-mentor="true"], [data-rjm-legacy-hidden="1"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}',
 
-      '#rjMasterFab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:110;display:inline-flex;align-items:center;gap:8px;padding:6px 4px 8px;border:none!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Anuphan",sans-serif;font-size:13px;font-weight:600;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased;text-shadow:0 1px 10px rgba(255,255,255,0.96),0 0 3px rgba(255,255,255,0.92);cursor:pointer;touch-action:manipulation;transition:transform 0.2s cubic-bezier(0.22,1,0.36,1),opacity 0.22s ease;}',
-      'html[data-theme="dark"] #rjMasterFab{color:#f8fafc;text-shadow:0 1px 12px rgba(4,10,24,0.96),0 0 3px rgba(0,0,0,0.92);}',
-      '#rjMasterFab::after{content:"";position:absolute;left:22px;right:4px;bottom:1px;height:2px;border-radius:9999px;background:linear-gradient(90deg,#0f766e 0%,#0284c7 45%,#d97706 100%);background-size:220% 100%;opacity:0.86;animation:rjmKeynoteFlow 6s linear infinite;}',
-      'html[data-theme="dark"] #rjMasterFab::after{background:linear-gradient(90deg,#5eead4 0%,#38bdf8 48%,#fde68a 100%);background-size:220% 100%;}',
-      '#rjMasterFab:hover{transform:translateY(-2px);}',
-      '#rjMasterFab.is-hidden{opacity:0;pointer-events:none;transform:translateY(14px);}',
-      '.rjm-fab-orb{width:14px;height:14px;border-radius:9999px;background:radial-gradient(circle at 35% 35%,#5eead4 0%,#0f766e 58%,#0284c7 100%);box-shadow:0 0 12px rgba(20,184,166,0.68),0 0 4px rgba(255,255,255,0.9);flex-shrink:0;animation:rjmOrbBreathe 2.8s ease-in-out infinite;}',
-      '.rjm-fab-label{background:linear-gradient(105deg,#0f172a 0%,#0f766e 52%,#a16207 100%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600;}',
-      'html[data-theme="dark"] .rjm-fab-label{background:linear-gradient(105deg,#ffffff 0%,#5eead4 55%,#fde68a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}',
-      '.rjm-fab-tag{font-family:"SF Mono","JetBrains Mono",monospace;font-size:9px;letter-spacing:0.12em;color:#0f766e;opacity:0.88;}',
-      'html[data-theme="dark"] .rjm-fab-tag{color:#5eead4;}',
-      '@keyframes rjmOrbBreathe{0%,100%{transform:scale(0.92);opacity:0.86;}50%{transform:scale(1.12);opacity:1;}}',
-      '@keyframes rjmKeynoteFlow{0%{background-position:0% 50%;}100%{background-position:220% 50%;}}',
+      /* Floating Apple Intelligence Trigger Pill (Bottom-Left) */
+      '#rjMasterFab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:110;display:inline-flex;align-items:center;gap:9px;padding:8px 16px 8px 10px;border:1px solid rgba(255,255,255,0.85);border-radius:9999px;background:rgba(255,255,255,0.82);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);box-shadow:0 14px 32px -10px rgba(15,23,42,0.22),0 0 0 1px rgba(15,118,110,0.14),inset 0 1px 0 #ffffff;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Anuphan",sans-serif;font-size:13px;font-weight:600;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased;cursor:pointer;touch-action:manipulation;transition:transform 0.24s cubic-bezier(0.22,1,0.36,1),box-shadow 0.24s ease,opacity 0.22s ease;}',
+      'html[data-theme="dark"] #rjMasterFab{background:rgba(15,23,42,0.84);border-color:rgba(255,255,255,0.18);box-shadow:0 16px 36px -10px rgba(0,0,0,0.72),0 0 24px -6px rgba(56,189,248,0.36),inset 0 1px 0 rgba(255,255,255,0.16);color:#f8fafc;}',
+      '#rjMasterFab:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 18px 36px -10px rgba(15,118,110,0.32),0 0 24px -4px rgba(56,189,248,0.30);}',
+      '#rjMasterFab.is-hidden{opacity:0;pointer-events:none;transform:translateY(14px) scale(0.94);}',
 
-      '#rjMasterModal{position:fixed;inset:0;z-index:175;display:none;align-items:flex-end;justify-content:center;padding:10px;background:rgba(7,11,20,0.56);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}',
+      /* Living Neural Core Orb (Apple Intelligence Iridescent Sphere) */
+      '.rjm-fab-orb,.rjm-ai-orb{position:relative;border-radius:9999px;flex-shrink:0;background:conic-gradient(from 0deg,#2dd4bf,#38bdf8,#a78bfa,#f472b6,#fbbf24,#2dd4bf);animation:rjmOrbSpin 6.5s linear infinite;}',
+      '.rjm-fab-orb{width:22px;height:22px;box-shadow:0 0 14px rgba(56,189,248,0.52),inset 0 0 6px rgba(255,255,255,0.85);}',
+      '.rjm-fab-orb::after,.rjm-ai-orb::after{content:"";position:absolute;inset:3px;border-radius:9999px;background:radial-gradient(circle at 32% 28%,#ffffff 0%,rgba(255,255,255,0.45) 35%,rgba(15,118,110,0.28) 100%);}',
+      '.rjm-ai-orb{width:36px;height:36px;box-shadow:0 0 22px rgba(56,189,248,0.46),0 0 10px rgba(167,139,250,0.36);}',
+      '.rjm-ai-orb.is-busy{animation:rjmOrbSpin 1.4s linear infinite,rjmOrbPulse 1.1s ease-in-out infinite;}',
+      '.rjm-ai-orb.is-speaking{box-shadow:0 0 26px rgba(244,114,182,0.65),0 0 14px rgba(45,212,191,0.65);animation:rjmOrbSpin 2.2s linear infinite,rjmOrbPulse 0.8s ease-in-out infinite;}',
+      '.rjm-fab-label{background:linear-gradient(105deg,#0f172a 0%,#0f766e 48%,#0284c7 82%,#a16207 100%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600;}',
+      'html[data-theme="dark"] .rjm-fab-label{background:linear-gradient(105deg,#ffffff 0%,#5eead4 45%,#7dd3fc 78%,#fde68a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}',
+      '.rjm-fab-tag{font-family:"SF Mono","JetBrains Mono",monospace;font-size:9px;font-weight:700;padding:2px 6px;border-radius:9999px;background:linear-gradient(135deg,rgba(15,118,110,0.14),rgba(2,132,199,0.14));color:#0f766e;letter-spacing:0.06em;}',
+      'html[data-theme="dark"] .rjm-fab-tag{background:rgba(94,234,212,0.16);color:#5eead4;}',
+      '@keyframes rjmOrbSpin{to{transform:rotate(360deg);}}',
+      '@keyframes rjmOrbPulse{0%,100%{transform:scale(0.95);}50%{transform:scale(1.08);}}',
+      '@keyframes rjmPrismFlow{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}',
+
+      /* Modal Backdrop & Apple Intelligence Prismatic Shell */
+      '#rjMasterModal{position:fixed;inset:0;z-index:175;display:none;align-items:flex-end;justify-content:center;padding:8px;background:rgba(6,10,20,0.52);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);}',
       '@media(min-width:640px){#rjMasterModal{align-items:center;padding:20px;}}',
       '#rjMasterModal.is-open{display:flex;}',
-      '.rjm-sheet{width:100%;max-width:508px;max-height:91dvh;display:flex;flex-direction:column;border-radius:30px;overflow:hidden;background:linear-gradient(160deg,#f7f9fc 0%,#e9eff5 100%);color:#1d1d1f;border:1px solid rgba(255,255,255,0.96);box-shadow:0 32px 72px -18px rgba(15,23,42,0.36);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;}',
-      'html[data-theme="dark"] .rjm-sheet{background:linear-gradient(160deg,#151e30 0%,#0b101b 100%);color:#f8fafc;border-color:rgba(255,255,255,0.14);box-shadow:0 34px 80px -16px rgba(0,0,0,0.82);}',
+      '.rjm-sheet{position:relative;width:100%;max-width:520px;max-height:92dvh;display:flex;flex-direction:column;border-radius:32px;overflow:hidden;background:linear-gradient(168deg,rgba(252,253,255,0.95) 0%,rgba(238,243,250,0.96) 100%);color:#1d1d1f;border:1.5px solid rgba(255,255,255,0.95);box-shadow:0 36px 90px -20px rgba(15,23,42,0.42),0 0 0 1px rgba(56,189,248,0.18),0 0 42px -12px rgba(45,212,191,0.28);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;animation:rjmSheetIn 0.34s cubic-bezier(0.22,1,0.36,1);}',
+      'html[data-theme="dark"] .rjm-sheet{background:linear-gradient(168deg,rgba(19,27,44,0.95) 0%,rgba(9,13,24,0.97) 100%);color:#f8fafc;border-color:rgba(255,255,255,0.14);box-shadow:0 40px 96px -18px rgba(0,0,0,0.88),0 0 48px -12px rgba(56,189,248,0.28);}',
+      '.rjm-sheet::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#14b8a6,#38bdf8,#a78bfa,#f472b6,#fbbf24,#14b8a6);background-size:260% 100%;animation:rjmPrismFlow 6s ease infinite;z-index:5;}',
+      '@keyframes rjmSheetIn{from{opacity:0;transform:translateY(18px) scale(0.97);}to{opacity:1;transform:translateY(0) scale(1);}}',
 
-      '.rjm-head{padding:14px 16px 10px;border-bottom:1px solid rgba(15,23,42,0.08);display:flex;flex-direction:column;gap:8px;}',
-      'html[data-theme="dark"] .rjm-head{border-bottom-color:rgba(255,255,255,0.10);}',
-      '.rjm-close{width:32px;height:32px;border-radius:9999px;border:1px solid rgba(15,23,42,0.10);background:rgba(255,255,255,0.85);color:#334155;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}',
-      'html[data-theme="dark"] .rjm-close{background:rgba(255,255,255,0.10);border-color:rgba(255,255,255,0.14);color:#e2e8f0;}',
+      /* Editorial Header */
+      '.rjm-head{padding:16px 18px 12px;border-bottom:1px solid rgba(15,23,42,0.07);display:flex;flex-direction:column;gap:10px;background:radial-gradient(ellipse 85% 90% at 15% 0%,rgba(45,212,191,0.10),transparent 65%),radial-gradient(ellipse 75% 80% at 88% 0%,rgba(167,139,250,0.09),transparent 65%);}',
+      'html[data-theme="dark"] .rjm-head{border-bottom-color:rgba(255,255,255,0.09);}',
+      '.rjm-brand-title{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;line-height:1;font-weight:600;letter-spacing:-0.015em;background:linear-gradient(108deg,#0f172a 0%,#0f766e 48%,#0284c7 78%,#a16207 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}',
+      'html[data-theme="dark"] .rjm-brand-title{background:linear-gradient(108deg,#ffffff 0%,#5eead4 46%,#7dd3fc 76%,#fde68a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}',
+      '.rjm-ultra-badge{font-family:"SF Mono","JetBrains Mono",monospace;font-size:9px;font-weight:700;letter-spacing:0.10em;padding:2.5px 7px;border-radius:9999px;background:linear-gradient(135deg,#0f766e,#0284c7,#7c3aed);color:#ffffff;box-shadow:0 4px 12px -4px rgba(2,132,199,0.5);}',
+      '.rjm-close{width:32px;height:32px;border-radius:9999px;border:1px solid rgba(15,23,42,0.08);background:rgba(255,255,255,0.78);color:#475569;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.16s ease;}',
+      '.rjm-close:hover{background:#ffffff;color:#0f172a;transform:scale(1.06);}',
+      'html[data-theme="dark"] .rjm-close{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.14);color:#cbd5e1;}',
 
-      '.rjm-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:9999px;background:rgba(15,23,42,0.06);}',
-      'html[data-theme="dark"] .rjm-mode-tabs{background:rgba(255,255,255,0.08);}',
-      '.rjm-mode-btn{border:none;background:transparent;padding:6px 10px;border-radius:9999px;font-size:11.5px;font-weight:600;color:#475569;cursor:pointer;transition:all 0.18s ease;}',
+      /* Segmented Glass Mode Tabs */
+      '.rjm-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3.5px;border-radius:9999px;background:rgba(15,23,42,0.055);box-shadow:inset 0 2px 5px rgba(15,23,42,0.06);}',
+      'html[data-theme="dark"] .rjm-mode-tabs{background:rgba(255,255,255,0.06);box-shadow:inset 0 2px 6px rgba(0,0,0,0.45);}',
+      '.rjm-mode-btn{border:none;background:transparent;padding:7px 10px;border-radius:9999px;font-size:11.5px;font-weight:600;color:#64748b;cursor:pointer;transition:all 0.2s cubic-bezier(0.22,1,0.36,1);}',
       'html[data-theme="dark"] .rjm-mode-btn{color:#94a3b8;}',
-      '.rjm-mode-btn.is-active{background:#ffffff;color:#0f766e;box-shadow:0 4px 12px -4px rgba(15,23,42,0.18);}',
-      'html[data-theme="dark"] .rjm-mode-btn.is-active{background:#0f766e;color:#ffffff;}',
+      '.rjm-mode-btn.is-active{background:#ffffff;color:#0f766e;box-shadow:0 6px 16px -6px rgba(15,23,42,0.18);}',
+      'html[data-theme="dark"] .rjm-mode-btn.is-active{background:linear-gradient(135deg,#0f766e,#0284c7);color:#ffffff;box-shadow:0 6px 16px -4px rgba(15,118,110,0.5);}',
 
-      '.rjm-body{padding:12px 16px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:11px;-webkit-overflow-scrolling:touch;}',
+      /* Body & Luminous Cards */
+      '.rjm-body{padding:14px 18px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch;}',
       '.rjm-progress{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;}',
-      '.rjm-seg{height:4px;border-radius:9999px;background:rgba(15,23,42,0.12);}',
-      'html[data-theme="dark"] .rjm-seg{background:rgba(255,255,255,0.14);}',
-      '.rjm-seg.is-done{background:#0f766e;}',
-      '.rjm-seg.is-now{background:linear-gradient(90deg,#0f766e,#0284c7);box-shadow:0 0 8px rgba(15,118,110,0.5);}',
+      '.rjm-seg{height:3.5px;border-radius:9999px;background:rgba(15,23,42,0.10);transition:all 0.3s ease;}',
+      'html[data-theme="dark"] .rjm-seg{background:rgba(255,255,255,0.12);}',
+      '.rjm-seg.is-done{background:linear-gradient(90deg,#14b8a6,#0f766e);}',
+      '.rjm-seg.is-now{background:linear-gradient(90deg,#0f766e,#38bdf8,#a78bfa);box-shadow:0 0 8px rgba(56,189,248,0.62);}',
 
-      '.rjm-card{border-radius:20px;padding:12px 14px;background:rgba(255,255,255,0.86);border:1px solid rgba(255,255,255,0.96);box-shadow:0 6px 18px -10px rgba(15,23,42,0.12);}',
-      'html[data-theme="dark"] .rjm-card{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.10);box-shadow:none;}',
+      '.rjm-card{border-radius:22px;padding:13px 15px;background:rgba(255,255,255,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.96);box-shadow:0 8px 24px -14px rgba(15,23,42,0.14),inset 0 1px 0 rgba(255,255,255,0.85);}',
+      'html[data-theme="dark"] .rjm-card{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.09);box-shadow:inset 0 1px 0 rgba(255,255,255,0.05);}',
+      '.rjm-console-card{position:relative;border-radius:24px;padding:13px 14px;background:rgba(255,255,255,0.88);border:1px solid rgba(56,189,248,0.22);box-shadow:0 12px 30px -14px rgba(2,132,199,0.18),inset 0 1px 0 #ffffff;display:flex;flex-direction:column;gap:10px;}',
+      'html[data-theme="dark"] .rjm-console-card{background:rgba(15,23,42,0.72);border-color:rgba(94,234,212,0.22);box-shadow:0 14px 34px -14px rgba(0,0,0,0.65);}',
+
+      /* CRS Activity Ring & Telemetry Strip */
+      '.rjm-crs-row{display:flex;align-items:center;gap:13px;}',
+      '.rjm-crs-ring{position:relative;width:58px;height:58px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}',
+      '.rjm-crs-ring svg{width:58px;height:58px;transform:rotate(-90deg);}',
+      '.rjm-crs-val{position:absolute;font-family:"SF Mono","JetBrains Mono",monospace;font-size:13px;font-weight:700;}',
+      '.rjm-metric-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}',
+      '.rjm-metric-pill{font-family:"SF Mono","JetBrains Mono",monospace;font-size:9.5px;padding:2.5px 7px;border-radius:9999px;background:rgba(15,23,42,0.05);color:#475569;}',
+      'html[data-theme="dark"] .rjm-metric-pill{background:rgba(255,255,255,0.08);color:#cbd5e1;}',
 
       '.rjm-bkt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}',
-      '.rjm-bkt-bar{height:5px;border-radius:9999px;background:rgba(15,23,42,0.10);overflow:hidden;margin-top:4px;}',
-      'html[data-theme="dark"] .rjm-bkt-bar{background:rgba(255,255,255,0.12);}',
-      '.rjm-bkt-fill{height:100%;border-radius:9999px;background:linear-gradient(90deg,#0f766e,#0284c7);transition:width 0.45s ease;}',
+      '.rjm-bkt-bar{height:5px;border-radius:9999px;background:rgba(15,23,42,0.09);overflow:hidden;margin-top:4px;}',
+      'html[data-theme="dark"] .rjm-bkt-bar{background:rgba(255,255,255,0.11);}',
+      '.rjm-bkt-fill{height:100%;border-radius:9999px;background:linear-gradient(90deg,#0f766e,#38bdf8);transition:width 0.45s ease;}',
 
+      /* Sleek Action Chips */
       '.rjm-chips{display:flex;flex-wrap:wrap;gap:6px;}',
-      '.rjm-chip{padding:6px 10px;border-radius:9999px;font-size:11px;font-weight:500;border:1px solid rgba(15,118,110,0.22);background:rgba(15,118,110,0.07);color:#0f766e;cursor:pointer;touch-action:manipulation;transition:all 0.16s ease;}',
-      '.rjm-chip:hover{background:#0f766e;color:#ffffff;}',
-      'html[data-theme="dark"] .rjm-chip{background:rgba(94,234,212,0.12);border-color:rgba(94,234,212,0.26);color:#5eead4;}',
+      '.rjm-chip{padding:6px 11px;border-radius:9999px;font-size:11px;font-weight:500;border:1px solid rgba(15,118,110,0.20);background:rgba(15,118,110,0.06);color:#0f766e;cursor:pointer;touch-action:manipulation;transition:all 0.16s ease;}',
+      '.rjm-chip:hover{background:#0f766e;color:#ffffff;transform:translateY(-1px);}',
+      'html[data-theme="dark"] .rjm-chip{background:rgba(94,234,212,0.10);border-color:rgba(94,234,212,0.24);color:#5eead4;}',
+      'html[data-theme="dark"] .rjm-chip:hover{background:#14b8a6;color:#0f172a;}',
 
-      '.rjm-chat-log{max-height:185px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;}',
-      '.rjm-msg{font-size:12.5px;line-height:1.52;padding:9px 12px;border-radius:16px;max-width:92%;word-break:break-word;white-space:pre-line;}',
-      '.rjm-msg.is-ai{align-self:flex-start;background:rgba(241,245,249,0.92);color:#1e293b;border-bottom-left-radius:4px;}',
-      'html[data-theme="dark"] .rjm-msg.is-ai{background:rgba(255,255,255,0.09);color:#e2e8f0;}',
-      '.rjm-msg.is-user{align-self:flex-end;background:linear-gradient(135deg,#0f766e,#0284c7);color:#ffffff;border-bottom-right-radius:4px;}',
+      /* Chat Stream */
+      '.rjm-chat-log{max-height:205px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;}',
+      '.rjm-msg{font-size:12.5px;line-height:1.55;padding:10px 13px;border-radius:18px;max-width:93%;word-break:break-word;white-space:pre-line;}',
+      '.rjm-msg.is-ai{align-self:flex-start;background:rgba(241,245,249,0.92);color:#1e293b;border:1px solid rgba(15,23,42,0.05);border-bottom-left-radius:5px;}',
+      'html[data-theme="dark"] .rjm-msg.is-ai{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.08);color:#e2e8f0;}',
+      '.rjm-msg.is-user{align-self:flex-end;background:linear-gradient(135deg,#0f766e 0%,#0284c7 100%);color:#ffffff;border-bottom-right-radius:5px;box-shadow:0 8px 18px -8px rgba(2,132,199,0.45);}',
 
-      '.rjm-form{display:flex;align-items:center;gap:6px;padding:4px 5px 4px 10px;border-radius:9999px;background:#e6ecf2;border:1px solid rgba(255,255,255,0.96);box-shadow:inset 3px 3px 6px #c8d1dc,inset -3px -3px 6px #ffffff;}',
-      'html[data-theme="dark"] .rjm-form{background:#0c1322;border-color:rgba(255,255,255,0.14);box-shadow:none;}',
+      /* Spotlight Prismatic Input Bar */
+      '.rjm-form{display:flex;align-items:center;gap:6px;padding:4px 5px 4px 8px;border-radius:9999px;background:#edf2f7;border:1.5px solid rgba(255,255,255,0.96);box-shadow:inset 2px 2px 6px rgba(148,163,184,0.26),inset -2px -2px 6px #ffffff;transition:border-color 0.2s ease,box-shadow 0.2s ease;}',
+      '.rjm-form:focus-within{border-color:rgba(15,118,110,0.55);box-shadow:0 0 0 3px rgba(45,212,191,0.18),0 6px 18px -8px rgba(2,132,199,0.24);background:#ffffff;}',
+      'html[data-theme="dark"] .rjm-form{background:#090f1d;border-color:rgba(255,255,255,0.14);box-shadow:none;}',
+      'html[data-theme="dark"] .rjm-form:focus-within{border-color:rgba(94,234,212,0.55);box-shadow:0 0 0 3px rgba(45,212,191,0.16);}',
       '.rjm-input{flex:1;min-width:0;border:none;background:transparent;font-size:13px;color:inherit;outline:none;padding:6px 2px;}',
-      '.rjm-mic{width:34px;height:34px;border-radius:9999px;border:none;background:transparent;font-size:15px;cursor:pointer;flex-shrink:0;}',
-      '.rjm-mic.is-live{background:rgba(225,29,72,0.15);animation:rjmMicPulse 0.9s infinite;}',
+      '.rjm-mic{width:34px;height:34px;border-radius:9999px;border:none;background:transparent;font-size:15px;cursor:pointer;flex-shrink:0;transition:all 0.16s ease;}',
+      '.rjm-mic.is-live{background:rgba(225,29,72,0.16);animation:rjmMicPulse 0.9s infinite;}',
       '@keyframes rjmMicPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}',
-      '.rjm-send{padding:7px 14px;border-radius:9999px;border:none;background:linear-gradient(135deg,#0f766e,#0284c7);color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;}',
+      '.rjm-send{width:34px;height:34px;border-radius:9999px;border:none;background:linear-gradient(135deg,#0f766e 0%,#0284c7 60%,#7c3aed 100%);color:#ffffff;font-size:14px;font-weight:700;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 14px -4px rgba(2,132,199,0.48);transition:transform 0.15s ease;}',
+      '.rjm-send:hover{transform:scale(1.06);}',
 
-      '.rjm-voice-btn{width:100%;padding:10px 16px;border-radius:9999px;border:none;background:linear-gradient(135deg,#0f766e 0%,#0284c7 100%);color:#ffffff;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px -8px rgba(15,118,110,0.46);}',
+      /* Elegant Voice Bar & Compact Stage Strip */
+      '.rjm-voice-btn{width:100%;padding:11px 16px;border-radius:9999px;border:1px solid rgba(255,255,255,0.35);background:linear-gradient(125deg,#0f172a 0%,#0f766e 52%,#0284c7 100%);color:#ffffff;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 12px 26px -10px rgba(15,118,110,0.48);transition:transform 0.16s ease,filter 0.16s ease;}',
+      '.rjm-voice-btn:hover{transform:translateY(-1px);filter:brightness(1.06);}',
       '.rjm-nav-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;}',
-      '.rjm-nav-btn{padding:8px 12px;border-radius:9999px;border:1px solid rgba(15,23,42,0.10);background:rgba(255,255,255,0.88);color:#1e293b;font-size:11.5px;font-weight:600;cursor:pointer;}',
-      'html[data-theme="dark"] .rjm-nav-btn{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.14);color:#e2e8f0;}',
-      '.rjm-kv{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px dashed rgba(148,163,184,0.25);}',
+      '.rjm-nav-btn{padding:7px 12px;border-radius:9999px;border:1px solid rgba(15,23,42,0.09);background:rgba(255,255,255,0.82);color:#334155;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s ease;}',
+      '.rjm-nav-btn:hover{border-color:#0f766e;color:#0f766e;}',
+      'html[data-theme="dark"] .rjm-nav-btn{background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.12);color:#e2e8f0;}',
+      '.rjm-kv{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px dashed rgba(148,163,184,0.24);}',
       '.rjm-kv:last-child{border-bottom:none;}',
       '.rjm-subtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;}',
-      '.rjm-subtab{padding:6px 2px;border-radius:12px;border:1px solid rgba(15,23,42,0.10);background:rgba(255,255,255,0.75);color:#475569;font-size:10px;font-weight:600;cursor:pointer;text-align:center;white-space:nowrap;}',
+      '.rjm-subtab{padding:6px 2px;border-radius:14px;border:1px solid rgba(15,23,42,0.09);background:rgba(255,255,255,0.75);color:#475569;font-size:10px;font-weight:600;cursor:pointer;text-align:center;white-space:nowrap;transition:all 0.16s ease;}',
       'html[data-theme="dark"] .rjm-subtab{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.12);color:#cbd5e1;}',
-      '.rjm-subtab.is-active{background:#0f766e;color:#ffffff;border-color:#0f766e;}',
+      '.rjm-subtab.is-active{background:linear-gradient(135deg,#0f766e,#0284c7);color:#ffffff;border-color:transparent;}',
       '.rjm-check-row{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:12px;background:rgba(15,23,42,0.03);font-size:11.5px;line-height:1.4;cursor:pointer;}',
       'html[data-theme="dark"] .rjm-check-row{background:rgba(255,255,255,0.05);}',
-      '.rjm-sbar-box{font-family:"SF Mono","JetBrains Mono",monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,0.05);border:1px solid rgba(15,118,110,0.22);}',
-      'html[data-theme="dark"] .rjm-sbar-box{background:rgba(0,0,0,0.28);border-color:rgba(94,234,212,0.24);}',
+      '.rjm-sbar-box{font-family:"SF Mono","JetBrains Mono",monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,0.045);border:1px solid rgba(15,118,110,0.22);}',
+      'html[data-theme="dark"] .rjm-sbar-box{background:rgba(0,0,0,0.32);border-color:rgba(94,234,212,0.24);}',
       '.rjm-cite-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}',
       '.rjm-cite-btn{padding:3px 9px;border-radius:9999px;border:1px solid rgba(15,118,110,0.28);background:rgba(15,118,110,0.10);color:#0f766e;font-size:10.5px;font-weight:600;cursor:pointer;}',
       'html[data-theme="dark"] .rjm-cite-btn{background:rgba(94,234,212,0.14);border-color:rgba(94,234,212,0.30);color:#5eead4;}',
       '.rjm-calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}',
       '.rjm-calc-field{display:flex;flex-direction:column;gap:3px;font-size:10.5px;}',
-      '.rjm-calc-input{width:100%;padding:5px 8px;border-radius:10px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.85);color:#0f172a;font-family:"SF Mono","JetBrains Mono",monospace;font-size:12px;outline:none;}',
-      'html[data-theme="dark"] .rjm-calc-input{background:rgba(0,0,0,0.30);border-color:rgba(255,255,255,0.16);color:#f8fafc;}',
-      '.rjm-calc-badge{padding:7px 10px;border-radius:12px;font-size:11.5px;font-weight:600;line-height:1.45;}',
-      '#rjmWhisper{position:fixed;left:16px;bottom:calc(54px + env(safe-area-inset-bottom,0px));z-index:109;max-width:min(86vw,310px);display:none;align-items:center;gap:8px;padding:7px 10px 7px 12px;border-radius:18px;background:rgba(255,255,255,0.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(15,118,110,0.24);box-shadow:0 12px 28px -10px rgba(15,23,42,0.22);font-size:11.5px;color:#1e293b;cursor:pointer;}',
-      'html[data-theme="dark"] #rjmWhisper{background:rgba(15,23,42,0.92);border-color:rgba(94,234,212,0.28);color:#e2e8f0;}',
+      '.rjm-calc-input{width:100%;padding:6px 9px;border-radius:12px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.88);color:#0f172a;font-family:"SF Mono","JetBrains Mono",monospace;font-size:12px;outline:none;}',
+      'html[data-theme="dark"] .rjm-calc-input{background:rgba(0,0,0,0.34);border-color:rgba(255,255,255,0.16);color:#f8fafc;}',
+      '.rjm-calc-badge{padding:8px 11px;border-radius:14px;font-size:11.5px;font-weight:600;line-height:1.45;}',
+      '#rjmWhisper{position:fixed;left:16px;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:109;max-width:min(86vw,320px);display:none;align-items:center;gap:8px;padding:8px 11px 8px 13px;border-radius:20px;background:rgba(255,255,255,0.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(56,189,248,0.28);box-shadow:0 14px 32px -10px rgba(15,23,42,0.22);font-size:11.5px;color:#1e293b;cursor:pointer;}',
+      'html[data-theme="dark"] #rjmWhisper{background:rgba(15,23,42,0.94);border-color:rgba(94,234,212,0.30);color:#e2e8f0;}',
       '#rjmWhisper.is-show{display:inline-flex;}'
     ].join('\n');
     document.head.appendChild(st);
@@ -2256,31 +2295,31 @@
     var greeting = buildDynamicGreeting(ctx, state.lang);
     var bkt = computeEffectiveBkt(ctx, state.memory);
     var weak2 = getWeakestBktDomains(bkt, 2);
-    var crs = computeClinicalReadiness(ctx, state.memory, bkt);
-    var isPublicPersona = state.persona === 'public';
-
-    var segsHtml = TEN_STAGES.map(function (st) {
-      var cls = st.step < ctx.stage ? 'is-done' : (st.step === state.stageView ? 'is-now' : '');
-      return '<span class="rjm-seg ' + cls + '"></span>';
-    }).join('');
-
-    /* Pillar 1 (7.0): Spatial 3D Anatomy Co-Pilot Card (Active on website.html) */
-    var anatomyCardHtml = '';
-    if (isWebsiteHostContext() || state.anatomyCtx) {
-      var ac = state.anatomyCtx;
-      var activeOrganName = ac && ac.organId ? (isEn ? ac.organEN : ac.organTH) : (isEn ? 'All 8 Organs' : 'รวมทั้ง 8 อวัยวะ');
-      anatomyCardHtml =
-        '<div class="rjm-card" style="background:linear-gradient(135deg,rgba(15,118,110,0.10),rgba(2,132,199,0.08));border-color:rgba(15,118,110,0.34);">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">' +
-            '<span style="font-size:10.5px;font-weight:700;color:#0f766e;">🫀 SPATIAL 3D ANATOMY CO-PILOT</span>' +
-            '<span style="font-family:monospace;font-size:10px;color:#0284c7;">' + escapeHtml(activeOrganName) + '</span>' +
+    /* Pillar 6 (7.0): Unified Clinical Readiness Score (CRS) Activity Ring Card */
+    var crsCardHtml = '';
+    if (!isPublicPersona) {
+      var crsCol = crs.ready ? '#0f766e' : (crs.score >= 65 ? '#0284c7' : '#d97706');
+      var bn = crs.bottleneck;
+      var ringR = 23, ringCirc = 2 * Math.PI * ringR;
+      var ringDash = ringCirc * (1 - Math.max(0, Math.min(100, crs.score)) / 100);
+      crsCardHtml =
+        '<div class="rjm-card rjm-crs-row">' +
+          '<div class="rjm-crs-ring">' +
+            '<svg viewBox="0 0 58 58">' +
+              '<circle cx="29" cy="29" r="' + ringR + '" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="5"></circle>' +
+              '<circle cx="29" cy="29" r="' + ringR + '" fill="none" stroke="' + crsCol + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + ringCirc.toFixed(1) + '" stroke-dashoffset="' + ringDash.toFixed(1) + '"></circle>' +
+            '</svg>' +
+            '<span class="rjm-crs-val" style="color:' + crsCol + ';">' + crs.score + '%</span>' +
           '</div>' +
-          '<div class="rjm-chips">' +
-            '<button type="button" data-rjm-3d="rotateBack:true" class="rjm-chip">🔄 ' + (isEn ? 'Back View' : 'หมุนหลัง') + '</button>' +
-            '<button type="button" data-rjm-3d="setSolo:true" class="rjm-chip">🔬 ' + (isEn ? 'Solo Organ' : 'แยกเดี่ยว') + '</button>' +
-            '<button type="button" data-rjm-3d="selectOrgan:heart" class="rjm-chip">❤️ ' + (isEn ? 'Heart' : 'หัวใจ') + '</button>' +
-            '<button type="button" data-rjm-3d="selectOrgan:kidneys" class="rjm-chip">🫘 ' + (isEn ? 'Kidneys' : 'ไต') + '</button>' +
-            '<button type="button" data-rjm-3d="resetView:true" class="rjm-chip">↺ ' + (isEn ? 'Reset 8' : 'รวม 8') + '</button>' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:9.5px;font-weight:700;letter-spacing:0.08em;color:' + crsCol + ';font-family:monospace;">CLINICAL READINESS INDEX</div>' +
+            '<div style="font-size:12px;font-weight:600;margin-top:2px;line-height:1.35;">' + (crs.ready ? '✓ ' : '🎯 ') + escapeHtml(isEn ? bn.en : bn.th) + '</div>' +
+            '<div class="rjm-metric-pills">' +
+              '<span class="rjm-metric-pill">BKT ' + crs.bktPct + '%</span>' +
+              '<span class="rjm-metric-pill">θ ' + Number(state.memory.theta || 0).toFixed(1) + '</span>' +
+              '<span class="rjm-metric-pill">Lab6 ' + crs.labPct + '%</span>' +
+              '<span class="rjm-metric-pill">SBAR ' + crs.sbarPct + '%</span>' +
+            '</div>' +
           '</div>' +
         '</div>';
     }
@@ -2443,24 +2482,21 @@
     var mentorBodyHtml =
       agentBannerHtml +
       anatomyCardHtml +
-      (!isPublicPersona ? weeklyFocusHtml : '') +
-      (!isPublicPersona ? rescueHtml : '') +
-      (!isPublicPersona ? crsCardHtml : '') +
-      (!isPublicPersona ? closedLoopHtml : '') +
-      (!isPublicPersona ? bktHtml : '') +
-      '<div class="rjm-card" style="display:flex;flex-direction:column;gap:9px;">' +
+      '<div class="rjm-console-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
-          '<span style="font-size:11.5px;font-weight:700;color:#0284c7;">✨ ' + (isPublicPersona ? (isEn ? 'Ask Organ Cloud Guide' : 'ถามพี่เลี้ยง AI (โหมดประชาชน)') : (isEn ? 'AI Master 7.0 Co-Pilot' : 'ถาม หรือ พูดสั่ง AI Master 7.0')) + '</span>' +
+          '<span style="font-size:11px;font-weight:700;letter-spacing:0.04em;color:#0284c7;font-family:monospace;">✦ ' + (isPublicPersona ? (isEn ? 'PUBLIC EMPATHY CONSOLE' : 'ถามพี่เลี้ยง AI • โหมดประชาชน') : (isEn ? 'INTELLIGENT COMMAND CONSOLE' : 'ถาม หรือ พูดสั่ง AI MASTER ULTRA')) + '</span>' +
           '<div style="display:flex;align-items:center;gap:5px;">' +
             '<button type="button" id="rjmHandsFreeBtn" class="rjm-chip" style="padding:3px 8px;font-size:10px;' + (state.handsFree ? 'background:#be123c;color:#ffffff;border-color:#be123c;' : '') + '">🎧 ' + (state.handsFree ? (isEn ? 'Hands-Free ON' : 'ไร้สัมผัส ON') : (isEn ? 'Hands-Free' : 'ไร้สัมผัส')) + '</button>' +
             (!isPublicPersona ? '<button type="button" id="rjmSocraticToggle" class="rjm-chip" style="padding:3px 8px;font-size:10px;' + (state.socraticMode ? 'background:#0f766e;color:#ffffff;' : '') + '">' + (state.socraticMode ? '🎓 Socratic' : '⚡ Direct') + '</button>' : '') +
             (state.memory.messages.length > 0 ? '<button type="button" id="rjmClearChat" style="border:none;background:transparent;font-size:10.5px;color:#64748b;cursor:pointer;">' + (isEn ? 'Clear' : 'ล้าง') + '</button>' : '') +
           '</div>' +
         '</div>' +
+        '<div id="rjmChatLog" class="rjm-chat-log">' + chatHtml + '</div>' +
+        followUpHtml +
         '<form id="rjmChatForm" class="rjm-form">' +
           '<button type="button" id="rjmMicBtn" class="rjm-mic" title="Voice input">🎙️</button>' +
-          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isPublicPersona ? (isEn ? 'Ask about organ donation or 3D organs...' : 'ถามเรื่องบริจาคอวัยวะ หรือสั่ง “หมุนดูไตด้านหลัง”...') : (isEn ? 'Ask, speak vitals, or say “SBAR drill”...' : 'ถาม, พูดค่าสัญญาณชีพ หรือสั่ง “ฝึกส่งเวร SBAR”...')) + '" />' +
-          '<button type="submit" id="rjmSendBtn" class="rjm-send">' + (state.busy ? '...' : (isEn ? 'Send' : 'ส่ง')) + '</button>' +
+          '<input id="rjmChatInput" class="rjm-input" type="text" autocomplete="off" placeholder="' + (isPublicPersona ? (isEn ? 'Ask about organ donation or 3D organs...' : 'ถามเรื่องบริจาคอวัยวะ หรือสั่ง “หมุนดูไตด้านหลัง”...') : (isEn ? 'Ask, speak vitals, or say “SBAR drill”...' : 'ถามคลินิก, พูดค่าสัญญาณชีพ หรือสั่ง “ฝึกส่งเวร SBAR”...')) + '" />' +
+          '<button type="submit" id="rjmSendBtn" class="rjm-send" aria-label="Send">' + (state.busy ? '·' : '↑') + '</button>' +
         '</form>' +
         (isPublicPersona
           ? '<div class="rjm-chips">' +
@@ -2470,65 +2506,63 @@
             '</div>'
           : '<div class="rjm-chips">' +
               '<button type="button" id="rjmPodcastBtn" class="rjm-chip" style="border-color:rgba(2,132,199,0.34);color:#0284c7;">🎧 ' + (isEn ? '45s Podcast' : 'สรุปส่วนตัว 45 วิ') + '</button>' +
-              '<button type="button" id="rjmStartIrtQuiz" class="rjm-chip" style="border-color:rgba(161,98,7,0.34);color:#a16207;">' + (state.irtBusy ? '⏳...' : ('✨ ' + (isEn ? 'IRT Case' : 'สร้างเคส IRT'))) + '</button>' +
+              '<button type="button" id="rjmStartIrtQuiz" class="rjm-chip" style="border-color:rgba(161,98,7,0.34);color:#a16207;">' + (state.irtBusy ? '⏳...' : ('✨ ' + (isEn ? 'IRT Case' : 'เคสจำลอง IRT'))) + '</button>' +
               '<button type="button" id="rjmStartQuiz" class="rjm-chip">🎯 ' + (isEn ? 'Flash Quiz' : 'ติวข้อสอบด่วน') + '</button>' +
               '<button type="button" data-rjm-rx="' + ((weak2[0] && weak2[0].key) || 'spikes') + ':' + ((weak2[0] && weak2[0].mod) || 11) + '" class="rjm-chip">🚪 ' + (isEn ? 'Lab 6.0 Rx' : 'ฝึกจุดอ่อนคุณฌิชา') + '</button>' +
             '</div>') +
-        '<div id="rjmChatLog" class="rjm-chat-log">' + chatHtml + '</div>' +
-        followUpHtml +
       '</div>' +
 
       (!isPublicPersona ? quizHtml : '') +
+      (!isPublicPersona ? weeklyFocusHtml : '') +
+      (!isPublicPersona ? rescueHtml : '') +
+      (!isPublicPersona ? crsCardHtml : '') +
+      (!isPublicPersona ? closedLoopHtml : '') +
+      (!isPublicPersona ? bktHtml : '') +
 
       (!isPublicPersona
-        ? '<div style="font-size:13px;font-weight:700;">' +
-            (isEn ? ('Step ' + stageObj.step + '/10: ' + stageObj.en) : ('ขั้นตอนที่ ' + stageObj.step + '/10: ' + stageObj.th)) +
-          '</div>' +
-          '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
-            '<div>' +
-              '<div style="font-size:10.5px;font-weight:700;color:#0f766e;">✅ ' + (isEn ? 'WHAT TO DO NOW' : 'สิ่งที่ต้องทำตอนนี้') + '</div>' +
-              '<div style="font-size:12px;margin-top:2px;line-height:1.48;opacity:0.9;">' + escapeHtml(isEn ? stageObj.doEN : stageObj.doTH) + '</div>' +
+        ? '<div class="rjm-card" style="display:flex;flex-direction:column;gap:8px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+              '<span style="font-size:11.5px;font-weight:700;color:#0f766e;">' + (isEn ? ('Stage ' + stageObj.step + '/10 · ' + stageObj.en) : ('ขั้นที่ ' + stageObj.step + '/10 · ' + stageObj.th)) + '</span>' +
             '</div>' +
-            '<div style="border-top:1px solid rgba(15,23,42,0.08);padding-top:8px;">' +
-              '<div style="font-size:10.5px;font-weight:700;color:#0284c7;">➡️ ' + (isEn ? 'NEXT MILESTONE' : 'เป้าหมายถัดไป') + '</div>' +
-              '<div style="font-size:12px;margin-top:2px;line-height:1.48;opacity:0.9;">' + escapeHtml(isEn ? stageObj.nextEN : stageObj.nextTH) + '</div>' +
+            '<div style="font-size:12px;line-height:1.48;opacity:0.9;">✅ ' + escapeHtml(isEn ? stageObj.doEN : stageObj.doTH) + '</div>' +
+            '<div style="font-size:11.5px;line-height:1.42;color:#0284c7;">→ ' + escapeHtml(isEn ? stageObj.nextEN : stageObj.nextTH) + '</div>' +
+            '<div class="rjm-nav-row" style="padding-top:4px;">' +
+              '<button type="button" id="rjmPrevStage" class="rjm-nav-btn">« ' + (isEn ? 'Prev' : 'ก่อนหน้า') + '</button>' +
+              '<button type="button" id="rjmMyStage" class="rjm-nav-btn">🎯 ' + (isEn ? 'My Step' : 'ขั้นของฉัน') + '</button>' +
+              '<button type="button" id="rjmNextStage" class="rjm-nav-btn">' + (isEn ? 'Next' : 'ถัดไป') + ' »</button>' +
             '</div>' +
           '</div>'
         : '') +
 
-      '<button type="button" id="rjmVoiceGuideBtn" class="rjm-voice-btn"></button>' +
-
-      (!isPublicPersona
-        ? '<div class="rjm-nav-row">' +
-            '<button type="button" id="rjmPrevStage" class="rjm-nav-btn">« ' + (isEn ? 'Prev' : 'ก่อนหน้า') + '</button>' +
-            '<button type="button" id="rjmMyStage" class="rjm-nav-btn">🎯 ' + (isEn ? 'My Step' : 'ขั้นของฉัน') + '</button>' +
-            '<button type="button" id="rjmNextStage" class="rjm-nav-btn">' + (isEn ? 'Next' : 'ถัดไป') + ' »</button>' +
-          '</div>'
-        : '');
+      '<button type="button" id="rjmVoiceGuideBtn" class="rjm-voice-btn"></button>';
 
     modalEl.innerHTML =
       '<div class="rjm-sheet" role="dialog" aria-modal="true" aria-label="AI Master Ultra 7.0">' +
         '<div class="rjm-head">' +
-          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
-            '<div style="min-width:0;flex:1;">' +
-              '<div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px;">' +
-                '<span>🧭</span><span>AI Master Ultra <span style="color:#0f766e;">7.0</span></span>' +
-              '</div>' +
-              '<div style="font-size:10.5px;color:#0f766e;margin-top:2px;font-family:monospace;">' +
-                (isPublicPersona
-                  ? ('Public & Family Mode • 3D Spatial Ready • 6-Guard ✓')
-                  : ('Stage ' + ctx.stage + '/10 • CRS ' + crs.score + '% • θ=' + Number(state.memory.theta || 0).toFixed(1) + ' • 6-Guard ✓')) +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+            '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">' +
+              '<div class="rjm-ai-orb ' + (state.busy || state.irtBusy ? 'is-busy' : (state.speaking ? 'is-speaking' : '')) + '" aria-hidden="true"></div>' +
+              '<div style="min-width:0;flex:1;">' +
+                '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+                  '<span class="rjm-brand-title">AI Master</span>' +
+                  '<span class="rjm-ultra-badge">ULTRA 7.0</span>' +
+                '</div>' +
+                '<div style="font-size:10px;color:#0f766e;margin-top:3px;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+                  (isPublicPersona
+                    ? ('Public Empathy · 3D Spatial · 6-Guard ✓')
+                    : ('Stage ' + ctx.stage + '/10 · CRS ' + crs.score + '% · 6-Guard Verified ✓')) +
+                '</div>' +
               '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-              '<button type="button" id="rjmPersonaToggle" class="rjm-chip" style="padding:4px 9px;font-size:10.5px;">' + (isPublicPersona ? '👥 ประชาชน (⇄)' : '🩺 คลินิก (⇄)') + '</button>' +
+              '<button type="button" id="rjmPersonaToggle" class="rjm-chip" style="padding:4px 9px;font-size:10px;">' + (isPublicPersona ? '👥 ประชาชน ⇄' : '🩺 คลินิก ⇄') + '</button>' +
               '<button type="button" id="rjmCloseBtn" class="rjm-close" aria-label="Close">✕</button>' +
             '</div>' +
           '</div>' +
           (!isPublicPersona ? '<div class="rjm-progress">' + segsHtml + '</div>' : '') +
           (!isPublicPersona
             ? '<div class="rjm-mode-tabs">' +
-                '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">🧭 ' + (isEn ? 'AI Master 7.0' : 'พี่เลี้ยง AI 7.0') + '</button>' +
+                '<button type="button" data-rjm-mode="mentor" class="rjm-mode-btn ' + (state.mode === 'mentor' ? 'is-active' : '') + '">✦ ' + (isEn ? 'AI Master 7.0' : 'AI Master 7.0') + '</button>' +
                 '<button type="button" data-rjm-mode="bedside" class="rjm-mode-btn ' + (state.mode === 'bedside' ? 'is-active' : '') + '">🩺 ' + (isEn ? 'Bedside ER/ICU' : 'คู่มือหน้างาน ER/ICU') + '</button>' +
               '</div>'
             : '') +
@@ -2901,10 +2935,10 @@
 
   function suppressLegacyMentorButtons() {
     try {
-      document.querySelectorAll('button, a, div[role="button"]').forEach(function (el) {
+      document.querySelectorAll('button, a, div[role="button"], div[role="dialog"]').forEach(function (el) {
         if (!el || el.id === 'rjMasterFab' || el.closest('#rjMasterModal') || el.closest('#rjmWhisper')) return;
         var txt = String(el.textContent || '').trim();
-        if (/^(Mentor\s*&\s*Ask\s*AI|พี่เลี้ยง\s*&\s*ถาม\s*AI)$/i.test(txt)) {
+        if (/^(Mentor\s*&\s*Ask\s*AI|พี่เลี้ยง\s*&\s*ถาม\s*AI)$/i.test(txt) || /พี่เลี้ยงนำทาง\s*&\s*ถาม\s*AI/i.test(txt)) {
           el.setAttribute('data-rjm-legacy-hidden', '1');
           el.style.setProperty('display', 'none', 'important');
         }
