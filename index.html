@@ -62,7 +62,7 @@
             './cert-engine.js?v=202799',
             './keynote-sound-fx.js?v=2027142',
             './keynote-launch.js?v=2027112',
-            './clinical-mentor-master.js?v=2027151'
+            './clinical-mentor-master.js?v=2027153'
           ].forEach(function (src) {
             var s = document.createElement('script');
             s.src = src;
@@ -113,8 +113,8 @@
      * ======================================================================== */
     :root, html[data-theme="light"] {
       --bg: #eef2f7;
-      --nav-bg: rgba(244, 248, 252, 0.84);
-      --well: rgba(229, 235, 242, 0.68);
+      --nav-bg: rgba(244, 248, 252, 0.88);
+      --well: rgba(229, 235, 242, 0.72);
       --hairline: rgba(15, 23, 42, 0.10);
       --border: rgba(255, 255, 255, 0.94);
       --border-soft: rgba(15, 23, 42, 0.09);
@@ -122,18 +122,19 @@
       --sub: #334155;
       --muted: #64748b;
       --teal: #0f766e;
-      --teal-soft: rgba(15, 118, 110, 0.22);
+      --teal-soft: rgba(15, 118, 110, 0.24);
       --sky: #0369a1;
       --gold: #a16207;
       --rose: #be123c;
       --shadow-in: inset 4px 4px 9px #c7d0db, inset -4px -4px 9px #ffffff;
+      --shadow-in-sm: inset 3px 3px 6px #c7d0db, inset -3px -3px 6px #ffffff;
       --shadow-out: 5px 5px 12px rgba(197, 206, 217, 0.65), -5px -5px 12px #ffffff;
     }
 
     html[data-theme="dark"] {
       --bg: #070b14;
-      --nav-bg: rgba(9, 14, 24, 0.86);
-      --well: rgba(13, 20, 34, 0.72);
+      --nav-bg: rgba(10, 16, 28, 0.88);
+      --well: rgba(13, 20, 34, 0.78);
       --hairline: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.13);
       --border-soft: rgba(255, 255, 255, 0.09);
@@ -146,7 +147,22 @@
       --gold: #fde68a;
       --rose: #fda4af;
       --shadow-in: inset 4px 4px 10px #03060d, inset -3px -3px 8px #182338;
+      --shadow-in-sm: inset 3px 3px 6px #03060d, inset -3px -3px 6px #182338;
       --shadow-out: 6px 6px 14px rgba(0, 0, 0, 0.65), -4px -4px 10px rgba(255, 255, 255, 0.04);
+    }
+
+    /* Prevent floating top Keynote dock & legacy blue Mentor button from overlapping UI */
+    #rjKeynoteDock,
+    #rjMentorFab,
+    #rjMentorBtn,
+    #rjClinicalMentorBtn,
+    #rjMentorModal,
+    .rj-mentor-fab,
+    [data-legacy-mentor="true"],
+    [data-rjm-legacy-hidden="1"] {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
     }
 
     *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -260,7 +276,8 @@
     @keyframes orbDrift { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(18px, 22px, 0); } }
 
     /* ========================================================================
-     * 3. TRANSLUCENT GLASS NAV, WARM IVORY BUTTONS & WELCOME SIGN-IN CARD
+     * 3. TRANSLUCENT GLASS NAV & WEBSITE-EXACT HEADER CONTROLS
+     *    ([🔊 หยุดเสียง] + [TH | EN] + [☀️ Sparkle Sun–Moon Switch])
      * ======================================================================== */
     .glass-nav {
       background: var(--nav-bg);
@@ -273,29 +290,313 @@
       box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.09);
     }
 
-    /* Sign-In Audio-Unlock Gate Card on Welcome (Req #3) */
-    .signin-gate-card {
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.72) 0%, rgba(240, 245, 250, 0.62) 100%);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border: 1px solid rgba(255, 255, 255, 0.94);
-      border-radius: 30px;
-      box-shadow: 0 22px 52px -20px rgba(15, 23, 42, 0.14), inset 0 1.5px 0 #ffffff;
+    /* Integrated Header Voice Pill (Exact Match to Website Screenshot) */
+    .hdr-voice-pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 5px 13px; border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(236, 242, 248, 0.88) 100%);
+      color: var(--teal);
+      border: 1.5px solid rgba(15, 118, 110, 0.42);
+      box-shadow: var(--shadow-out);
+      font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
     }
-    html[data-theme="dark"] .signin-gate-card {
-      background: linear-gradient(160deg, rgba(18, 27, 44, 0.72) 0%, rgba(10, 15, 26, 0.76) 100%);
-      border-color: rgba(255, 255, 255, 0.13);
-      box-shadow: 0 26px 56px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    .hdr-voice-pill:hover { transform: translateY(-1px); border-color: var(--teal); }
+    .hdr-voice-pill:active { transform: scale(0.97); }
+    .hdr-voice-pill.is-playing {
+      border-color: var(--teal);
+      box-shadow: var(--shadow-in-sm), 0 0 0 2px rgba(15, 118, 110, 0.10);
+      background: linear-gradient(180deg, #f3f8f9 0%, #ffffff 100%);
+    }
+    html[data-theme="dark"] .hdr-voice-pill {
+      background: rgba(18, 27, 44, 0.82);
+      border-color: rgba(94, 234, 212, 0.45);
+      color: #5eead4;
+    }
+    html[data-theme="dark"] .hdr-voice-pill.is-playing {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: #5eead4;
     }
 
-    /* Warm Ivory Ceramic Primary CTA (Req #1) */
+    /* Exact Website-Style Sliding TH | EN Switch */
+    .web-lang-switch {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 3px;
+      min-height: 36px;
+      min-width: 86px;
+      border-radius: 9999px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-in-sm);
+      user-select: none;
+    }
+    .web-lang-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #0f766e 0%, #0284c7 100%);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+      transform: translate3d(0%, 0, 0);
+      will-change: transform;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 1;
+    }
+    html[data-theme="dark"] .web-lang-thumb {
+      background: linear-gradient(135deg, #5eead4 0%, #38bdf8 100%);
+      box-shadow: 0 4px 14px rgba(94, 234, 212, 0.36);
+    }
+    .web-lang-switch[data-lang="en"] .web-lang-thumb {
+      transform: translate3d(100%, 0, 0);
+    }
+    .web-lang-opt {
+      position: relative;
+      z-index: 2;
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .web-lang-opt.is-active { color: #ffffff; }
+    html[data-theme="dark"] .web-lang-opt.is-active { color: #0f172a; }
+
+    /* Exact Website-Style Sparkle Sun–Moon Theme Switch (with Aura, SVG Icons & Sparkle Burst) */
+    .sparkle-switch {
+      --sw-w: 66px;
+      --sw-h: 36px;
+      --sw-pad: 3.5px;
+      position: relative;
+      width: var(--sw-w);
+      height: var(--sw-h);
+      padding: 0;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      background: linear-gradient(180deg, #dde4ed 0%, #eef2f7 100%);
+      box-shadow:
+        inset 0 3px 8px rgba(15, 23, 42, 0.12),
+        0 8px 20px -6px rgba(245, 158, 11, 0.34);
+      cursor: pointer;
+      outline: none;
+      overflow: visible;
+      flex-shrink: 0;
+      touch-action: manipulation;
+      transition: background 0.42s ease, border-color 0.42s ease, box-shadow 0.42s ease, transform 0.18s ease;
+    }
+    .sparkle-switch:active { transform: scale(0.96); }
+    html[data-theme="dark"] .sparkle-switch {
+      border-color: rgba(148, 163, 184, 0.28);
+      background: linear-gradient(180deg, #0b101d 0%, #151e32 100%);
+      box-shadow:
+        inset 0 3px 10px rgba(0, 0, 0, 0.72),
+        0 10px 24px -6px rgba(99, 102, 241, 0.46);
+    }
+    .sw-aura {
+      position: absolute;
+      top: 50%;
+      left: calc(var(--sw-w) - var(--sw-h) * 0.5);
+      width: calc(var(--sw-h) * 1.55);
+      height: calc(var(--sw-h) * 1.55);
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.55) 0%, rgba(251, 146, 60, 0.16) 50%, transparent 74%);
+      filter: blur(8px);
+      pointer-events: none;
+      z-index: 0;
+      transition: left 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.42s ease;
+    }
+    html[data-theme="dark"] .sw-aura {
+      left: calc(var(--sw-h) * 0.5);
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.62) 0%, rgba(56, 189, 248, 0.22) 50%, transparent 74%);
+    }
+    .sw-thumb {
+      position: absolute;
+      top: var(--sw-pad);
+      left: var(--sw-pad);
+      width: calc(var(--sw-h) - var(--sw-pad) * 2);
+      height: calc(var(--sw-h) - var(--sw-pad) * 2);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      background: linear-gradient(145deg, #fffdf7 0%, #fef3c7 52%, #fde68a 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        0 5px 12px -3px rgba(217, 119, 6, 0.42),
+        0 0 14px rgba(251, 191, 36, 0.36),
+        inset 0 1px 0 #ffffff;
+      transform: translate3d(calc(var(--sw-w) - var(--sw-h)), 0, 0);
+      transition: transform 0.50s cubic-bezier(0.22, 1, 0.36, 1), background 0.42s ease, box-shadow 0.42s ease, border-color 0.42s ease;
+    }
+    html[data-theme="dark"] .sw-thumb {
+      transform: translate3d(0, 0, 0);
+      background: linear-gradient(145deg, #312e81 0%, #1e1b4b 55%, #0f172a 100%);
+      border-color: rgba(165, 180, 252, 0.55);
+      box-shadow:
+        0 6px 14px -3px rgba(0, 0, 0, 0.78),
+        0 0 16px rgba(129, 140, 248, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .sw-icon-sun, .sw-icon-moon {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.34s ease, transform 0.50s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sw-icon-sun { color: #b45309; opacity: 1; transform: rotate(0deg) scale(1); }
+    .sw-icon-moon { color: #e0e7ff; opacity: 0; transform: rotate(-80deg) scale(0.45); }
+    html[data-theme="dark"] .sw-icon-sun { opacity: 0; transform: rotate(80deg) scale(0.45); }
+    html[data-theme="dark"] .sw-icon-moon {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+      filter: drop-shadow(0 0 6px rgba(165, 180, 252, 0.85));
+    }
+    .sw-spark-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 6; }
+    .sw-spark-dot {
+      position: absolute; border-radius: 9999px; pointer-events: none; will-change: transform, opacity;
+      animation: swSparkFly var(--dur, 0.62s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes swSparkFly {
+      0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.1); }
+      100% { opacity: 0; transform: translate3d(var(--tx, 0px), var(--ty, -32px), 0) scale(0.15); }
+    }
+
+    @media (max-width: 640px) {
+      .web-lang-switch { min-width: 76px; min-height: 34px; }
+      .web-lang-opt { padding: 3px 7px; font-size: 10.5px; }
+      .sparkle-switch { --sw-w: 58px; --sw-h: 34px; }
+      .hdr-voice-pill { min-height: 34px; padding: 4px 10px; font-size: 11px; }
+    }
+
+    /* ========================================================================
+     * 4. FRAMELESS WELCOME GATE, WARM IVORY BUTTONS & AI MASTER PREVIEW FAB
+     * ======================================================================== */
+    .signin-gate-frameless {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .welcome-eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 11px;
+    }
+    .welcome-eq-bars span {
+      width: 2.4px;
+      border-radius: 999px;
+      background: var(--teal);
+      animation: welEqPulse 1.15s ease-in-out infinite;
+    }
+    .welcome-eq-bars span:nth-child(1) { height: 5px; animation-delay: 0s; }
+    .welcome-eq-bars span:nth-child(2) { height: 11px; animation-delay: 0.22s; }
+    .welcome-eq-bars span:nth-child(3) { height: 7px; animation-delay: 0.44s; }
+    @keyframes welEqPulse { 0%, 100% { transform: scaleY(0.42); opacity: 0.65; } 50% { transform: scaleY(1); opacity: 1; } }
+
+    /* Guarantee AI Master 7.0 FAB always floats cleanly above all page layers */
+    #rjMasterFab {
+      z-index: 120 !important;
+      visibility: visible !important;
+    }
+
+    /* Built-in Apple Intelligence Preview Fallback FAB (auto-replaced by clinical-mentor-master.js on live host) */
+    #rjMasterPreviewFab {
+      position: fixed;
+      left: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 118;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 16px 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      box-shadow: 0 14px 32px -10px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 118, 110, 0.14), inset 0 1px 0 #ffffff;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Anuphan', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+    html[data-theme="dark"] #rjMasterPreviewFab {
+      background: rgba(15, 23, 42, 0.86);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.72), 0 0 24px -6px rgba(56, 189, 248, 0.36);
+      color: #f8fafc;
+    }
+    #rjMasterPreviewFab:hover { transform: translateY(-2px) scale(1.02); }
+    .rjm-prev-orb {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      background: conic-gradient(from 0deg, #2dd4bf, #38bdf8, #a78bfa, #f472b6, #fbbf24, #2dd4bf);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.52), inset 0 0 6px rgba(255, 255, 255, 0.85);
+      animation: crestRotate 6.5s linear infinite;
+    }
+    .rjm-prev-orb::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, rgba(255, 255, 255, 0.45) 36%, rgba(15, 118, 110, 0.28) 100%);
+    }
+    .rjm-prev-label {
+      background: linear-gradient(105deg, #0f172a 0%, #0f766e 48%, #0284c7 82%, #a16207 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 600;
+    }
+    html[data-theme="dark"] .rjm-prev-label {
+      background: linear-gradient(105deg, #ffffff 0%, #5eead4 45%, #7dd3fc 78%, #fde68a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .rjm-prev-tag {
+      font-family: 'SF Mono', 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.14), rgba(2, 132, 199, 0.14));
+      color: #0f766e;
+    }
+    html[data-theme="dark"] .rjm-prev-tag {
+      background: rgba(94, 234, 212, 0.16);
+      color: #5eead4;
+    }
+
+    /* Warm Ivory Ceramic Primary CTA (Consistent Across Light & Dark) */
     .ivory-cta {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       min-height: 46px; padding: 10px 24px; border-radius: 9999px;
       background: linear-gradient(180deg, #fffdf7 0%, #fbf0df 100%);
       color: #1c1917 !important;
       border: 1px solid rgba(255, 255, 255, 0.98);
-      font-size: 13.5px; font-weight: 500; cursor: pointer; text-decoration: none;
+      font-size: 13.5px; font-weight: 600; cursor: pointer; text-decoration: none;
       box-shadow: 0 12px 26px -8px rgba(133, 77, 14, 0.26), 0 4px 12px -2px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 #ffffff;
       transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
@@ -303,30 +604,25 @@
     .ivory-cta:active:not(:disabled) { transform: scale(0.97); }
     .ivory-cta:disabled { opacity: 0.45; cursor: not-allowed; }
     html[data-theme="dark"] .ivory-cta {
-      background: linear-gradient(135deg, #0f766e 0%, #a16207 100%);
-      color: #ffffff !important;
-      border-color: rgba(253, 230, 138, 0.42);
-      box-shadow: 0 14px 30px -8px rgba(15, 118, 110, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, #fffdf7 0%, #f5e6cc 100%);
+      color: #1c1917 !important;
+      border-color: rgba(253, 230, 138, 0.72);
+      box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.65), 0 0 18px -6px rgba(253, 230, 138, 0.42), inset 0 1.5px 0 #ffffff;
     }
 
     .frameless-btn {
       position: relative;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      min-height: 36px; padding: 6px 12px; border: none; background: transparent;
+      min-height: 36px; padding: 6px 10px; border: none; background: transparent;
       color: var(--sub); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none;
       transition: color 0.16s ease, transform 0.14s ease;
     }
     .frameless-btn:hover { color: var(--teal); transform: translateY(-1px); }
-    .frameless-btn.is-active { color: var(--teal); font-weight: 600; }
-    .frameless-btn.is-active::after {
-      content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 9999px;
-      background: linear-gradient(90deg, var(--teal), var(--gold));
-    }
 
     .neu-pill {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       min-height: 38px; padding: 7px 15px; border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.78); color: var(--text);
+      background: rgba(255, 255, 255, 0.80); color: var(--text);
       border: 1px solid var(--border); box-shadow: var(--shadow-out);
       font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none;
       transition: transform 0.16s ease, color 0.16s ease, border-color 0.16s ease;
@@ -336,11 +632,7 @@
     .neu-pill:active { transform: scale(0.97); box-shadow: var(--shadow-in); }
     .neu-pill.is-active {
       background: linear-gradient(180deg, #fffdf7 0%, #fbf0df 100%);
-      color: #1c1917; border-color: rgba(161, 98, 7, 0.34); font-weight: 600;
-    }
-    html[data-theme="dark"] .neu-pill.is-active {
-      background: linear-gradient(135deg, rgba(15, 118, 110, 0.32), rgba(161, 98, 7, 0.28));
-      color: #fde68a; border-color: rgba(253, 230, 138, 0.42);
+      color: #1c1917; border-color: rgba(161, 98, 7, 0.36); font-weight: 600;
     }
 
     .neu-input {
@@ -413,53 +705,6 @@
     .champagne-btn[data-enter-lang="th"].is-selected { color: #1c1917; }
     .champagne-btn[data-enter-lang="th"].is-selected .cap-sub { color: #854d0e; opacity: 0.96; }
 
-    /* Header Language Pill Switch */
-    .lang-switch {
-      position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; min-width: 78px;
-      border-radius: 9999px; background: var(--well); border: 1px solid var(--border); box-shadow: var(--shadow-in);
-    }
-    .lang-thumb {
-      position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9999px;
-      background: linear-gradient(135deg, #1b7c73 0%, #0f4c52 100%);
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;
-    }
-    .lang-switch[data-lang="en"] .lang-thumb { transform: translate3d(100%, 0, 0); }
-    .lang-switch button {
-      position: relative; z-index: 2; border: none; background: transparent; padding: 4px 10px;
-      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer;
-    }
-    .lang-switch button.is-active { color: #ffffff; }
-
-    /* Sparkle Sun–Moon Theme Switch */
-    .sparkle-switch {
-      --sw-w: 60px; --sw-h: 32px; --sw-pad: 3px;
-      position: relative; width: var(--sw-w); height: var(--sw-h); padding: 0; border-radius: 11px;
-      border: 1.5px solid rgba(255, 255, 255, 0.92); background: linear-gradient(180deg, #dde4ed 0%, #eef2f7 100%);
-      box-shadow: inset 0 3px 8px rgba(15, 23, 42, 0.12), 0 8px 18px -6px rgba(245, 158, 11, 0.32);
-      cursor: pointer; outline: none; flex-shrink: 0;
-    }
-    html[data-theme="dark"] .sparkle-switch {
-      border-color: rgba(148, 163, 184, 0.28); background: linear-gradient(180deg, #0b101d 0%, #151e32 100%);
-      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.72), 0 10px 22px -6px rgba(99, 102, 241, 0.44);
-    }
-    .sw-thumb {
-      position: absolute; top: var(--sw-pad); left: var(--sw-pad);
-      width: calc(var(--sw-h) - var(--sw-pad) * 2); height: calc(var(--sw-h) - var(--sw-pad) * 2);
-      border-radius: 8px; display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(145deg, #fffdf7 0%, #fef3c7 52%, #fde68a 100%);
-      box-shadow: 0 5px 12px -3px rgba(217, 119, 6, 0.40), inset 0 1px 0 #ffffff;
-      transform: translate3d(calc(var(--sw-w) - var(--sw-h)), 0, 0);
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease;
-    }
-    html[data-theme="dark"] .sw-thumb {
-      transform: translate3d(0, 0, 0);
-      background: linear-gradient(145deg, #312e81 0%, #1e1b4b 55%, #0f172a 100%);
-    }
-    .sw-icon-sun { display: flex; font-size: 13px; }
-    .sw-icon-moon { display: none; font-size: 13px; }
-    html[data-theme="dark"] .sw-icon-sun { display: none; }
-    html[data-theme="dark"] .sw-icon-moon { display: flex; }
-
     /* 5-Step Journey Stepper */
     .journey-step {
       position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
@@ -509,7 +754,7 @@
   </div>
 
   <!-- ========================================================================
-       ORGAN CLOUD 2.0 E-LEARNING RUNTIME (v2027.151 • COMPLETE ZERO-BABEL)
+       ORGAN CLOUD 2.0 E-LEARNING RUNTIME (v2027.152 • COMPLETE ZERO-BABEL)
        ======================================================================== -->
   <script>
     (function () {
@@ -707,6 +952,7 @@
         examAnswers: {},
         examResult: null,
         audioPlayingId: null,
+        keynoteSpeaking: false,
         csatRating: 5,
         csatComment: '',
         studyTimerSec: 0
@@ -714,6 +960,7 @@
 
       var toastTimer = null;
       var studyTickTimer = null;
+      var voiceSyncTimer = null;
       var voiceEl = null;
       try { voiceEl = new Audio(); voiceEl.playsInline = true; } catch (_) {}
 
@@ -729,6 +976,58 @@
 
       function escapeHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      /* Sweep any legacy blue mentor FAB injected by older external scripts */
+      function suppressLegacyOverlays() {
+        try {
+          var dock = document.getElementById('rjKeynoteDock');
+          if (dock) dock.style.setProperty('display', 'none', 'important');
+          document.querySelectorAll('button, a, div[role="button"]').forEach(function (el) {
+            if (!el || el.id === 'rjMasterFab' || el.id === 'rjMasterPreviewFab' || el.closest('#rjMasterModal') || el.closest('#appRoot')) return;
+            var txt = String(el.textContent || '').trim();
+            if (/^(Mentor\s*&\s*Ask\s*AI|พี่เลี้ยง\s*&\s*ถาม\s*AI)$/i.test(txt) || /พี่เลี้ยงนำทาง\s*&\s*ถาม\s*AI/i.test(txt)) {
+              el.setAttribute('data-rjm-legacy-hidden', '1');
+              el.style.setProperty('display', 'none', 'important');
+            }
+          });
+        } catch (_) {}
+      }
+
+      /* Ensure AI Master 7.0 button is ALWAYS visible (Real Host uses #rjMasterFab; Preview shows matching fallback) */
+      function ensureAiMasterButtonVisible() {
+        try {
+          var realFab = document.getElementById('rjMasterFab');
+          var prevFab = document.getElementById('rjMasterPreviewFab');
+          if (realFab) {
+            realFab.style.removeProperty('display');
+            if (prevFab && prevFab.parentNode) prevFab.parentNode.removeChild(prevFab);
+            return;
+          }
+          if (!prevFab) {
+            prevFab = document.createElement('button');
+            prevFab.id = 'rjMasterPreviewFab';
+            prevFab.type = 'button';
+            prevFab.setAttribute('aria-label', 'Open AI Master Ultra 7.0');
+            prevFab.innerHTML =
+              '<span class="rjm-prev-orb" aria-hidden="true"></span>' +
+              '<span class="rjm-prev-label" data-prev-lbl="1">' + (state.lang === 'en' ? 'AI Master' : 'พี่เลี้ยง AI') + '</span>' +
+              '<span class="rjm-prev-tag">7.0</span>';
+            prevFab.addEventListener('click', function () {
+              if (window.RJCLOUD_MENTOR_MASTER && typeof window.RJCLOUD_MENTOR_MASTER.open === 'function') {
+                window.RJCLOUD_MENTOR_MASTER.open('mentor');
+              } else {
+                showToast(state.lang === 'en'
+                  ? 'AI Master Ultra 7.0 activates automatically with clinical-mentor-master.js on learn.coerj.com'
+                  : 'ปุ่ม AI Master Ultra 7.0 พร้อมเชื่อมเต็มระบบคู่กับ clinical-mentor-master.js บน learn.coerj.com ค่ะ');
+              }
+            });
+            document.body.appendChild(prevFab);
+          } else {
+            var lbl = prevFab.querySelector('[data-prev-lbl]');
+            if (lbl) lbl.textContent = state.lang === 'en' ? 'AI Master' : 'พี่เลี้ยง AI';
+          }
+        } catch (_) {}
       }
 
       function getSavedUser() {
@@ -830,14 +1129,12 @@
         var clean = String(identifier || '').trim();
         if (!clean) return null;
 
-        // 1. Check localStorage first (instant match in Preview & returning devices)
         var saved = getSavedUser();
         if (saved) {
           if (!isInternational && String(saved.license || saved.learnerRefCode || '').toUpperCase() === clean.toUpperCase()) return saved;
           if (isInternational && String(saved.email || '').toLowerCase() === clean.toLowerCase()) return saved;
         }
 
-        // 2. Check Firestore elearning_users (Thai License Direct Doc / International Email Query)
         var fb = await getFirebaseBundle();
         if (!fb) return null;
         try {
@@ -873,33 +1170,245 @@
         } catch (_) {}
       }
 
-      function setLanguage(nextLang) {
-        state.lang = nextLang === 'en' ? 'en' : 'th';
-        state.track = state.lang === 'en' ? 'international' : 'thai';
-        document.documentElement.setAttribute('lang', state.lang);
-        try { localStorage.setItem(LANG_STORAGE_KEY, state.lang); } catch (_) {}
-        try { window.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: state.lang, source: 'classroom' } })); } catch (_) {}
-        renderApp();
+      /* Sparkle Particle Burst for Website-Style Sun-Moon Theme Switch */
+      function spawnThemeSparkleBurst(btnEl, toDark) {
+        if (!btnEl) return;
+        var layer = btnEl.querySelector('.sw-spark-layer');
+        if (!layer) return;
+        var rect = btnEl.getBoundingClientRect();
+        var ox = toDark ? (rect.height * 0.5) : (rect.width - rect.height * 0.5);
+        var oy = rect.height * 0.5;
+        var pal = toDark ? ['#e0e7ff', '#a5b4fc', '#7dd3fc', '#ffffff'] : ['#fef08a', '#fbbf24', '#fb923c', '#ffffff'];
+        for (var i = 0; i < 11; i++) {
+          var dot = document.createElement('span');
+          dot.className = 'sw-spark-dot';
+          var ang = (Math.PI * 2 * i) / 11 + (Math.random() - 0.5) * 0.45;
+          var dist = 22 + Math.random() * 22;
+          var sz = 2.8 + Math.random() * 2.4;
+          var col = pal[i % pal.length];
+          dot.style.left = ox + 'px';
+          dot.style.top = oy + 'px';
+          dot.style.width = sz.toFixed(1) + 'px';
+          dot.style.height = sz.toFixed(1) + 'px';
+          dot.style.background = col;
+          dot.style.boxShadow = '0 0 8px ' + col;
+          dot.style.setProperty('--tx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+          dot.style.setProperty('--ty', (Math.sin(ang) * dist).toFixed(1) + 'px');
+          dot.style.setProperty('--dur', (0.46 + Math.random() * 0.30).toFixed(2) + 's');
+          layer.appendChild(dot);
+          (function (d) { setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850); })(dot);
+        }
       }
 
-      function toggleTheme() {
+      function toggleTheme(btnEl) {
         state.isDark = !state.isDark;
         var mode = state.isDark ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', mode);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', state.isDark ? '#070b14' : '#eef2f7');
-        try { localStorage.setItem('rjcloud_theme_v3', mode); localStorage.setItem('rjcloud_theme_v2', mode); } catch (_) {}
+        if (btnEl) {
+          btnEl.setAttribute('aria-pressed', state.isDark ? 'true' : 'false');
+          spawnThemeSparkleBurst(btnEl, state.isDark);
+        }
+        try {
+          localStorage.setItem('rjcloud_theme_v3', mode);
+          localStorage.setItem('rjcloud_theme_v2', mode);
+        } catch (_) {}
+      }
+
+      function setLanguage(nextLang) {
+        var lang = nextLang === 'en' ? 'en' : 'th';
+        state.lang = lang;
+        state.track = lang === 'en' ? 'international' : 'thai';
+        try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (_) {}
+        document.documentElement.setAttribute('lang', lang);
+        try {
+          window.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang, source: 'classroom' } }));
+        } catch (_) {}
+        if (window.RJCLOUD_KEYNOTE && typeof window.RJCLOUD_KEYNOTE.setLanguage === 'function') {
+          window.RJCLOUD_KEYNOTE.setLanguage(lang, { broadcast: false, syncVoice: isKeynoteVoiceActive() });
+        }
         renderApp();
       }
 
-      /* Synchronous Click-Gesture Audio Unlock for Auto-Speak AI 24kHz (Req #3) */
-      function triggerKeynoteVoiceSync(chosenLang) {
-        if (window.RJCLOUD_KEYNOTE && typeof window.RJCLOUD_KEYNOTE.setLanguage === 'function') {
-          window.RJCLOUD_KEYNOTE.setLanguage(chosenLang, { broadcast: false, syncVoice: false });
-          if (typeof window.RJCLOUD_KEYNOTE.startNarration === 'function') {
-            window.RJCLOUD_KEYNOTE.startNarration(chosenLang);
+      function isKeynoteVoiceActive() {
+        try {
+          if (window.RJCLOUD_KEYNOTE && typeof window.RJCLOUD_KEYNOTE.getState === 'function') {
+            var ks = window.RJCLOUD_KEYNOTE.getState();
+            if (ks && ks.voicePlaying) return true;
           }
+        } catch (_) {}
+        return Boolean(state.keynoteSpeaking);
+      }
+
+      function syncHeaderVoicePillDom() {
+        var btn = document.getElementById('btnHeaderKeynoteVoice');
+        if (!btn) return;
+        var active = isKeynoteVoiceActive();
+        btn.classList.toggle('is-playing', active);
+        var lbl = btn.querySelector('[data-voice-lbl]');
+        if (lbl) {
+          lbl.textContent = active
+            ? (state.lang === 'en' ? 'Stop' : 'หยุดเสียง')
+            : (state.lang === 'en' ? 'AI Voice' : 'เสียง AI');
         }
+      }
+
+      function stopAllKeynoteVoices() {
+        fallbackVoiceToken += 1;
+        state.keynoteSpeaking = false;
+        if (window.RJCLOUD_KEYNOTE && typeof window.RJCLOUD_KEYNOTE.stopNarration === 'function') {
+          window.RJCLOUD_KEYNOTE.stopNarration();
+        }
+        if (voiceEl) {
+          try {
+            voiceEl.onended = null;
+            voiceEl.onerror = null;
+            voiceEl.pause();
+            voiceEl.currentTime = 0;
+          } catch (_) {}
+        }
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        syncHeaderVoicePillDom();
+      }
+
+      function toggleHeaderKeynoteVoice() {
+        if (isKeynoteVoiceActive()) {
+          stopAllKeynoteVoices();
+          showToast(state.lang === 'en' ? 'AI voice stopped.' : 'หยุดเสียงแนะนำ AI แล้วค่ะ');
+        } else {
+          triggerKeynoteVoiceSync(state.lang);
+          showToast(state.lang === 'en' ? '🔊 Playing 24kHz AI Voice...' : '🔊 กำลังเล่นเสียงแนะนำ AI 24kHz...');
+        }
+      }
+
+      /* Synchronous Click-Gesture Audio Unlock & Guaranteed Auto-Speak AI 24kHz */
+      var SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      var FALLBACK_KEYNOTE_SCRIPTS = {
+        th: [
+          { file: 'keynote-1.wav', text: 'ยินดีต้อนรับบุคลากรทางการแพทย์ทุกท่าน สู่สถาบันเรียนรู้ออนไลน์ ออร์แกน คลาวด์ สองจุดศูนย์ โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ' },
+          { file: 'keynote-2.wav', text: 'พร้อมผู้ช่วยส่วนตัว พี่เลี้ยง เอไอ มาสเตอร์ อัลตรา เจ็ดจุดศูนย์ ที่มุมล่างซ้าย และห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชา ขอเชิญเริ่มต้นการเรียนรู้ได้เลยค่ะ' }
+        ],
+        en: [
+          { file: 'keynote-4-en.wav', text: 'Welcome, healthcare professionals, to the Organ Cloud 2.0 e-Learning Academy by the Center of Excellence in Organ Transplantation at Rajavithi Hospital.' },
+          { file: 'keynote-5-en.wav', text: 'Meet your personal clinical mentor, AI Master Ultra 7.0 at the bottom left, and experience our 3D AI Skill Lab. Because one donor can save up to eight lives, welcome aboard.' }
+        ]
+      };
+      var fallbackVoiceToken = 0;
+
+      function unlockLocalVoiceSync() {
+        if (!voiceEl) return;
+        try {
+          voiceEl.muted = true;
+          voiceEl.src = SILENT_UNLOCK_WAV;
+          var p = voiceEl.play();
+          if (p && typeof p.then === 'function') {
+            p.then(function () {
+              try { voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {}
+              voiceEl.muted = false;
+            }).catch(function () { try { voiceEl.muted = false; } catch (_) {} });
+          } else {
+            voiceEl.muted = false;
+          }
+        } catch (_) {
+          try { voiceEl.muted = false; } catch (__) {}
+        }
+      }
+
+      function playFallbackKeynote24kHz(chosenLang) {
+        var lang = chosenLang === 'en' ? 'en' : 'th';
+        var segs = FALLBACK_KEYNOTE_SCRIPTS[lang] || FALLBACK_KEYNOTE_SCRIPTS.th;
+        var tok = ++fallbackVoiceToken;
+        state.keynoteSpeaking = true;
+        syncHeaderVoicePillDom();
+
+        (async function () {
+          var playedAny = false;
+          for (var i = 0; i < segs.length; i++) {
+            if (fallbackVoiceToken !== tok) return;
+            var seg = segs[i];
+            var audioSrc = '';
+
+            if (window.__RJ_IS_REAL_HOST) {
+              try {
+                var r = await fetch('./audio/' + encodeURIComponent(seg.file) + '?v=2027112', { cache: 'force-cache' });
+                if (r.ok && String(r.headers.get('content-type') || '').indexOf('text/html') === -1) {
+                  var b = await r.blob();
+                  if (b && b.size > 2400) audioSrc = URL.createObjectURL(b);
+                }
+              } catch (_) {}
+            }
+
+            if (!audioSrc) {
+              try {
+                var wr = await fetch(WORKER_URL, {
+                  method: 'POST',
+                  redirect: 'follow',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({ action: 'callGeminiTTS', text: seg.text, voiceName: 'Sulafat' })
+                });
+                if (wr.ok) {
+                  var wd = JSON.parse((await wr.text()) || '{}');
+                  var b64 = (wd.inlineData && wd.inlineData.data) || wd.audioBase64 || '';
+                  if (b64) audioSrc = 'data:audio/wav;base64,' + b64;
+                }
+              } catch (_) {}
+            }
+
+            if (fallbackVoiceToken !== tok) return;
+            if (audioSrc && voiceEl) {
+              var ok = await new Promise(function (resolve) {
+                try {
+                  voiceEl.muted = false;
+                  voiceEl.volume = 0.98;
+                  voiceEl.src = audioSrc;
+                  voiceEl.onended = function () { resolve(true); };
+                  voiceEl.onerror = function () { resolve(false); };
+                  var pp = voiceEl.play();
+                  if (pp && typeof pp.catch === 'function') pp.catch(function () { resolve(false); });
+                } catch (_) { resolve(false); }
+              });
+              if (ok) playedAny = true;
+              else break;
+            } else {
+              break;
+            }
+          }
+
+          if (!playedAny && fallbackVoiceToken === tok && 'speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.cancel();
+              var u = new SpeechSynthesisUtterance(segs.map(function (s) { return s.text; }).join(' '));
+              u.lang = lang === 'en' ? 'en-US' : 'th-TH';
+              u.onend = u.onerror = function () { state.keynoteSpeaking = false; syncHeaderVoicePillDom(); };
+              window.speechSynthesis.speak(u);
+              return;
+            } catch (_) {}
+          }
+
+          if (fallbackVoiceToken === tok) {
+            state.keynoteSpeaking = false;
+            syncHeaderVoicePillDom();
+          }
+        })();
+      }
+
+      function triggerKeynoteVoiceSync(chosenLang) {
+        var lang = chosenLang === 'en' ? 'en' : 'th';
+        state.keynoteSpeaking = true;
+        unlockLocalVoiceSync();
+
+        if (window.RJCLOUD_KEYNOTE && typeof window.RJCLOUD_KEYNOTE.setLanguage === 'function') {
+          window.RJCLOUD_KEYNOTE.setLanguage(lang, { broadcast: false, syncVoice: false });
+          if (typeof window.RJCLOUD_KEYNOTE.startNarration === 'function') {
+            window.RJCLOUD_KEYNOTE.startNarration(lang);
+          }
+          syncHeaderVoicePillDom();
+          return;
+        }
+        playFallbackKeynote24kHz(lang);
       }
 
       async function playBriefing24kHz(mod) {
@@ -956,7 +1465,7 @@
         return code;
       }
 
-      /* Complete 5-Step Clinical Rules Calculator (Req #2 & #6) */
+      /* Complete 5-Step Clinical Rules Calculator */
       function computeProgress(u) {
         if (!u) return { completed: [], studyPct: 0, studyMin: 0, isExempt: false, preDone: false, modulesDone: false, labDone: false, labScore: null, postUnlocked: false, postDone: false, csatDone: false, certReady: false };
         var completed = Array.isArray(u.completedLessons) ? u.completedLessons : [];
@@ -1075,43 +1584,67 @@
       }
 
       /* ====================================================================
-       * SHARED GLASS HEADER (INCLUDES ADMIN SHIELD ICON — REQ #1 & #4)
+       * SHARED GLASS HEADER (IDENTICAL CONTROLS TO WEBSITE.HTML)
+       *   [🔊 เสียง AI / หยุดเสียง]  [TH | EN]  [☀️ Sparkle Sun–Moon Switch]
        * ==================================================================== */
       function renderGlassHeader(opts) {
         var o = opts || {};
         var isEn = state.lang === 'en';
         var u = state.user;
         var adminHref = './admin.html?theme=' + encodeURIComponent(state.isDark ? 'dark' : 'light');
+        var voiceActive = isKeynoteVoiceActive();
 
         return (
-          '<header class="sticky top-2.5 z-30 px-3 sm:px-6 pt-1">' +
+          '<header class="sticky top-2.5 z-30 px-2.5 sm:px-6 pt-1">' +
             '<nav class="glass-nav max-w-6xl mx-auto rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-2">' +
-              '<div class="flex items-center gap-2 min-w-0">' +
+              '<div class="flex items-center gap-1.5 sm:gap-2 min-w-0">' +
                 (o.backScreen
                   ? '<button type="button" data-go-screen="' + o.backScreen + '" class="frameless-btn !px-2 text-xs">← ' + (isEn ? 'Back' : 'กลับ') + '</button>'
-                  : '<a href="https://coerj.com/?view=cards&lang=' + encodeURIComponent(state.lang) + '&theme=' + encodeURIComponent(state.isDark ? 'dark' : 'light') + '" class="frameless-btn !px-2 text-xs">← coerj.com</a>') +
-                '<div class="min-w-0 leading-tight hidden sm:block">' +
+                  : '<a href="https://coerj.com/?view=cards&lang=' + encodeURIComponent(state.lang) + '&theme=' + encodeURIComponent(state.isDark ? 'dark' : 'light') + '" class="frameless-btn !px-1.5 text-xs">← coerj.com</a>') +
+                '<div class="min-w-0 leading-tight hidden md:block">' +
                   '<div class="font-display text-sm font-medium truncate">organ <span style="color:var(--teal);">cloud</span> <span class="font-mono text-[10px]" style="color:var(--gold);">2.0</span></div>' +
                   (u ? '<div class="font-mono text-[10px] truncate" style="color:var(--muted);">' + escapeHtml(u.name || '-') + ' • ' + escapeHtml(u.hospital || '-') + '</div>' : '') +
                 '</div>' +
               '</div>' +
 
-              '<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">' +
-                (o.showAiBtn
-                  ? '<button type="button" id="btnOpenAiMasterHdr" class="frameless-btn text-xs" style="color:var(--teal);">✦ AI Master</button>'
-                  : '') +
-                '<a href="' + adminHref + '" title="Admin Mission Control" aria-label="เข้าหน้าผู้ดูแลระบบ (Admin)" class="frameless-btn !px-2.5 text-xs" style="color:var(--gold);">' +
+              '<div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">' +
+                '<a href="' + adminHref + '" title="Admin Mission Control" aria-label="เข้าหน้าผู้ดูแลระบบ (Admin)" class="frameless-btn !px-2 text-xs" style="color:var(--gold);">' +
                   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>' +
                   '<span class="hidden sm:inline">Admin</span>' +
                 '</a>' +
-                '<div id="topLangSwitch" data-lang="' + state.lang + '" class="lang-switch" role="group">' +
-                  '<span class="lang-thumb"></span>' +
-                  '<button type="button" data-lang-opt="th" class="' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
-                  '<button type="button" data-lang-opt="en" class="' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
-                '</div>' +
-                '<button type="button" id="btnThemeSwitch" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด">' +
-                  '<span class="sw-thumb"><span class="sw-icon-sun">☀️</span><span class="sw-icon-moon">🌙</span></span>' +
+
+                /* Website-Exact Voice Control Pill */
+                '<button type="button" id="btnHeaderKeynoteVoice" data-no-sfx="true" class="hdr-voice-pill ' + (voiceActive ? 'is-playing' : '') + '" aria-label="เปิดหรือหยุดเสียงแนะนำ AI 24kHz">' +
+                  '<span aria-hidden="true">🔊</span>' +
+                  '<span data-voice-lbl="1">' + (voiceActive ? (isEn ? 'Stop' : 'หยุดเสียง') : (isEn ? 'AI Voice' : 'เสียง AI')) + '</span>' +
                 '</button>' +
+
+                /* Website-Exact Sliding TH | EN Pill */
+                '<div id="topLangSwitch" data-lang="' + state.lang + '" class="web-lang-switch" role="group" aria-label="สลับภาษาไทยหรืออังกฤษ">' +
+                  '<span class="web-lang-thumb" aria-hidden="true"></span>' +
+                  '<button type="button" data-lang-opt="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '" aria-pressed="' + (state.lang === 'th' ? 'true' : 'false') + '">TH</button>' +
+                  '<button type="button" data-lang-opt="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '" aria-pressed="' + (state.lang === 'en' ? 'true' : 'false') + '">EN</button>' +
+                '</div>' +
+
+                /* Website-Exact Sparkle Sun–Moon Theme Switch */
+                '<button type="button" id="btnThemeSwitch" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด" aria-pressed="' + (state.isDark ? 'true' : 'false') + '">' +
+                  '<span class="sw-aura" aria-hidden="true"></span>' +
+                  '<span class="sw-thumb" aria-hidden="true">' +
+                    '<span class="sw-icon-sun">' +
+                      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+                        '<circle cx="12" cy="12" r="4" />' +
+                        '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />' +
+                      '</svg>' +
+                    '</span>' +
+                    '<span class="sw-icon-moon">' +
+                      '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">' +
+                        '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />' +
+                      '</svg>' +
+                    '</span>' +
+                  '</span>' +
+                  '<span class="sw-spark-layer" aria-hidden="true"></span>' +
+                '</button>' +
+
                 (o.showExit
                   ? '<button type="button" id="btnSignOut" class="frameless-btn !px-2 text-xs" style="color:var(--rose);">' + (isEn ? 'Exit' : 'ออก') + '</button>'
                   : '') +
@@ -1122,13 +1655,13 @@
       }
 
       /* ====================================================================
-       * SCREEN 1: WELCOME + SIGN-IN CARD (AUTO-SPEAK AI 24kHz UNLOCK — REQ #3)
+       * SCREEN 1: WELCOME + SIGN-IN CARD (AUTO-SPEAK AI 24kHz UNLOCK)
        * ==================================================================== */
       function renderWelcomeScreen() {
         var isEn = state.lang === 'en';
         var existing = getSavedUser();
         return (
-          renderGlassHeader({ showAiBtn: false, showExit: false }) +
+          renderGlassHeader({ showExit: false }) +
           '<section class="flex-1 flex flex-col items-center justify-center px-4 py-8 text-center">' +
             '<div class="w-full max-w-xl flex flex-col items-center gap-5">' +
               '<div class="flex flex-wrap items-center justify-center gap-2 font-mono text-[10px] tracking-[0.16em] uppercase">' +
@@ -1157,17 +1690,19 @@
               '<div class="space-y-1.5 w-full">' +
                 '<div class="font-mono text-[10px] tracking-[0.24em] uppercase" style="color:var(--teal);">INTERACTIVE CLINICAL SIMULATION</div>' +
                 '<div class="ambient-flow-text text-3xl sm:text-4xl">AI SKILL LAB</div>' +
-                '<div class="ambient-bar"></div>' +
+                '<div class="ambient-bar" aria-hidden="true"></div>' +
               '</div>' +
 
-              /* Dedicated Sign-In Card that unlocks Auto-Speak AI 24kHz synchronously on click */
-              '<div class="signin-gate-card w-full max-w-md p-5 sm:p-6 space-y-4 mt-1">' +
-                '<div class="space-y-1">' +
-                  '<div class="font-mono text-[10px] tracking-[0.18em] uppercase" style="color:var(--teal);">🔊 AUTO-SPEAK 24KHZ AI VOICE UNLOCK</div>' +
+              '<div class="signin-gate-frameless w-full max-w-md px-2 py-3 space-y-4 mt-1">' +
+                '<div class="space-y-1.5">' +
+                  '<div class="inline-flex items-center justify-center gap-2 font-mono text-[10px] tracking-[0.18em] uppercase" style="color:var(--teal);">' +
+                    '<span class="welcome-eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+                    '<span>SELECT LANGUAGE • เลือกภาษาเพื่อเข้าสู่ระบบ</span>' +
+                  '</div>' +
                   '<p class="text-xs m-0" style="color:var(--sub);">' +
                     (isEn
-                      ? 'Select your language below to sign in and activate automatic 24kHz AI voice guidance.'
-                      : 'เลือกภาษาเพื่อเข้าสู่ระบบและปลดล็อกเสียงแนะนำ AI สตูดิโอ 24kHz อัตโนมัติค่ะ') +
+                      ? 'Tap your language to sign in and start automatic 24kHz AI voice guidance.'
+                      : 'แตะเลือกภาษาเพื่อเข้าสู่ระบบและเปิดเสียงแนะนำ AI สตูดิโอ 24kHz อัตโนมัติค่ะ') +
                   '</p>' +
                 '</div>' +
 
@@ -1184,9 +1719,9 @@
                 '</div>' +
 
                 (existing
-                  ? '<div class="pt-1 border-t" style="border-color:var(--hairline);">' +
+                  ? '<div class="pt-1">' +
                       '<button type="button" id="btnResumeSaved" class="frameless-btn text-xs font-medium" style="color:var(--teal);">⚡ ' +
-                        (isEn ? ('Continue Classroom: ' + escapeHtml(existing.name)) : ('เข้าห้องเรียนต่อทันที: ' + escapeHtml(existing.name))) +
+                        (isEn ? ('Continue Classroom (Auto AI Voice): ' + escapeHtml(existing.name)) : ('เข้าห้องเรียนต่อทันที (เปิดเสียง AI): ' + escapeHtml(existing.name))) +
                       ' →</button>' +
                     '</div>'
                   : '') +
@@ -1201,30 +1736,29 @@
       }
 
       /* ====================================================================
-       * SCREEN 2: ACCESS VERIFICATION (THAI LICENSE / INTL EMAIL — REQ #5)
+       * SCREEN 2: ACCESS VERIFICATION (AUTO-SEPARATED BY SELECTED LANGUAGE)
+       *   TH -> Thai Professional License ONLY
+       *   EN -> International Institutional Email ONLY (Zero-Passport PDPA)
        * ==================================================================== */
       function renderVerifyIdScreen() {
         var isEn = state.lang === 'en';
-        var isThai = state.track === 'thai';
+        var isThai = !isEn;
+        state.track = isThai ? 'thai' : 'international';
         var matched = state.verifyMatchedUser;
 
         return (
-          renderGlassHeader({ backScreen: 'welcome', showAiBtn: false, showExit: false }) +
+          renderGlassHeader({ backScreen: 'welcome', showExit: false }) +
           '<main class="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-7">' +
             '<div class="space-y-1.5">' +
-              '<span class="font-mono text-[10px] tracking-[0.18em] uppercase block" style="color:var(--teal);">STEP 0 • CLINICIAN ELIGIBILITY &amp; CREDIT TRANSFER CHECK</span>' +
+              '<span class="font-mono text-[10px] tracking-[0.18em] uppercase block" style="color:var(--teal);">' +
+                (isThai ? 'STEP 0 • THAI CLINICIAN ELIGIBILITY & ONSITE CREDIT CHECK' : 'STEP 0 • INTERNATIONAL CLINICIAN ACCESS (ZERO-PASSPORT PDPA)') +
+              '</span>' +
               '<h1 class="serif-emerald-gold text-4xl sm:text-5xl leading-none m-0">' + (isEn ? 'Verify Learning Access' : 'ตรวจสอบและยืนยันสิทธิ์เข้าเรียน') + '</h1>' +
               '<p class="text-xs sm:text-sm m-0 pt-1" style="color:var(--sub);">' +
-                (isEn
-                  ? 'Thai clinicians verify via professional license; International clinicians verify via institutional email (Zero-Passport PDPA).'
-                  : 'บุคลากรไทยระบุเลขที่ใบอนุญาตประกอบวิชาชีพ • บุคลากรนานาชาติระบุอีเมลหน่วยงาน (Zero-Passport PDPA) เพื่อตรวจสิทธิ์เทียบโอน Onsite หรือเข้าเรียนต่อทันทีค่ะ') +
+                (isThai
+                  ? 'กรุณาระบุเลขที่ใบอนุญาตประกอบวิชาชีพเพื่อตรวจสอบสิทธิ์เทียบโอน Onsite หรือเข้าสู่ห้องเรียนต่อได้ทันทีค่ะ'
+                  : 'Enter your institutional email address (Zero-Passport PDPA) to check prior progress or start your International INT-2027 track.') +
               '</p>' +
-            '</div>' +
-
-            /* Track Switcher (Thai License vs International Email) */
-            '<div class="flex flex-wrap items-center gap-2">' +
-              '<button type="button" data-pick-track="thai" class="neu-pill text-xs ' + (isThai ? 'is-active' : '') + '">🇹🇭 ' + (isEn ? 'Thai Clinician (License ID)' : 'บุคลากรไทย (เลขที่ใบอนุญาตฯ)') + '</button>' +
-              '<button type="button" data-pick-track="international" class="neu-pill text-xs ' + (!isThai ? 'is-active' : '') + '">🌍 ' + (isEn ? 'International (Email • Zero-Passport)' : 'บุคลากรต่างประเทศ (ใช้อีเมล • Zero-Passport)') + '</button>' +
             '</div>' +
 
             '<div class="editorial-divider"></div>' +
@@ -1284,7 +1818,8 @@
        * ==================================================================== */
       function renderRegisterScreen() {
         var isEn = state.lang === 'en';
-        var isThai = state.track === 'thai';
+        var isThai = !isEn;
+        state.track = isThai ? 'thai' : 'international';
         var dir = getHospitalDir();
         var regions = dir.getRegionLabels();
         var curRegion = state.form.region || regions[12] || HEALTH_REGIONS_FALLBACK[12];
@@ -1325,7 +1860,7 @@
         ];
 
         return (
-          renderGlassHeader({ backScreen: 'verify_id', showAiBtn: false, showExit: false }) +
+          renderGlassHeader({ backScreen: 'verify_id', showExit: false }) +
           '<main class="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-6">' +
             '<div class="space-y-1">' +
               '<span class="font-mono text-[10px] tracking-[0.18em] uppercase block" style="color:var(--teal);">' +
@@ -1426,7 +1961,7 @@
       function renderOtpScreen() {
         var isEn = state.lang === 'en';
         return (
-          renderGlassHeader({ backScreen: 'register', showAiBtn: false, showExit: false }) +
+          renderGlassHeader({ backScreen: 'register', showExit: false }) +
           '<main class="flex-1 w-full max-w-md mx-auto px-4 py-12 text-center space-y-6">' +
             '<div class="space-y-1.5">' +
               '<div class="text-4xl">🔐</div>' +
@@ -1445,7 +1980,7 @@
       }
 
       /* ====================================================================
-       * SCREEN 5: FULL 5-STEP FRAMELESS APPLE CERAMIC CLASSROOM (REQ #1, #2, #6)
+       * SCREEN 5: FULL 5-STEP FRAMELESS APPLE CERAMIC CLASSROOM
        * ==================================================================== */
       function renderClassroomScreen() {
         var isEn = state.lang === 'en';
@@ -1457,16 +1992,14 @@
         var modCompleted = prog.completed.indexOf(curMod.id) !== -1;
         var embedUrl = resolveVideoEmbed(curMod);
 
-        /* 5-Step Complete Clinical Journey Definition (Req #6) */
         var steps = [
-          { id: 'pretest',     num: '01', th: 'Pre-test',     en: 'Pre-test',     subTH: prog.preDone ? (u.pretest || 'เสร็จแล้ว') : 'วัดความรู้ก่อนเรียน', subEN: prog.preDone ? (u.pretest || 'Done') : 'Baseline', done: prog.preDone, locked: false },
-          { id: 'modules',     num: '02', th: '20 บทเรียน VDO', en: '20 VDO Modules', subTH: prog.isExempt ? 'เทียบโอน 100%' : (prog.studyPct + '% (เกณฑ์ ≥80%)'), subEN: prog.isExempt ? '100% Exempt' : (prog.studyPct + '% (≥80%)'), done: prog.modulesDone, locked: false },
-          { id: 'skilllab',    num: '03', th: 'AI Skill Lab', en: '3D Skill Lab', subTH: prog.labDone ? ('ผ่าน ' + (prog.labScore || '✓')) : 'ฝึกคุณฌิชา 3 มิติ', subEN: prog.labDone ? ('Passed ' + (prog.labScore || '✓')) : '3D Nicha OSCE', done: prog.labDone, locked: false },
-          { id: 'posttest',    num: '04', th: 'Post-test',    en: 'Post-test',    subTH: prog.postDone ? (u.posttest || 'ผ่านแล้ว') : (prog.postUnlocked ? 'พร้อมสอบ (≥80%)' : '🔒 รอ Step 2 & 3'), subEN: prog.postDone ? (u.posttest || 'Passed') : (prog.postUnlocked ? 'Ready (≥80%)' : '🔒 Locked'), done: prog.postDone, locked: !prog.postUnlocked },
-          { id: 'certificate', num: '05', th: 'ประเมิน & ใบประกาศฯ', en: 'CSAT & Cert', subTH: prog.certReady ? 'พร้อมดาวน์โหลด QR' : (prog.postDone ? 'ทำแบบประเมิน CSAT' : '🔒 รอผ่าน Post-test'), subEN: prog.certReady ? 'QR Cert Ready' : (prog.postDone ? 'Complete CSAT' : '🔒 Locked'), done: prog.certReady, locked: !prog.postDone }
+          { id: 'pretest',     num: '01', th: 'Pre-test',          en: 'Pre-test',       subTH: prog.preDone ? (u.pretest || 'เสร็จแล้ว') : 'วัดความรู้ก่อนเรียน', subEN: prog.preDone ? (u.pretest || 'Done') : 'Baseline', done: prog.preDone, locked: false },
+          { id: 'modules',     num: '02', th: '20 บทเรียน VDO',     en: '20 VDO Modules', subTH: prog.isExempt ? 'เทียบโอน 100%' : (prog.studyPct + '% (เกณฑ์ ≥80%)'), subEN: prog.isExempt ? '100% Exempt' : (prog.studyPct + '% (≥80%)'), done: prog.modulesDone, locked: false },
+          { id: 'skilllab',    num: '03', th: 'AI Skill Lab',      en: '3D Skill Lab',   subTH: prog.labDone ? ('ผ่าน ' + (prog.labScore || '✓')) : 'ฝึกคุณฌิชา 3 มิติ', subEN: prog.labDone ? ('Passed ' + (prog.labScore || '✓')) : '3D Nicha OSCE', done: prog.labDone, locked: false },
+          { id: 'posttest',    num: '04', th: 'Post-test',         en: 'Post-test',      subTH: prog.postDone ? (u.posttest || 'ผ่านแล้ว') : (prog.postUnlocked ? 'พร้อมสอบ (≥80%)' : '🔒 รอ Step 2 & 3'), subEN: prog.postDone ? (u.posttest || 'Passed') : (prog.postUnlocked ? 'Ready (≥80%)' : '🔒 Locked'), done: prog.postDone, locked: !prog.postUnlocked },
+          { id: 'certificate', num: '05', th: 'ประเมิน & ใบประกาศฯ', en: 'CSAT & Cert',    subTH: prog.certReady ? 'พร้อมดาวน์โหลด QR' : (prog.postDone ? 'ทำแบบประเมิน CSAT' : '🔒 รอผ่าน Post-test'), subEN: prog.certReady ? 'QR Cert Ready' : (prog.postDone ? 'Complete CSAT' : '🔒 Locked'), done: prog.certReady, locked: !prog.postDone }
         ];
 
-        /* Optional Live Broadcast Banner from admin.html */
         var liveBannerHtml = (state.liveConfig && state.liveConfig.status === 'live')
           ? '<div class="editorial-section flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-bottom-color:var(--rose);">' +
               '<div class="space-y-0.5">' +
@@ -1523,7 +2056,7 @@
                           opts.map(function (op, oi) {
                             var picked = state.examAnswers[qi] === oi;
                             return '<button type="button" data-ans="' + qi + ':' + oi + '" class="w-full text-left px-4 py-2.5 rounded-2xl text-xs sm:text-sm border transition ' +
-                              (picked ? 'bg-teal-700 text-white border-teal-600' : 'bg-white/50 dark:bg-white/5 border-slate-300/40 dark:border-white/10 hover:border-teal-600/40') + '">' +
+                              (picked ? 'bg-amber-50 text-stone-900 border-amber-500 font-medium' : 'bg-white/50 dark:bg-white/5 border-slate-300/40 dark:border-white/10 hover:border-teal-600/40') + '">' +
                               String.fromCharCode(65 + oi) + '. ' + escapeHtml(op) + '</button>';
                           }).join('') +
                         '</div>' +
@@ -1545,7 +2078,6 @@
 
           bodyHtml =
             '<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-2">' +
-              /* Left 7 Cols: Video Studio, PDF Document & Clinical Briefing (Req #2) */
               '<article class="lg:col-span-7 space-y-5">' +
                 '<div class="space-y-1.5">' +
                   '<div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]">' +
@@ -1555,7 +2087,6 @@
                   '<h2 class="serif-emerald-gold text-3xl sm:text-4xl leading-[1.08] m-0">' + escapeHtml(isEn ? curMod.en : curMod.th) + '</h2>' +
                 '</div>' +
 
-                /* Real Video Embed Player (Google Drive / YouTube / Vimeo) + Clean Preview Stage */
                 '<div class="vdo-stage">' +
                   (embedUrl
                     ? '<iframe src="' + escapeHtml(embedUrl) + '" title="' + escapeHtml(curMod.th) + '" class="w-full h-full border-0 block" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
@@ -1569,7 +2100,6 @@
                       '</div>') +
                 '</div>' +
 
-                /* Document PDF + 24kHz Audio + Mark Complete Action Row */
                 '<div class="flex flex-wrap items-center gap-2.5">' +
                   '<button type="button" id="btnMarkModDone" class="ivory-cta !min-h-[42px] text-xs">' +
                     (modCompleted ? (isEn ? '✓ Completed Module ' + curMod.id : '✓ เรียนจบบทที่ ' + curMod.id + ' แล้ว') : (isEn ? '✓ Mark Module Complete' : '✓ บันทึกเรียนจบบทนี้')) +
@@ -1582,20 +2112,17 @@
                     : '<button type="button" id="btnPdfHint" class="neu-pill text-xs" style="color:var(--gold);">📄 ' + (isEn ? 'Slide PDF (Module ' + curMod.id + ')' : 'เอกสารประกอบบทที่ ' + curMod.id + ' (PDF)') + '</button>') +
                 '</div>' +
 
-                /* Editorial Clinical Summary */
                 '<div class="editorial-block space-y-1.5">' +
                   '<div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--gold);">CLINICAL KEY TAKEAWAYS • RAJAVITHI 2027</div>' +
                   '<p class="text-xs sm:text-sm leading-relaxed m-0" style="color:var(--sub);">' + escapeHtml(isEn ? curMod.summaryEN : curMod.summaryTH) + '</p>' +
                 '</div>' +
 
-                /* Prev / Next Lesson Controls */
                 '<div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--hairline);">' +
                   (prevModId ? '<button type="button" data-pick-mod="' + prevModId + '" class="frameless-btn text-xs">← ' + (isEn ? ('Module ' + prevModId) : ('บทที่ ' + prevModId)) + '</button>' : '<span></span>') +
                   (nextModId ? '<button type="button" data-pick-mod="' + nextModId + '" class="frameless-btn text-xs" style="color:var(--teal);">' + (isEn ? ('Next: Module ' + nextModId) : ('บทถัดไป: บทที่ ' + nextModId)) + ' →</button>' : '<button type="button" data-tab="skilllab" class="frameless-btn text-xs" style="color:var(--teal);">' + (isEn ? 'Next: 3D AI Skill Lab →' : 'ไปขั้นถัดไป: 3D AI Skill Lab →') + '</button>') +
                 '</div>' +
               '</article>' +
 
-              /* Right 5 Cols: Frameless 20-Module Syllabus + Study Rules Progress */
               '<aside class="lg:col-span-5 editorial-block space-y-4">' +
                 '<div class="flex items-baseline justify-between gap-2">' +
                   '<div>' +
@@ -1696,11 +2223,10 @@
         }
 
         return (
-          renderGlassHeader({ showAiBtn: true, showExit: true }) +
+          renderGlassHeader({ showExit: true }) +
           '<main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 pb-28 space-y-5 flex-1">' +
             liveBannerHtml +
 
-            /* Complete 5-Step Visual Learning Journey Roadmap (Req #6) */
             '<section aria-label="5-Step Learning Pathway" class="space-y-2">' +
               '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">' +
                 '<span class="font-mono text-[10px] uppercase tracking-[0.16em]" style="color:var(--teal);">5-STEP CLINICAL LEARNING JOURNEY • ' + escapeHtml(u.learnerRefCode || u.license || '-') + '</span>' +
@@ -1745,23 +2271,32 @@
           });
         }
 
-        // Global header controls
+        // Global header controls (Back, Voice Pill, TH|EN Switch, Sparkle Theme Switch)
         root.querySelectorAll('[data-go-screen]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             state.screen = btn.getAttribute('data-go-screen') || 'welcome';
             renderApp();
           });
         });
+
+        var hdrVoiceBtn = root.querySelector('#btnHeaderKeynoteVoice');
+        if (hdrVoiceBtn) {
+          hdrVoiceBtn.addEventListener('click', toggleHeaderKeynoteVoice);
+        }
+
         root.querySelectorAll('#topLangSwitch [data-lang-opt]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var nl = btn.getAttribute('data-lang-opt') === 'en' ? 'en' : 'th';
             if (nl !== state.lang) setLanguage(nl);
           });
         });
-        var themeSw = root.querySelector('#btnThemeSwitch');
-        if (themeSw) themeSw.addEventListener('click', toggleTheme);
 
-        // Welcome Sign-In Capsule (Unlocks Auto-Speak 24kHz AI Voice Synchronously!)
+        var themeSw = root.querySelector('#btnThemeSwitch');
+        if (themeSw) {
+          themeSw.addEventListener('click', function () { toggleTheme(themeSw); });
+        }
+
+        // Welcome Sign-In Capsule (Unlocks Auto-Speak 24kHz AI Voice Synchronously)
         var capEl = root.querySelector('#welcomeLangCapsule');
         var setCapsuleVisual = function (targetLang) {
           if (!capEl) return;
@@ -1779,12 +2314,11 @@
             var chosen = btn.getAttribute('data-enter-lang') === 'en' ? 'en' : 'th';
             setLanguage(chosen);
             triggerKeynoteVoiceSync(chosen);
-            state.verifyMatchedUser = null;
-            state.verifyNotFoundNew = false;
             state.screen = 'verify_id';
             renderApp();
           });
         });
+
         var resumeBtn = root.querySelector('#btnResumeSaved');
         if (resumeBtn) {
           resumeBtn.addEventListener('click', function () {
@@ -1798,20 +2332,7 @@
           });
         }
 
-        // Access Verification Screen (Thai License / International Email)
-        root.querySelectorAll('[data-pick-track]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var nextT = btn.getAttribute('data-pick-track') === 'international' ? 'international' : 'thai';
-            state.track = nextT;
-            state.verifyLookupInput = '';
-            state.verifyMatchedUser = null;
-            state.verifyNotFoundNew = false;
-            if (nextT === 'international' && state.lang !== 'en') setLanguage('en');
-            else if (nextT === 'thai' && state.lang !== 'th') setLanguage('th');
-            else renderApp();
-          });
-        });
-
+        // Access Verification Form (Auto-Separated by Language)
         var verifyForm = root.querySelector('#verifyIdForm');
         if (verifyForm) {
           verifyForm.addEventListener('submit', async function (ev) {
@@ -1819,20 +2340,22 @@
             var inp = root.querySelector('#fVerifyId');
             var val = String((inp && inp.value) || '').trim();
             if (!val) return;
+            var isIntl = state.lang === 'en';
+            state.track = isIntl ? 'international' : 'thai';
             state.verifyLookupInput = val;
             state.verifyBusy = true;
             state.verifyMatchedUser = null;
             state.verifyNotFoundNew = false;
             renderApp();
 
-            var found = await lookupLearnerInCloud(val, state.track === 'international');
+            var found = await lookupLearnerInCloud(val, isIntl);
             state.verifyBusy = false;
             if (found) {
               state.verifyMatchedUser = found;
-              showToast(state.lang === 'en' ? 'Learner record verified!' : 'พบสิทธิ์เข้าเรียนในระบบเรียบร้อยค่ะ');
+              showToast(isIntl ? 'Learner record verified!' : 'พบสิทธิ์เข้าเรียนในระบบเรียบร้อยค่ะ');
             } else {
               state.verifyNotFoundNew = true;
-              if (state.track === 'thai') state.form.license = val.toUpperCase().replace(/\s+/g, '');
+              if (!isIntl) state.form.license = val.toUpperCase().replace(/\s+/g, '');
               else state.form.email = val.toLowerCase();
             }
             renderApp();
@@ -1909,7 +2432,8 @@
           regForm.addEventListener('submit', async function (ev) {
             ev.preventDefault();
             syncFormInputs();
-            var isThai = state.track === 'thai';
+            var isThai = state.lang !== 'en';
+            state.track = isThai ? 'thai' : 'international';
             var finalHosp = isThai ? (state.form.hospitalSelect === OTHER_HOSPITAL_VAL ? state.form.hospitalCustom.trim() : state.form.hospitalSelect) : state.form.hospitalCustom.trim();
             if (!state.form.name.trim() || !finalHosp || !state.form.workArea.trim() || !state.form.phone.trim() || !state.form.email.trim()) {
               showToast(state.lang === 'en' ? 'Please complete all required fields.' : 'กรุณากรอกข้อมูลให้ครบทุกช่องที่มีเครื่องหมาย * ค่ะ');
@@ -1951,11 +2475,11 @@
               showToast(state.lang === 'en' ? 'Invalid OTP code.' : 'รหัส OTP ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้งค่ะ');
               return;
             }
-            var isThai = state.track === 'thai';
+            var isThai = state.lang !== 'en';
             var lic = isThai ? String(state.form.license || '').trim().toUpperCase().replace(/\s+/g, '') : generateIntCode();
             var finalHosp = isThai ? (state.form.hospitalSelect === OTHER_HOSPITAL_VAL ? state.form.hospitalCustom.trim() : state.form.hospitalSelect) : state.form.hospitalCustom.trim();
             var newUser = {
-              id: lic, license: lic, learnerRefCode: lic, learnerTrack: state.track,
+              id: lic, license: lic, learnerRefCode: lic, learnerTrack: isThai ? 'thai' : 'international',
               name: state.form.name.trim(), nameEN: state.form.name.trim(),
               department: isThai ? state.form.region : 'International / Overseas',
               hospital: finalHosp, province: isThai ? state.form.province : '',
@@ -1976,14 +2500,6 @@
         }
 
         // Classroom Events
-        var hdrMentor = root.querySelector('#btnOpenAiMasterHdr');
-        if (hdrMentor) {
-          hdrMentor.addEventListener('click', function () {
-            if (window.RJCLOUD_MENTOR_MASTER && typeof window.RJCLOUD_MENTOR_MASTER.open === 'function') window.RJCLOUD_MENTOR_MASTER.open('mentor');
-            else showToast('AI Master Ultra 7.0 พร้อมทำงานเต็มรูปแบบบน learn.coerj.com ค่ะ');
-          });
-        }
-
         var signOutBtn = root.querySelector('#btnSignOut');
         if (signOutBtn) {
           signOutBtn.addEventListener('click', function () {
@@ -2135,6 +2651,8 @@
         else if (state.screen === 'otp') root.innerHTML = renderOtpScreen();
         else root.innerHTML = renderClassroomScreen();
         bindScreenEvents();
+        suppressLegacyOverlays();
+        ensureAiMasterButtonVisible();
       }
 
       /* Subtle Quantum Orbit Background Canvas */
@@ -2168,7 +2686,7 @@
         requestAnimationFrame(frame);
       }
 
-      /* Bootstrap, Study Timer & Cross-Module Bridges */
+      /* Bootstrap, Study Timer, Voice Status Sync & Cross-Module Bridges */
       function boot() {
         try {
           var qp = new URLSearchParams(window.location.search);
@@ -2192,10 +2710,21 @@
             }
           }, 5000);
 
+          clearInterval(voiceSyncTimer);
+          voiceSyncTimer = setInterval(function () {
+            syncHeaderVoicePillDom();
+            suppressLegacyOverlays();
+            ensureAiMasterButtonVisible();
+          }, 600);
+
           window.addEventListener('rjcloud:lang-change', function (ev) {
             var d = (ev && ev.detail) || {};
             if (d.source === 'classroom') return;
-            if (d.lang === 'en' || d.lang === 'th') { state.lang = d.lang; state.track = d.lang === 'en' ? 'international' : 'thai'; renderApp(); }
+            if (d.lang === 'en' || d.lang === 'th') {
+              state.lang = d.lang;
+              state.track = d.lang === 'en' ? 'international' : 'thai';
+              renderApp();
+            }
           });
 
           window.addEventListener('rjcloud:mentor-navigate', function (ev) {
