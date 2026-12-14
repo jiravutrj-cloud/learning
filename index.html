@@ -62,7 +62,7 @@
             './cert-engine.js?v=202799',
             './keynote-sound-fx.js?v=2027142',
             './keynote-launch.js?v=2027112',
-            './clinical-mentor-master.js?v=2027153'
+            './clinical-mentor-master.js?v=2027155'
           ].forEach(function (src) {
             var s = document.createElement('script');
             s.src = src;
@@ -1288,15 +1288,69 @@
       var SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
       var FALLBACK_KEYNOTE_SCRIPTS = {
         th: [
-          { file: 'keynote-1.wav', text: 'ยินดีต้อนรับบุคลากรทางการแพทย์ทุกท่าน สู่สถาบันเรียนรู้ออนไลน์ ออร์แกน คลาวด์ สองจุดศูนย์ โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ' },
-          { file: 'keynote-2.wav', text: 'พร้อมผู้ช่วยส่วนตัว พี่เลี้ยง เอไอ มาสเตอร์ อัลตรา เจ็ดจุดศูนย์ ที่มุมล่างซ้าย และห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชา ขอเชิญเริ่มต้นการเรียนรู้ได้เลยค่ะ' }
+          { file: 'keynote-1.wav', text: 'ยินดีต้อนรับบุคลากรทางการแพทย์ทุกท่าน สู่สถาบันเรียนรู้ออนไลน์ ออร์แกน คลาวด์ สองจุดศูนย์ โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ พื้นที่เรียนรู้ครบห้าขั้นตอน ตั้งแต่แบบทดสอบก่อนเรียน ยี่สิบบทเรียนคลินิก ระบบเทียบโอนชั่วโมงอบรมออนไซต์ จนถึงแบบทดสอบหลังเรียน และใบประกาศนียบัตรดิจิทัลพร้อมคิวอาร์โค้ดสองภาษาค่ะ' },
+          { file: 'keynote-2.wav', text: 'และขอแนะนำผู้ช่วยส่วนตัวคนใหม่ล่าสุด พี่เลี้ยง เอไอ มาสเตอร์ อัลตรา อาจารย์พี่เลี้ยงคลินิกอัจฉริยะ ที่จะจดจำความก้าวหน้าและอยู่เคียงข้างท่านตลอดสิบขั้นตอนจนเรียนจบหลักสูตรค่ะ เพียงแตะปุ่ม พี่เลี้ยง เอไอ มุมล่างซ้าย ท่านสามารถพิมพ์หรือกดไมค์พูดถามได้ทุกข้อสงสัยจากเนื้อหาจริงทั้งยี่สิบบทเรียนค่ะ' },
+          { file: 'keynote-3.wav', text: 'พร้อมสัมผัสห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชา ขับเคลื่อนด้วย เอไอ เบรน หกจุดศูนย์ อัลติเมท เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ' }
         ],
         en: [
-          { file: 'keynote-4-en.wav', text: 'Welcome, healthcare professionals, to the Organ Cloud 2.0 e-Learning Academy by the Center of Excellence in Organ Transplantation at Rajavithi Hospital.' },
-          { file: 'keynote-5-en.wav', text: 'Meet your personal clinical mentor, AI Master Ultra 7.0 at the bottom left, and experience our 3D AI Skill Lab. Because one donor can save up to eight lives, welcome aboard.' }
+          { file: 'keynote-4-en.wav', text: 'Welcome, healthcare professionals, to the Organ Cloud 2.0 e-Learning Academy by the Center of Excellence in Organ Transplantation at Rajavithi Hospital, offering a streamlined five-step clinical pathway across twenty modules and QR-verified bilingual digital certificates.' },
+          { file: 'keynote-5-en.wav', text: 'Meet your new personal clinical mentor, AI Master Ultra, built to remember your progress and guide you across all ten stages through graduation. Simply tap AI Master at the bottom left to type or speak any clinical question grounded in all twenty modules.' },
+          { file: 'keynote-6-en.wav', text: 'And experience our interactive 3D AI Skill Lab powered by AI Brain 6.0 Ultimate. Because one donor can save up to eight lives, welcome aboard. Thank you.' }
         ]
       };
       var fallbackVoiceToken = 0;
+      var preloadedKeynoteUrls = {};
+      var keynoteVerifyTimer = null;
+
+      function fetchKeynoteClipUrl(seg) {
+        if (!seg) return Promise.resolve('');
+        if (preloadedKeynoteUrls[seg.file]) return Promise.resolve(preloadedKeynoteUrls[seg.file]);
+
+        var tryStatic = window.__RJ_IS_REAL_HOST
+          ? fetch('./audio/' + encodeURIComponent(seg.file) + '?v=2027112', { cache: 'force-cache' })
+              .then(function (r) {
+                if (r && r.ok && String(r.headers.get('content-type') || '').indexOf('text/html') === -1) return r.blob();
+                return null;
+              })
+              .then(function (b) {
+                if (b && b.size > 2400) {
+                  var u = URL.createObjectURL(b);
+                  preloadedKeynoteUrls[seg.file] = u;
+                  return u;
+                }
+                return '';
+              })
+              .catch(function () { return ''; })
+          : Promise.resolve('');
+
+        return tryStatic.then(function (staticUrl) {
+          if (staticUrl) return staticUrl;
+          return fetch(WORKER_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'callGeminiTTS', text: seg.text, voiceName: 'Sulafat' })
+          })
+            .then(function (wr) { return wr.ok ? wr.text() : ''; })
+            .then(function (raw) {
+              if (!raw) return '';
+              var wd = JSON.parse(raw || '{}');
+              var b64 = (wd.inlineData && wd.inlineData.data) || wd.audioBase64 || '';
+              if (!b64) return '';
+              var dataUrl = 'data:audio/wav;base64,' + b64;
+              preloadedKeynoteUrls[seg.file] = dataUrl;
+              return dataUrl;
+            })
+            .catch(function () { return ''; });
+        });
+      }
+
+      function preloadWelcomeKeynoteClips() {
+        try {
+          fetchKeynoteClipUrl(FALLBACK_KEYNOTE_SCRIPTS.th[0]);
+          fetchKeynoteClipUrl(FALLBACK_KEYNOTE_SCRIPTS.en[0]);
+        } catch (_) {}
+      }
 
       function unlockLocalVoiceSync() {
         if (!voiceEl) return;
@@ -1306,14 +1360,19 @@
           var p = voiceEl.play();
           if (p && typeof p.then === 'function') {
             p.then(function () {
-              try { voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {}
-              voiceEl.muted = false;
-            }).catch(function () { try { voiceEl.muted = false; } catch (_) {} });
+              // Guard so silent unlock never pauses a real keynote clip started immediately after
+              if (voiceEl && voiceEl.src === SILENT_UNLOCK_WAV) {
+                try { voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {}
+              }
+              if (voiceEl) voiceEl.muted = false;
+            }).catch(function () {
+              if (voiceEl) { try { voiceEl.muted = false; } catch (_) {} }
+            });
           } else {
             voiceEl.muted = false;
           }
         } catch (_) {
-          try { voiceEl.muted = false; } catch (__) {}
+          if (voiceEl) { try { voiceEl.muted = false; } catch (__) {} }
         }
       }
 
@@ -1324,39 +1383,41 @@
         state.keynoteSpeaking = true;
         syncHeaderVoicePillDom();
 
+        // Synchronous gesture start if first segment is already preloaded in memory
+        var firstPreloaded = segs[0] ? preloadedKeynoteUrls[segs[0].file] : '';
+        var firstSyncPromise = null;
+        if (firstPreloaded && voiceEl) {
+          try {
+            voiceEl.muted = false;
+            voiceEl.volume = 0.98;
+            voiceEl.src = firstPreloaded;
+            var p0 = voiceEl.play();
+            firstSyncPromise = new Promise(function (resolve) {
+              voiceEl.onended = function () { resolve(true); };
+              voiceEl.onerror = function () { resolve(false); };
+              if (p0 && typeof p0.catch === 'function') p0.catch(function () { resolve(false); });
+            });
+          } catch (_) {
+            firstSyncPromise = null;
+          }
+        } else {
+          unlockLocalVoiceSync();
+        }
+
         (async function () {
           var playedAny = false;
           for (var i = 0; i < segs.length; i++) {
             if (fallbackVoiceToken !== tok) return;
             var seg = segs[i];
-            var audioSrc = '';
+            if (i + 1 < segs.length) fetchKeynoteClipUrl(segs[i + 1]);
 
-            if (window.__RJ_IS_REAL_HOST) {
-              try {
-                var r = await fetch('./audio/' + encodeURIComponent(seg.file) + '?v=2027112', { cache: 'force-cache' });
-                if (r.ok && String(r.headers.get('content-type') || '').indexOf('text/html') === -1) {
-                  var b = await r.blob();
-                  if (b && b.size > 2400) audioSrc = URL.createObjectURL(b);
-                }
-              } catch (_) {}
+            if (i === 0 && firstSyncPromise) {
+              var okFirst = await firstSyncPromise;
+              firstSyncPromise = null;
+              if (okFirst) { playedAny = true; continue; }
             }
 
-            if (!audioSrc) {
-              try {
-                var wr = await fetch(WORKER_URL, {
-                  method: 'POST',
-                  redirect: 'follow',
-                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  body: JSON.stringify({ action: 'callGeminiTTS', text: seg.text, voiceName: 'Sulafat' })
-                });
-                if (wr.ok) {
-                  var wd = JSON.parse((await wr.text()) || '{}');
-                  var b64 = (wd.inlineData && wd.inlineData.data) || wd.audioBase64 || '';
-                  if (b64) audioSrc = 'data:audio/wav;base64,' + b64;
-                }
-              } catch (_) {}
-            }
-
+            var audioSrc = await fetchKeynoteClipUrl(seg);
             if (fallbackVoiceToken !== tok) return;
             if (audioSrc && voiceEl) {
               var ok = await new Promise(function (resolve) {
@@ -1398,7 +1459,7 @@
       function triggerKeynoteVoiceSync(chosenLang) {
         var lang = chosenLang === 'en' ? 'en' : 'th';
         state.keynoteSpeaking = true;
-        unlockLocalVoiceSync();
+        clearTimeout(keynoteVerifyTimer);
 
         if (window.RJCLOUD_KEYNOTE && typeof window.RJCLOUD_KEYNOTE.setLanguage === 'function') {
           window.RJCLOUD_KEYNOTE.setLanguage(lang, { broadcast: false, syncVoice: false });
@@ -1406,6 +1467,15 @@
             window.RJCLOUD_KEYNOTE.startNarration(lang);
           }
           syncHeaderVoicePillDom();
+          // Safety net: if external keynote engine hasn't started within 2.2s, switch to built-in 24kHz engine
+          keynoteVerifyTimer = setTimeout(function () {
+            try {
+              var ks = window.RJCLOUD_KEYNOTE && typeof window.RJCLOUD_KEYNOTE.getState === 'function' ? window.RJCLOUD_KEYNOTE.getState() : null;
+              if ((!ks || !ks.voicePlaying) && state.keynoteSpeaking) {
+                playFallbackKeynote24kHz(lang);
+              }
+            } catch (_) {}
+          }, 2200);
           return;
         }
         playFallbackKeynote24kHz(lang);
@@ -2737,6 +2807,7 @@
 
           renderApp();
           initQuantumCanvas();
+          preloadWelcomeKeynoteClips();
           loadCloudClassroomConfig();
           recordLearningVisit();
         } catch (err) {
