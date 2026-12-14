@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.150-ai-master-ultra-7.0-intelligence-ui';
+  var VERSION = '2027.155-ai-master-ultra-7.0-no-overlap';
   if (global.RJCLOUD_MENTOR_MASTER && global.RJCLOUD_MENTOR_MASTER.version === VERSION) {
     return;
   }
@@ -1859,13 +1859,13 @@
     var st = document.createElement('style');
     st.id = 'rj-mentor-master-style';
     st.textContent = [
-      /* Suppress any legacy mentor floating buttons or old modals cleanly */
-      '#rjMentorFab, #rjMentorBtn, #rjClinicalMentorBtn, #rjMentorModal, [data-legacy-mentor="true"], [data-rjm-legacy-hidden="1"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}',
+      /* Suppress any legacy mentor floating buttons, preview fallback, or old modals cleanly */
+      '#rjMentorFab, #rjMentorBtn, #rjClinicalMentorBtn, #rjMentorModal, #rjMasterPreviewFab, .rj-mentor-fab, [data-legacy-mentor="true"], [data-rjm-legacy-hidden="1"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}',
 
-      /* Floating Apple Intelligence Trigger Pill (Bottom-Left) */
-      '#rjMasterFab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:110;display:inline-flex;align-items:center;gap:9px;padding:8px 16px 8px 10px;border:1px solid rgba(255,255,255,0.85);border-radius:9999px;background:rgba(255,255,255,0.82);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);box-shadow:0 14px 32px -10px rgba(15,23,42,0.22),0 0 0 1px rgba(15,118,110,0.14),inset 0 1px 0 #ffffff;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Anuphan",sans-serif;font-size:13px;font-weight:600;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased;cursor:pointer;touch-action:manipulation;transition:transform 0.24s cubic-bezier(0.22,1,0.36,1),box-shadow 0.24s ease,opacity 0.22s ease;}',
-      'html[data-theme="dark"] #rjMasterFab{background:rgba(15,23,42,0.84);border-color:rgba(255,255,255,0.18);box-shadow:0 16px 36px -10px rgba(0,0,0,0.72),0 0 24px -6px rgba(56,189,248,0.36),inset 0 1px 0 rgba(255,255,255,0.16);color:#f8fafc;}',
-      '#rjMasterFab:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 18px 36px -10px rgba(15,118,110,0.32),0 0 24px -4px rgba(56,189,248,0.30);}',
+      /* Floating Apple Intelligence Warm Ivory Trigger Pill (Bottom-Left) */
+      '#rjMasterFab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:120;display:inline-flex;align-items:center;gap:9px;padding:8px 16px 8px 10px;border:1px solid rgba(255,255,255,0.96);border-radius:9999px;background:linear-gradient(180deg,rgba(255,253,247,0.95) 0%,rgba(251,240,223,0.93) 100%);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);box-shadow:0 14px 30px -10px rgba(133,77,14,0.28),0 4px 12px -2px rgba(15,23,42,0.10),inset 0 1.5px 0 #ffffff;color:#1c1917;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Anuphan",sans-serif;font-size:13px;font-weight:600;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased;cursor:pointer;touch-action:manipulation;transition:transform 0.24s cubic-bezier(0.22,1,0.36,1),box-shadow 0.24s ease,opacity 0.22s ease;}',
+      'html[data-theme="dark"] #rjMasterFab{background:linear-gradient(180deg,rgba(24,32,50,0.92) 0%,rgba(13,20,34,0.94) 100%);border-color:rgba(253,230,138,0.32);box-shadow:0 16px 36px -10px rgba(0,0,0,0.75),0 0 22px -6px rgba(253,230,138,0.28),inset 0 1px 0 rgba(255,255,255,0.16);color:#f8fafc;}',
+      '#rjMasterFab:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 18px 34px -10px rgba(133,77,14,0.36),0 0 22px -4px rgba(56,189,248,0.24);}',
       '#rjMasterFab.is-hidden{opacity:0;pointer-events:none;transform:translateY(14px) scale(0.94);}',
 
       /* Living Neural Core Orb (Apple Intelligence Iridescent Sphere) */
@@ -2939,12 +2939,27 @@
 
   function suppressLegacyMentorButtons() {
     try {
+      // Remove preview fallback FAB so only the live AI Master 7.0 pill renders
+      var prevFab = document.getElementById('rjMasterPreviewFab');
+      if (prevFab && prevFab.parentNode) prevFab.parentNode.removeChild(prevFab);
+
+      // Hide known legacy mentor IDs/classes explicitly
+      document.querySelectorAll('#rjMentorFab, #rjMentorBtn, #rjClinicalMentorBtn, #rjMentorModal, .rj-mentor-fab, [data-legacy-mentor="true"]').forEach(function (el) {
+        el.setAttribute('data-rjm-legacy-hidden', '1');
+        el.style.setProperty('display', 'none', 'important');
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.style.setProperty('pointer-events', 'none', 'important');
+      });
+
+      // Match legacy floating mentor buttons even when prefixed with compass emoji or status dots
       document.querySelectorAll('button, a, div[role="button"], div[role="dialog"]').forEach(function (el) {
-        if (!el || el.id === 'rjMasterFab' || el.closest('#rjMasterModal') || el.closest('#rjmWhisper')) return;
-        var txt = String(el.textContent || '').trim();
-        if (/^(Mentor\s*&\s*Ask\s*AI|พี่เลี้ยง\s*&\s*ถาม\s*AI)$/i.test(txt) || /พี่เลี้ยงนำทาง\s*&\s*ถาม\s*AI/i.test(txt)) {
+        if (!el || el.id === 'rjMasterFab' || el.closest('#rjMasterModal') || el.closest('#rjmWhisper') || el.closest('#appRoot')) return;
+        var txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (txt.length > 0 && txt.length < 120 && /(Mentor\s*&\s*Ask\s*AI|พี่เลี้ยง\s*&\s*ถาม\s*AI|พี่เลี้ยงนำทาง\s*&\s*ถาม\s*AI)/i.test(txt)) {
           el.setAttribute('data-rjm-legacy-hidden', '1');
           el.style.setProperty('display', 'none', 'important');
+          el.style.setProperty('visibility', 'hidden', 'important');
+          el.style.setProperty('pointer-events', 'none', 'important');
         }
       });
     } catch (_) {}
@@ -3037,12 +3052,13 @@
     syncFabLabel();
     suppressLegacyMentorButtons();
     scheduleProactiveWhisper();
-    setTimeout(suppressLegacyMentorButtons, 450);
-    setTimeout(suppressLegacyMentorButtons, 1500);
+    setTimeout(suppressLegacyMentorButtons, 400);
+    setTimeout(suppressLegacyMentorButtons, 1200);
+    setTimeout(suppressLegacyMentorButtons, 3000);
 
     if (typeof MutationObserver !== 'undefined' && document.body) {
       var mo = new MutationObserver(function () { suppressLegacyMentorButtons(); });
-      mo.observe(document.body, { childList: true, subtree: false });
+      mo.observe(document.body, { childList: true, subtree: true });
     }
 
     global.addEventListener('rjcloud:lang-change', function () {
