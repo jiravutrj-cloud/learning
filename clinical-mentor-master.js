@@ -2295,6 +2295,31 @@
     var greeting = buildDynamicGreeting(ctx, state.lang);
     var bkt = computeEffectiveBkt(ctx, state.memory);
     var weak2 = getWeakestBktDomains(bkt, 2);
+    var isPublicPersona = state.persona === 'public';
+    var crs = computeClinicalReadiness(ctx, state.memory, bkt);
+    var segsHtml = TEN_STAGES.map(function (st) {
+      var cls = st.step < ctx.stage ? 'is-done' : (st.step === ctx.stage ? 'is-now' : '');
+      return '<span class="rjm-seg ' + cls + '"></span>';
+    }).join('');
+
+    var anatomyCardHtml = '';
+    if (isWebsiteHostContext() || state.anatomyCtx) {
+      var orgName = state.anatomyCtx ? (isEn ? state.anatomyCtx.organEN : state.anatomyCtx.organTH) : (isEn ? 'All 8 Organs' : 'รวมทั้ง 8 อวัยวะ');
+      anatomyCardHtml =
+        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:7px;border-color:rgba(15,118,110,0.28);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+            '<span style="font-size:10.5px;font-weight:700;color:#0f766e;">🫀 3D ANATOMY CO-PILOT</span>' +
+            '<span style="font-family:monospace;font-size:10px;opacity:0.8;">' + escapeHtml(orgName) + '</span>' +
+          '</div>' +
+          '<div class="rjm-chips">' +
+            '<button type="button" data-rjm-3d="rotateBack:true" class="rjm-chip">🔄 ' + (isEn ? 'Back View' : 'หมุนด้านหลัง') + '</button>' +
+            '<button type="button" data-rjm-3d="setSolo:true" class="rjm-chip">🔬 ' + (isEn ? 'Solo View' : 'แยกเดี่ยว') + '</button>' +
+            '<button type="button" data-rjm-3d="resetView:true" class="rjm-chip">✨ ' + (isEn ? 'All 8' : 'รวม 8') + '</button>' +
+            '<button type="button" data-rjm-3d="setMood:peach" class="rjm-chip">🌸 Peach</button>' +
+          '</div>' +
+        '</div>';
+    }
+
     /* Pillar 6 (7.0): Unified Clinical Readiness Score (CRS) Activity Ring Card */
     var crsCardHtml = '';
     if (!isPublicPersona) {
@@ -2320,27 +2345,6 @@
               '<span class="rjm-metric-pill">Lab6 ' + crs.labPct + '%</span>' +
               '<span class="rjm-metric-pill">SBAR ' + crs.sbarPct + '%</span>' +
             '</div>' +
-          '</div>' +
-        '</div>';
-    }
-
-    /* Pillar 6 (7.0): Unified Clinical Readiness Score (CRS) Card (Clinician Mode) */
-    var crsCardHtml = '';
-    if (!isPublicPersona) {
-      var crsCol = crs.ready ? '#0f766e' : (crs.score >= 65 ? '#0284c7' : '#d97706');
-      var bn = crs.bottleneck;
-      crsCardHtml =
-        '<div class="rjm-card" style="display:flex;flex-direction:column;gap:6px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-            '<div>' +
-              '<div style="font-size:10px;font-weight:700;color:' + crsCol + ';font-family:monospace;">📊 CLINICAL READINESS SCORE (CRS 7.0)</div>' +
-              '<div style="font-size:11.5px;font-weight:600;margin-top:2px;">' + (crs.ready ? '✓ ' : '🎯 ') + escapeHtml(isEn ? bn.en : bn.th) + '</div>' +
-            '</div>' +
-            '<div style="font-family:monospace;font-size:20px;font-weight:800;color:' + crsCol + ';shrink:0;">' + crs.score + '%</div>' +
-          '</div>' +
-          '<div class="rjm-bkt-bar"><div class="rjm-bkt-fill" style="width:' + crs.score + '%;background:' + crsCol + ';"></div></div>' +
-          '<div style="display:flex;justify-content:space-between;font-family:monospace;font-size:9.5px;opacity:0.78;">' +
-            '<span>BKT ' + crs.bktPct + '%</span><span>IRT ' + crs.irtPct + '%</span><span>Lab6 ' + crs.labPct + '%</span><span>SBAR ' + crs.sbarPct + '%</span>' +
           '</div>' +
         '</div>';
     }
