@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#e6ebf0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Admin Mission Control — organ cloud 2.0 (v2027.118)</title>
+    <title>Admin Mission Control — organ cloud 2.0 (v2027.148 • AI Master 6.0 Command Loop)</title>
 
     <!-- ซิงค์ธีมสว่างมาตรฐาน/มืดทันที + โหลดไฟล์โมดูลกลางเฉพาะบนโดเมนจริง (Zero-Build GitHub Pages) -->
     <script>
@@ -819,6 +819,56 @@
             url: '',
             documentUrl: ''
         };
+
+        const DEFAULT_WEEKLY_FOCUS = {
+            active: false,
+            domain: 'braindeath',
+            moduleId: 11,
+            titleTH: 'ทบทวนเกณฑ์ Apnea Test & Lazarus Sign (บทที่ 11)',
+            titleEN: 'Weekly Focus: Apnea Test & Lazarus Sign (Module 11)',
+            messageTH: 'เน้นย้ำเกณฑ์อุณหภูมิ ≥ 35°C, PaCO₂ ≥ 60 mmHg และการอธิบาย Lazarus Sign ให้ญาติเข้าใจง่ายค่ะ',
+            messageEN: 'Key check: Core temp ≥ 35°C, PaCO₂ ≥ 60 mmHg, and plain-language explanation of Lazarus Sign.',
+            updatedAt: ''
+        };
+
+        const MISCONCEPTION_DOMAINS = [
+            {
+                key: 'braindeath',
+                mod: 11,
+                label: 'สมองตาย & ICU DMGs (บท 11–12)',
+                presetTitleTH: 'จุดเน้นสัปดาห์นี้: เกณฑ์สมองตาย Apnea Test & ICU DMGs (บทที่ 11–12)',
+                presetTitleEN: 'Weekly Focus: Brain Death Apnea Test & ICU DMGs (Mod 11–12)',
+                presetMsgTH: 'เน้นย้ำเกณฑ์อุณหภูมิ ≥ 35°C, PaCO₂ ≥ 60 mmHg, การดูแลภาวะเบาจืด (DDAVP) และอธิบาย Lazarus Sign ค่ะ',
+                presetMsgEN: 'Focus on Core Temp ≥ 35°C, PaCO₂ ≥ 60 mmHg, Diabetes Insipidus (DDAVP), and Lazarus Sign clarity.'
+            },
+            {
+                key: 'spikes',
+                mod: 9,
+                label: 'สื่อสาร SPIKES & Decoupling (บท 8–10)',
+                presetTitleTH: 'จุดเน้นสัปดาห์นี้: หลัก SPIKES, Decoupling และความเงียบเยียวยา (บทที่ 8–10)',
+                presetTitleEN: 'Weekly Focus: SPIKES, Decoupling & Therapeutic Silence (Mod 8–10)',
+                presetMsgTH: 'แยกช่วงแจ้งข่าวสมองตายจากการขอบริจาคเสมอ ให้เวลาครอบครัว และหลีกเลี่ยงคำพูดเร่งรัดค่ะ',
+                presetMsgEN: 'Separate brain death notification from donation approach, hold silence, and avoid pressure.'
+            },
+            {
+                key: 'transplant',
+                mod: 14,
+                label: 'Cold Chain & CIT (บท 14–18)',
+                presetTitleTH: 'จุดเน้นสัปดาห์นี้: มาตรฐาน Cold Chain 2–4°C และระยะเวลาทอง CIT (บทที่ 14)',
+                presetTitleEN: 'Weekly Focus: 2–4°C Cold Chain & CIT Golden Windows (Mod 14)',
+                presetMsgTH: 'เก็บรักษาที่ 2–4°C ในน้ำแข็งบดละลาย (ห้ามใช้น้ำแข็งแห้ง) และจับเวลาหัวใจ 4–6 ชม. / ไต 24–36 ชม. ค่ะ',
+                presetMsgEN: 'Store at 2–4°C in melting crushed ice (never dry ice); monitor Heart 4–6h and Kidney 24–36h CIT.'
+            },
+            {
+                key: 'policy',
+                mod: 2,
+                label: 'จริยธรรม & สภากาชาดไทย (บท 1–2)',
+                presetTitleTH: 'จุดเน้นสัปดาห์นี้: จริยธรรมการจัดสรรสภากาชาดไทย & Zero-Cost (บทที่ 2)',
+                presetTitleEN: 'Weekly Focus: Thai Red Cross Fairness & Zero Extra Cost (Mod 2)',
+                presetMsgTH: 'ยืนยันความโปร่งใสภายใต้สภากาชาดไทย ครอบครัวไม่มีค่าผ่าตัดจัดเก็บอวัยวะเพิ่ม และเคร่งครัด PDPA ค่ะ',
+                presetMsgEN: 'Reassure transparent Thai Red Cross allocation, zero extra recovery cost, and PDPA compliance.'
+            }
+        ];
 
         function resolveProfessionGroupSafe(u) {
             if (typeof CERT.resolveProfessionGroup === 'function') return CERT.resolveProfessionGroup(u);
@@ -1722,6 +1772,10 @@
             // Cloud Data States
             const [usersList, setUsersList] = useState([]);
             const [misconceptionStats, setMisconceptionStats] = useState(null);
+            const [misconceptionRegion, setMisconceptionRegion] = useState('ALL');
+            const [weeklyFocus, setWeeklyFocus] = useState(() => ({ ...DEFAULT_WEEKLY_FOCUS }));
+            const [weeklyFocusDraft, setWeeklyFocusDraft] = useState(() => ({ ...DEFAULT_WEEKLY_FOCUS }));
+            const [showFocusComposer, setShowFocusComposer] = useState(false);
             const [courseCatalog, setCourseCatalog] = useState(() => DEFAULT_COURSE_CATALOG);
             const [newCourseForm, setNewCourseForm] = useState({
                 id: '', code: '', titleTH: '', titleEN: '', subtitleTH: '', trainingHours: 8, cneuCredits: '8.0', active: true
@@ -1953,6 +2007,11 @@
                         if (data.liveConfig) setLiveConfig(p => ({ ...p, ...data.liveConfig }));
                         if (data.certTemplate) setCertTemplate(p => ({ ...p, ...data.certTemplate }));
                         if (data.cneuConfig) setCneuConfig(p => ({ ...p, ...data.cneuConfig }));
+                        if (data.weeklyClinicalFocus) {
+                            const mergedWf = { ...DEFAULT_WEEKLY_FOCUS, ...data.weeklyClinicalFocus };
+                            setWeeklyFocus(mergedWf);
+                            setWeeklyFocusDraft(mergedWf);
+                        }
                         if (Array.isArray(data.courseCatalog) && data.courseCatalog.length > 0) {
                             setCourseCatalog(data.courseCatalog);
                         }
@@ -2102,6 +2161,57 @@
                     showToast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
                     return false;
                 }
+            };
+
+            const handleApplyDomainFocusPreset = (dom) => {
+                if (!dom) return;
+                setWeeklyFocusDraft({
+                    active: true,
+                    domain: dom.key,
+                    moduleId: dom.mod,
+                    titleTH: dom.presetTitleTH,
+                    titleEN: dom.presetTitleEN,
+                    messageTH: dom.presetMsgTH,
+                    messageEN: dom.presetMsgEN,
+                    updatedAt: new Date().toISOString()
+                });
+                setShowFocusComposer(true);
+            };
+
+            const handlePushWeeklyFocus = async (e) => {
+                if (e && typeof e.preventDefault === 'function') e.preventDefault();
+                if (!String(weeklyFocusDraft.titleTH || '').trim()) {
+                    showToast('กรุณากรอกหัวข้อจุดเน้นคลินิกประจำสัปดาห์ค่ะ', 'error');
+                    return;
+                }
+                const payload = {
+                    active: true,
+                    domain: weeklyFocusDraft.domain || 'braindeath',
+                    moduleId: Number(weeklyFocusDraft.moduleId) || 11,
+                    titleTH: String(weeklyFocusDraft.titleTH || '').trim(),
+                    titleEN: String(weeklyFocusDraft.titleEN || weeklyFocusDraft.titleTH || '').trim(),
+                    messageTH: String(weeklyFocusDraft.messageTH || '').trim(),
+                    messageEN: String(weeklyFocusDraft.messageEN || weeklyFocusDraft.messageTH || '').trim(),
+                    pushedBy: adminSession?.email || CONFIG.contactEmail,
+                    updatedAt: new Date().toISOString()
+                };
+                setWeeklyFocus(payload);
+                setWeeklyFocusDraft(payload);
+                const ok = await persistSettings(
+                    { weeklyClinicalFocus: payload },
+                    '📢 ส่งจุดเน้นคลินิกประจำสัปดาห์ไปยัง AI Master Ultra 6.0 ทั่วประเทศเรียบร้อยค่ะ'
+                );
+                if (ok) setShowFocusComposer(false);
+            };
+
+            const handleClearWeeklyFocus = async () => {
+                const payload = { ...weeklyFocus, active: false, updatedAt: new Date().toISOString() };
+                setWeeklyFocus(payload);
+                setWeeklyFocusDraft(payload);
+                await persistSettings(
+                    { weeklyClinicalFocus: payload },
+                    'ปิดประกาศจุดเน้นคลินิกประจำสัปดาห์เรียบร้อยค่ะ'
+                );
             };
 
             const handleCheckWorkerHealth = async () => {
@@ -2977,147 +3087,174 @@
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center text-xs">
-                                    <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">ผู้เรียนทั้งหมด</span><span className="font-mono text-2xl font-extrabold text-primary-adaptive">{quickStats.total}</span></div>
-                                    <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">พยาบาล (CNEU)</span><span className="font-mono text-2xl font-extrabold text-accent-adaptive">{usersList.filter(isNurseCneuUser).length}</span></div>
-                                    <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">แพทย์ / สหวิชาชีพ</span><span className="font-mono text-2xl font-extrabold text-prism-adaptive">{usersList.filter(u => !isNurseCneuUser(u)).length}</span></div>
-                                    <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">สำเร็จหลักสูตร</span><span className="font-mono text-2xl font-extrabold text-accent-adaptive">{quickStats.passed}</span></div>
-                                    <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">SUS / CSAT</span><span className="font-mono text-lg font-extrabold text-amber-adaptive">{quickStats.avgSus} / {quickStats.avgCsat}</span></div>
-                                    <div className="spatial-card rounded-2xl p-4"><span className="text-muted-adaptive block">ความมั่นใจ Pre→Post</span><span className="font-mono text-lg font-extrabold text-accent-adaptive">{quickStats.preEff}→{quickStats.postEff}</span></div>
+                                {/* สรุปสถิติภาพรวม 5 ตัวชี้วัดหลัก (Quick KPIs) */}
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-center text-xs">
+                                    <div className="spatial-card rounded-2xl p-3.5">
+                                        <span className="text-muted-adaptive block">ผู้เรียนทั้งหมด</span>
+                                        <span className="font-mono text-2xl font-extrabold text-primary-adaptive">{quickStats.total}</span>
+                                    </div>
+                                    <div className="spatial-card rounded-2xl p-3.5">
+                                        <span className="text-muted-adaptive block">ผ่านเกณฑ์ (≥80%)</span>
+                                        <span className="font-mono text-2xl font-extrabold text-accent-adaptive">{quickStats.passed}</span>
+                                    </div>
+                                    <div className="spatial-card rounded-2xl p-3.5">
+                                        <span className="text-muted-adaptive block">ผ่าน AI Skill Lab</span>
+                                        <span className="font-mono text-2xl font-extrabold text-prism-adaptive">{quickStats.lab}</span>
+                                    </div>
+                                    <div className="spatial-card rounded-2xl p-3.5">
+                                        <span className="text-muted-adaptive block">เทียบโอน Onsite</span>
+                                        <span className="font-mono text-2xl font-extrabold text-amber-adaptive">{quickStats.exempt}</span>
+                                    </div>
+                                    <div className="col-span-2 sm:col-span-1 spatial-card rounded-2xl p-3.5">
+                                        <span className="text-muted-adaptive block">ความมั่นใจ Pre → Post</span>
+                                        <span className="font-mono text-lg font-extrabold text-accent-adaptive block mt-1">{quickStats.preEff} → {quickStats.postEff}</span>
+                                    </div>
                                 </div>
 
-                                {/* AI Skill Lab Analytics & R2R Telemetry Panel */}
+                                {/* AI Master Ultra 6.0 — National Clinical Misconception Heatmap & Command Loop (Zero-PII) */}
                                 <section className="spatial-card rounded-[28px] p-5 space-y-4">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2.5">
                                         <div>
-                                            <span className="font-mono text-[10px] font-bold text-rose-adaptive uppercase block">AI SKILL LAB • กรณีศึกษาคุณฌิชา (R2R &amp; 5-AXIS RUBRIC)</span>
-                                            <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0">สถิติผลฝึก AI Skill Lab (บันทึกครั้งล่าสุดของผู้เรียนทุกคน)</h3>
+                                            <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">AI MASTER ULTRA 6.0 • NATIONAL COMMAND LOOP &amp; ZERO-PII COHORT HEATMAP</span>
+                                            <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0">National Clinical Misconception Heatmap (วิเคราะห์จุดพลาดรายเขต + สั่งย้ำทั่วประเทศ)</h3>
                                         </div>
-                                        <div className="flex flex-wrap gap-2 text-xs font-mono">
-                                            <span className="px-3.5 py-1.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-accent-adaptive font-bold">
-                                                ผ่าน AI Lab {skillLabAnalytics.totalPracticed} ราย
-                                            </span>
-                                            <span className="px-3.5 py-1.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-prism-adaptive font-bold">
-                                                คะแนนเฉลี่ย {skillLabAnalytics.avgScore !== null ? `${skillLabAnalytics.avgScore}/100` : '-'}
-                                            </span>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <select
+                                                value={misconceptionRegion}
+                                                onChange={e => setMisconceptionRegion(e.target.value)}
+                                                className="spatial-input px-3 py-1.5 rounded-full text-xs font-bold"
+                                                aria-label="กรองตามเขตสุขภาพ"
+                                            >
+                                                <option value="ALL">ภาพรวมทั้งประเทศ (13 เขต)</option>
+                                                {Array.from({ length: 13 }, (_, idx) => {
+                                                    const rCode = `R${idx + 1}`;
+                                                    return <option key={rCode} value={rCode}>{idx === 12 ? 'เขตสุขภาพที่ 13 (กทม.)' : `เขตสุขภาพที่ ${idx + 1}`}</option>;
+                                                })}
+                                            </select>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowFocusComposer(v => !v)}
+                                                className="rjc2-pill-btn px-4 py-1.5 text-xs font-display font-bold inline-flex items-center gap-1.5"
+                                            >
+                                                <Icon name="Megaphone" size={14} />
+                                                <span>{showFocusComposer ? 'ซ่อนฟอร์มประกาศ' : '📢 ส่งจุดเน้นประจำสัปดาห์'}</span>
+                                            </button>
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start text-xs">
-                                        <div className="lg:col-span-5 neu-inset p-4 space-y-2.5">
-                                            <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block">คะแนนเฉลี่ย 5 แกนสมรรถนะสื่อสาร</span>
-                                            {skillLabAnalytics.axesSummary.map(ax => (
-                                                <div key={ax.key} className="space-y-1">
-                                                    <div className="flex items-center justify-between gap-2">
-                                                        <span className="font-semibold text-primary-adaptive truncate">{ax.labelTH}</span>
-                                                        <span className="font-mono font-bold text-accent-adaptive shrink-0">
-                                                            {ax.avg !== null ? `${ax.avg}/${ax.scaleMax}` : '-'}
-                                                        </span>
-                                                    </div>
-                                                    <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden p-[1px]">
-                                                        <div
-                                                            className="h-full rounded-full transition-all duration-500"
-                                                            style={{ width: `${ax.barPct}%`, background: 'linear-gradient(90deg, #258077 0%, #5eead4 65%, #fda4af 100%)' }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            ))}
+                                    {weeklyFocus?.active && (
+                                        <div className="neu-inset p-3.5 flex flex-wrap items-center justify-between gap-2.5 text-xs border border-sky-500/30">
+                                            <div className="min-w-0 flex-1">
+                                                <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">
+                                                    ● ACTIVE WEEKLY FOCUS • MODULE {weeklyFocus.moduleId || 11} • LIVE ON AI MASTER 6.0
+                                                </span>
+                                                <p className="font-bold text-primary-adaptive m-0 mt-0.5">{weeklyFocus.titleTH}</p>
+                                                {weeklyFocus.messageTH && <p className="text-[11px] text-secondary-adaptive m-0 mt-0.5">{weeklyFocus.messageTH}</p>}
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={handleClearWeeklyFocus}
+                                                className="neu-btn px-3 py-1.5 text-[11px] font-bold text-rose-adaptive shrink-0"
+                                            >
+                                                ปิดประกาศนี้
+                                            </button>
                                         </div>
+                                    )}
 
-                                        <div className="lg:col-span-3 neu-inset p-4 space-y-3">
-                                            <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">สัดส่วนผลตัดสินใจญาติ ({skillLabAnalytics.decisionTotal} ราย)</span>
-                                            {[
-                                                { code: 'CONSENT', label: 'ยินยอมบริจาค (CONSENT)', colorCls: 'text-accent-adaptive', barBg: '#247870' },
-                                                { code: 'THINKING', label: 'ขอปรึกษาครอบครัว (THINKING)', colorCls: 'text-amber-adaptive', barBg: '#b45309' },
-                                                { code: 'DECLINE', label: 'ปฏิเสธอย่างเคารพ (DECLINE)', colorCls: 'text-rose-adaptive', barBg: '#d9486b' }
-                                            ].map(item => {
-                                                const cnt = skillLabAnalytics.decisions[item.code] || 0;
-                                                const pct = skillLabAnalytics.decisionTotal > 0 ? Math.round((cnt / skillLabAnalytics.decisionTotal) * 100) : 0;
-                                                return (
-                                                    <div key={item.code} className="space-y-1">
-                                                        <div className="flex items-center justify-between gap-1.5">
-                                                            <span className={`font-bold ${item.colorCls}`}>{item.label}</span>
-                                                            <span className="font-mono font-bold text-primary-adaptive shrink-0">{cnt} ({pct}%)</span>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                                        {MISCONCEPTION_DOMAINS.map(dom => {
+                                            const isAll = misconceptionRegion === 'ALL';
+                                            const totKey = isAll ? `total_${dom.key}` : `reg_${misconceptionRegion}_total_${dom.key}`;
+                                            const missKey = isAll ? `miss_${dom.key}` : `reg_${misconceptionRegion}_miss_${dom.key}`;
+                                            const tot = Number(misconceptionStats?.[totKey] || 0);
+                                            const miss = Number(misconceptionStats?.[missKey] || 0);
+                                            const rawPct = tot > 0 ? Math.round((miss / tot) * 100) : 0;
+                                            const smoothedRiskPct = tot > 0 ? Math.round(((miss + 1) / (tot + 4)) * 100) : 0;
+                                            const barCol = smoothedRiskPct >= 35 ? '#d9486b' : (smoothedRiskPct >= 22 ? '#b45309' : '#247870');
+                                            const txtCls = smoothedRiskPct >= 35 ? 'text-rose-adaptive' : (smoothedRiskPct >= 22 ? 'text-amber-adaptive' : 'text-accent-adaptive');
+                                            return (
+                                                <div key={dom.key} className="neu-inset p-3.5 flex flex-col justify-between gap-2.5">
+                                                    <div className="space-y-1.5">
+                                                        <div className="font-bold text-primary-adaptive leading-snug">{dom.label}</div>
+                                                        <div className="flex items-baseline justify-between font-mono">
+                                                            <span className={`text-xl font-extrabold ${txtCls}`}>{tot > 0 ? `${rawPct}%` : '—'}</span>
+                                                            <span className="text-[10.5px] text-muted-adaptive">{tot > 0 ? `พลาด ${miss}/${tot}` : 'รอข้อมูลติว'}</span>
                                                         </div>
                                                         <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden">
-                                                            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: item.barBg }} />
+                                                            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${tot > 0 ? Math.max(8, smoothedRiskPct) : 0}%`, backgroundColor: barCol }} />
                                                         </div>
+                                                        {tot > 0 && (
+                                                            <div className="font-mono text-[9.5px] text-muted-adaptive">Risk Index (Smoothed): {smoothedRiskPct}%</div>
+                                                        )}
                                                     </div>
-                                                );
-                                            })}
-                                        </div>
-
-                                        <div className="lg:col-span-4 neu-inset p-4 space-y-2.5">
-                                            <span className="font-mono text-[10px] font-bold text-rose-adaptive uppercase block">เทียบความมั่นใจ Pre → Post แยกตามวิชาชีพ (learnerRoleId)</span>
-                                            {skillLabAnalytics.roleRows.length > 0 ? (
-                                                <div className="overflow-x-auto custom-scrollbar">
-                                                    <table className="w-full text-left border-collapse text-[11px]">
-                                                        <thead className="font-mono text-[9.5px] uppercase text-muted-adaptive border-b border-[var(--neu-divider)]">
-                                                            <tr>
-                                                                <th className="py-1.5 pr-2">บทบาทวิชาชีพ</th>
-                                                                <th className="py-1.5 px-1.5 text-center">คน</th>
-                                                                <th className="py-1.5 px-1.5 text-center">Pre→Post</th>
-                                                                <th className="py-1.5 pl-1.5 text-right">Δ</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody className="neu-divide">
-                                                            {skillLabAnalytics.roleRows.map(r => (
-                                                                <tr key={r.roleId}>
-                                                                    <td className="py-1.5 pr-2 font-semibold text-primary-adaptive truncate max-w-[140px]" title={`${r.label} (${r.roleId})`}>{r.label}</td>
-                                                                    <td className="py-1.5 px-1.5 text-center font-mono text-secondary-adaptive">{r.count}</td>
-                                                                    <td className="py-1.5 px-1.5 text-center font-mono font-bold text-prism-adaptive">{r.preAvg ?? '-'}→{r.postAvg ?? '-'}</td>
-                                                                    <td className={`py-1.5 pl-1.5 text-right font-mono font-extrabold ${r.delta !== null && r.delta >= 0 ? 'text-accent-adaptive' : 'text-rose-adaptive'}`}>
-                                                                        {r.delta !== null ? `${r.delta >= 0 ? '+' : ''}${r.delta.toFixed(2)}` : '-'}
-                                                                    </td>
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            ) : (
-                                                <p className="text-[11px] text-muted-adaptive m-0 py-4 text-center">ยังไม่มีข้อมูลผลฝึก AI Skill Lab ในฐานข้อมูลค่ะ</p>
-                                            )}
-                                        </div>
-                                    </div>
-                                </section>
-
-                                {/* AI Master Ultra 5.0 — National Clinical Misconception Heatmap (Zero-PII) */}
-                                <section className="spatial-card rounded-[28px] p-5 space-y-3.5">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div>
-                                            <span className="font-mono text-[10px] font-bold text-prism-adaptive uppercase block">AI MASTER ULTRA 5.0 • ZERO-PII COHORT INTELLIGENCE</span>
-                                            <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0">National Clinical Misconception Heatmap (จุดที่บุคลากรทั่วประเทศมักตอบพลาด)</h3>
-                                        </div>
-                                        <span className="px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10.5px] text-accent-adaptive font-bold">
-                                            ● FIRESTORE LIVE
-                                        </span>
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                                        {[
-                                            { key: 'braindeath', label: 'สมองตาย & ICU DMGs (บท 11–12)' },
-                                            { key: 'spikes',     label: 'สื่อสาร SPIKES & Decoupling (บท 8–10)' },
-                                            { key: 'transplant', label: 'Cold Chain & CIT (บท 14–18)' },
-                                            { key: 'policy',     label: 'จริยธรรม & สภากาชาดไทย (บท 1–2)' }
-                                        ].map(dom => {
-                                            const tot = Number(misconceptionStats?.[`total_${dom.key}`] || 0);
-                                            const miss = Number(misconceptionStats?.[`miss_${dom.key}`] || 0);
-                                            const missPct = tot > 0 ? Math.round((miss / tot) * 100) : 0;
-                                            const barCol = missPct >= 35 ? '#d9486b' : (missPct >= 20 ? '#b45309' : '#247870');
-                                            const txtCls = missPct >= 35 ? 'text-rose-adaptive' : (missPct >= 20 ? 'text-amber-adaptive' : 'text-accent-adaptive');
-                                            return (
-                                                <div key={dom.key} className="neu-inset p-3.5 space-y-2">
-                                                    <div className="font-bold text-primary-adaptive leading-snug">{dom.label}</div>
-                                                    <div className="flex items-baseline justify-between font-mono">
-                                                        <span className={`text-xl font-extrabold ${txtCls}`}>{tot > 0 ? `${missPct}%` : '—'}</span>
-                                                        <span className="text-[10.5px] text-muted-adaptive">{tot > 0 ? `พลาด ${miss}/${tot}` : 'รอข้อมูลติว'}</span>
-                                                    </div>
-                                                    <div className="h-2 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] overflow-hidden">
-                                                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${tot > 0 ? Math.max(8, missPct) : 0}%`, backgroundColor: barCol }} />
-                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleApplyDomainFocusPreset(dom)}
+                                                        className="neu-btn w-full py-1.5 text-[11px] font-bold text-prism-adaptive"
+                                                    >
+                                                        📢 ส่งย้ำหมวดนี้ให้ผู้เรียน
+                                                    </button>
                                                 </div>
                                             );
                                         })}
                                     </div>
+
+                                    {showFocusComposer && (
+                                        <form onSubmit={handlePushWeeklyFocus} className="neu-inset p-4 space-y-3 border border-teal-500/30 text-xs">
+                                            <div className="flex items-center justify-between">
+                                                <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase">PUSH WEEKLY CLINICAL FOCUS → AI MASTER ULTRA 6.0 (ALL 13 REGIONS)</span>
+                                                <button type="button" onClick={() => setShowFocusComposer(false)} className="text-muted-adaptive hover:text-primary-adaptive">
+                                                    <Icon name="X" size={15} />
+                                                </button>
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                                <div>
+                                                    <label className="block text-xs font-bold text-secondary-adaptive mb-1 ml-1">หมวดคลินิกเป้าหมาย</label>
+                                                    <select
+                                                        value={weeklyFocusDraft.domain}
+                                                        onChange={e => {
+                                                            const nextDom = MISCONCEPTION_DOMAINS.find(d => d.key === e.target.value);
+                                                            setWeeklyFocusDraft(p => ({ ...p, domain: e.target.value, moduleId: nextDom ? nextDom.mod : p.moduleId }));
+                                                        }}
+                                                        className="touch-target spatial-input w-full px-3 py-2 rounded-2xl text-xs font-bold"
+                                                    >
+                                                        {MISCONCEPTION_DOMAINS.map(d => <option key={d.key} value={d.key}>{d.label}</option>)}
+                                                    </select>
+                                                </div>
+                                                <FieldInput
+                                                    label="บทเรียนที่ให้วาร์ปเปิด (1–20)"
+                                                    type="number"
+                                                    min="1"
+                                                    max="20"
+                                                    value={weeklyFocusDraft.moduleId}
+                                                    onChange={e => setWeeklyFocusDraft(p => ({ ...p, moduleId: Number(e.target.value) || 11 }))}
+                                                />
+                                                <FieldInput
+                                                    className="sm:col-span-2"
+                                                    label="หัวข้อจุดเน้น (ภาษาไทย) *"
+                                                    required
+                                                    value={weeklyFocusDraft.titleTH}
+                                                    onChange={e => setWeeklyFocusDraft(p => ({ ...p, titleTH: e.target.value }))}
+                                                />
+                                                <FieldInput
+                                                    className="sm:col-span-2"
+                                                    label="รายละเอียดสั้นๆ / ข้อเน้นย้ำ (ไทย)"
+                                                    value={weeklyFocusDraft.messageTH}
+                                                    onChange={e => setWeeklyFocusDraft(p => ({ ...p, messageTH: e.target.value }))}
+                                                />
+                                                <FieldInput
+                                                    className="sm:col-span-2"
+                                                    label="Weekly Focus Title (English)"
+                                                    value={weeklyFocusDraft.titleEN}
+                                                    onChange={e => setWeeklyFocusDraft(p => ({ ...p, titleEN: e.target.value }))}
+                                                />
+                                            </div>
+                                            <div className="flex justify-end gap-2 pt-1">
+                                                <button type="button" onClick={() => setShowFocusComposer(false)} className="neu-btn px-4 py-2 text-xs font-bold">ยกเลิก</button>
+                                                <button type="submit" className="rjc2-pill-btn px-5 py-2 text-xs font-display font-extrabold">📢 ส่งประกาศขึ้น AI Master 6.0 ทันที</button>
+                                            </div>
+                                        </form>
+                                    )}
                                 </section>
 
                                 {showAddUser && (
