@@ -1634,6 +1634,39 @@
               expTH: parsed.exp || modObj.factTH, expEN: parsed.exp || modObj.factEN
             };
           }
+        }
+      }
+    } catch (_) {}
+
+    var fbPool = IRT_VIGNETTE_FALLBACKS.filter(function (v) { return v.domain === weak.key; });
+    if (fbPool.length > 0) return fbPool[Math.floor(Math.random() * fbPool.length)];
+    return IRT_VIGNETTE_FALLBACKS[Math.floor(Math.random() * IRT_VIGNETTE_FALLBACKS.length)];
+  }
+
+  async function launchGenerativeIrtQuiz(ctx, forcedDomain) {
+    if (state.irtBusy) return;
+    state.irtBusy = true;
+    renderModalContent();
+    var q = await generateIrtClinicalCase(ctx || readLearnerContext(), state.memory || loadMemory('GUEST'), state.lang, forcedDomain);
+    state.irtBusy = false;
+    state.activeQuiz = q;
+    renderModalContent();
+  }
+
+  // ==========================================================================
+  // 5. 24kHz STUDIO VOICE, HANDS-FREE SHIFT LOOP & MICROPHONE CAPTURE
+  // ==========================================================================
+  function stopMentorVoice() {
+    state.speaking = false;
+    if (voiceEl) {
+      try { voiceEl.onended = null; voiceEl.onerror = null; voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {}
+    }
+    if ('speechSynthesis' in global) {
+      try { global.speechSynthesis.cancel(); } catch (_) {}
+    }
+    updateVoiceButtonUi();
+  }
+
   async function speakText24kHz(text, lang, onCompleteCb) {
     var clean = String(text || '').replace(/\[MOD:\d+\]/g, '').trim();
     if (!clean) return;
