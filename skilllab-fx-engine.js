@@ -1,29 +1,106 @@
 /**
  * ============================================================================
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE (v2027.93)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE + RJ3D SHIELD (v2027.175)
  * ----------------------------------------------------------------------------
- * 1. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD:
- *    เปิดรายละเอียดฉากภายนอกระดับ Ultra บนอุปกรณ์ที่รองรับ และลดภาระอัตโนมัติบนเครื่องสเปกต่ำ
- * 2. Ultimate Clinical Affective Engine:
- *    - Dual-Emotion Blending + Continuous Intensity [0, 1] + Natural Asymmetry
- *    - Intra-Sentence Emotion Beats Timeline (เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค)
- *    - Balanced Eyelid/Brow Morphs & Shadow-Free Lash/Brow Cards (แก้ขอบตา/ใต้คิ้วดำ)
- *    - Ring-Aligned Right & Left Pinky Extension/Splay Auto-Fit (กางนิ้วก้อยขวาออกพ้นกางเกง)
- *    - Camera-Following Head & Eye Contact (±43° ค้างมุมไม่บิดคอ) + Ponytail Physics
- *    - Hybrid Phoneme + Real-Time Audio RMS Lip-Sync (ซิงก์คลื่นเสียง 24kHz เป๊ะ)
- * 3. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
- *    มองผ่านกระจกเห็นอนุสาวรีย์ชัยสมรภูมิ, สกายวอล์กวงเวียน, ป้ายรถเมล์หน้ารพ.,
- *    รถเมล์น้ำเงิน/แท็กซี่รอบวงเวียน, ทางยกระดับโค้ง BTS 2 ขบวน และตึกใบหยก 2 ระยะไกล
+ * File: skilllab-fx-engine.js (Complete Production Module • Zero Placeholders)
+ *
+ * Capabilities:
+ * 1. RJ3D Shield (AES-256-GCM + PBKDF2 120,000 iters In-Memory Model Guard):
+ *    - Loads encrypted `nicha_secure.rj3d` first (via RJCLOUD_SECURE_3D_LOADER
+ *      or built-in Web Crypto decryptor + Cloudflare Worker `get3dModelKey`).
+ *    - Immediately zero-wipes decrypted GLB bytes from JS memory after parse,
+ *      disables THREE.Cache, and blocks canvas contextmenu/dragsave.
+ *    - Seamlessly falls back to `.glb` while `.rj3d` is being deployed.
+ * 2. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD
+ * 3. Ultimate Clinical Affective Engine (52 ARKit Blendshapes, Dual-Emotion,
+ *    Intra-Sentence Emotion Beats, Camera Eye Contact ±43°, Ponytail Physics,
+ *    Pinky Auto-Fit, and 3-Band Spectral Viseme + Audio RMS Lip-Sync).
+ * 4. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
+ *    with Victory Monument, Skywalk, BTS Trains, Roundabout Traffic & Baiyoke II.
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
+  const ENGINE_VERSION = '2027.175';
+  const WORKER_KEY_ENDPOINT = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+  const RJ3D_DEFAULT_SEED = 'ORGAN-CLOUD-2.0::RAJAVITHI::NICHA-3D-SHIELD';
+  const RJ3D_MAGIC_BYTES = [0x52, 0x4A, 0x33, 0x44]; // "RJ3D"
+  const GLB_MAGIC_UINT32 = 0x46546C67; // "glTF" (little-endian)
+
+  const AUTO_RJ3D_CANDIDATES = [
+    './assets/models/nicha_secure.rj3d',
+    './nicha_secure.rj3d',
+    './models/nicha_secure.rj3d'
+  ];
+
   const AUTO_GLB_CANDIDATES = [
+    './assets/models/Tia_Nicha_CasualSit_BlackHair_20MB.glb',
     './Tia_Nicha_CasualSit_BlackHair_20MB.glb',
     './assets/Tia_Nicha_CasualSit_BlackHair_20MB.glb',
     './models/Tia_Nicha_CasualSit_BlackHair_20MB.glb'
   ];
+
+  function isRj3dHeader(buf) {
+    if (!buf || buf.byteLength < 32) return false;
+    const u8 = new Uint8Array(buf, 0, 4);
+    return (
+      u8[0] === RJ3D_MAGIC_BYTES[0] &&
+      u8[1] === RJ3D_MAGIC_BYTES[1] &&
+      u8[2] === RJ3D_MAGIC_BYTES[2] &&
+      u8[3] === RJ3D_MAGIC_BYTES[3]
+    );
+  }
+
+  function isGlbHeader(buf) {
+    if (!buf || buf.byteLength < 100) return false;
+    return new DataView(buf).getUint32(0, true) === GLB_MAGIC_UINT32;
+  }
+
+  async function fetchWorkerModelSeed(modelId) {
+    try {
+      const res = await fetch(WORKER_KEY_ENDPOINT, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'get3dModelKey', modelId: modelId || 'nicha_secure' })
+      });
+      if (res.ok) {
+        const data = JSON.parse((await res.text()) || '{}');
+        if (data && typeof data.keySeed === 'string' && data.keySeed.length >= 12) {
+          return data.keySeed;
+        }
+      }
+    } catch (_) {}
+    return RJ3D_DEFAULT_SEED;
+  }
+
+  async function decryptRj3dBuffer(rawBuf, externalLoader) {
+    if (externalLoader && typeof externalLoader.decryptBuffer === 'function') {
+      return await externalLoader.decryptBuffer(rawBuf);
+    }
+    if (global.RJCLOUD_SECURE_3D_LOADER && typeof global.RJCLOUD_SECURE_3D_LOADER.decryptBuffer === 'function') {
+      return await global.RJCLOUD_SECURE_3D_LOADER.decryptBuffer(rawBuf);
+    }
+    if (!global.crypto || !global.crypto.subtle) {
+      throw new Error('Web Crypto API unavailable for RJ3D decryption');
+    }
+    const bytes = new Uint8Array(rawBuf);
+    const iv = bytes.slice(4, 16);
+    const ciphertext = bytes.slice(16);
+    const seedStr = await fetchWorkerModelSeed('nicha_secure');
+    const enc = new TextEncoder();
+    const salt = enc.encode('RJCLOUD-COERJ-NICHA-2027-AES256-V1');
+    const baseKey = await global.crypto.subtle.importKey('raw', enc.encode(seedStr), 'PBKDF2', false, ['deriveKey']);
+    const aesKey = await global.crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: salt, iterations: 120000, hash: 'SHA-256' },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt']
+    );
+    return await global.crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, aesKey, ciphertext);
+  }
 
   const VRC_VISEMES = [
     { id: 'vrc.v_sil', arkit: {} },
@@ -133,7 +210,7 @@
   let threeDepsPromise = null;
   function loadThreeDeps() {
     if (threeDepsPromise) return threeDepsPromise;
-    const cdnBase = 'https://cdn.jsdelivr.net/npm/three@0.165.0/';
+    const cdnBase = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
     const tryImport = function (primary, fallback) {
       return import(primary).catch(function () { return import(fallback); });
     };
@@ -144,6 +221,8 @@
         tryImport('three/addons/loaders/GLTFLoader.js', cdnBase + 'examples/jsm/loaders/GLTFLoader.js'),
         tryImport('three/addons/loaders/DRACOLoader.js', cdnBase + 'examples/jsm/loaders/DRACOLoader.js')
       ]);
+      const THREE = coreMods[0];
+      if (THREE && THREE.Cache) THREE.Cache.enabled = false;
       let post = null;
       try {
         const pp = await Promise.all([
@@ -164,7 +243,7 @@
         post = null;
       }
       return {
-        THREE: coreMods[0],
+        THREE: THREE,
         OrbitControls: coreMods[1].OrbitControls,
         GLTFLoader: coreMods[2].GLTFLoader,
         DRACOLoader: coreMods[3].DRACOLoader,
@@ -322,8 +401,10 @@
     return gpuDetectPromise;
   }
 
-  function mount(container, initOpts) {
-    const opts = initOpts || {};
+  function mount(containerOrOpts, maybeOpts) {
+    const isDomEl = containerOrOpts && typeof containerOrOpts.appendChild === 'function';
+    const opts = isDomEl ? (maybeOpts || {}) : (containerOrOpts || {});
+    const container = isDomEl ? containerOrOpts : (opts.hostEl || opts.stage || opts.container || null);
     let disposed = false;
     let rafId = null;
 
@@ -343,7 +424,11 @@
       listening: false,
       pendingGesture: null,
       voiceLevelProvider: typeof opts.getVoiceLevel === 'function' ? opts.getVoiceLevel : null,
+      visemeProvider: typeof opts.getViseme === 'function' ? opts.getViseme : null,
+      directVoiceLevel: -1,
+      directViseme: null,
       speaking: false,
+      isDark: Boolean(opts.isDark),
       camPreset: opts.initialCam || 'sit',
       gpuMode: normalizeGpuMode(opts.gpuQuality),
       effectiveGpuQuality: opts.gpuQuality === 'high' ? 'high' : 'ultra',
@@ -357,18 +442,20 @@
     const apiRef = {
       setCameraPreset: null,
       setGpuQuality: null,
+      setTheme: null,
       loadGlbBuffer: null,
       lookAtProp: null,
       cleanup: null
     };
 
     if (!container) {
+      const noop = function () {};
       return {
-        setEmotion: function () {}, setAffectiveState: function () {}, setEmotionBeats: function () {},
-        triggerHeadGesture: function () {}, setThinking: function () {}, setListening: function () {},
-        setVoiceLevelProvider: function () {}, setSpeaking: function () {}, triggerSpeech: function () {},
-        setCameraPreset: function () {}, setGpuQuality: function () {}, lookAtProp: function () {},
-        loadGlbFile: function () {}, destroy: function () {}
+        setEmotion: noop, setAffect: noop, setAffectiveState: noop, setGaze: noop, setEmotionBeats: noop,
+        triggerHeadGesture: noop, setThinking: noop, setListening: noop,
+        setVoiceLevelProvider: noop, setVoiceLevel: noop, setLipSync: noop, updateVoiceEnergy: noop, setViseme: noop,
+        setSpeaking: noop, triggerSpeech: noop, setCameraPreset: noop, setGpuQuality: noop, setTheme: noop,
+        lookAtProp: noop, triggerProp: noop, loadGlbFile: noop, destroy: noop
       };
     }
 
@@ -410,9 +497,14 @@
       renderer.toneMappingExposure = 1.04;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
+      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;';
       if (statusEl && statusEl.parentNode) statusEl.parentNode.removeChild(statusEl);
       container.appendChild(renderer.domElement);
+
+      // Anti-ripping canvas guard
+      const onPreventSave = function (ev) { ev.preventDefault(); };
+      renderer.domElement.addEventListener('contextmenu', onPreventSave, false);
+      renderer.domElement.addEventListener('dragstart', onPreventSave, false);
 
       const onContextLost = function (ev) {
         ev.preventDefault();
@@ -421,7 +513,7 @@
       renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x8db8e2);
+      scene.background = new THREE.Color(state.isDark ? 0x1a2842 : 0x8db8e2);
 
       // Softbox Daylight-Warm PMREM Environment (Natural Afternoon Sunlight from Victory Monument Window)
       (function setupEnv() {
@@ -443,7 +535,6 @@
         addScrim([8.5, 3.0, 3.2], [0, 1, 0], 10, 8, '#f5e4cd', '#6d5b4a', 1.06);
         addScrim([-4.5, 5.2, -7.8], [0, 1.1, 0], 8.5, 5.2, '#ffe8c4', '#524438', 1.38);
         addScrim([0, -5.5, 1.0], [0, 1, 0], 14, 14, '#846d57', '#3c3127', 0.78);
-        // แสงสะท้อนนุ่มๆ จากด้านหน้าเพื่อลดเงาอายแชโดว์สีน้ำตาลเข้มบนเปลือกตาโดยไม่เปลี่ยนสัดส่วนใบหน้า
         addScrim([0.4, 1.8, 5.8], [0, 1.1, 0], 6.5, 4.2, '#fff5e6', '#c8b8a6', 0.95);
         const pmrem = new THREE.PMREMGenerator(renderer);
         pmrem.compileEquirectangularShader();
@@ -461,7 +552,8 @@
       controls.maxPolarAngle = Math.PI * 0.56;
 
       // 6-Point Natural Bangkok Daylight + Warm Room Interior Lighting
-      scene.add(new THREE.HemisphereLight(0xf3f7fc, 0x5c4c3c, 0.52));
+      const hemiLight = new THREE.HemisphereLight(0xf3f7fc, 0x5c4c3c, 0.52);
+      scene.add(hemiLight);
       const sunLight = new THREE.DirectionalLight(0xfff1dc, 1.76);
       sunLight.position.set(-5.2, 3.35, 1.95);
       sunLight.castShadow = true;
@@ -477,6 +569,14 @@
       const rimLight = new THREE.DirectionalLight(0xffe4bc, 0.56); rimLight.position.set(-1.6, 2.2, -2.6); scene.add(rimLight);
       const lampLight = new THREE.PointLight(0xffc985, 1.38, 6.4, 1.7); lampLight.position.set(2.15, 1.82, -1.68); scene.add(lampLight);
       const artSpot = new THREE.PointLight(0xffddb0, 0.85, 3.8, 1.9); artSpot.position.set(2.95, 2.15, -0.35); scene.add(artSpot);
+
+      apiRef.setTheme = function (dark) {
+        state.isDark = Boolean(dark);
+        scene.background.setHex(state.isDark ? 0x1a2842 : 0x8db8e2);
+        sunLight.intensity = state.isDark ? 1.15 : 1.76;
+        skyFill.intensity = state.isDark ? 0.36 : 0.56;
+        lampLight.intensity = state.isDark ? 1.85 : 1.38;
+      };
 
       // Safe Post-Processing Pipeline
       let composer = null, bloomPass = null, cinemaPass = null, useComposer = false;
@@ -655,7 +755,7 @@
         for (let i = 0; i < 8500; i++) {
           const x = Math.random() * w, y = Math.random() * h, r = 1.5 + Math.random() * 3.5, v = Math.random() > 0.5;
           ctx.fillStyle = v ? 'rgba(128,95,76,0.16)' : 'rgba(40,26,18,0.18)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-          bCtx.fillStyle = v ? 'rgba(210,210,210,0.30)' : 'rgba(58,58,58,0.30)'; bCtx.beginPath(); bCtx.arc(x, y, r, 0, Math.PI * 2); bCtx.fill();
+          bCtx.fillStyle = v ? 'rgba(210,210,210,0.30)' : 'rgba(58,58,58,0.30)'; bCtx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); bCtx.fill();
         }
         for (let sx = 128; sx < w; sx += 256) {
           ctx.fillStyle = 'rgba(34,20,14,0.48)'; ctx.fillRect(sx - 2, 0, 4, h);
@@ -708,7 +808,6 @@
         tex.needsUpdate = true;
       }
 
-      // ท้องฟ้ากรุงเทพฯ สดใสช่วงบ่ายเหนืออนุสาวรีย์ชัยสมรภูมิ (ตามมุมมองจากอาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
       function makeVictoryMonumentSkyTex() {
         const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const ctx = c.getContext('2d');
         const g = ctx.createLinearGradient(0, 0, 0, 512);
@@ -719,13 +818,11 @@
         g.addColorStop(0.78, '#f0eadf');
         g.addColorStop(1.00, '#b5b8bc');
         ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
-        // Soft sunlit glow
         const sg = ctx.createRadialGradient(260, 210, 12, 260, 210, 230);
         sg.addColorStop(0, 'rgba(255,253,245,0.92)');
         sg.addColorStop(0.32, 'rgba(255,244,222,0.45)');
         sg.addColorStop(1, 'rgba(255,244,222,0)');
         ctx.fillStyle = sg; ctx.fillRect(0, 0, 1024, 512);
-        // Wispy daytime tropical clouds
         for (let i = 0; i < 22; i++) {
           const cx = (i * 89) % 1024, cy = 88 + (i * 23) % 150;
           const cg = ctx.createRadialGradient(cx, cy, 6, cx, cy, 95);
@@ -737,12 +834,10 @@
         return tex;
       }
 
-      // พื้นผิวหินอ่อนและแผ่นจารึกอนุสาวรีย์ชัยสมรภูมิ
       function makeMonumentStoneTexture(withPlaques) {
         const w = 512, h = 256;
         const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
         ctx.fillStyle = '#d8d2c5'; ctx.fillRect(0, 0, w, h);
-        // Subtle ashlar stone blocks
         ctx.strokeStyle = 'rgba(135,126,112,0.32)'; ctx.lineWidth = 2;
         for (let y = 0; y < h; y += 28) {
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
@@ -751,7 +846,6 @@
           }
         }
         if (withPlaques) {
-          // แผ่นป้ายจารึกรายชื่อผู้กล้ารอบฐานอนุสาวรีย์ฯ
           for (let p = 0; p < 4; p++) {
             const px = 20 + p * 128;
             ctx.fillStyle = '#ece9e1'; ctx.fillRect(px, 68, 86, 118);
@@ -767,7 +861,6 @@
         return tex;
       }
 
-      // อาคารพาณิชย์/ตึกสูงย่านอนุสาวรีย์ชัยสมรภูมิและพญาไท (หน้าต่างสะอาดไม่มีเงาคน)
       function makeVictoryAreaBuildingTextures(baseHex, glassHex, cols, rows, seed) {
         const w = 512, h = 1024;
         const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h; const ctx = cCol.getContext('2d');
@@ -793,7 +886,6 @@
               ctx.fillStyle = roomCol; ctx.fillRect(x + 2, y + 2, ww - 4, wh - 4);
               eCtx.fillStyle = roomCol; eCtx.fillRect(x + 2, y + 2, ww - 4, wh - 4);
             } else {
-              // Daytime sky reflection streak
               ctx.fillStyle = 'rgba(218,236,255,0.22)';
               ctx.beginPath(); ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + ww * 0.65, y + 2);
               ctx.lineTo(x + ww * 0.25, y + wh - 2); ctx.lineTo(x + 2, y + wh - 2); ctx.closePath(); ctx.fill();
@@ -1068,7 +1160,7 @@
 
         credGrp.position.set(-0.45, 0, -1.94); room.add(credGrp);
 
-        // 5. Door + Privacy Glass + Closer (Clean door without signage)
+        // 5. Door + Privacy Glass + Closer
         const doorGrp = new THREE.Group();
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.52 });
         const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.18, 0.06), new THREE.MeshStandardMaterial({ color: 0x8a6d52, roughness: 0.56 }));
@@ -1240,17 +1332,12 @@
           room.add(sm); bkkAnim.steam.push(sm);
         }
 
-        // =========================================================================
-        // 10. วิวภายนอกหน้าต่าง: มุมมองจากอาคารอุบัติเหตุฉุกเฉิน โรงพยาบาลราชวิถี
-        //     มองออกไปเห็นอนุสาวรีย์ชัยสมรภูมิ, วงเวียนรถสัญจร, สวนสีเขียว,
-        //     ทางยกระดับโค้งรถไฟฟ้า BTS 2 ขบวน และอาคารโดยรอบอนุสาวรีย์ชัยฯ
-        // =========================================================================
+        // 10. Victory Monument & Rajavithi A&E Exterior Panorama
         const vista = new THREE.Group();
-        const vmX = bkkAnim.rbCenterX;   // -36.5
-        const vmZ = bkkAnim.rbCenterZ;   // -3.2
-        const gndY = -12.5;              // ระดับพื้นถนนวงเวียนเมื่อมองจากชั้นบนของอาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี
+        const vmX = bkkAnim.rbCenterX;
+        const vmZ = bkkAnim.rbCenterZ;
+        const gndY = -12.5;
 
-        // 10.1 ท้องฟ้าสดใสช่วงบ่าย + เมฆลอยนุ่มนวล
         vista.add(new THREE.Mesh(
           new THREE.SphereGeometry(175, 36, 22),
           new THREE.MeshBasicMaterial({ map: makeVictoryMonumentSkyTex(), side: THREE.BackSide, fog: false })
@@ -1268,7 +1355,6 @@
           vista.add(cl); bkkAnim.clouds.push(cl);
         }
 
-        // 10.2 พื้นเมือง + ถนนวงเวียนอนุสาวรีย์ชัยสมรภูมิ + แนวทางเดินและร่มไม้หน้ารพ.ราชวิถี
         const concMat = new THREE.MeshStandardMaterial({ color: 0x9c9890, roughness: 0.86 });
         const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x3b4047, roughness: 0.90 });
         const stoneCreamMat = new THREE.MeshStandardMaterial({ map: makeMonumentStoneTexture(false), roughness: 0.72 });
@@ -1282,11 +1368,9 @@
         const cityPlane = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ color: 0x5c6064, roughness: 0.95 }));
         cityPlane.rotation.x = -Math.PI / 2; cityPlane.position.set(-60, gndY - 0.12, 0); vista.add(cityPlane);
 
-        // ถนนวงเวียน (Roundabout Asphalt Ring) + เส้นขอบฟุตปาธขาว-ดำ
         const roadRing = new THREE.Mesh(new THREE.RingGeometry(12.2, 21.5, 56), asphaltMat);
         roadRing.rotation.x = -Math.PI / 2; roadRing.position.set(vmX, gndY + 0.02, vmZ); vista.add(roadRing);
 
-        // เส้นแบ่งเลนสีขาวประรอบวงเวียน
         const laneDashMat = new THREE.MeshBasicMaterial({ color: 0xe5e7eb, side: THREE.DoubleSide });
         for (let d = 0; d < 32; d++) {
           const ang = (d / 32) * Math.PI * 2;
@@ -1297,7 +1381,6 @@
           vista.add(dash);
         }
 
-        // ถนนราชวิถีและพหลโยธินเชื่อมเข้าวงเวียน
         [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(function (a) {
           const spokeRoad = new THREE.Mesh(new THREE.PlaneGeometry(11.0, 56), asphaltMat);
           spokeRoad.rotation.x = -Math.PI / 2;
@@ -1306,12 +1389,10 @@
           vista.add(spokeRoad);
         });
 
-        // แนวต้นไม้ใหญ่เขียวชอุ่มริมถนนหน้ารพ.ราชวิถี (ตามภาพอาคารอุบัติเหตุฉุกเฉิน) + รอบวงเวียน
         const treeTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 2.6, 7), new THREE.MeshStandardMaterial({ color: 0x4d3a2a, roughness: 0.92 }), 36);
         const treeCanopyInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.75, 1), new THREE.MeshStandardMaterial({ color: 0x2e6432, roughness: 0.86 }), 36);
         const tdum = new THREE.Object3D();
         let tIdx = 0;
-        // แถวต้นไม้หน้ารพ.ราชวิถี (ด้านใกล้หน้าต่าง x = -11 ถึง -15)
         for (let k = 0; k < 14 && tIdx < 36; k++) {
           const tz = -22 + k * 3.4, tx = -12.5 - (k % 2) * 1.8, sc = 0.85 + (k % 3) * 0.16;
           tdum.position.set(tx, gndY + 1.3, tz); tdum.scale.set(sc, sc, sc); tdum.rotation.set(0, k * 0.8, 0); tdum.updateMatrix();
@@ -1320,7 +1401,6 @@
           treeCanopyInst.setMatrixAt(tIdx, tdum.matrix);
           tIdx++;
         }
-        // ไม้พุ่มและต้นไม้ประดับรอบเกาะกลางและมุมถนนอนุสาวรีย์ฯ
         for (let k = 0; k < 22 && tIdx < 36; k++) {
           const ang = (k / 22) * Math.PI * 2;
           const rad = (k % 3 === 0) ? 10.6 : 23.2;
@@ -1336,17 +1416,14 @@
         treeCanopyInst.instanceMatrix.needsUpdate = true;
         vista.add(treeTrunkInst); vista.add(treeCanopyInst);
 
-        // 10.3 อนุสาวรีย์ชัยสมรภูมิ (Victory Monument 3D Hero Landmark)
         const monGrp = new THREE.Group();
         monGrp.position.set(vmX, gndY, vmZ);
 
-        // เกาะกลางสวนหญ้าสีเขียว + รั้วเสาสีขาวรอบเกาะกลาง
         const islandCurb = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 12.4, 0.35, 48), concMat);
         islandCurb.position.y = 0.175; monGrp.add(islandCurb);
         const lawnDisc = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.6, 0.38, 48), grassMat);
         lawnDisc.position.y = 0.20; monGrp.add(lawnDisc);
 
-        // เสารั้วสีขาวประดับรอบสนามหญ้า (32 เสา + ราวรั้ววงกลม)
         for (let f = 0; f < 32; f++) {
           const fa = (f / 32) * Math.PI * 2;
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.05, 0.24), whiteFenceMat);
@@ -1355,24 +1432,20 @@
         const fenceRail = new THREE.Mesh(new THREE.TorusGeometry(11.4, 0.06, 6, 48), whiteFenceMat);
         fenceRail.rotation.x = Math.PI / 2; fenceRail.position.y = 1.02; monGrp.add(fenceRail);
 
-        // ลานขั้นบันไดหินอ่อนวงกลม 3 ชั้น
         const step1 = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 10.2, 0.55, 36), stoneCreamMat); step1.position.y = 0.65; monGrp.add(step1);
         const step2 = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.1, 0.55, 36), stoneCreamMat); step2.position.y = 1.20; monGrp.add(step2);
         const step3 = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 8.0, 0.60, 36), stoneCreamMat); step3.position.y = 1.78; monGrp.add(step3);
 
-        // ห้องโถงฐานแปดเหลี่ยมพร้อมแผ่นจารึกรายชื่อผู้กล้า
         const lowerDrum = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.5, 3.0, 10), stonePlaqueMat);
         lowerDrum.position.y = 3.55; monGrp.add(lowerDrum);
         const lowerCornice = new THREE.Mesh(new THREE.CylinderGeometry(6.65, 6.45, 0.42, 10), whiteFenceMat);
         lowerCornice.position.y = 5.18; monGrp.add(lowerCornice);
 
-        // แท่นฐานชั้นกลาง (ทรงแปดเหลี่ยมเรียงหินสีทราย)
         const midBase = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 5.4, 1.95, 10), stoneCreamMat);
         midBase.position.y = 6.32; monGrp.add(midBase);
         const upperPedestal = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 3.2, 10), stoneDarkMat);
         upperPedestal.position.y = 8.85; monGrp.add(upperPedestal);
 
-        // ประติมากรรมรูปหล่อ 5 เหล่า (ทหารบก, ทหารเรือ, ทหารอากาศ, ตำรวจ, พลเรือน) ยืนรอบแท่น 5 ทิศ
         for (let st = 0; st < 5; st++) {
           const sa = (st / 5) * Math.PI * 2 + 0.15;
           const stGrp = new THREE.Group();
@@ -1389,11 +1462,9 @@
           monGrp.add(stGrp);
         }
 
-        // ยอดเสาอนุสาวรีย์ชัยสมรภูมิทรงดาบปลายปืน 5 แฉก สูงสง่าขึ้นสู่ท้องฟ้า
         const obeliskCore = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 2.15, 19.5, 5), stoneDarkMat);
         obeliskCore.position.y = 20.1; monGrp.add(obeliskCore);
 
-        // สันครีบดาบปลายปืน 5 ด้านรอบแกนกลาง + ปลายแหลมทรงโค้ง
         for (let r = 0; r < 5; r++) {
           const ra = (r / 5) * Math.PI * 2;
           const rib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 19.2, 1.15), stoneCreamMat);
@@ -1404,10 +1475,9 @@
         }
         const obeliskTip = new THREE.Mesh(new THREE.ConeGeometry(0.74, 3.2, 5), stoneDarkMat);
         obeliskTip.position.y = 31.3; monGrp.add(obeliskTip);
-
         vista.add(monGrp);
 
-        // 10.4 ทางยกระดับโค้งรถไฟฟ้า BTS อนุสาวรีย์ชัยสมรภูมิ (โค้งโอบด้านหลังอนุสาวรีย์ฯ ตามภาพตัวอย่างที่ 2!)
+        // BTS Elevated Viaduct & 2 Trains
         const btsY = gndY + 6.9;
         const btsCurvePts = [
           new THREE.Vector3(vmX - 18, btsY, vmZ - 58),
@@ -1419,14 +1489,12 @@
         const btsCurve = new THREE.CatmullRomCurve3(btsCurvePts);
         bkkAnim.btsCurve = btsCurve;
 
-        // คานทางยกระดับโค้ง BTS + ราวกันตก
         const btsBeamGeo = new THREE.TubeGeometry(btsCurve, 48, 1.35, 6, false);
         const btsBeam = new THREE.Mesh(btsBeamGeo, concMat);
         btsBeam.scale.set(1.0, 0.42, 1.0);
         btsBeam.position.y = btsY * (1 - 0.42) - 0.45;
         vista.add(btsBeam);
 
-        // เสาตอม่อ BTS เรียงตามแนวโค้ง
         const ptTmp = new THREE.Vector3();
         for (let p = 0; p <= 10; p++) {
           btsCurve.getPointAt(p / 10, ptTmp);
@@ -1435,7 +1503,6 @@
           vista.add(pillar);
         }
 
-        // หลังคาสถานีรถไฟฟ้า BTS อนุสาวรีย์ชัยสมรภูมิ (ด้านขวาของแนวโค้ง)
         const stnPos = btsCurve.getPointAt(0.76);
         const stnTan = btsCurve.getTangentAt(0.76);
         const stnGrp = new THREE.Group();
@@ -1451,7 +1518,6 @@
         stnGrp.rotation.y = Math.atan2(stnTan.x, stnTan.z);
         vista.add(stnGrp);
 
-        // ขบวนรถไฟฟ้า BTS 2 ขบวนวิ่งสวนกันตามแนวโค้งด้านหลังอนุสาวรีย์ฯ
         const buildBtsTrain = function () {
           const tr = new THREE.Group();
           const bW = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.30, metalness: 0.18 });
@@ -1471,7 +1537,7 @@
         bkkAnim.trainA = buildBtsTrain(); vista.add(bkkAnim.trainA);
         bkkAnim.trainB = buildBtsTrain(); vista.add(bkkAnim.trainB);
 
-        // 10.5 รถยนต์และรถเมล์สีน้ำเงินวิ่งวนรอบวงเวียนอนุสาวรีย์ชัยสมรภูมิ (ตามภาพตัวอย่างทั้ง 2 รูป!)
+        // Roundabout Cars & Buses
         const carInstGeo = new THREE.BoxGeometry(1.15, 0.78, 2.35);
         const carInstMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.35, metalness: 0.45 });
         const busInstGeo = new THREE.BoxGeometry(1.55, 1.85, 5.20);
@@ -1479,23 +1545,15 @@
         bkkAnim.rbCarsMesh = new THREE.InstancedMesh(carInstGeo, carInstMat, 14);
         bkkAnim.rbBusesMesh = new THREE.InstancedMesh(busInstGeo, busInstMat, 4);
         for (let i = 0; i < 14; i++) {
-          bkkAnim.rbCarData.push({
-            angle: (i / 14) * Math.PI * 2,
-            radius: 14.0 + (i % 3) * 2.1,
-            speed: 0.11 + (i % 4) * 0.025
-          });
+          bkkAnim.rbCarData.push({ angle: (i / 14) * Math.PI * 2, radius: 14.0 + (i % 3) * 2.1, speed: 0.11 + (i % 4) * 0.025 });
         }
         for (let i = 0; i < 4; i++) {
-          bkkAnim.rbBusData.push({
-            angle: (i / 4) * Math.PI * 2 + 0.4,
-            radius: 19.2,
-            speed: 0.085 + (i % 2) * 0.015
-          });
+          bkkAnim.rbBusData.push({ angle: (i / 4) * Math.PI * 2 + 0.4, radius: 19.2, speed: 0.085 + (i % 2) * 0.015 });
         }
         vista.add(bkkAnim.rbCarsMesh);
         vista.add(bkkAnim.rbBusesMesh);
 
-        // 10.6 อาคารและตึกสูงล้อมรอบอนุสาวรีย์ชัยสมรภูมิ (ฝั่งพญาไท / ดินแดง / เซ็นจูรี / เซ็นเตอร์วัน)
+        // Surrounding Bangkok Towers
         const beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.25, 0.18) });
         bkkAnim.beaconMats.push(beaconMat);
 
@@ -1506,13 +1564,8 @@
           makeVictoryAreaBuildingTextures('#b8c2cc', '#365068', 5, 18, 4)
         ].map(function (fx) {
           return new THREE.MeshStandardMaterial({
-            map: fx.map,
-            emissive: new THREE.Color(1, 0.96, 0.90),
-            emissiveMap: fx.emissiveMap,
-            emissiveIntensity: 0.35,
-            roughnessMap: fx.roughnessMap,
-            roughness: 0.46,
-            metalness: 0.22
+            map: fx.map, emissive: new THREE.Color(1, 0.96, 0.90), emissiveMap: fx.emissiveMap,
+            emissiveIntensity: 0.35, roughnessMap: fx.roughnessMap, roughness: 0.46, metalness: 0.22
           });
         });
 
@@ -1539,33 +1592,21 @@
           }
         });
 
-        // 10.7 กลุ่มรายละเอียดขั้นสูงสุด WebGPU Ultra (เปิดอัตโนมัติบนอุปกรณ์แรง / ซ่อนอัตโนมัติบนเครื่องสเปกต่ำ)
+        // Ultra Exterior Details (Skywalk, Rajavithi Bus Shelters, Taxis, Baiyoke II)
         ultraExteriorGroup = new THREE.Group();
         ultraExteriorGroup.visible = state.effectiveGpuQuality === 'ultra';
 
-        // (ก) ทางเดินลอยฟ้าสกายวอล์กอนุสาวรีย์ชัยสมรภูมิ (Elevated Pedestrian Skywalk Ring + หลังคาขาว + ตอม่อ)
         const skywalkY = gndY + 4.85;
-        const skywalkDeck = new THREE.Mesh(
-          new THREE.RingGeometry(21.4, 24.4, 48, 1, -Math.PI * 0.65, Math.PI * 1.42),
-          concMat
-        );
-        skywalkDeck.rotation.x = -Math.PI / 2;
-        skywalkDeck.position.set(vmX, skywalkY, vmZ);
+        const skywalkDeck = new THREE.Mesh(new THREE.RingGeometry(21.4, 24.4, 48, 1, -Math.PI * 0.65, Math.PI * 1.42), concMat);
+        skywalkDeck.rotation.x = -Math.PI / 2; skywalkDeck.position.set(vmX, skywalkY, vmZ);
         ultraExteriorGroup.add(skywalkDeck);
 
-        const skywalkRoof = new THREE.Mesh(
-          new THREE.RingGeometry(21.7, 24.1, 48, 1, -Math.PI * 0.65, Math.PI * 1.42),
-          new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.42, metalness: 0.16, side: THREE.DoubleSide })
-        );
-        skywalkRoof.rotation.x = -Math.PI / 2;
-        skywalkRoof.position.set(vmX, skywalkY + 2.65, vmZ);
+        const skywalkRoof = new THREE.Mesh(new THREE.RingGeometry(21.7, 24.1, 48, 1, -Math.PI * 0.65, Math.PI * 1.42), new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.42, metalness: 0.16, side: THREE.DoubleSide }));
+        skywalkRoof.rotation.x = -Math.PI / 2; skywalkRoof.position.set(vmX, skywalkY + 2.65, vmZ);
         ultraExteriorGroup.add(skywalkRoof);
 
         const skywalkRailMat = new THREE.MeshPhysicalMaterial({ color: 0xd9ecff, roughness: 0.14, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
-        const skywalkRail = new THREE.Mesh(
-          new THREE.CylinderGeometry(21.45, 21.45, 1.05, 42, 1, true, -Math.PI * 0.15, Math.PI * 1.42),
-          skywalkRailMat
-        );
+        const skywalkRail = new THREE.Mesh(new THREE.CylinderGeometry(21.45, 21.45, 1.05, 42, 1, true, -Math.PI * 0.15, Math.PI * 1.42), skywalkRailMat);
         skywalkRail.position.set(vmX, skywalkY + 0.55, vmZ);
         ultraExteriorGroup.add(skywalkRail);
 
@@ -1573,25 +1614,20 @@
           const sa = -Math.PI * 0.65 + (sw / 10) * Math.PI * 1.42;
           const sx = vmX + Math.cos(sa) * 22.9, sz = vmZ + Math.sin(sa) * 22.9;
           const swPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 4.9, 8), concMat);
-          swPillar.position.set(sx, gndY + 2.45, sz);
-          ultraExteriorGroup.add(swPillar);
+          swPillar.position.set(sx, gndY + 2.45, sz); ultraExteriorGroup.add(swPillar);
           const swPost = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.65, 6), darkTrim);
-          swPost.position.set(sx, skywalkY + 1.32, sz);
-          ultraExteriorGroup.add(swPost);
+          swPost.position.set(sx, skywalkY + 1.32, sz); ultraExteriorGroup.add(swPost);
         }
 
-        // (ข) ศาลาป้ายรถเมล์หลังคาเขียวหน้ารพ.ราชวิถี (ตามภาพอาคารอุบัติเหตุฉุกเฉิน) + เสาไฟรอบวงเวียน
         const shelterRoofMat = new THREE.MeshStandardMaterial({ color: 0x1f6b56, roughness: 0.46, metalness: 0.22 });
         [-11.5, -2.5, 6.5].forEach(function (bz) {
           const sh = new THREE.Group();
-          const rf = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 6.4), shelterRoofMat);
-          rf.position.y = 2.65; sh.add(rf);
+          const rf = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 6.4), shelterRoofMat); rf.position.y = 2.65; sh.add(rf);
           [-2.8, 0, 2.8].forEach(function (pz) {
             const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.65, 6), darkTrim);
             leg.position.set(0.8, 1.325, pz); sh.add(leg);
           });
-          sh.position.set(-15.2, gndY, bz);
-          ultraExteriorGroup.add(sh);
+          sh.position.set(-15.2, gndY, bz); ultraExteriorGroup.add(sh);
         });
 
         const lampHeadMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.55, 1.25) });
@@ -1605,7 +1641,6 @@
           head.rotation.y = -la; ultraExteriorGroup.add(head);
         }
 
-        // (ค) พานพุ่มประดับฐานอนุสาวรีย์ชัยสมรภูมิ + เสาธงชาติรอบลาน
         const urnMat = new THREE.MeshStandardMaterial({ color: 0x3f3c36, roughness: 0.45, metalness: 0.55 });
         for (let u = 0; u < 4; u++) {
           const ua = (u / 4) * Math.PI * 2 + Math.PI * 0.25;
@@ -1614,41 +1649,30 @@
           ultraExteriorGroup.add(urn);
         }
 
-        // (ง) แท็กซี่กรุงเทพฯ สีเขียว-เหลือง / ชมพู วิ่งวนรอบวงเวียนเพิ่มชีวิตชีวา
         const taxiGeo = new THREE.BoxGeometry(1.12, 0.82, 2.28);
         const taxiMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.34, metalness: 0.28 });
         bkkAnim.rbTaxisMesh = new THREE.InstancedMesh(taxiGeo, taxiMat, 8);
         for (let ti = 0; ti < 8; ti++) {
-          bkkAnim.rbTaxiData.push({
-            angle: (ti / 8) * Math.PI * 2 + 0.22,
-            radius: 15.2 + (ti % 2) * 2.4,
-            speed: 0.125 + (ti % 3) * 0.02
-          });
+          bkkAnim.rbTaxiData.push({ angle: (ti / 8) * Math.PI * 2 + 0.22, radius: 15.2 + (ti % 2) * 2.4, speed: 0.125 + (ti % 3) * 0.02 });
         }
         ultraExteriorGroup.add(bkkAnim.rbTaxisMesh);
 
-        // (จ) แลนด์มาร์กเส้นขอบฟ้ากรุงเทพฯ ระยะไกล: ตึกใบหยก 2 (ฝั่งประตูน้ำ-ราชปรารภ)
         const baiyokeGrp = new THREE.Group();
         const byTex = makeVictoryAreaBuildingTextures('#c4cdd6', '#3d5872', 6, 22, 19);
         const byMat = new THREE.MeshStandardMaterial({ map: byTex.map, roughness: 0.45, metalness: 0.28 });
-        const byTower = new THREE.Mesh(new THREE.BoxGeometry(11.5, 58, 11.5), byMat);
-        byTower.position.y = 29; baiyokeGrp.add(byTower);
-        const byDeck = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.2, 3.2, 18), darkTrim);
-        byDeck.position.y = 59.5; baiyokeGrp.add(byDeck);
-        const byMast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.52, 14.5, 8), darkTrim);
-        byMast.position.y = 68.0; baiyokeGrp.add(byMast);
-        const byBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), beaconMat);
-        byBeacon.position.y = 75.3; baiyokeGrp.add(byBeacon);
+        const byTower = new THREE.Mesh(new THREE.BoxGeometry(11.5, 58, 11.5), byMat); byTower.position.y = 29; baiyokeGrp.add(byTower);
+        const byDeck = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.2, 3.2, 18), darkTrim); byDeck.position.y = 59.5; baiyokeGrp.add(byDeck);
+        const byMast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.52, 14.5, 8), darkTrim); byMast.position.y = 68.0; baiyokeGrp.add(byMast);
+        const byBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), beaconMat); byBeacon.position.y = 75.3; baiyokeGrp.add(byBeacon);
         baiyokeGrp.position.set(-108, gndY, 18);
         ultraExteriorGroup.add(baiyokeGrp);
 
         vista.add(ultraExteriorGroup);
-
         room.add(vista);
         scene.add(room);
       })();
 
-      // --- Nicha Auto-Load (.GLB) + Safe Skin SSS + Chair Auto-Fit ---
+      // --- Nicha Auto-Load (.RJ3D Encrypted Priority + .GLB Fallback) + Safe Skin SSS ---
       const loader = new GLTFLoader();
       const draco = new DRACOLoader();
       draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
@@ -1731,9 +1755,15 @@
       apiRef.setCameraPreset = setCameraPreset;
       controls.addEventListener('start', function () { camAnim = null; });
 
-      function loadGlbBuffer(buf) {
+      function wipeArrayBuffer(buf) {
+        if (!buf) return;
+        try { new Uint8Array(buf).fill(0); } catch (_) {}
+      }
+
+      function loadGlbBuffer(buf, shouldWipeAfter) {
         if (disposed || !buf) return;
         loader.parse(buf, '', function (gltf) {
+          if (shouldWipeAfter) wipeArrayBuffer(buf);
           if (disposed) return;
           try {
             if (activeMixer) { activeMixer.stopAllAction(); activeMixer = null; }
@@ -1788,7 +1818,6 @@
                 } else if (ml.includes('hed_eye') || (ml.includes('eye') && !ml.includes('brow') && !ml.includes('lash'))) {
                   phys.metalness = 0; phys.roughness = Math.min(0.14, phys.roughness);
                 } else if (all.includes('lash') || ml.includes('hed_las')) {
-                  // ลดความทึบและเงาคล้ำของขนตาบนเล็กน้อย เพื่อไม่ให้ขอบขนตาดูดำทึบเกินไป
                   phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.55, phys.roughness);
                   if (phys.aoMap) phys.aoMapIntensity = 0.25;
                   if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.04; phys.depthWrite = false; }
@@ -1805,7 +1834,6 @@
                 phys.needsUpdate = true; seenMats.set(m, phys); return phys;
               });
               obj.material = Array.isArray(obj.material) ? next : next[0];
-              // ปิดการทอดเงาของแผ่นขนตา/คิ้ว/กระจกตา/ผมโปร่งใส เพื่อไม่ให้เงาสี่เหลี่ยมดำทับเปลือกตาและใต้คิ้ว
               if (hasFaceAlphaCard) {
                 obj.castShadow = false;
                 obj.receiveShadow = false;
@@ -1888,7 +1916,6 @@
               if (/(spline|pony|bang|strand)/.test(lo) && !/(ctrl|wgt|ik|centerweight)/.test(lo)) {
                 tiaRig.ponyChain.push({ bone: b, restQ: b.quaternion.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(), fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize() });
               } else if (/(thumb|index|middle|ring|pinky)/.test(lo) && !/(base|ctrl|wgt|ik|ref)/.test(lo)) {
-                // คำนวณแกนหมุน "ลงแนวดิ่งจริง" (curlAxis) และ "หุบเรียงชิด" (tuckAxis) รายนิ้ว
                 b.getWorldPosition(fPosA);
                 const childBone = (b.children || []).find(function (ch) { return ch && ch.isBone; });
                 let hasDir = false;
@@ -1901,8 +1928,6 @@
                   b.getWorldQuaternion(fWorldQ);
                   fDirW.set(0, 1, 0).applyQuaternion(fWorldQ).normalize();
                 }
-                // Three.js GLTFLoader ตัดจุดออกจากชื่อกระดูก (เช่น "pinky1.r" -> "pinky1r")
-                // จึงเช็กทั้งรูปแบบชื่อที่มีตัวเลขต่อด้วย r/l และพิกัดแกน X จริง (มือขวาอยู่ฝั่ง x < hipPos.x)
                 const matchRightName = /(?:[._-]|\d)r(?:$|[._-])|(?:^r[._-])|right/i.test(lo);
                 const matchLeftName  = /(?:[._-]|\d)l(?:$|[._-])|(?:^l[._-])|left/i.test(lo);
                 const isRight = matchRightName ? true : (matchLeftName ? false : (fPosA.x < hipPos.x));
@@ -1912,7 +1937,6 @@
                   : (lo.includes('middle') ? 'middle'
                   : (lo.includes('ring') ? 'ring' : 'pinky')));
 
-                // ใช้แกนหมุนแนวดิ่งจริง (fDir × worldDown) แบบเดียวกันครบทั้ง 10 นิ้ว เพื่อให้องศายกนิ้วก้อยทั้ง 2 ข้างเท่ากัน
                 const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
                 if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
                 else curlAxisW.normalize();
@@ -1938,8 +1962,7 @@
               }
             });
 
-            // จับแนวกระดูกนิ้วก้อยฝั่งขวาของภาพ (มือซ้ายคุณฌิชา: isRight === false) ทีละข้อใน World Space
-            // ให้โค้งขนานรับกับนิ้วนางข้างเดียวกัน พร้อมยกทั้ง 3 ข้อขึ้นสู่ระดับเดียวกับนิ้วนางและนิ้วก้อยอีกข้าง
+            // Left pinky alignment to ring finger
             (function alignLeftPinkyToRing() {
               const pickUniqueSegs = function (kind) {
                 const bySeg = {};
@@ -1993,7 +2016,6 @@
                 return getBoneDirW(leftRings, idx, ringLocalAxis);
               });
 
-              // ยกทิศทางเป้าหมายของนิ้วก้อยขึ้นในแกนดิ่งจริง (+Y) ทั้ง 3 ข้อ (ชดเชยฐานนิ้วก้อยที่อยู่ต่ำกว่านิ้วนาง)
               const worldUp = new THREE.Vector3(0, 1, 0);
               const liftAngles = [0.28, 0.24, 0.18];
               const qLiftW = new THREE.Quaternion();
@@ -2037,7 +2059,6 @@
                 pf.bone.updateMatrixWorld(true);
                 pf.restQ.copy(pf.bone.quaternion);
 
-                // อัปเดตแกนหมุนแนวดิ่งให้ตรงกับแนวใหม่ที่ยกขึ้นแล้ว
                 newCurlAxisW.crossVectors(liftedTargetW, worldDown);
                 if (newCurlAxisW.lengthSq() > 1e-4 && pf.bone.parent) {
                   newCurlAxisW.normalize();
@@ -2047,8 +2068,7 @@
               }
             })();
 
-            // กางและเหยียดนิ้วก้อยมือขวาคุณฌิชา (isRight === true — จุดที่วงกลมไว้) ทีละข้อใน World Space
-            // อ้างอิงแนวเหยียดตรงของนิ้วนางมือขวา (ring1 -> ring2 -> ring3) พร้อมยกพ้นผิวกางเกงและกางออกด้านข้างอย่างเป็นธรรมชาติ
+            // Right pinky extension/splay auto-fit
             (function alignRightPinkyToRing() {
               const pickUniqueSegsR = function (kind) {
                 const bySeg = {};
@@ -2103,7 +2123,6 @@
                 return getBoneDirWR(rightRings, idx, ringLocalAxis);
               });
 
-              // ทิศทางกางนิ้วก้อยออกด้านข้างห่างจากนิ้วนาง (splayDirW)
               rightRings[0].bone.getWorldPosition(pA);
               rightPinkies[0].bone.getWorldPosition(pB);
               const splayDirW = pB.clone().sub(pA);
@@ -2128,14 +2147,12 @@
                 if (!rDirW) continue;
 
                 targetDirW.copy(rDirW);
-                // 1. ยกแนวเหยียดขึ้นเหนือความโค้งของหัวเข่าไม่ให้จมกางเกงยีนส์
                 liftAxisW.crossVectors(targetDirW, worldUp);
                 if (liftAxisW.lengthSq() > 1e-4) {
                   liftAxisW.normalize();
                   qLiftW.setFromAxisAngle(liftAxisW, liftAnglesR[Math.min(idx, liftAnglesR.length - 1)]);
                   targetDirW.applyQuaternion(qLiftW).normalize();
                 }
-                // 2. กางนิ้วก้อยออกด้านข้างเล็กน้อยให้แยกเรียงสวยจากนิ้วนาง
                 splayAxisW.crossVectors(targetDirW, splayDirW);
                 if (splayAxisW.lengthSq() > 1e-4) {
                   splayAxisW.normalize();
@@ -2211,6 +2228,7 @@
             if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
           }
         }, function (err) {
+          if (shouldWipeAfter) wipeArrayBuffer(buf);
           console.warn('GLB parse error:', err);
           if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
         });
@@ -2221,21 +2239,59 @@
         sim.lookPropEndTs = clock.elapsedTime + 2.5;
       };
 
-      (async function autoFetchNichaGlb() {
-        const list = opts.glbUrl ? [opts.glbUrl].concat(AUTO_GLB_CANDIDATES) : AUTO_GLB_CANDIDATES;
-        for (let i = 0; i < list.length; i++) {
+      // Priority 1: Encrypted `.rj3d` (AES-256-GCM In-Memory Decrypt + Zero-Wipe)
+      // Priority 2: Fallback `.glb` while `.rj3d` is being uploaded
+      (async function autoFetchSecureNichaModel() {
+        const extLoader = opts.secureLoader || global.RJCLOUD_SECURE_3D_LOADER || null;
+        const rj3dList = [];
+        if (opts.rj3dUrl) rj3dList.push(opts.rj3dUrl);
+        if (extLoader && extLoader.protectedUrl && rj3dList.indexOf(extLoader.protectedUrl) === -1) {
+          rj3dList.push(extLoader.protectedUrl);
+        }
+        AUTO_RJ3D_CANDIDATES.forEach(function (u) {
+          if (rj3dList.indexOf(u) === -1) rj3dList.push(u);
+        });
+
+        for (let i = 0; i < rj3dList.length; i++) {
           if (disposed) return;
           try {
-            const res = await fetch(list[i], { cache: 'force-cache' });
+            const res = await fetch(rj3dList[i] + '?v=' + ENGINE_VERSION, { cache: 'no-store' });
+            if (!res.ok) continue;
+            if (String(res.headers.get('content-type') || '').toLowerCase().includes('text/html')) continue;
+            const encBuf = await res.arrayBuffer();
+            if (isRj3dHeader(encBuf)) {
+              const plainBuf = await decryptRj3dBuffer(encBuf, extLoader);
+              if (isGlbHeader(plainBuf)) {
+                loadGlbBuffer(plainBuf, true);
+                return;
+              }
+              wipeArrayBuffer(plainBuf);
+            }
+          } catch (_) {}
+        }
+
+        // Fallback to plain GLB candidates
+        const glbList = [];
+        if (opts.modelUrl) glbList.push(opts.modelUrl);
+        if (opts.glbUrl && glbList.indexOf(opts.glbUrl) === -1) glbList.push(opts.glbUrl);
+        AUTO_GLB_CANDIDATES.forEach(function (u) {
+          if (glbList.indexOf(u) === -1) glbList.push(u);
+        });
+
+        for (let j = 0; j < glbList.length; j++) {
+          if (disposed) return;
+          try {
+            const res = await fetch(glbList[j], { cache: 'force-cache' });
             if (!res.ok) continue;
             if (String(res.headers.get('content-type') || '').toLowerCase().includes('text/html')) continue;
             const buf = await res.arrayBuffer();
-            if (buf.byteLength > 100 && new DataView(buf).getUint32(0, true) === 0x46546C67) {
-              loadGlbBuffer(buf);
+            if (isGlbHeader(buf)) {
+              loadGlbBuffer(buf, false);
               return;
             }
           } catch (_) {}
         }
+
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
             if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
@@ -2293,7 +2349,7 @@
           }
         }
 
-        // 1. ใบไม้ไทรใบสักพริ้วเบาๆ + กาแฟอุ่นมีควันจางๆ + นาฬิกาเวลาจริง
+        // 1. Tree sway, coffee steam & live clock
         for (let i = 0; i < treeLeafPivots.length; i++) {
           const pv = treeLeafPivots[i];
           pv.rotation.x = pv.userData.baseX + Math.sin(t * 1.15 + pv.userData.phase) * 0.018;
@@ -2309,7 +2365,7 @@
           st.scale.setScalar(0.75 + ph * 0.9); st.material.opacity = Math.sin(ph * Math.PI) * 0.16;
         }
 
-        // 2. เคลื่อนไหววิวภายนอก: รถไฟฟ้า BTS 2 ขบวนบนทางโค้ง + รถยนต์/รถเมล์วิ่งรอบวงเวียนอนุสาวรีย์ฯ + เมฆลอย
+        // 2. Exterior Bangkok BTS Trains, Victory Monument Traffic & Clouds
         if (bkkAnim.btsCurve && bkkAnim.trainA && bkkAnim.trainB) {
           bkkAnim.trainAU = (bkkAnim.trainAU + dt * 0.042) % 1.0;
           bkkAnim.btsCurve.getPointAt(bkkAnim.trainAU, tmpBtsPos);
@@ -2328,14 +2384,8 @@
           for (let i = 0; i < bkkAnim.rbCarData.length; i++) {
             const cd = bkkAnim.rbCarData[i];
             cd.angle = (cd.angle + dt * cd.speed) % (Math.PI * 2);
-            carDum.position.set(
-              bkkAnim.rbCenterX + Math.cos(cd.angle) * cd.radius,
-              bkkAnim.rbRoadY,
-              bkkAnim.rbCenterZ + Math.sin(cd.angle) * cd.radius
-            );
-            carDum.rotation.set(0, -cd.angle, 0);
-            carDum.scale.set(1, 1, 1);
-            carDum.updateMatrix();
+            carDum.position.set(bkkAnim.rbCenterX + Math.cos(cd.angle) * cd.radius, bkkAnim.rbRoadY, bkkAnim.rbCenterZ + Math.sin(cd.angle) * cd.radius);
+            carDum.rotation.set(0, -cd.angle, 0); carDum.scale.set(1, 1, 1); carDum.updateMatrix();
             bkkAnim.rbCarsMesh.setMatrixAt(i, carDum.matrix);
           }
           bkkAnim.rbCarsMesh.instanceMatrix.needsUpdate = true;
@@ -2344,14 +2394,8 @@
           for (let i = 0; i < bkkAnim.rbBusData.length; i++) {
             const bd = bkkAnim.rbBusData[i];
             bd.angle = (bd.angle + dt * bd.speed) % (Math.PI * 2);
-            carDum.position.set(
-              bkkAnim.rbCenterX + Math.cos(bd.angle) * bd.radius,
-              bkkAnim.rbRoadY + 0.54,
-              bkkAnim.rbCenterZ + Math.sin(bd.angle) * bd.radius
-            );
-            carDum.rotation.set(0, -bd.angle, 0);
-            carDum.scale.set(1, 1, 1);
-            carDum.updateMatrix();
+            carDum.position.set(bkkAnim.rbCenterX + Math.cos(bd.angle) * bd.radius, bkkAnim.rbRoadY + 0.54, bkkAnim.rbCenterZ + Math.sin(bd.angle) * bd.radius);
+            carDum.rotation.set(0, -bd.angle, 0); carDum.scale.set(1, 1, 1); carDum.updateMatrix();
             bkkAnim.rbBusesMesh.setMatrixAt(i, carDum.matrix);
           }
           bkkAnim.rbBusesMesh.instanceMatrix.needsUpdate = true;
@@ -2360,14 +2404,8 @@
           for (let i = 0; i < bkkAnim.rbTaxiData.length; i++) {
             const td = bkkAnim.rbTaxiData[i];
             td.angle = (td.angle + dt * td.speed) % (Math.PI * 2);
-            carDum.position.set(
-              bkkAnim.rbCenterX + Math.cos(td.angle) * td.radius,
-              bkkAnim.rbRoadY + 0.02,
-              bkkAnim.rbCenterZ + Math.sin(td.angle) * td.radius
-            );
-            carDum.rotation.set(0, -td.angle, 0);
-            carDum.scale.set(1, 1, 1);
-            carDum.updateMatrix();
+            carDum.position.set(bkkAnim.rbCenterX + Math.cos(td.angle) * td.radius, bkkAnim.rbRoadY + 0.02, bkkAnim.rbCenterZ + Math.sin(td.angle) * td.radius);
+            carDum.rotation.set(0, -td.angle, 0); carDum.scale.set(1, 1, 1); carDum.updateMatrix();
             bkkAnim.rbTaxisMesh.setMatrixAt(i, carDum.matrix);
           }
           bkkAnim.rbTaxisMesh.instanceMatrix.needsUpdate = true;
@@ -2380,11 +2418,10 @@
           const cl = bkkAnim.clouds[i]; cl.position.z += dt * (cl.userData.speed || 0.2); if (cl.position.z > 62) cl.position.z = -62;
         }
 
-        // 3. อัปเดตใบหน้า อารมณ์กลางประโยค (Emotion Beats) สายตา ลิปซิงค์ และศีรษะของคุณฌิชา
+        // 3. Nicha Facial Expressions, Emotion Beats, Gaze, 3-Band Spectral Lip-Sync & Head Tracking
         if (activeRoot) {
           if (activeMixer && activeClip) activeMixer.update(dt);
 
-          // 3.0 ไทม์ไลน์เปลี่ยนสีหน้า-สายตา-ท่าทางกลางประโยค (Intra-Sentence Emotion Beats)
           if (state.speaking && state.emotionBeats && state.emotionBeats.length > 0 && state.totalDurMs > 200) {
             const spProg = THREE.MathUtils.clamp((performance.now() - state.playStartMs) / state.totalDurMs, 0.0, 1.0);
             let targetBeatIdx = -1;
@@ -2405,7 +2442,6 @@
             }
           }
 
-          // 3.1 รับคำสั่งท่าทางศีรษะที่ค้างไว้
           if (state.pendingGesture) {
             sim.gestureType = state.pendingGesture.type;
             sim.gestureStartTs = t;
@@ -2413,7 +2449,6 @@
             state.pendingGesture = null;
           }
 
-          // 3.2 ผสมอารมณ์หลัก + อารมณ์รอง + ระดับความเข้ม [0, 1] (Dual-Emotion Blending)
           const priEm = EMOTIONS[state.emotion] || EMOTIONS.NEUTRAL;
           const priI = THREE.MathUtils.clamp(state.intensity !== undefined ? state.intensity : 1.0, 0.0, 1.15);
           const secEm = (state.secondaryEmotion && EMOTIONS[state.secondaryEmotion] && state.secondaryEmotion !== state.emotion)
@@ -2445,7 +2480,6 @@
           if (thinkW > 0.01) addMorphSet(EMOTIONS.THINKING.morphs, thinkW);
           if (listenW > 0.01) addMorphSet(EMOTIONS.LISTENING.morphs, listenW);
 
-          // 3.3 อาการคางสั่นกลั้นน้ำตาและสะอื้นเบาๆ (Grief Micro-Tremor & Sob Cycle)
           const griefPower = (state.emotion === 'GRIEF' ? priI : 0) + (state.secondaryEmotion === 'GRIEF' ? secI : 0);
           let griefSobPitch = 0;
           if (griefPower > 0.25) {
@@ -2461,7 +2495,6 @@
             target.eyeSquintRight = THREE.MathUtils.clamp((target.eyeSquintRight || 0) + sobCycle * 0.09, 0, 0.62);
           }
 
-          // 3.4 ความไม่สมมาตรธรรมชาติของใบหน้ามนุษย์
           if (state.emotion !== 'NEUTRAL') {
             const asymBreath = Math.sin(t * 0.65) * 0.035;
             if (target.mouthFrownLeft && target.mouthFrownRight) {
@@ -2481,7 +2514,6 @@
             corneaMats.forEach(function (m) { m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4); });
           }
 
-          // 3.5 กะพริบตาตามอารมณ์
           const blinkDur = blendScalar('blinkDur', 0.175);
           if (t >= sim.nextBlinkTs) {
             const db = t - sim.nextBlinkTs;
@@ -2505,10 +2537,7 @@
             target.eyeBlinkRight = Math.max(target.eyeBlinkRight || 0, sim.blink);
           }
 
-          // 3.6 จิตวิทยาสายตา 5 โหมด + หันศีรษะและกลอกตามองตามมุมกล้องอัตโนมัติ (±43° ค้างมุมไม่บิดคอ)
-          if (tiaRig.head) {
-            tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
-          }
+          if (tiaRig.head) tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
           if (sim.lastCamPos.distanceToSquared(camera.position) > 0.0004) {
             sim.lastCamPos.copy(camera.position);
             sim.camMovedUntil = t + 2.4;
@@ -2544,7 +2573,6 @@
               sim.nextAvertTs = t + (resolvedGaze === 'avert_down' ? (1.6 + Math.random() * 2.2) : (2.2 + Math.random() * 2.6));
             }
             if (sim.avertActive || (state.thinking && !state.speaking)) {
-              // เมื่อผู้ใช้หมุนหรือขยับมุมกล้อง ให้ลดการหลบตาชั่วคราวเพื่อให้คุณฌิชาหันหน้าสบตามุมกล้องชัดเจน
               const avMul = (state.thinking && !state.speaking ? 0.95 : 1.0) * (camIsMoving ? 0.12 : 1.0);
               gazeOffsetYaw = sim.avertDirX * 0.42 * avMul;
               gazeOffsetPitch = sim.avertDirY * 0.55 * avMul;
@@ -2590,24 +2618,45 @@
           if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
           else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
 
-          // 3.7 Hybrid Audio-RMS + Phoneme 15-Viseme Lip-Sync
+          // 3.7 Hybrid 3-Band Spectral Viseme + Audio-RMS + Phoneme Lip-Sync
           let speakEnergy = 0;
           let liveRms = -1;
-          if (state.speaking && typeof state.voiceLevelProvider === 'function') {
+          let liveViseme = state.directViseme;
+          if (!liveViseme && typeof state.visemeProvider === 'function') {
+            try { liveViseme = state.visemeProvider(); } catch (_) {}
+          }
+          if (!liveViseme && global.__RJ_NICHA_VISEME) {
+            liveViseme = global.__RJ_NICHA_VISEME;
+          }
+
+          if (state.directVoiceLevel >= 0) {
+            liveRms = state.directVoiceLevel;
+          } else if (typeof state.voiceLevelProvider === 'function') {
             try {
               const lvl = state.voiceLevelProvider();
               if (typeof lvl === 'number' && lvl >= 0) liveRms = lvl;
             } catch (_) {}
+          } else if (typeof global.__RJ_NICHA_VOICE_LEVEL === 'number' && global.__RJ_NICHA_VOICE_LEVEL >= 0) {
+            liveRms = global.__RJ_NICHA_VOICE_LEVEL;
           }
+
+          const effectiveSpeaking = state.speaking || (liveRms > 0.025);
           if (liveRms >= 0) sim.smoothRms += (liveRms - sim.smoothRms) * (1 - Math.exp(-dt * 28.0));
           else sim.smoothRms *= Math.exp(-dt * 14.0);
 
-          if (state.speaking) {
+          if (effectiveSpeaking) {
             const el = performance.now() - state.playStartMs;
             const useHybridRms = liveRms >= 0;
-            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.02) / 0.22, 0.0, 1.18) : 1.0;
+            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.015) / 0.22, 0.0, 1.18) : 1.0;
 
-            if (state.timeline.length > 0 && el < state.totalDurMs) {
+            if (liveViseme && useHybridRms && rmsGate > 0.03) {
+              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.88, (liveViseme.jaw || rmsGate * 0.55) * 0.82));
+              target.mouthFunnel = Math.max(target.mouthFunnel || 0, Math.min(0.75, (liveViseme.funnel || 0) * 0.72));
+              target.mouthStretchLeft = Math.max(target.mouthStretchLeft || 0, Math.min(0.68, (liveViseme.stretch || 0) * 0.65));
+              target.mouthStretchRight = Math.max(target.mouthStretchRight || 0, Math.min(0.68, (liveViseme.stretch || 0) * 0.65));
+              target.mouthClose = Math.max(target.mouthClose || 0, Math.min(0.55, (liveViseme.close || 0) * 0.52));
+              speakEnergy = rmsGate * 0.85;
+            } else if (state.timeline.length > 0 && el < state.totalDurMs) {
               const cur = state.timeline.find(function (tk) { return el >= tk.start && el < tk.end; });
               if (cur && cur.viseme !== 'vrc.v_sil') {
                 const p = (el - cur.start) / Math.max(1, cur.dur);
@@ -2628,7 +2677,7 @@
                 target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.26);
                 speakEnergy = rmsGate * 0.65;
               }
-            } else {
+            } else if (rmsGate > 0.03) {
               const s1 = useHybridRms ? rmsGate : Math.max(0, Math.sin(t * 10.5) * Math.cos(t * 4.2));
               const s2 = useHybridRms ? (rmsGate * 0.6) : Math.max(0, Math.sin(t * 7.8 + 1.2));
               target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, s1 * 0.62);
@@ -2660,13 +2709,12 @@
               if (animVal !== undefined) {
                 inf[idx] = animVal;
               } else {
-                // คงค่า Shape Key สรีระต้นฉบับจาก Blender (เช่น Smaller.breast) ไว้ 100%
                 inf[idx] = (baseInf && baseInf[idx] !== undefined) ? baseInf[idx] : 0;
               }
             }
           }
 
-          // 3.8 หันศีรษะและท่าทางตามอารมณ์/มุมกล้อง + ฟิสิกส์ผมหางม้าตามศีรษะ
+          // 3.8 Head Tracking & Ponytail Physics
           if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
             let gestP = 0, gestY = 0, gestR = 0;
             if (sim.gestureType) {
@@ -2744,7 +2792,7 @@
             }
           }
 
-          // 3.9 จัดเรียงนิ้วมือทั้ง 10 นิ้ว (คงนิ้วสวยทั้ง 9 นิ้วไว้เดิม 100% และยกนิ้วก้อยฝั่งขวาของภาพขึ้นเสมอกับอีกข้าง)
+          // 3.9 Finger Arrangement
           if (tiaRig.fingerChains.length) {
             const goalF = THREE.MathUtils.clamp(blendScalar('fingerTension', 0.0), 0.0, 0.20);
             sim.fingerCur += (goalF - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
@@ -2757,7 +2805,6 @@
               if (f.isThumb) {
                 ang = sim.fingerCur * 0.14 + micro * 0.5;
               } else if (f.isRight) {
-                // มือขวาคุณฌิชา: นิ้วก้อยถูกกางเหยียดและยกพ้นกางเกงล็อกใน restQ แล้ว เหลือเฉพาะจังหวะหายใจเบาๆ
                 if (f.fingerKind === 'pinky') {
                   ang = micro * 0.25;
                 } else if (f.fingerKind === 'ring') {
@@ -2774,8 +2821,6 @@
                   else ang = 0.016 + sim.fingerCur * 0.14 + micro;
                 }
               } else {
-                // มือซ้ายคุณฌิชา (ฝั่งขวาของภาพ): คงนิ้วชี้-กลาง-นางเดิม 100%
-                // ส่วนนิ้วก้อยยกขึ้นและล็อกใน restQ แล้ว ไม่กดลงตาม fingerTension เพื่อไม่ให้ห้อยกลับลงมา
                 if (f.fingerKind === 'pinky') {
                   ang = micro * 0.30;
                 } else if (f.fingerKind === 'ring') {
@@ -2829,6 +2874,8 @@
 
       apiRef.cleanup = function () {
         window.removeEventListener('resize', onResize);
+        renderer.domElement.removeEventListener('contextmenu', onPreventSave, false);
+        renderer.domElement.removeEventListener('dragstart', onPreventSave, false);
         renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
         if (rafId) cancelAnimationFrame(rafId);
         if (activeMixer) activeMixer.stopAllAction();
@@ -2849,6 +2896,34 @@
       if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
     });
 
+    const setAffectiveStateFn = function (cfg) {
+      if (!cfg || typeof cfg !== 'object') return;
+      if (cfg.emotion && EMOTIONS[cfg.emotion]) state.emotion = cfg.emotion;
+      state.secondaryEmotion = (cfg.secondaryEmotion && EMOTIONS[cfg.secondaryEmotion]) ? cfg.secondaryEmotion : null;
+      if (typeof cfg.intensity === 'number') state.intensity = Math.max(0.2, Math.min(1.15, cfg.intensity));
+      else state.intensity = 1.0;
+      if (typeof cfg.secondaryIntensity === 'number') state.secondaryIntensity = Math.max(0.0, Math.min(0.85, cfg.secondaryIntensity));
+      else state.secondaryIntensity = state.secondaryEmotion ? 0.38 : 0.0;
+      if (cfg.gazeMode) state.gazeMode = cfg.gazeMode;
+      if (Array.isArray(cfg.emotionBeats)) {
+        state.emotionBeats = cfg.emotionBeats.slice();
+        state.activeBeatIndex = -1;
+      }
+      if (cfg.headGesture && cfg.headGesture !== 'none') {
+        state.pendingGesture = { type: cfg.headGesture, dur: cfg.gestureDur || 1.65 };
+      }
+    };
+
+    const setVoiceLevelFn = function (lvl) {
+      if (typeof lvl === 'number' && Number.isFinite(lvl)) {
+        state.directVoiceLevel = Math.max(0, Math.min(1.5, lvl));
+      }
+    };
+
+    const triggerPropFn = function (propKey) {
+      if (apiRef.lookAtProp) apiRef.lookAtProp(propKey);
+    };
+
     return {
       setEmotion: function (emoKey) {
         if (EMOTIONS[emoKey]) {
@@ -2861,22 +2936,10 @@
           state.activeBeatIndex = -1;
         }
       },
-      setAffectiveState: function (cfg) {
-        if (!cfg || typeof cfg !== 'object') return;
-        if (cfg.emotion && EMOTIONS[cfg.emotion]) state.emotion = cfg.emotion;
-        state.secondaryEmotion = (cfg.secondaryEmotion && EMOTIONS[cfg.secondaryEmotion]) ? cfg.secondaryEmotion : null;
-        if (typeof cfg.intensity === 'number') state.intensity = Math.max(0.2, Math.min(1.15, cfg.intensity));
-        else state.intensity = 1.0;
-        if (typeof cfg.secondaryIntensity === 'number') state.secondaryIntensity = Math.max(0.0, Math.min(0.85, cfg.secondaryIntensity));
-        else state.secondaryIntensity = state.secondaryEmotion ? 0.38 : 0.0;
-        state.gazeMode = cfg.gazeMode || 'auto';
-        if (Array.isArray(cfg.emotionBeats)) {
-          state.emotionBeats = cfg.emotionBeats.slice();
-          state.activeBeatIndex = -1;
-        }
-        if (cfg.headGesture && cfg.headGesture !== 'none') {
-          state.pendingGesture = { type: cfg.headGesture, dur: cfg.gestureDur || 1.65 };
-        }
+      setAffect: setAffectiveStateFn,
+      setAffectiveState: setAffectiveStateFn,
+      setGaze: function (gazeMode) {
+        state.gazeMode = gazeMode || 'auto';
       },
       setEmotionBeats: function (beats) {
         state.emotionBeats = Array.isArray(beats) ? beats.slice() : [];
@@ -2889,9 +2952,20 @@
       setThinking: function (active) { state.thinking = Boolean(active); },
       setListening: function (active) { state.listening = Boolean(active); },
       setVoiceLevelProvider: function (fn) { state.voiceLevelProvider = typeof fn === 'function' ? fn : null; },
+      setVoiceLevel: setVoiceLevelFn,
+      setLipSync: setVoiceLevelFn,
+      updateVoiceEnergy: setVoiceLevelFn,
+      setViseme: function (visObj) {
+        state.directViseme = (visObj && typeof visObj === 'object') ? visObj : null;
+        if (visObj && typeof visObj.rms === 'number') state.directVoiceLevel = visObj.rms;
+      },
       setSpeaking: function (active) {
         state.speaking = Boolean(active);
-        if (!state.speaking) state.activeBeatIndex = -1;
+        if (!state.speaking) {
+          state.activeBeatIndex = -1;
+          state.directVoiceLevel = -1;
+          state.directViseme = null;
+        }
       },
       triggerSpeech: function (text, durationMs, beats) {
         const toks = parseTextToVisemes(text);
@@ -2922,14 +2996,25 @@
         state.gpuMode = normalizeGpuMode(mode);
         if (apiRef.setGpuQuality) apiRef.setGpuQuality(state.gpuMode);
       },
+      setTheme: function (isDark) {
+        state.isDark = Boolean(isDark);
+        if (apiRef.setTheme) apiRef.setTheme(state.isDark);
+      },
       getGpuProfile: function () {
         return state.gpuProfile || cachedGpuProfile;
       },
-      lookAtProp: function (propKey) { if (apiRef.lookAtProp) apiRef.lookAtProp(propKey); },
+      lookAtProp: triggerPropFn,
+      triggerProp: triggerPropFn,
       loadGlbFile: function (file) {
         if (!file || typeof file.arrayBuffer !== 'function') return;
-        file.arrayBuffer().then(function (buf) {
-          if (apiRef.loadGlbBuffer) apiRef.loadGlbBuffer(buf);
+        file.arrayBuffer().then(async function (buf) {
+          if (!apiRef.loadGlbBuffer) return;
+          if (isRj3dHeader(buf)) {
+            const plain = await decryptRj3dBuffer(buf, opts.secureLoader);
+            apiRef.loadGlbBuffer(plain, true);
+          } else {
+            apiRef.loadGlbBuffer(buf, false);
+          }
         }).catch(function () {});
       },
       destroy: function () {
@@ -2940,8 +3025,8 @@
   }
 
   global.RJCLOUD_SKILLLAB_FX = {
-    version: '2027.93',
-    mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra',
+    version: ENGINE_VERSION,
+    mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra-rj3d-shield',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
   };
