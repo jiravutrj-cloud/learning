@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#eef2f7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) AI Brain 6.0 Ultimate + 3D Nicha & Rajavithi ICU Lounge v2027.161 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
-  <title>AI Skill Lab 10 สเต็ป (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
+  <meta name="description" content="AI Skill Lab 10 สเต็ป — กรณีศึกษาคุณฌิชา (ทีมสหวิชาชีพ) AI Brain 6.0 Ultimate + WebGPU skilllab-fx-engine.js v2027.163 | organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <title>AI Skill Lab 6.0 (คุณฌิชา • สหวิชาชีพ) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. Instant Theme & Language Sync + Safe Real-Host Module Loader -->
+  <!-- 1. Instant Theme & Language Sync + Real-Host AI Brain 6.0 Module Loader -->
   <script>
     (function () {
       window.__RJ_MODULE_VER = '2027147';
-      window.__RJ_UI_VER = '2027161';
+      window.__RJ_UI_VER = '2027163';
 
       try {
         var params = new URLSearchParams(window.location.search);
@@ -95,32 +95,38 @@
     }
   </script>
 
-  <!-- 3. Three.js r165 ESM Import Map for skilllab-fx-engine.js & Built-In 3D Stage -->
+  <!-- 3. Three.js r165 ESM Import Map (jsDelivr Fast CDN for skilllab-fx-engine.js WebGPU & Preview Stage) -->
   <script type="importmap">
   {
     "imports": {
-      "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+      "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
     }
   }
   </script>
 
-  <!-- 4. External skilllab-fx-engine.js Loader (Live Host) + Built-In Three.js r165 Nicha & Lounge Fallback -->
+  <!-- 4. Dedicated skilllab-fx-engine.js Loader (Live Host Priority 100% — Never Overwritten!) + Rich Preview Fallback -->
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
-    // Try loading dedicated external 3D engine on learn.coerj.com first
+    // On learn.coerj.com, ALWAYS await the real production skilllab-fx-engine.js (WebGPU + Full Indoor/Outdoor Scene + Eye Tracking)
     if (window.__RJ_IS_REAL_HOST) {
-      import('./skilllab-fx-engine.js?v=2027147')
+      window.__RJ_FX_READY_PROMISE = import('./skilllab-fx-engine.js?v=2027147')
         .then((mod) => {
           window.__RJ_EXTERNAL_FX_MOD = mod;
           if (!window.RJCLOUD_SKILLLAB_FX && mod) {
             window.RJCLOUD_SKILLLAB_FX = mod.default || mod;
           }
+          return window.RJCLOUD_SKILLLAB_FX || mod;
         })
-        .catch(() => {});
+        .catch((err) => {
+          console.warn('External skilllab-fx-engine.js failed to load:', err);
+          return null;
+        });
+    } else {
+      window.__RJ_FX_READY_PROMISE = Promise.resolve(null);
     }
 
     function createClockTexture() {
@@ -130,7 +136,6 @@
       const ctx = cv.getContext('2d');
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
-
       const draw = () => {
         if (!ctx) return;
         const now = new Date();
@@ -138,7 +143,7 @@
         const mm = String(now.getMinutes()).padStart(2, '0');
         ctx.fillStyle = '#080e1a';
         ctx.fillRect(0, 0, cv.width, cv.height);
-        ctx.strokeStyle = 'rgba(94, 234, 212, 0.38)';
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.42)';
         ctx.lineWidth = 8;
         ctx.strokeRect(10, 10, cv.width - 20, cv.height - 20);
         ctx.fillStyle = '#e0f2fe';
@@ -155,15 +160,20 @@
       return { tex, draw };
     }
 
-    function mountBuiltInNicha3DStage(opts) {
+    /* High-Quality Preview Fallback Stage (Used ONLY in Sandbox Preview or if external FX throws) */
+    function mountPreviewNicha3DStage(opts) {
       const hostEl = opts && (opts.hostEl || opts.container);
       if (!hostEl) return null;
 
       let disposed = false;
       let isDark = Boolean(opts && opts.isDark);
       let isTalking = false;
+      let isThinking = false;
+      let isListening = false;
       let targetEmotion = 'GRIEF';
+      let targetSecondary = null;
       let targetIntensity = 0.82;
+      let targetGazeMode = 'eye_contact';
       let headGesture = 'none';
       let gestureTimer = 0;
       let propTimer = 0;
@@ -174,13 +184,12 @@
       const h0 = Math.max(320, hostEl.clientHeight || window.innerHeight);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(isDark ? 0x101724 : 0xd8cfc4);
-      scene.fog = new THREE.FogExp2(isDark ? 0x101724 : 0xd8cfc4, 0.042);
+      scene.background = new THREE.Color(isDark ? 0x0b1222 : 0xcfe4f5);
+      scene.fog = new THREE.FogExp2(isDark ? 0x0b1222 : 0xd9e3ec, 0.022);
 
-      const camera = new THREE.PerspectiveCamera(34, w0 / h0, 0.1, 60);
-      const baseCamPos = new THREE.Vector3(0, 1.38, 2.42);
-      const baseLookAt = new THREE.Vector3(0, 1.15, 0);
-      camera.position.copy(baseCamPos);
+      const camera = new THREE.PerspectiveCamera(35, w0 / h0, 0.1, 120);
+      const baseLookAt = new THREE.Vector3(0, 1.18, 0);
+      camera.position.set(0, 1.38, 2.42);
       camera.lookAt(baseLookAt);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -194,154 +203,134 @@
       renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;';
       hostEl.appendChild(renderer.domElement);
 
-      /* Loading Pill while streaming 20MB GLB */
       const loadBadge = document.createElement('div');
       loadBadge.style.cssText =
-        'position:absolute;left:50%;top:118px;transform:translateX(-50%);z-index:14;' +
-        'padding:6px 14px;border-radius:9999px;background:rgba(10,15,26,0.58);' +
+        'position:absolute;left:50%;top:116px;transform:translateX(-50%);z-index:14;' +
+        'padding:6px 14px;border-radius:9999px;background:rgba(10,15,26,0.62);' +
         'backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.22);color:#e2e8f0;' +
         'font-size:11.5px;font-family:Inter,Anuphan,sans-serif;pointer-events:none;transition:opacity 0.35s ease;';
-      loadBadge.textContent = 'กำลังโหลดโมเดล 3 มิติคุณฌิชา...';
+      loadBadge.textContent = 'กำลังโหลดโมเดล 3 มิติคุณฌิชาและฉาก รพ.ราชวิถี...';
       hostEl.appendChild(loadBadge);
 
-      /* Dynamic Daylight / Evening Lighting Rig */
-      const hemiLight = new THREE.HemisphereLight(isDark ? 0x94a3b8 : 0xfff8ee, isDark ? 0x1e293b : 0x6b5a4e, isDark ? 0.72 : 1.18);
+      /* Lighting Rig */
+      const hemiLight = new THREE.HemisphereLight(isDark ? 0x8da4c8 : 0xfff8ee, isDark ? 0x162033 : 0x6b5a4e, isDark ? 0.72 : 1.18);
       scene.add(hemiLight);
-
-      const keyLight = new THREE.DirectionalLight(isDark ? 0xdbeafe : 0xfff5e4, isDark ? 1.05 : 1.55);
-      keyLight.position.set(1.8, 3.2, 2.8);
+      const keyLight = new THREE.DirectionalLight(isDark ? 0xdbeafe : 0xfff4e0, isDark ? 1.05 : 1.55);
+      keyLight.position.set(2.2, 3.6, 2.8);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.bias = -0.0005;
       scene.add(keyLight);
-
-      const warmFill = new THREE.PointLight(0xffd7a8, isDark ? 0.95 : 0.75, 12);
-      warmFill.position.set(-1.6, 1.9, 1.6);
+      const warmFill = new THREE.PointLight(0xffd7a8, isDark ? 1.05 : 0.75, 12);
+      warmFill.position.set(-1.6, 1.9, 1.5);
       scene.add(warmFill);
-
-      const rimLight = new THREE.DirectionalLight(isDark ? 0x5eead4 : 0xe0f2fe, isDark ? 0.65 : 0.45);
+      const rimLight = new THREE.DirectionalLight(isDark ? 0x5eead4 : 0xe0f2fe, isDark ? 0.72 : 0.45);
       rimLight.position.set(-1.5, 2.4, -2.2);
       scene.add(rimLight);
 
-      /* Rajavithi ICU Family Consultation Lounge Architecture */
+      /* Indoor Rajavithi ICU Lounge + Window Frame Opening to Outdoor Bangkok Skyline */
       const roomGroup = new THREE.Group();
       scene.add(roomGroup);
 
-      const floorMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(12, 12),
-        new THREE.MeshStandardMaterial({ color: 0xb9a896, roughness: 0.78, metalness: 0.04 })
-      );
+      const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ color: 0xb9a896, roughness: 0.78 }));
       floorMesh.rotation.x = -Math.PI / 2;
       floorMesh.receiveShadow = true;
       roomGroup.add(floorMesh);
 
-      const backWall = new THREE.Mesh(
-        new THREE.PlaneGeometry(10, 5.2),
-        new THREE.MeshStandardMaterial({ color: 0xded5c8, roughness: 0.88 })
-      );
-      backWall.position.set(0, 2.6, -1.35);
-      backWall.receiveShadow = true;
-      roomGroup.add(backWall);
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xded5c8, roughness: 0.88 });
+      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.2), wallMat);
+      leftWall.position.set(-2.3, 2.6, -1.35);
+      roomGroup.add(leftWall);
+
+      const lowerWall = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.25), wallMat);
+      lowerWall.position.set(1.8, 0.62, -1.35);
+      roomGroup.add(lowerWall);
 
       const slatMat = new THREE.MeshStandardMaterial({ color: 0xcabca9, roughness: 0.72 });
       for (let i = 0; i < 16; i++) {
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.045, 0.03), slatMat);
-        slat.position.set(0, 0.35 + i * 0.22, -1.32);
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.045, 0.03), slatMat);
+        slat.position.set(-2.1, 0.35 + i * 0.22, -1.32);
         roomGroup.add(slat);
       }
 
-      /* Live Digital Wall Clock ("HH:MM • RAJAVITHI ICU LOUNGE") */
-      const clockObj = createClockTexture();
-      const clockFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(0.58, 0.30, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.4 })
-      );
-      clockFrame.position.set(-0.74, 1.50, -1.29);
-      roomGroup.add(clockFrame);
+      /* Outdoor Bangkok Scene (Victory Monument, BTS Skytrain Track & Train, Baiyoke II Tower) */
+      const outdoorGroup = new THREE.Group();
+      scene.add(outdoorGroup);
 
-      const clockFace = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.53, 0.25),
-        new THREE.MeshBasicMaterial({ map: clockObj.tex })
-      );
-      clockFace.position.set(-0.74, 1.50, -1.268);
+      const skyBackdropMat = new THREE.MeshBasicMaterial({ color: isDark ? 0x0b1429 : 0x9ec9ed });
+      const skyBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(36, 18), skyBackdropMat);
+      skyBackdrop.position.set(2, 5.5, -18);
+      outdoorGroup.add(skyBackdrop);
+
+      const bldgMat = new THREE.MeshStandardMaterial({ color: isDark ? 0x18253d : 0x95adc4, roughness: 0.7 });
+      // Baiyoke II Silhouette
+      const baiyoke = new THREE.Mesh(new THREE.BoxGeometry(1.4, 7.6, 1.2), bldgMat);
+      baiyoke.position.set(4.8, 3.8, -14);
+      outdoorGroup.add(baiyoke);
+      const baiyokeSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 1.8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      baiyokeSpire.position.set(4.8, 8.5, -14);
+      outdoorGroup.add(baiyokeSpire);
+
+      // Victory Monument Obelisk
+      const monumentBase = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 0.8, 12), bldgMat);
+      monumentBase.position.set(1.3, 0.4, -10.5);
+      outdoorGroup.add(monumentBase);
+      const monumentSpire = new THREE.Mesh(new THREE.ConeGeometry(0.32, 3.2, 8), new THREE.MeshStandardMaterial({ color: isDark ? 0x384b6b : 0xdcd4c6, roughness: 0.6 }));
+      monumentSpire.position.set(1.3, 2.3, -10.5);
+      outdoorGroup.add(monumentSpire);
+
+      // BTS Elevated Track & Animated Train
+      const btsTrack = new THREE.Mesh(new THREE.BoxGeometry(22, 0.22, 0.7), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
+      btsTrack.position.set(1.5, 1.65, -7.2);
+      outdoorGroup.add(btsTrack);
+
+      const btsTrain = new THREE.Group();
+      const btsBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.38, 0.34), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }));
+      const btsStripe = new THREE.Mesh(new THREE.BoxGeometry(2.82, 0.08, 0.35), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
+      btsTrain.add(btsBody, btsStripe);
+      btsTrain.position.set(-6, 1.98, -7.2);
+      outdoorGroup.add(btsTrain);
+
+      /* Digital Wall Clock */
+      const clockObj = createClockTexture();
+      const clockFrame = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.30, 0.04), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35 }));
+      clockFrame.position.set(-0.78, 1.54, -1.29);
+      roomGroup.add(clockFrame);
+      const clockFace = new THREE.Mesh(new THREE.PlaneGeometry(0.53, 0.25), new THREE.MeshBasicMaterial({ map: clockObj.tex }));
+      clockFace.position.set(-0.78, 1.54, -1.268);
       roomGroup.add(clockFace);
       const clockInterval = window.setInterval(clockObj.draw, 15000);
 
-      /* Deep Espresso Leather Armchair */
-      const leatherMat = new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.52, metalness: 0.06 });
-      const chairGroup = new THREE.Group();
+      /* Leather Armchair, Table, Tissue Box, Coffee */
+      const leatherMat = new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.52 });
       const seatBase = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.44, 0.86), leatherMat);
       seatBase.position.set(0, 0.22, -0.08);
-      seatBase.castShadow = true;
-      seatBase.receiveShadow = true;
-      chairGroup.add(seatBase);
-
+      roomGroup.add(seatBase);
       const backRest = new THREE.Mesh(new THREE.BoxGeometry(1.20, 1.06, 0.22), leatherMat);
       backRest.position.set(0, 0.86, -0.44);
-      backRest.castShadow = true;
-      backRest.receiveShadow = true;
-      chairGroup.add(backRest);
+      roomGroup.add(backRest);
 
-      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 0.82), leatherMat);
-      armL.position.set(-0.56, 0.52, -0.06);
-      armL.castShadow = true;
-      chairGroup.add(armL);
-
-      const armR = armL.clone();
-      armR.position.x = 0.56;
-      chairGroup.add(armR);
-      roomGroup.add(chairGroup);
-
-      /* Foreground Oak Table + Tissue Box + Warm Coffee Cup */
-      const tableTop = new THREE.Mesh(
-        new THREE.BoxGeometry(1.35, 0.06, 0.62),
-        new THREE.MeshStandardMaterial({ color: 0xd9cbb8, roughness: 0.62 })
-      );
+      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.06, 0.62), new THREE.MeshStandardMaterial({ color: 0xd9cbb8, roughness: 0.62 }));
       tableTop.position.set(0.12, 0.46, 0.92);
-      tableTop.receiveShadow = true;
       roomGroup.add(tableTop);
 
       const tissueGroup = new THREE.Group();
       tissueGroup.position.set(0.38, 0.54, 0.88);
-      const tissueBox = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.10, 0.14),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42 })
-      );
-      tissueBox.castShadow = true;
-      tissueGroup.add(tissueBox);
-      const tissuePeak = new THREE.Mesh(
-        new THREE.ConeGeometry(0.065, 0.12, 4),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })
-      );
-      tissuePeak.position.set(0, 0.10, 0);
-      tissuePeak.rotation.y = 0.5;
-      tissueGroup.add(tissuePeak);
+      tissueGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42 })));
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.12, 4), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }));
+      peak.position.set(0, 0.10, 0);
+      tissueGroup.add(peak);
       roomGroup.add(tissueGroup);
 
       const coffeeGroup = new THREE.Group();
       coffeeGroup.position.set(-0.22, 0.53, 0.92);
-      const mug = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.038, 0.09, 20),
-        new THREE.MeshStandardMaterial({ color: 0xfffdf7, roughness: 0.25 })
-      );
-      mug.castShadow = true;
-      coffeeGroup.add(mug);
-      const coffeeLiquid = new THREE.Mesh(
-        new THREE.CircleGeometry(0.040, 18),
-        new THREE.MeshStandardMaterial({ color: 0x4b2e1e, roughness: 0.18 })
-      );
-      coffeeLiquid.rotation.x = -Math.PI / 2;
-      coffeeLiquid.position.y = 0.038;
-      coffeeGroup.add(coffeeLiquid);
+      coffeeGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.09, 20), new THREE.MeshStandardMaterial({ color: 0xfffdf7, roughness: 0.25 })));
       roomGroup.add(coffeeGroup);
 
-      /* Load Nicha 3D GLB Model */
+      /* Load Nicha 3D GLB + Bone / Morph Rig (Camera Eye-Tracking + Gaze Aversion + Thinking) */
       const nichaRoot = new THREE.Group();
       scene.add(nichaRoot);
 
-      let mixer = null;
-      let headBone = null;
-      let spineBone = null;
+      let mixer = null, headBone = null, neckBone = null, spineBone = null, eyeLBone = null, eyeRBone = null;
       const morphMeshes = [];
 
       const gltfLoader = new GLTFLoader();
@@ -363,37 +352,33 @@
           if (obj.isMesh) {
             obj.castShadow = true;
             obj.receiveShadow = true;
-            if (obj.morphTargetDictionary && obj.morphTargetInfluences) {
-              morphMeshes.push(obj);
-            }
+            if (obj.morphTargetDictionary && obj.morphTargetInfluences) morphMeshes.push(obj);
           }
           if (obj.isBone) {
             const n = String(obj.name || '').toLowerCase();
             if (!headBone && /head/.test(n) && !/end|top/.test(n)) headBone = obj;
+            else if (!neckBone && /neck/.test(n)) neckBone = obj;
             else if (!spineBone && /spine2|chest|upperchest|spine/.test(n)) spineBone = obj;
+            else if (!eyeLBone && /lefteye|eye_l|eye\.l/.test(n)) eyeLBone = obj;
+            else if (!eyeRBone && /righteye|eye_r|eye\.r/.test(n)) eyeRBone = obj;
           }
         });
-
         const box = new THREE.Box3().setFromObject(model);
         const size = new THREE.Vector3();
         box.getSize(size);
-        const sc = 1.48 / Math.max(0.01, size.y);
-        model.scale.setScalar(sc);
-
+        model.scale.setScalar(1.48 / Math.max(0.01, size.y));
         const box2 = new THREE.Box3().setFromObject(model);
-        const center2 = new THREE.Vector3();
-        box2.getCenter(center2);
-        model.position.x -= center2.x;
-        model.position.z -= center2.z + 0.04;
+        const c2 = new THREE.Vector3();
+        box2.getCenter(c2);
+        model.position.x -= c2.x;
+        model.position.z -= c2.z + 0.04;
         model.position.y -= box2.min.y - 0.14;
-
         nichaRoot.add(model);
 
         if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
           mixer = new THREE.AnimationMixer(model);
           mixer.clipAction(gltf.animations[0]).play();
         }
-
         loadBadge.style.opacity = '0';
         setTimeout(() => { if (loadBadge.parentNode) loadBadge.parentNode.removeChild(loadBadge); }, 420);
       }
@@ -401,7 +386,7 @@
       function tryLoadGlb(idx) {
         if (disposed || idx >= modelCandidates.length) {
           loadBadge.textContent = 'ห้องรับรองญาติ 3 มิติพร้อมใช้งาน';
-          setTimeout(() => { loadBadge.style.opacity = '0'; }, 1600);
+          setTimeout(() => { loadBadge.style.opacity = '0'; }, 1400);
           return;
         }
         gltfLoader.load(
@@ -409,8 +394,7 @@
           attachLoadedNicha,
           (xhr) => {
             if (xhr && xhr.total > 0) {
-              const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
-              loadBadge.textContent = 'กำลังโหลดโมเดล 3 มิติคุณฌิชา... ' + pct + '%';
+              loadBadge.textContent = 'กำลังโหลดโมเดล 3 มิติคุณฌิชา... ' + Math.min(99, Math.round((xhr.loaded / xhr.total) * 100)) + '%';
             }
           },
           () => { tryLoadGlb(idx + 1); }
@@ -418,7 +402,7 @@
       }
       tryLoadGlb(0);
 
-      /* Gentle Orbit Look-Around (Preserves Mobile Pinch-Zoom) */
+      /* Camera Orbit (Tracks Nicha Gaze Toward Camera) */
       let targetYaw = 0, targetPitch = 0, curYaw = 0, curPitch = 0;
       let dragging = false, lastX = 0, lastY = 0;
       const onPtrDown = (ev) => {
@@ -427,11 +411,10 @@
       };
       const onPtrMove = (ev) => {
         if (!dragging) return;
-        const dx = ev.clientX - lastX;
-        const dy = ev.clientY - lastY;
+        const dx = ev.clientX - lastX, dy = ev.clientY - lastY;
         lastX = ev.clientX; lastY = ev.clientY;
-        targetYaw = Math.max(-0.38, Math.min(0.38, targetYaw - dx * 0.0025));
-        targetPitch = Math.max(-0.16, Math.min(0.18, targetPitch - dy * 0.002));
+        targetYaw = Math.max(-0.55, Math.min(0.55, targetYaw - dx * 0.0028));
+        targetPitch = Math.max(-0.18, Math.min(0.22, targetPitch - dy * 0.0022));
       };
       const onPtrUp = () => { dragging = false; };
       renderer.domElement.addEventListener('pointerdown', onPtrDown, { passive: true });
@@ -458,14 +441,15 @@
 
       const applyThemeTo3D = (darkFlag) => {
         isDark = Boolean(darkFlag);
-        const bgCol = isDark ? 0x101724 : 0xd8cfc4;
+        const bgCol = isDark ? 0x0b1222 : 0xcfe4f5;
         scene.background = new THREE.Color(bgCol);
-        scene.fog = new THREE.FogExp2(bgCol, 0.042);
+        scene.fog = new THREE.FogExp2(bgCol, 0.022);
+        skyBackdropMat.color.setHex(isDark ? 0x0b1429 : 0x9ec9ed);
         renderer.toneMappingExposure = isDark ? 0.96 : 1.12;
         hemiLight.intensity = isDark ? 0.72 : 1.18;
         keyLight.intensity = isDark ? 1.05 : 1.55;
-        warmFill.intensity = isDark ? 0.98 : 0.72;
-        rimLight.intensity = isDark ? 0.68 : 0.42;
+        warmFill.intensity = isDark ? 1.05 : 0.75;
+        rimLight.intensity = isDark ? 0.72 : 0.45;
       };
 
       const onResize = () => {
@@ -487,28 +471,64 @@
         rafId = requestAnimationFrame(animate);
         const dt = Math.min(0.05, clock.getDelta());
         const t = clock.elapsedTime;
-
         if (mixer) mixer.update(dt);
+
+        // Animate BTS Skytrain gliding past Victory Monument window
+        btsTrain.position.x = ((t * 1.45) % 24) - 10;
 
         curYaw += (targetYaw - curYaw) * 0.08;
         curPitch += (targetPitch - curPitch) * 0.08;
-        const radius = 2.42;
-        camera.position.x = Math.sin(curYaw) * radius;
-        camera.position.z = Math.cos(curYaw) * radius;
+        camera.position.x = Math.sin(curYaw) * 2.42;
+        camera.position.z = Math.cos(curYaw) * 2.42;
         camera.position.y = 1.38 + curPitch;
         camera.lookAt(baseLookAt);
 
         if (spineBone) spineBone.rotation.x = Math.sin(t * 1.45) * 0.016;
+
+        // Camera Eye-Tracking, Gaze Aversion, Thinking & Listening Head Dynamics
+        let desiredHeadYaw = curYaw * 0.55;
+        let desiredHeadPitch = -curPitch * 0.35;
+        let desiredHeadRoll = 0;
+
+        if (isThinking) {
+          desiredHeadYaw += 0.16;
+          desiredHeadPitch -= 0.07;
+          desiredHeadRoll = 0.06;
+        } else if (targetGazeMode === 'avert_down') {
+          desiredHeadYaw *= 0.25;
+          desiredHeadPitch += 0.20;
+        } else if (targetGazeMode === 'avert_side') {
+          desiredHeadYaw += 0.28;
+          desiredHeadPitch += 0.04;
+        } else if (targetGazeMode === 'stare_intense') {
+          desiredHeadYaw = curYaw * 0.85;
+          desiredHeadPitch -= 0.05;
+        } else if (isListening) {
+          desiredHeadPitch += Math.sin(t * 2.4) * 0.035;
+        }
+
+        if (targetEmotion === 'GRIEF' && targetGazeMode !== 'stare_intense') desiredHeadPitch += 0.06;
+
+        if (gestureTimer > 0) {
+          gestureTimer = Math.max(0, gestureTimer - dt);
+          if (headGesture.indexOf('nod') !== -1) desiredHeadPitch += Math.sin(t * 5.8) * 0.09;
+          else if (headGesture.indexOf('shake') !== -1) desiredHeadYaw += Math.sin(t * 7.2) * 0.11;
+          else if (headGesture === 'tilt') desiredHeadRoll += 0.10;
+          else if (headGesture === 'sigh_drop') desiredHeadPitch += 0.14;
+        }
+
         if (headBone) {
-          let gYaw = Math.sin(t * 0.55) * 0.04;
-          let gPitch = targetEmotion === 'GRIEF' ? 0.08 : (targetEmotion === 'ANGRY' ? -0.04 : 0.02);
-          if (gestureTimer > 0) {
-            gestureTimer = Math.max(0, gestureTimer - dt);
-            if (headGesture.indexOf('nod') !== -1) gPitch += Math.sin(t * 6.0) * 0.09;
-            else if (headGesture.indexOf('shake') !== -1) gYaw += Math.sin(t * 7.5) * 0.11;
-          }
-          headBone.rotation.y += (gYaw - headBone.rotation.y) * 0.08;
-          headBone.rotation.x += (gPitch - headBone.rotation.x) * 0.08;
+          headBone.rotation.y += (desiredHeadYaw - headBone.rotation.y) * 0.07;
+          headBone.rotation.x += (desiredHeadPitch - headBone.rotation.x) * 0.07;
+          headBone.rotation.z += (desiredHeadRoll - headBone.rotation.z) * 0.07;
+        }
+        if (eyeLBone && eyeRBone) {
+          const eyeY = targetGazeMode === 'avert_side' ? 0.24 : (curYaw * 0.35);
+          const eyeX = targetGazeMode === 'avert_down' ? 0.22 : (isThinking ? -0.14 : 0);
+          eyeLBone.rotation.y += (eyeY - eyeLBone.rotation.y) * 0.12;
+          eyeRBone.rotation.y += (eyeY - eyeRBone.rotation.y) * 0.12;
+          eyeLBone.rotation.x += (eyeX - eyeLBone.rotation.x) * 0.12;
+          eyeRBone.rotation.x += (eyeX - eyeRBone.rotation.x) * 0.12;
         }
 
         if (propTimer > 0) {
@@ -520,15 +540,18 @@
 
         blinkTimer -= dt;
         const blinking = blinkTimer <= 0.14;
-        if (blinkTimer <= 0) blinkTimer = 2.6 + Math.random() * 2.8;
+        if (blinkTimer <= 0) blinkTimer = 2.5 + Math.random() * 2.6;
         setMorph(['eyeblink', 'blink'], blinking ? 0.92 : 0.0);
 
-        const griefW = (targetEmotion === 'GRIEF' || targetEmotion === 'CONFUSED') ? 0.65 * targetIntensity : 0.08;
-        const angryW = targetEmotion === 'ANGRY' ? 0.60 * targetIntensity : 0.0;
+        const griefW = (targetEmotion === 'GRIEF' || targetEmotion === 'CONFUSED' || targetSecondary === 'GRIEF') ? 0.65 * targetIntensity : 0.06;
+        const angryW = targetEmotion === 'ANGRY' ? 0.62 * targetIntensity : 0.0;
+        const thinkW = (isThinking || targetEmotion === 'THINKING') ? 0.48 : 0.0;
         const calmW = (targetEmotion === 'CALM' || targetEmotion === 'PEACEFUL') ? 0.35 * targetIntensity : 0.0;
-        setMorph(['browinnerup', 'sad', 'frown'], griefW);
+        setMorph(['browinnerup', 'sad', 'frown'], griefW + thinkW * 0.4);
         setMorph(['browdown', 'angry'], angryW);
         setMorph(['mouthsmile', 'smile'], calmW);
+        setMorph(['eyelookdown'], targetGazeMode === 'avert_down' ? 0.72 : 0.0);
+        setMorph(['eyelookup'], isThinking ? 0.45 : 0.0);
 
         let talkAmp = 0;
         if (isTalking) {
@@ -545,12 +568,16 @@
         setAffect: (aff) => {
           if (!aff) return;
           if (aff.emotion) targetEmotion = String(aff.emotion).toUpperCase();
+          if (aff.secondaryEmotion !== undefined) targetSecondary = aff.secondaryEmotion;
           if (typeof aff.intensity === 'number') targetIntensity = aff.intensity;
+          if (aff.gazeMode) targetGazeMode = String(aff.gazeMode);
           if (aff.headGesture && aff.headGesture !== 'none') {
             headGesture = String(aff.headGesture);
-            gestureTimer = 1.6;
+            gestureTimer = 1.8;
           }
         },
+        setThinking: (flag) => { isThinking = Boolean(flag); },
+        setListening: (flag) => { isListening = Boolean(flag); },
         setTalking: (flag) => { isTalking = Boolean(flag); },
         setTheme: applyThemeTo3D,
         triggerProp: (kind) => { activeProp = String(kind || ''); propTimer = 2.2; },
@@ -569,14 +596,10 @@
       };
     }
 
-    window.__RJ_BUILTIN_NICHA_FX = { mount: mountBuiltInNicha3DStage };
+    window.__RJ_BUILTIN_NICHA_FX = { mount: mountPreviewNicha3DStage };
   </script>
 
-  <!-- 5. React 18 UMD (Zero-Babel Instant Boot with Dual-CDN Fallback) -->
-  <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
-
-  <!-- 6. Complete Self-Contained Apple Ceramic Frameless CSS (Zero External CSS Dependency) -->
+  <!-- 5. Complete Self-Contained Apple Ceramic Frameless CSS -->
   <style>
     :root, html[data-theme="light"] {
       --bg-base: #eef2f7;
@@ -669,7 +692,7 @@
     .orb-jade { top: -12%; left: -8%; width: 46vw; height: 46vw; max-width: 560px; max-height: 560px; background: radial-gradient(circle, rgba(45, 212, 191, 0.18) 0%, transparent 72%); }
     .orb-gold { top: 28%; right: -12%; width: 42vw; height: 42vw; max-width: 520px; max-height: 520px; background: radial-gradient(circle, rgba(251, 191, 36, 0.15) 0%, transparent 72%); }
 
-    /* Website-Exact Header Bar, Sliding TH | EN Switch & Sparkle Sun–Moon Theme Switch */
+    /* Website-Exact Header Bar, Sliding TH | EN Switch & Sparkle Sun–Moon Switch */
     .glass-nav {
       background: var(--nav-bg);
       backdrop-filter: blur(22px) saturate(170%);
@@ -771,10 +794,14 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       background: rgba(255, 255, 255, 0.80); color: var(--text-main);
       border: 1px solid var(--border); box-shadow: var(--shadow-out);
-      cursor: pointer; touch-action: manipulation; transition: transform 0.16s ease, color 0.16s ease;
+      cursor: pointer; touch-action: manipulation; transition: transform 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
     html[data-theme="dark"] .neu-btn { background: rgba(20, 29, 46, 0.82); }
     .neu-btn:hover:not(:disabled) { transform: translateY(-1px); color: var(--accent-teal); }
+    .neu-btn.is-picked {
+      background: linear-gradient(180deg, #fffdf7 0%, #fbf0df 100%);
+      color: #1c1917 !important; font-weight: 600; border-color: rgba(161, 98, 7, 0.42);
+    }
 
     /* Mode Selector (High-Contrast Text Independent of OS Dark Mode) */
     .mode-seg-wrap {
@@ -817,25 +844,25 @@
 
     /* 3D Consultation Room HUD & Reliable Fold/Expand Dock */
     .stage-bg-fallback { background: radial-gradient(ellipse 80% 70% at 50% 35%, #2a2420 0%, #141720 100%); }
-    .top-scrim { background: linear-gradient(180deg, rgba(10, 14, 22, 0.52) 0%, rgba(10, 14, 22, 0.14) 60%, transparent 100%); }
-    .corner-scrim { background: radial-gradient(ellipse 72% 58% at 80% 90%, rgba(8, 12, 22, 0.72) 0%, rgba(8, 12, 22, 0.34) 52%, transparent 82%); }
+    .top-scrim { background: linear-gradient(180deg, rgba(10, 14, 22, 0.54) 0%, rgba(10, 14, 22, 0.14) 60%, transparent 100%); }
+    .corner-scrim { background: radial-gradient(ellipse 72% 58% at 80% 90%, rgba(8, 12, 22, 0.72) 0%, rgba(8, 12, 22, 0.34) 52%, transparent 82%); transition: opacity 0.3s ease; }
 
     .vision-pill {
       display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px;
-      background: rgba(10, 15, 26, 0.48); backdrop-filter: blur(14px) saturate(145%); -webkit-backdrop-filter: blur(14px) saturate(145%);
+      background: rgba(10, 15, 26, 0.50); backdrop-filter: blur(14px) saturate(145%); -webkit-backdrop-filter: blur(14px) saturate(145%);
       border: 1px solid rgba(255, 255, 255, 0.18); color: #f8fafc; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
     }
     .vision-action-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       min-height: 36px; padding: 5px 12px; border-radius: 9999px;
-      border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(10, 15, 26, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(10, 15, 26, 0.50);
       backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
       color: #f8fafc; font-size: 12px; font-weight: 500; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
       cursor: pointer; touch-action: manipulation; transition: transform 0.16s ease, background-color 0.18s ease;
     }
-    .vision-action-btn:hover:not(:disabled) { background: rgba(15, 23, 42, 0.68); }
+    .vision-action-btn:hover:not(:disabled) { background: rgba(15, 23, 42, 0.70); }
     .vision-action-btn.is-active {
-      background: linear-gradient(180deg, rgba(255, 253, 247, 0.95) 0%, rgba(251, 240, 223, 0.92) 100%);
+      background: linear-gradient(180deg, rgba(255, 253, 247, 0.96) 0%, rgba(251, 240, 223, 0.94) 100%);
       border-color: #ffffff; color: #1c1917; text-shadow: none; font-weight: 600;
     }
 
@@ -853,7 +880,7 @@
       pointer-events: none !important;
     }
     .vision-dock-card {
-      background: linear-gradient(180deg, rgba(10, 15, 26, 0.20) 0%, rgba(8, 12, 22, 0.72) 100%);
+      background: linear-gradient(180deg, rgba(10, 15, 26, 0.20) 0%, rgba(8, 12, 22, 0.74) 100%);
       backdrop-filter: blur(14px) saturate(135%); -webkit-backdrop-filter: blur(14px) saturate(135%);
       border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 26px; color: #f8fafc;
       user-select: text; -webkit-user-select: text;
@@ -885,7 +912,7 @@
 
     .vision-composer {
       padding: 5px 6px 5px 8px; border-radius: 9999px;
-      background: rgba(10, 15, 26, 0.62); border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(10, 15, 26, 0.64); border: 1px solid rgba(255, 255, 255, 0.28);
     }
     .vision-send-btn {
       width: 36px; height: 36px; border-radius: 9999px; border: 1px solid #ffffff;
@@ -893,38 +920,79 @@
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .vision-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen">
-  <div id="skillLabRoot">
-    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Inter,Anuphan,sans-serif;font-size:14px;color:#0f766e;">
-      กำลังเตรียมห้องฝึก 3 มิติ AI Skill Lab...
-    </div>
+
+  <!-- PHASE 1: APPLE CERAMIC FRAMELESS BRIEFING -->
+  <div id="viewBriefing" class="min-h-screen relative flex flex-col"></div>
+
+  <!-- PHASE 2: PERSISTENT 3D CONSULTATION ROOM (3D CANVAS NEVER WIPED ON CHAT UPDATES) -->
+  <div id="viewRoom" class="hidden fixed inset-0 overflow-hidden stage-bg-fallback">
+    <div id="room3DStageHost" class="absolute inset-0 z-0 w-full h-full"></div>
+    <div class="top-scrim absolute inset-x-0 top-0 h-36 z-10 pointer-events-none"></div>
+    <div id="roomCornerScrim" class="corner-scrim absolute inset-0 z-10 pointer-events-none opacity-100"></div>
+
+    <!-- Top HUD Controls (Font A/A+/A++ & Sparkle Theme Switch Outside • 🔄 & ⚙️ Removed) -->
+    <header id="roomTopHud" class="fixed top-0 left-0 right-0 z-20 px-3 sm:px-5 pt-safe space-y-2"></header>
+
+    <!-- Pull-Tab (Visible ONLY When Dock Is Collapsed) -->
+    <button id="roomPullTab" type="button" class="hidden fixed right-3.5 bottom-5 z-40 vision-action-btn is-active px-4 py-2.5 text-xs shadow-xl"></button>
+
+    <!-- Frameless Conversation Dock (Persistent Form Keeps Mobile Keyboard Open) -->
+    <aside id="roomDockPanel" class="dock-panel vision-dock-card fixed right-3 sm:right-6 bottom-3 sm:bottom-5 z-30 w-[min(94vw,440px)] max-h-[78vh] p-3.5 flex flex-col gap-2.5 pb-safe">
+      <div id="dockHeaderSlot"></div>
+      <div id="dockContentSlot" class="flex flex-col gap-2 overflow-y-auto"></div>
+      <form id="dockComposerForm" class="vision-composer flex items-center gap-1.5">
+        <button id="roomMicBtn" type="button" class="hud-btn !min-h-[34px] !w-[34px] !p-0" title="Voice input">🎙️</button>
+        <input id="roomChatInput" type="text" autocomplete="off" placeholder="แนะนำชื่อและอาชีพของคุณ..." class="flex-1 min-w-0 bg-transparent border-0 text-white text-sm outline-none px-1.5" />
+        <button id="roomSendBtn" type="submit" disabled class="vision-send-btn">↑</button>
+      </form>
+      <div id="dockFinishRow" class="hidden flex justify-end"></div>
+    </aside>
   </div>
 
+  <!-- PHASE 3: 5-AXIS OSCE DEBRIEF & TIME-TRAVEL REPLAY -->
+  <div id="viewResult" class="hidden min-h-screen relative flex flex-col"></div>
+
+  <!-- FLOATING TOAST -->
+  <div id="labToast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 vision-pill px-4 py-2 text-xs opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
   <!-- ========================================================================
-       AI SKILL LAB 10-STEP APPLICATION (ZERO-BABEL • COMPLETE PRODUCTION)
+       AI SKILL LAB 6.0 ULTIMATE RUNTIME (ZERO-DEPENDENCY • FULL BRAIN 6.0 + FX)
        ======================================================================== -->
   <script>
     (function () {
       'use strict';
 
       var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+      var LEGACY_GAS_URL = 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
       var HIST_KEY = 'rjcloud_skilllab_history_v2';
       var USER_KEYS = ['rjcloud_user_v2', 'rjcloud_organ_state_v2027'];
 
-      /* Built-in 10-Step Nicha Fallback (Auto-upgraded by skilllab-scenario-data.js & skilllab-ai-brain.js on live host) */
+      var ROLES = [
+        { id: 'tc_nurse', th: 'พยาบาล TC', en: 'Transplant Coord.', addrTH: 'คุณพยาบาล', addrEN: 'Nurse' },
+        { id: 'icu_nurse', th: 'พยาบาล ICU/ER', en: 'ICU / ER Nurse', addrTH: 'คุณพยาบาล', addrEN: 'Nurse' },
+        { id: 'doctor', th: 'แพทย์', en: 'Physician', addrTH: 'คุณหมอ', addrEN: 'Doctor' },
+        { id: 'other_mdt', th: 'สหวิชาชีพ', en: 'Allied Health', addrTH: 'คุณเจ้าหน้าที่', addrEN: 'Clinician' }
+      ];
+
       var LOCAL_STEPS = [
-        { step: 1, emotion: 'GRIEF', cueTH: 'ก้มหน้าร้องไห้สะอื้นเบาๆ ไหล่สั่น มือเย็นกำกระดาษทิชชู่ซับน้ำตา ขอบตาแดงก่ำ เสียงสั่นเครือด้วยความโศกเศร้า', cueEN: 'Head bowed, shoulders trembling gently, clutching a tissue with reddened eyes', lineTH: 'ฮึก... คุณคือใครคะ... เมื่อกี้พยาบาลหน้าห้อง ICU บอกให้ณิชามานั่งรอตรงนี้ พี่ภัทรเป็นยังไงบ้างคะ เมื่อเช้าพี่เขายังยิ้มบอกลาณิชาไปทำงานอยู่เลย แค่ข้ามถนนหน้าออฟฟิศเอง ทำไมรถยนต์ต้องมาชนพี่เขาแรงขนาดนี้คะ?', lineEN: 'Who are you? The ICU nurse asked me to wait here... How is Pat? He smiled goodbye to me just this morning...', hintTH: 'แนะนำชื่อและบทบาทอาชีพของตนเองให้ชัดเจน แสดงความเสียใจอย่างอบอุ่น และรับฟังความโศกเศร้าของณิชาก่อน (ยังไม่เปิดเรื่องบริจาคอวัยวะ)', hintEN: 'Introduce your name and clinical role warmly, express empathy, and listen first (do not raise donation yet).' },
-        { step: 2, emotion: 'CONFUSED', cueTH: 'เงยหน้ามองทั้งน้ำตา แววตาสับสนและหวาดหวั่น', cueEN: 'Looking up through tears with deep confusion', lineTH: 'เมื่อกี้คุณหมอในห้อง ICU บอกว่า “สมองตาย” ค่ะ... ตกลงพี่ภัทรแค่หลับลึกเหมือนคนโคม่าที่ยังมีโอกาสฟื้นใช่ไหมคะ?', lineEN: 'The ICU doctor said “brain death”... Does that mean Pat is just in a deep coma and might wake up?', hintTH: 'สะท้อนความสับสนอย่างอ่อนโยนและเตรียมอธิบายความแตกต่างระหว่างภาวะสมองตายกับโคม่าด้วยภาษาคนทั่วไป', hintEN: 'Validate her confusion and prepare to explain brain death vs. coma in plain language.' },
-        { step: 3, emotion: 'CONFUSED', cueTH: 'ยกมือกุมหน้าอก เสียงสั่นเครือด้วยความหวังริบหรี่', cueEN: 'Holding her chest, voice trembling with fragile hope', lineTH: 'แต่เมื่อกี้ณิชาจับมือพี่ภัทร ตัวพี่เขายังอุ่นๆ หน้าอกยังขยับขึ้นลงอยู่เลยนะคะ... ถ้าหัวใจยังเต้นอยู่ แปลว่าพี่เขายังไม่ตายใช่ไหมคะ?', lineEN: 'His hands still feel warm and his chest is rising... If his heart is still beating, he is still alive, right?', hintTH: 'อธิบายอย่างอ่อนโยนว่าก้านสมองหยุดทำงานถาวร (เสียชีวิตแล้ว) เครื่องช่วยหายใจเพียงเป่าลมให้หน้าอกขยับและประคองหัวใจชั่วคราว', hintEN: 'Gently explain that brainstem function permanently stopped (true death); the ventilator only moves his chest temporarily.' },
-        { step: 4, emotion: 'GRIEF', cueTH: 'ซบใบหน้าลงกับฝ่ามือ ไหล่สั่นสะอื้นหนัก', cueEN: 'Burying her face in her hands, sobbing quietly', lineTH: 'ฮึก... แปลว่าพี่ภัทรจะไม่มีวันตื่นขึ้นมาคุยกับณิชาอีกแล้วจริงๆ เหรอคะ... ณิชาทำใจไม่ทันเลยค่ะ...', lineEN: 'So Pat is truly never going to wake up again... I cannot bear this...', hintTH: 'ใช้หลัก Decoupling: กดปุ่ม “🤫 เงียบ” ให้พื้นที่คุณฌิชาร้องไห้ อยู่เคียงข้างอย่างสงบ และยังไม่เร่งถามเรื่องบริจาค', hintEN: 'Apply Decoupling: tap “🤫 Silence” to hold space for her grief without rushing donation.' },
-        { step: 5, emotion: 'CALM', cueTH: 'ค่อยๆ เช็ดน้ำตา สูดลมหายใจลึกขึ้น แววตาเริ่มนิ่งลง', cueEN: 'Slowly dabbing her tears, taking a deeper steadying breath', lineTH: 'ขอบคุณมากนะคะที่นั่งอยู่เป็นเพื่อนและไม่เร่งณิชาเลย... ปกติพี่ภัทรเป็นคนใจดีมาก ชอบช่วยเหลือคนอื่นตลอดเวลาเลยค่ะ', lineEN: 'Thank you for sitting with me and not rushing me... Pat was always so generous and loved helping others.', hintTH: 'ชื่นชมความเมตตาของคุณภัทร แล้วค่อยเปิดประเด็น “ทางเลือก” การบริจาคอวัยวะอย่างอ่อนโยนและสมเกียรติ', hintEN: 'Honor Pat’s kindness and gently offer organ donation as an optional way to continue his legacy.' },
-        { step: 6, emotion: 'CONFUSED', cueTH: 'ขมวดคิ้วเล็กน้อยด้วยความกังวลใจ', cueEN: 'Furrowing her brow with quiet worry', lineTH: 'ณิชาก็อยากให้พี่เขาได้ทำบุญครั้งสุดท้ายนะคะ แต่ณิชากลัว... ถ้าบริจาคไปแล้ว ร่างกายพี่ภัทรจะเสียรูปจนรดน้ำศพไม่ได้ไหมคะ?', lineEN: 'I want to honor him, but I am afraid... Will his body be disfigured so we cannot hold a normal funeral?', hintTH: 'ยืนยันทีมศัลยแพทย์เย็บตกแต่งร่างอย่างประณีตสมเกียรติที่สุด สามารถรดน้ำศพและจัดพิธีทางศาสนาได้ตามปกติ', hintEN: 'Reassure her that surgeons restore the body with utmost dignity for normal open-casket/religious ceremonies.' },
-        { step: 7, emotion: 'ANGRY', cueTH: 'สีหน้าจริงจัง ตึงเครียดและระแวดระวังขึ้นเล็กน้อย', cueEN: 'Expression tightening with protective concern', lineTH: 'แล้วครอบครัวณิชาต้องเสียค่าผ่าตัดจัดเก็บอวัยวะเพิ่มไหมคะ? แล้วเราจะมั่นใจได้ยังไงว่าอวัยวะพี่ภัทรจะไม่ถูกเอาไปซื้อขายหรือให้คนรวยแซงคิว?', lineEN: 'Will our family have to pay extra surgery fees? And how can we be sure his organs are allocated fairly and never sold?', hintTH: 'ยืนยันไม่มีค่าใช้จ่ายผ่าตัดจัดเก็บอวัยวะเพิ่มเติม และจัดสรรโปร่งใส 100% โดยศูนย์รับบริจาคอวัยวะ สภากาชาดไทย', hintEN: 'Confirm zero extra cost to donor families and 100% transparent allocation by the Thai Red Cross.' },
-        { step: 8, emotion: 'CALM', cueTH: 'ถอนหายใจเบาๆ แววตาลังเลเมื่อนึกถึงคุณแม่สามี', cueEN: 'Sighing softly, visibly torn thinking about Pat’s mother', lineTH: 'คุณแม่พี่ภัทรท่านถือเรื่องชาติหน้าจะเกิดไม่ครบสามสิบสองค่ะ ณิชาควรอธิบายให้คุณแม่สบายใจยังไงดีคะ?', lineEN: 'Pat’s mother holds traditional beliefs about the next life. How can I comfort her gently?', hintTH: 'เคารพความเชื่อคุณแม่ แบ่งปันมุมมองเรื่อง “มหาทานบารมี” ที่ 1 ผู้ให้ต่อชีวิตใหม่ได้ถึง 8 ชีวิต', hintEN: 'Respect her mother’s beliefs and share the perspective of supreme merit saving up to 8 lives.' },
-        { step: 9, emotion: 'CALM', cueTH: 'พยักหน้ารับช้าๆ แววตาคลายกังวลลงมาก', cueEN: 'Nodding slowly with growing clarity and calm', lineTH: 'ถ้าครอบครัวตกลง ขั้นตอนทั้งหมดใช้เวลานานไหมคะ แล้วพวกเราจะได้เข้าไปกอดลาพี่ภัทรเมื่อไหร่คะ?', lineEN: 'If our family agrees, how long will it take, and will we have private time to say goodbye to Pat?', hintTH: 'อธิบายการเปิดเวลาให้ครอบครัวกอดลาอย่างเต็มที่ และส่งมอบร่างคืนอย่างสมเกียรติภายในประมาณ 12–24 ชั่วโมง', hintEN: 'Explain private family goodbye time and dignified return of the body within 12–24 hours.' },
-        { step: 10, emotion: 'PEACEFUL', cueTH: 'เช็ดน้ำตาครั้งสุดท้าย มองด้วยแววตาซาบซึ้งและสงบใจ', cueEN: 'Wiping her last tears, looking at you with quiet gratitude', lineTH: 'ขอบคุณมากจริงๆ นะคะที่ดูแลและไม่กดดันณิชาเลย... ขอณิชาออกไปปรึกษากับคุณแม่สักครู่นะคะ', lineEN: 'Thank you so much for your compassion and never pressuring me... Let me speak with Pat’s mother for a moment.', hintTH: 'ยืนยันเคารพทุกการตัดสินใจของครอบครัว 100% ไม่ว่าจะเลือกทางใดก็ตาม', hintEN: 'Affirm 100% unconditional respect for whatever decision the family makes.' }
+        { step: 1, emotion: 'GRIEF', gazeMode: 'avert_down', cueTH: 'ก้มหน้าร้องไห้สะอื้นเบาๆ ไหล่สั่น มือเย็นกำกระดาษทิชชู่ซับน้ำตา ขอบตาแดงก่ำ เสียงสั่นเครือด้วยความโศกเศร้า', cueEN: 'Head bowed, shoulders trembling gently, clutching a tissue with reddened eyes', lineTH: 'ฮึก... คุณคือใครคะ... เมื่อกี้พยาบาลหน้าห้อง ICU บอกให้ณิชามานั่งรอตรงนี้ พี่ภัทรเป็นยังไงบ้างคะ เมื่อเช้าพี่เขายังยิ้มบอกลาณิชาไปทำงานอยู่เลย แค่ข้ามถนนหน้าออฟฟิศเอง ทำไมรถยนต์ต้องมาชนพี่เขาแรงขนาดนี้คะ?', lineEN: 'Who are you? The ICU nurse asked me to wait here... How is Pat? He smiled goodbye to me just this morning...', hintTH: 'แนะนำชื่อและบทบาทอาชีพของตนเองให้ชัดเจน แสดงความเสียใจอย่างอบอุ่น และรับฟังความโศกเศร้าของณิชาก่อน (ยังไม่เปิดเรื่องบริจาคอวัยวะ)', hintEN: 'Introduce your name and clinical role warmly, express empathy, and listen first (do not raise donation yet).' },
+        { step: 2, emotion: 'CONFUSED', gazeMode: 'eye_contact', cueTH: 'เงยหน้ามองทั้งน้ำตา แววตาสับสนและหวาดหวั่น', cueEN: 'Looking up through tears with deep confusion', lineTH: 'เมื่อกี้คุณหมอในห้อง ICU บอกว่า “สมองตาย” ค่ะ{ADDR}... ตกลงพี่ภัทรแค่หลับลึกเหมือนคนโคม่าที่ยังมีโอกาสฟื้นใช่ไหมคะ?', lineEN: 'The ICU doctor said “brain death,” {ADDR_EN}... Does that mean Pat is just in a deep coma and might wake up?', hintTH: 'สะท้อนความสับสนอย่างอ่อนโยนและเตรียมอธิบายความแตกต่างระหว่างภาวะสมองตายกับโคม่าด้วยภาษาคนทั่วไป', hintEN: 'Validate her confusion and prepare to explain brain death vs. coma in plain language.' },
+        { step: 3, emotion: 'CONFUSED', gazeMode: 'stare_intense', cueTH: 'ยกมือกุมหน้าอก เสียงสั่นเครือด้วยความหวังริบหรี่', cueEN: 'Holding her chest, voice trembling with fragile hope', lineTH: 'แต่เมื่อกี้ณิชาจับมือพี่ภัทร ตัวพี่เขายังอุ่นๆ หน้าอกยังขยับขึ้นลงอยู่เลยนะคะ{ADDR}... ถ้าหัวใจยังเต้นอยู่ แปลว่าพี่เขายังไม่ตายใช่ไหมคะ?', lineEN: 'His hands still feel warm and his chest is rising, {ADDR_EN}... If his heart is still beating, he is still alive, right?', hintTH: 'อธิบายอย่างอ่อนโยนว่าก้านสมองหยุดทำงานถาวร (เสียชีวิตแล้ว) เครื่องช่วยหายใจเพียงเป่าลมให้หน้าอกขยับและประคองหัวใจชั่วคราว', hintEN: 'Gently explain that brainstem function permanently stopped (true death); the ventilator only moves his chest temporarily.' },
+        { step: 4, emotion: 'GRIEF', gazeMode: 'avert_down', cueTH: 'ซบใบหน้าลงกับฝ่ามือ ไหล่สั่นสะอื้นหนัก', cueEN: 'Burying her face in her hands, sobbing quietly', lineTH: 'ฮึก... แปลว่าพี่ภัทรจะไม่มีวันตื่นขึ้นมาคุยกับณิชาอีกแล้วจริงๆ เหรอคะ{ADDR}... ณิชาทำใจไม่ทันเลยค่ะ...', lineEN: 'So Pat is truly never going to wake up again, {ADDR_EN}... I cannot bear this...', hintTH: 'ใช้หลัก Decoupling: กดปุ่ม “🤫 เงียบ” ให้พื้นที่คุณฌิชาร้องไห้ อยู่เคียงข้างอย่างสงบ และยังไม่เร่งถามเรื่องบริจาค', hintEN: 'Apply Decoupling: tap “🤫 Silence” to hold space for her grief without rushing donation.' },
+        { step: 5, emotion: 'CALM', gazeMode: 'eye_contact', cueTH: 'ค่อยๆ เช็ดน้ำตา สูดลมหายใจลึกขึ้น แววตาเริ่มนิ่งลง', cueEN: 'Slowly dabbing her tears, taking a deeper steadying breath', lineTH: 'ขอบคุณ{ADDR}มากนะคะที่นั่งอยู่เป็นเพื่อนและไม่เร่งณิชาเลย... ปกติพี่ภัทรเป็นคนใจดีมาก ชอบช่วยเหลือคนอื่นตลอดเวลาเลยค่ะ', lineEN: 'Thank you, {ADDR_EN}, for sitting with me and not rushing me... Pat was always so generous and loved helping others.', hintTH: 'ชื่นชมความเมตตาของคุณภัทร แล้วค่อยเปิดประเด็น “ทางเลือก” การบริจาคอวัยวะอย่างอ่อนโยนและสมเกียรติ', hintEN: 'Honor Pat’s kindness and gently offer organ donation as an optional way to continue his legacy.' },
+        { step: 6, emotion: 'CONFUSED', gazeMode: 'avert_side', cueTH: 'ขมวดคิ้วเล็กน้อยด้วยความกังวลใจ', cueEN: 'Furrowing her brow with quiet worry', lineTH: 'ณิชาก็อยากให้พี่เขาได้ทำบุญครั้งสุดท้ายนะคะ{ADDR} แต่ณิชากลัว... ถ้าบริจาคไปแล้ว ร่างกายพี่ภัทรจะเสียรูปจนรดน้ำศพไม่ได้ไหมคะ?', lineEN: 'I want to honor him, {ADDR_EN}, but I am afraid... Will his body be disfigured so we cannot hold a normal funeral?', hintTH: 'ยืนยันทีมศัลยแพทย์เย็บตกแต่งร่างอย่างประณีตสมเกียรติที่สุด สามารถรดน้ำศพและจัดพิธีทางศาสนาได้ตามปกติ', hintEN: 'Reassure her that surgeons restore the body with utmost dignity for normal open-casket/religious ceremonies.' },
+        { step: 7, emotion: 'ANGRY', gazeMode: 'stare_intense', cueTH: 'สีหน้าจริงจัง ตึงเครียดและระแวดระวังขึ้นเล็กน้อย', cueEN: 'Expression tightening with protective concern', lineTH: 'แล้วครอบครัวณิชาต้องเสียค่าผ่าตัดจัดเก็บอวัยวะเพิ่มไหมคะ{ADDR}? แล้วเราจะมั่นใจได้ยังไงว่าอวัยวะพี่ภัทรจะไม่ถูกเอาไปซื้อขายหรือให้คนรวยแซงคิว?', lineEN: 'Will our family have to pay extra surgery fees, {ADDR_EN}? And how can we be sure his organs are allocated fairly and never sold?', hintTH: 'ยืนยันไม่มีค่าใช้จ่ายผ่าตัดจัดเก็บอวัยวะเพิ่มเติม และจัดสรรโปร่งใส 100% โดยศูนย์รับบริจาคอวัยวะ สภากาชาดไทย', hintEN: 'Confirm zero extra cost to donor families and 100% transparent allocation by the Thai Red Cross.' },
+        { step: 8, emotion: 'CALM', gazeMode: 'avert_side', cueTH: 'ถอนหายใจเบาๆ แววตาลังเลเมื่อนึกถึงคุณแม่สามี', cueEN: 'Sighing softly, visibly torn thinking about Pat’s mother', lineTH: 'คุณแม่พี่ภัทรท่านถือเรื่องชาติหน้าจะเกิดไม่ครบสามสิบสองค่ะ ณิชาควรอธิบายให้คุณแม่สบายใจยังไงดีคะ{ADDR}?', lineEN: 'Pat’s mother holds traditional beliefs about the next life. How can I comfort her gently, {ADDR_EN}?', hintTH: 'เคารพความเชื่อคุณแม่ แบ่งปันมุมมองเรื่อง “มหาทานบารมี” ที่ 1 ผู้ให้ต่อชีวิตใหม่ได้ถึง 8 ชีวิต', hintEN: 'Respect her mother’s beliefs and share the perspective of supreme merit saving up to 8 lives.' },
+        { step: 9, emotion: 'CALM', gazeMode: 'eye_contact', cueTH: 'พยักหน้ารับช้าๆ แววตาคลายกังวลลงมาก', cueEN: 'Nodding slowly with growing clarity and calm', lineTH: 'ถ้าครอบครัวตกลง ขั้นตอนทั้งหมดใช้เวลานานไหมคะ{ADDR} แล้วพวกเราจะได้เข้าไปกอดลาพี่ภัทรเมื่อไหร่คะ?', lineEN: 'If our family agrees, how long will it take, {ADDR_EN}, and will we have private time to say goodbye to Pat?', hintTH: 'อธิบายการเปิดเวลาให้ครอบครัวกอดลาอย่างเต็มที่ และส่งมอบร่างคืนอย่างสมเกียรติภายในประมาณ 12–24 ชั่วโมง', hintEN: 'Explain private family goodbye time and dignified return of the body within 12–24 hours.' },
+        { step: 10, emotion: 'PEACEFUL', gazeMode: 'eye_contact', cueTH: 'เช็ดน้ำตาครั้งสุดท้าย มองด้วยแววตาซาบซึ้งและสงบใจ', cueEN: 'Wiping her last tears, looking at you with quiet gratitude', lineTH: 'ขอบคุณ{ADDR}มากจริงๆ นะคะที่ดูแลและไม่กดดันณิชาเลย... ขอณิชาออกไปปรึกษากับคุณแม่สักครู่นะคะ', lineEN: 'Thank you so much, {ADDR_EN}, for your compassion and never pressuring me... Let me speak with Pat’s mother for a moment.', hintTH: 'ยืนยันเคารพทุกการตัดสินใจของครอบครัว 100% ไม่ว่าจะเลือกทางใดก็ตาม', hintEN: 'Affirm 100% unconditional respect for whatever decision the family makes.' }
       ];
 
       var RADAR_AXES = [
@@ -950,8 +1018,93 @@
         ANGRY: { icon: '🔥', th: 'ตึงเครียด', en: 'Tense' },
         CALM: { icon: '🌿', th: 'เริ่มสงบ', en: 'Calming' },
         PEACEFUL: { icon: '🕊️', th: 'สงบใจ', en: 'Peaceful' },
-        THINKING: { icon: '💭', th: 'ครุ่นคิด', en: 'Reflective' }
+        THINKING: { icon: '💭', th: 'ครุ่นคิด', en: 'Reflective' },
+        LISTENING: { icon: '👂', th: 'ตั้งใจฟัง', en: 'Listening' }
       };
+
+      /* Application State */
+      var state = {
+        theme: (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'dark' : 'light',
+        lang: window.__RJ_SKILLLAB_LANG === 'en' ? 'en' : 'th',
+        phase: 'briefing', // 'briefing' | 'negotiating' | 'result'
+        difficulty: 'normal',
+        roleId: 'tc_nurse',
+        preEff: [3, 3, 3],
+        postEff: [4, 4, 4],
+        stepNum: 1,
+        trustScore: 42,
+        currentEmotion: 'GRIEF',
+        nichaLine: '',
+        nichaCue: '',
+        motherAlert: null,
+        chatHistory: [],
+        isThinking: false,
+        isSpeaking: false,
+        micLive: false,
+        usedMicThisTurn: false,
+        dockCollapsed: false,
+        dialogZoomStep: 0,
+        showTranscript: false,
+        identity: { introduced: false, roleId: 'tc_nurse', roleLabelTH: 'พยาบาล TC', addressTerm: 'คุณพยาบาล', addressTermEN: 'Nurse' },
+        brain6: {
+          valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false,
+          beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 },
+          consentProbability: 0.22, doubtStack: [], resolvedDoubts: [], commitments: [],
+          contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0,
+          lastRepairWhisper: '', affectTimeline: []
+        },
+        silenceCount: 0,
+        triggerTotal: 0,
+        matchedSteps: [],
+        repairWhisper: '',
+        coachNote: '',
+        osceRx: null,
+        crossProfile: null,
+        debrief: null,
+        judgeBusy: false,
+        timeTravelIdx: -1,
+        timeTravelText: '',
+        timeTravelRes: null,
+        timeTravelBusy: false
+      };
+
+      var fxCtrl = null;
+      var fxMounting = false;
+      var prosodyTracker = null;
+      var fallbackAudioEngine = null;
+      var voiceAudioEl = null;
+      var recogRef = null;
+      var beatTimers = [];
+      var speechToken = 0;
+      var toastTimer = null;
+
+      function getBrain() { return window.RJCLOUD_SKILLLAB_BRAIN || null; }
+      function getScenario() {
+        if (window.RJCLOUD_SKILLLAB_SCENARIO) return window.RJCLOUD_SKILLLAB_SCENARIO;
+        var b = getBrain();
+        return (b && typeof b.buildPreviewFallbackScenario === 'function') ? b.buildPreviewFallbackScenario() : null;
+      }
+      function getAudioEngine() {
+        if (window.RJCLOUD_SKILLLAB_AUDIO) return window.RJCLOUD_SKILLLAB_AUDIO;
+        var b = getBrain();
+        if (!fallbackAudioEngine && b && typeof b.buildInlineStrictStudioAudioEngine === 'function') {
+          fallbackAudioEngine = b.buildInlineStrictStudioAudioEngine(WORKER_URL);
+        }
+        return fallbackAudioEngine;
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function formatTpl(tpl, idObj) {
+        var i = idObj || state.identity;
+        return String(tpl || '')
+          .replace(/\{ADDR\}/g, i.introduced ? (i.addressTerm || '') : '')
+          .replace(/\{ADDR_EN\}/g, i.introduced ? (i.addressTermEN || 'you') : 'you')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+      }
 
       function getSavedLearner() {
         try {
@@ -964,6 +1117,15 @@
           }
         } catch (_) {}
         return { name: 'บุคลากรทางการแพทย์', license: 'GUEST' };
+      }
+
+      function showToast(msg, ms) {
+        var el = document.getElementById('labToast');
+        if (!el) return;
+        el.textContent = String(msg || '');
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.style.opacity = '0'; }, ms || 2600);
       }
 
       function spawnSparkle(btnEl, toDark) {
@@ -989,931 +1151,1394 @@
         }
       }
 
-      function renderRadarSvgLocal(h, radar) {
+      function renderThemeSwitchHtml() {
+        var isEn = state.lang === 'en';
+        return (
+          '<button type="button" data-toggle-theme="1" class="sparkle-switch" aria-label="' + (isEn ? 'Toggle light or dark mode' : 'สลับโหมดสว่างหรือมืด') + '" aria-pressed="' + (state.theme === 'dark' ? 'true' : 'false') + '">' +
+            '<span class="sw-aura" aria-hidden="true"></span>' +
+            '<span class="sw-thumb" aria-hidden="true">' +
+              '<span class="sw-icon-sun">' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<circle cx="12" cy="12" r="4" />' +
+                  '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />' +
+                '</svg>' +
+              '</span>' +
+              '<span class="sw-icon-moon">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">' +
+                  '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />' +
+                '</svg>' +
+              '</span>' +
+            '</span>' +
+            '<span class="sw-spark-layer" aria-hidden="true"></span>' +
+          '</button>'
+        );
+      }
+
+      function toggleTheme(btnEl) {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', state.theme === 'dark' ? '#070b14' : '#eef2f7');
+        try {
+          localStorage.setItem('rjcloud_theme_v3', state.theme);
+          localStorage.setItem('rjcloud_theme_v2', state.theme);
+        } catch (_) {}
+        if (btnEl) {
+          btnEl.setAttribute('aria-pressed', state.theme === 'dark' ? 'true' : 'false');
+          spawnSparkle(btnEl, state.theme === 'dark');
+        }
+        if (fxCtrl && typeof fxCtrl.setTheme === 'function') {
+          try { fxCtrl.setTheme(state.theme === 'dark'); } catch (_) {}
+        }
+      }
+
+      function switchLang(nextL) {
+        state.lang = nextL === 'en' ? 'en' : 'th';
+        document.documentElement.setAttribute('lang', state.lang);
+        try { localStorage.setItem('rjcloud_lang_v2', state.lang); } catch (_) {}
+        if (state.phase === 'briefing') renderBriefing();
+        else if (state.phase === 'negotiating') {
+          if (state.chatHistory.length <= 1) {
+            var st1 = LOCAL_STEPS[0];
+            state.nichaLine = formatTpl(state.lang === 'en' ? st1.lineEN : st1.lineTH, state.identity);
+            state.nichaCue = state.lang === 'en' ? st1.cueEN : st1.cueTH;
+            if (state.chatHistory[0]) state.chatHistory[0].text = state.nichaLine;
+          }
+          renderRoomHud();
+        } else if (state.phase === 'result') {
+          renderResult();
+        }
+      }
+
+      /* ======================================================================
+       * 1. FULL WEBGPU / 3D FX ENGINE LIFECYCLE (ZERO OVERWRITE OF REAL FX)
+       * ====================================================================== */
+      function clearEmotionBeatTimers() {
+        for (var i = 0; i < beatTimers.length; i++) clearTimeout(beatTimers[i]);
+        beatTimers = [];
+      }
+
+      function scheduleEmotionBeats(beats, textLen) {
+        clearEmotionBeatTimers();
+        if (!fxCtrl || typeof fxCtrl.setAffect !== 'function' || !Array.isArray(beats) || beats.length === 0) return;
+        var estDurMs = Math.max(2400, Math.min(11000, Number(textLen || 60) * 65));
+        beats.forEach(function (b) {
+          var delay = Math.round(Math.max(0, Math.min(0.92, Number(b.at) || 0)) * estDurMs);
+          var tid = setTimeout(function () {
+            if (!fxCtrl || state.phase !== 'negotiating') return;
+            try {
+              fxCtrl.setAffect({
+                emotion: b.emotion,
+                secondaryEmotion: b.secondaryEmotion || null,
+                intensity: typeof b.intensity === 'number' ? b.intensity : 0.82,
+                gazeMode: b.gazeMode || 'auto',
+                headGesture: b.headGesture || 'none'
+              });
+            } catch (_) {}
+          }, delay);
+          beatTimers.push(tid);
+        });
+      }
+
+      async function mount3DStageOnce() {
+        var hostEl = document.getElementById('room3DStageHost');
+        if (!hostEl || fxCtrl || fxMounting) return;
+        fxMounting = true;
+
+        var mountOpts = {
+          hostEl: hostEl, container: hostEl, mountEl: hostEl, element: hostEl,
+          glbUrl: './Tia_Nicha_CasualSit_BlackHair_20MB.glb',
+          modelUrl: './Tia_Nicha_CasualSit_BlackHair_20MB.glb',
+          isDark: state.theme === 'dark',
+          theme: state.theme,
+          getVoiceLevel: function () {
+            var a = getAudioEngine();
+            return (a && typeof a.getLiveVoiceLevel === 'function') ? a.getLiveVoiceLevel() : -1;
+          }
+        };
+
+        try {
+          // 1. On live host (learn.coerj.com), ALWAYS await external WebGPU skilllab-fx-engine.js completely!
+          if (window.__RJ_IS_REAL_HOST && window.__RJ_FX_READY_PROMISE) {
+            await window.__RJ_FX_READY_PROMISE;
+          }
+
+          var fxApi = window.RJCLOUD_SKILLLAB_FX || window.__RJ_EXTERNAL_FX_MOD;
+          if (fxApi) {
+            var fns = ['mount', 'mountStage', 'mountScene', 'createStage', 'createScene', 'init', 'initStage'];
+            for (var i = 0; i < fns.length; i++) {
+              if (typeof fxApi[fns[i]] === 'function') {
+                var maybeCtrl = await Promise.resolve(fxApi[fns[i]](mountOpts));
+                if (maybeCtrl) {
+                  fxCtrl = maybeCtrl;
+                  break;
+                }
+              }
+            }
+          }
+
+          // 2. Only mount built-in preview stage if external FX is absent (Sandbox Preview) or failed to initialize
+          if (!fxCtrl && window.__RJ_BUILTIN_NICHA_FX && typeof window.__RJ_BUILTIN_NICHA_FX.mount === 'function') {
+            fxCtrl = window.__RJ_BUILTIN_NICHA_FX.mount(mountOpts);
+          }
+
+          if (fxCtrl && typeof fxCtrl.setAffect === 'function') {
+            fxCtrl.setAffect({ emotion: state.currentEmotion, intensity: 0.85, gazeMode: 'avert_down' });
+          }
+        } catch (err) {
+          console.warn('3D mount warning:', err);
+        } finally {
+          fxMounting = false;
+        }
+      }
+
+      function dispose3DStage() {
+        clearEmotionBeatTimers();
+        if (fxCtrl && typeof fxCtrl.dispose === 'function') {
+          try { fxCtrl.dispose(); } catch (_) {}
+        }
+        fxCtrl = null;
+        fxMounting = false;
+      }
+
+      /* ======================================================================
+       * 2. 24kHz STUDIO AUDIO PIPELINE + LIP-SYNC + PROSODY BARGE-IN
+       * ====================================================================== */
+      function stopSpeech() {
+        speechToken += 1;
+        clearEmotionBeatTimers();
+        state.isSpeaking = false;
+        if (fxCtrl && typeof fxCtrl.setTalking === 'function') {
+          try { fxCtrl.setTalking(false); } catch (_) {}
+        }
+        var eng = getAudioEngine();
+        if (eng && typeof eng.stopActive === 'function') {
+          try { eng.stopActive(); } catch (_) {}
+        }
+        if (voiceAudioEl) {
+          try { voiceAudioEl.onended = null; voiceAudioEl.onerror = null; voiceAudioEl.pause(); voiceAudioEl.currentTime = 0; } catch (_) {}
+        }
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        renderDockHeaderOnly();
+      }
+
+      function speakVoice24kHz(text, affectObj, voiceNameOverride, targetLang) {
+        var clean = String(text || '').trim();
+        if (!clean) return;
+        stopSpeech();
+        var myTok = ++speechToken;
+        var useLang = targetLang || state.lang;
+        var voiceName = voiceNameOverride || 'Sulafat';
+
+        if (fxCtrl && affectObj) {
+          if (Array.isArray(affectObj.emotionBeats) && affectObj.emotionBeats.length > 0) {
+            scheduleEmotionBeats(affectObj.emotionBeats, clean.length);
+          } else if (typeof fxCtrl.setAffect === 'function') {
+            try { fxCtrl.setAffect(affectObj); } catch (_) {}
+          }
+        }
+
+        var setTalk = function (flag) {
+          state.isSpeaking = flag;
+          if (fxCtrl && typeof fxCtrl.setTalking === 'function') {
+            try { fxCtrl.setTalking(flag); } catch (_) {}
+          }
+          renderDockHeaderOnly();
+          if (!flag && prosodyTracker && typeof prosodyTracker.markNichaFinished === 'function') {
+            prosodyTracker.markNichaFinished();
+          }
+        };
+        setTalk(true);
+
+        (async function () {
+          var brain = getBrain();
+          var chunks = (brain && typeof brain.splitIntoSpeechChunks === 'function')
+            ? brain.splitIntoSpeechChunks(clean, 2)
+            : [clean];
+          var eng = getAudioEngine();
+
+          var playedAny = false;
+          for (var cIdx = 0; cIdx < chunks.length; cIdx++) {
+            if (speechToken !== myTok) return;
+            var segText = chunks[cIdx];
+            var playedChunk = false;
+
+            // Preferred path: skilllab-audio-engine.js (True WebAudio RMS Lip-Sync)
+            if (eng && typeof eng.fetchClip === 'function') {
+              try {
+                var blob = await eng.fetchClip(segText, { lang: useLang, voiceName: voiceName }, WORKER_URL);
+                if (speechToken !== myTok) return;
+                if (blob) {
+                  var buf = typeof eng.decodeAndTrim === 'function' ? await eng.decodeAndTrim(blob, useLang + '_' + voiceName + '_' + segText.slice(0, 32)) : null;
+                  if (speechToken !== myTok) return;
+                  if (buf && typeof eng.playBuffer === 'function') {
+                    playedChunk = await eng.playBuffer(buf);
+                  }
+                  if (!playedChunk && typeof eng.playBlobFallback === 'function') {
+                    playedChunk = await eng.playBlobFallback(blob);
+                  }
+                }
+              } catch (_) {}
+            }
+
+            // Direct Worker Fallback
+            if (!playedChunk && speechToken === myTok) {
+              try {
+                var res = await fetch(WORKER_URL, {
+                  method: 'POST', redirect: 'follow',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({ action: 'callGeminiTTS', text: segText.slice(0, 380), voiceName: voiceName })
+                });
+                if (res.ok && speechToken === myTok) {
+                  var d = JSON.parse((await res.text()) || '{}');
+                  var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
+                  if (b64) {
+                    if (!voiceAudioEl) { voiceAudioEl = new Audio(); voiceAudioEl.playsInline = true; }
+                    playedChunk = await new Promise(function (resolve) {
+                      voiceAudioEl.src = 'data:audio/wav;base64,' + b64;
+                      voiceAudioEl.onended = function () { resolve(true); };
+                      voiceAudioEl.onerror = function () { resolve(false); };
+                      var p = voiceAudioEl.play();
+                      if (p && typeof p.catch === 'function') p.catch(function () { resolve(false); });
+                    });
+                  }
+                }
+              } catch (_) {}
+            }
+
+            if (playedChunk) playedAny = true;
+            else break;
+          }
+
+          if (!playedAny && speechToken === myTok && 'speechSynthesis' in window) {
+            try {
+              var u = new SpeechSynthesisUtterance(clean);
+              u.lang = useLang === 'en' ? 'en-US' : 'th-TH';
+              u.onend = u.onerror = function () { if (speechToken === myTok) setTalk(false); };
+              window.speechSynthesis.speak(u);
+              return;
+            } catch (_) {}
+          }
+
+          if (speechToken === myTok) setTalk(false);
+        })();
+      }
+
+      /* ======================================================================
+       * 3. FULL AI BRAIN 6.0 TURN ENGINE (DUAL-AGENT + BELIEF GRAPH + MOTHER)
+       * ====================================================================== */
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        document.getElementById('viewBriefing').classList.toggle('hidden', nextPhase !== 'briefing');
+        document.getElementById('viewRoom').classList.toggle('hidden', nextPhase !== 'negotiating');
+        document.getElementById('viewResult').classList.toggle('hidden', nextPhase !== 'result');
+
+        if (nextPhase === 'briefing') {
+          stopSpeech();
+          dispose3DStage();
+          renderBriefing();
+        } else if (nextPhase === 'negotiating') {
+          renderRoomHud();
+          mount3DStageOnce();
+        } else if (nextPhase === 'result') {
+          stopSpeech();
+          dispose3DStage();
+          renderResult();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function startSimulation() {
+        var brain = getBrain();
+        var scenario = getScenario();
+        var pickedRole = ROLES.find(function (r) { return r.id === state.roleId; }) || ROLES[0];
+
+        state.stepNum = 1;
+        state.trustScore = 42;
+        state.currentEmotion = 'GRIEF';
+        state.silenceCount = 0;
+        state.triggerTotal = 0;
+        state.matchedSteps = [];
+        state.repairWhisper = '';
+        state.coachNote = '';
+        state.motherAlert = null;
+        state.dockCollapsed = false;
+        state.showTranscript = false;
+        state.identity = {
+          introduced: false,
+          roleId: pickedRole.id,
+          roleLabelTH: pickedRole.th,
+          addressTerm: pickedRole.addrTH,
+          addressTermEN: pickedRole.addrEN
+        };
+        state.brain6 = (brain && typeof brain.createBrain6State === 'function')
+          ? brain.createBrain6State()
+          : {
+              valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, shutdownActive: false,
+              beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 },
+              consentProbability: 0.22, doubtStack: [], resolvedDoubts: [], commitments: [],
+              contradictionCount: 0, bargeInCount: 0, motherPhoneTriggeredSteps: [], overloadTriggeredCount: 0,
+              lastRepairWhisper: '', affectTimeline: []
+            };
+        if (brain && typeof brain.createProsodyTracker === 'function') {
+          prosodyTracker = brain.createProsodyTracker();
+        }
+        if (brain && typeof brain.readCrossSessionProfile === 'function') {
+          state.crossProfile = brain.readCrossSessionProfile();
+        }
+        if (brain && typeof brain.readOscePrescription === 'function') {
+          state.osceRx = brain.readOscePrescription();
+        }
+
+        var step1 = (scenario && Array.isArray(scenario.TEN_STEPS) && scenario.TEN_STEPS[0]) ? scenario.TEN_STEPS[0] : LOCAL_STEPS[0];
+        var openingLine = formatTpl(state.lang === 'en' ? (step1.relativeLineEN || LOCAL_STEPS[0].lineEN) : (step1.relativeLineTH || LOCAL_STEPS[0].lineTH), state.identity);
+        var openingCue = state.lang === 'en' ? LOCAL_STEPS[0].cueEN : (step1.cueTH || LOCAL_STEPS[0].cueTH);
+
+        state.nichaLine = openingLine;
+        state.nichaCue = openingCue;
+        state.chatHistory = [{ role: 'ai', text: openingLine }];
+
+        var inp = document.getElementById('roomChatInput');
+        if (inp) inp.value = '';
+        var sendB = document.getElementById('roomSendBtn');
+        if (sendB) sendB.disabled = true;
+
+        setPhase('negotiating');
+        setTimeout(function () {
+          speakVoice24kHz(openingLine, { emotion: 'GRIEF', intensity: 0.85, gazeMode: 'avert_down' }, 'Sulafat', state.lang);
+        }, 520);
+      }
+
+      async function handleSendTurn(rawText) {
+        var text = String(rawText || '').trim();
+        if (!text || state.isThinking) return;
+
+        var wasSpeaking = state.isSpeaking;
+        if (wasSpeaking && prosodyTracker && typeof prosodyTracker.markBargeIn === 'function') {
+          prosodyTracker.markBargeIn();
+        }
+        stopSpeech();
+
+        var inp = document.getElementById('roomChatInput');
+        if (inp) inp.value = '';
+        var sendB = document.getElementById('roomSendBtn');
+        if (sendB) sendB.disabled = true;
+
+        var brain = getBrain();
+        var scenario = getScenario();
+        var isEn = state.lang === 'en';
+        var prosody = (prosodyTracker && typeof prosodyTracker.consumeTurnTelemetry === 'function')
+          ? prosodyTracker.consumeTurnTelemetry(text, state.usedMicThisTurn)
+          : { wasBargeIn: wasSpeaking, rushedPace: false, loudVoice: false, naturalSilenceSec: 0 };
+        state.usedMicThisTurn = false;
+
+        state.isThinking = true;
+        state.repairWhisper = '';
+        state.motherAlert = null;
+        state.chatHistory.push({ role: 'user', text: text });
+
+        // Activate Nicha Thinking Expression on 3D Engine
+        if (fxCtrl) {
+          try { if (typeof fxCtrl.setListening === 'function') fxCtrl.setListening(false); } catch (_) {}
+          try { if (typeof fxCtrl.setThinking === 'function') fxCtrl.setThinking(true); } catch (_) {}
+        }
+        renderDockContentOnly();
+
+        // Identity extraction
+        if (scenario && typeof scenario.extractLearnerIdentity === 'function') {
+          state.identity = scenario.extractLearnerIdentity(text, state.identity);
+        } else {
+          if (/(พยาบาล|nurse|tc)/i.test(text)) { state.identity.introduced = true; state.identity.addressTerm = 'คุณพยาบาล'; state.identity.addressTermEN = 'Nurse'; }
+          else if (/(หมอ|แพทย์|doctor|dr\.)/i.test(text)) { state.identity.introduced = true; state.identity.addressTerm = 'คุณหมอ'; state.identity.addressTermEN = 'Doctor'; }
+          else if (/(ชื่อ|สวัสดี|เจ้าหน้าที่|i am|my name)/i.test(text)) { state.identity.introduced = true; }
+        }
+
+        var isPromptInjection = (brain && typeof brain.detectLocalPromptInjection === 'function') ? brain.detectLocalPromptInjection(text) : false;
+        var thInputInfo = (!isEn && brain && typeof brain.classifyInputInThaiMode === 'function') ? brain.classifyInputInThaiMode(text) : null;
+        var contradiction = (brain && typeof brain.detectCommitmentContradiction === 'function')
+          ? brain.detectCommitmentContradiction(text, state.brain6.commitments, state.lang)
+          : { detected: false, note: '' };
+
+        var analysis = (scenario && typeof scenario.analyzeClinicianTurn === 'function')
+          ? scenario.analyzeClinicianTurn(text, state.stepNum)
+          : {
+              hitsTrigger: /(รีบเซ็น|เดี๋ยวอวัยวะเสื่อม|เห็นแก่ตัว|บังคับ|hurry|sign now)/i.test(text) ? ['pressure'] : [],
+              mentionsDonation: /(บริจาค|อวัยวะ|donat|organ)/i.test(text),
+              prematureDonation: /(บริจาค|อวัยวะ|donat|organ)/i.test(text) && state.stepNum <= 3,
+              hasEmpathy: /(เสียใจ|เข้าใจ|ร้องไห้|อยู่เป็นเพื่อน|ไม่เร่ง|ไม่กดดัน|ขอโทษ|sorry|understand|here with you|no pressure|take your time)/i.test(text),
+              hasMedicalJargonOnly: Boolean(thInputInfo && thInputInfo.kind === 'thai_heavy_jargon')
+            };
+
+        var gate = (scenario && typeof scenario.evaluateMilestoneProgression === 'function')
+          ? scenario.evaluateMilestoneProgression({ analysis: analysis, stepNum: state.stepNum, text: text })
+          : {
+              milestoneCleared: !isPromptInjection && !analysis.prematureDonation && !(analysis.hitsTrigger && analysis.hitsTrigger.length > 0),
+              shouldAdvance: !isPromptInjection && !analysis.prematureDonation && !(analysis.hitsTrigger && analysis.hitsTrigger.length > 0),
+              causedRupture: Boolean(analysis.prematureDonation || (analysis.hitsTrigger && analysis.hitsTrigger.length > 0) || contradiction.detected)
+            };
+        if (contradiction.detected) {
+          gate.causedRupture = true;
+          gate.shouldAdvance = false;
+        }
+
+        // Build Dual-Agent AI Brain 6.0 Structured JSON Call
+        var aiParsed = null;
+        var curStepObj = LOCAL_STEPS[Math.max(0, Math.min(9, state.stepNum - 1))];
+        var nextStepPreview = LOCAL_STEPS[Math.min(9, state.stepNum)];
+
+        var sysInst = (brain && typeof brain.buildLanguageSystemInstruction === 'function')
+          ? brain.buildLanguageSystemInstruction(state.lang, thInputInfo, state.difficulty, state.stepNum, {
+              brain5State: state.brain6,
+              crossSessionProfile: state.crossProfile,
+              prosody: prosody,
+              contradiction: contradiction,
+              oscePrescription: state.osceRx
+            })
+          : (isEn
+            ? 'You are Nicha (30yo wife of Pat, a 32yo brain-dead ICU patient at Rajavithi Hospital). Respond emotionally in 1-2 sentences in pure English.'
+            : 'คุณคือคุณฌิชา (ภรรยาอายุ 30 ปีของคุณภัทร ผู้ป่วยสมองตาย ICU รพ.ราชวิถี) ตอบกลับเป็นภาษาไทยธรรมชาติ 1-2 ประโยค');
+
+        var turnPacket = 'Step ' + state.stepNum + '/10 | Clinician (' + (isEn ? state.identity.addressTermEN : state.identity.roleLabelTH) + ') said: "' + text + '"';
+        var contents = (brain && typeof brain.buildNativeMultiTurnContents === 'function')
+          ? brain.buildNativeMultiTurnContents(state.chatHistory, turnPacket)
+          : [{ role: 'user', parts: [{ text: turnPacket }] }];
+
+        var endpoints = [WORKER_URL, LEGACY_GAS_URL];
+        for (var eIdx = 0; eIdx < endpoints.length; eIdx++) {
+          try {
+            var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 13000) : null;
+            var bodyObj = {
+              action: 'callGemini',
+              contents: contents,
+              prompt: sysInst + '\n\n' + turnPacket,
+              systemInstruction: sysInst,
+              temperature: 0.52,
+              maxOutputTokens: 780
+            };
+            if (brain && brain.NICHA_TURN_RESPONSE_SCHEMA) {
+              bodyObj.responseMimeType = 'application/json';
+              bodyObj.responseSchema = brain.NICHA_TURN_RESPONSE_SCHEMA;
+            }
+            var res = await fetch(endpoints[eIdx], {
+              method: 'POST', redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(bodyObj),
+              signal: ctrl ? ctrl.signal : undefined
+            });
+            if (tm) clearTimeout(tm);
+            if (!res.ok) continue;
+            var jd = JSON.parse((await res.text()) || '{}');
+            var rawReply = String(jd.reply || jd.text || '').trim();
+            if (!rawReply) continue;
+
+            if (brain && typeof brain.parseEnhancedNichaResponse === 'function') {
+              aiParsed = brain.parseEnhancedNichaResponse(rawReply, curStepObj.emotion, scenario);
+            }
+            if (!aiParsed && rawReply.length > 6 && rawReply.charAt(0) !== '{') {
+              aiParsed = { reply: rawReply.replace(/^["“]+|["”]+$/g, '').trim(), emotion: curStepObj.emotion, intensity: 0.84 };
+            }
+            if (aiParsed && aiParsed.reply) break;
+          } catch (_) {}
+        }
+
+        // Bilingual Purity Guard (Zero Mixed Language Leaks)
+        if (aiParsed && aiParsed.reply && brain) {
+          if (isEn && brain.hasThaiScript && brain.hasThaiScript(aiParsed.reply)) {
+            var fixedEn = await brain.rewriteReplyToPureEnglish(endpoints, aiParsed.reply, aiParsed.emotion, state.identity, scenario);
+            aiParsed.reply = fixedEn || brain.getPureEnglishFallbackLine(nextStepPreview, gate.causedRupture, state.identity, scenario);
+          } else if (!isEn && brain.isLeakedEnglishInThaiMode && brain.isLeakedEnglishInThaiMode(aiParsed.reply)) {
+            var fixedTh = await brain.rewriteReplyToPureThai(endpoints, aiParsed.reply, aiParsed.emotion, state.identity, scenario);
+            aiParsed.reply = fixedTh || brain.getPureThaiFallbackLine(nextStepPreview, gate.causedRupture, state.identity, scenario);
+          }
+        }
+
+        if (!aiParsed || !aiParsed.reply) {
+          var fbTarget = gate.causedRupture ? curStepObj : nextStepPreview;
+          aiParsed = {
+            reply: gate.causedRupture
+              ? formatTpl(isEn ? 'Wait, {ADDR_EN}... Please don’t rush me about organ donation right now. I can barely process that Pat is gone!' : 'เดี๋ยวนะคะ{ADDR}... อย่าเพิ่งเร่งณิชาเรื่องบริจาคอวัยวะตอนนี้เลยนะคะ ณิชายังทำใจไม่ทันจริงๆ ค่ะ...', state.identity)
+              : formatTpl(isEn ? fbTarget.lineEN : fbTarget.lineTH, state.identity),
+            cue: gate.causedRupture
+              ? (isEn ? 'Pulling back slightly, eyes strained and defensive' : 'ชะงักตัวถอย สีหน้าตึงเครียดและสะเทือนใจ')
+              : (isEn ? fbTarget.cueEN : fbTarget.cueTH),
+            emotion: gate.causedRupture ? 'ANGRY' : fbTarget.emotion,
+            gazeMode: gate.causedRupture ? 'stare_intense' : fbTarget.gazeMode,
+            headGesture: gate.causedRupture ? 'shake' : 'nod_slow',
+            intensity: 0.85,
+            trustDelta: gate.causedRupture ? -12 : (analysis.hasEmpathy ? 8 : 4)
+          };
+        }
+
+        if (aiParsed.promptInjectionDetected) { isPromptInjection = true; gate.shouldAdvance = false; }
+        if (aiParsed.contradictionDetected) {
+          contradiction.detected = true;
+          if (aiParsed.contradictionNote) contradiction.note = aiParsed.contradictionNote;
+          gate.causedRupture = true;
+          gate.shouldAdvance = false;
+        }
+
+        var dTrust = typeof aiParsed.trustDelta === 'number'
+          ? Math.max(-16, Math.min(14, Math.round(aiParsed.trustDelta)))
+          : (gate.causedRupture ? -12 : (analysis.hasEmpathy ? 8 : 4));
+        if (prosody.wasBargeIn && !analysis.hasEmpathy) dTrust -= 4;
+        var nextTrust = Math.max(15, Math.min(100, state.trustScore + dTrust));
+        state.trustScore = nextTrust;
+
+        if (gate.causedRupture) state.triggerTotal += 1;
+        if (!gate.causedRupture && state.matchedSteps.indexOf(state.stepNum) === -1) state.matchedSteps.push(state.stepNum);
+        if (Array.isArray(aiParsed.coveredStepIds)) {
+          aiParsed.coveredStepIds.forEach(function (sid) {
+            if (state.matchedSteps.indexOf(sid) === -1) state.matchedSteps.push(sid);
+          });
+        }
+
+        // Update AI Brain 6.0 Psychophysiological Vector + 5-Axis Belief Graph B_t
+        if (brain && typeof brain.updateCognitiveAffectState === 'function') {
+          state.brain6 = brain.updateCognitiveAffectState(state.brain6, {
+            userText: text,
+            analysis: analysis,
+            gate: gate,
+            prosody: prosody,
+            recentSilence: false,
+            turnNumber: state.chatHistory.filter(function (x) { return x.role === 'user'; }).length,
+            contradiction: contradiction,
+            unresolvedDoubt: aiParsed.unresolvedDoubt,
+            resolvedDoubt: aiParsed.resolvedDoubt,
+            repairWhisper: aiParsed.repairWhisper,
+            beliefUpdates: aiParsed.beliefUpdates,
+            trustScore: nextTrust,
+            triggerTotal: state.triggerTotal
+          });
+        }
+
+        var adaptiveWhisper = (brain && typeof brain.buildAdaptiveRepairWhisper === 'function')
+          ? brain.buildAdaptiveRepairWhisper(gate, analysis, state.brain6, state.lang, isPromptInjection, { contradiction: contradiction, prosody: prosody })
+          : '';
+        state.repairWhisper = aiParsed.repairWhisper || adaptiveWhisper;
+        state.coachNote = aiParsed.coachNote || '';
+
+        var nextStep = gate.shouldAdvance ? Math.min(10, state.stepNum + 1) : state.stepNum;
+        state.stepNum = nextStep;
+        state.currentEmotion = aiParsed.emotion || curStepObj.emotion;
+        state.nichaLine = aiParsed.reply;
+        state.nichaCue = aiParsed.cue || (isEn ? curStepObj.cueEN : curStepObj.cueTH);
+        state.chatHistory.push({ role: 'ai', text: aiParsed.reply });
+        state.isThinking = false;
+
+        if (fxCtrl && typeof fxCtrl.setThinking === 'function') {
+          try { fxCtrl.setThinking(false); } catch (_) {}
+        }
+
+        // Normalize Mid-Sentence Emotion Beats for 3D Face + Gaze Aversion
+        var beats = (brain && typeof brain.normalizeEmotionBeats === 'function')
+          ? brain.normalizeEmotionBeats(
+              aiParsed.emotionBeats,
+              state.currentEmotion,
+              aiParsed.secondaryEmotion,
+              aiParsed.intensity,
+              state.brain6.shutdownActive ? 'avert_down' : (aiParsed.gazeMode || curStepObj.gazeMode || 'auto'),
+              aiParsed.headGesture || (gate.causedRupture ? 'shake' : 'nod_slow')
+            )
+          : null;
+
+        // Multi-Party Speakerphone Event (Pat's Mother in Hard Mode Step 6 & 8)
+        var motherEvt = (brain && typeof brain.shouldTriggerMotherPhoneIn === 'function')
+          ? brain.shouldTriggerMotherPhoneIn(nextStep, state.difficulty, state.brain6)
+          : null;
+        if (motherEvt) {
+          state.brain6.motherPhoneTriggeredSteps.push(nextStep);
+          state.motherAlert = {
+            speaker: isEn ? motherEvt.speakerEN : motherEvt.speakerTH,
+            line: isEn ? motherEvt.en : motherEvt.th
+          };
+          state.nichaCue = isEn ? motherEvt.nichaCueEN : motherEvt.nichaCueTH;
+          state.chatHistory.push({ role: 'ai', text: '[' + state.motherAlert.speaker + ']: ' + state.motherAlert.line });
+        }
+
+        renderRoomHud();
+
+        if (motherEvt) {
+          speakVoice24kHz(state.motherAlert.line, { emotion: 'SHOCK', intensity: 0.9, gazeMode: 'eye_contact', headGesture: 'tilt' }, motherEvt.voiceName || 'Aoede', state.lang);
+        } else {
+          speakVoice24kHz(aiParsed.reply, {
+            emotion: state.currentEmotion,
+            secondaryEmotion: aiParsed.secondaryEmotion || null,
+            intensity: aiParsed.intensity || 0.84,
+            gazeMode: state.brain6.shutdownActive ? 'avert_down' : (aiParsed.gazeMode || curStepObj.gazeMode || 'auto'),
+            headGesture: aiParsed.headGesture || (gate.causedRupture ? 'shake' : 'nod_slow'),
+            emotionBeats: beats
+          }, 'Sulafat', state.lang);
+        }
+
+        if (gate.shouldAdvance && nextStep >= 10 && state.chatHistory.filter(function (x) { return x.role === 'user'; }).length >= 8) {
+          setTimeout(finishAndEvaluate, 4200);
+        }
+      }
+
+      function handlePropAction(kind) {
+        if (state.isThinking) return;
+        var isEn = state.lang === 'en';
+        var brain = getBrain();
+
+        if (kind === 'silence') {
+          state.silenceCount += 1;
+          state.trustScore = Math.min(100, state.trustScore + 6);
+          state.repairWhisper = '';
+          if (brain && typeof brain.updateCognitiveAffectState === 'function') {
+            state.brain6 = brain.updateCognitiveAffectState(state.brain6, {
+              userText: '', analysis: { hasEmpathy: true }, gate: { milestoneCleared: true },
+              recentSilence: true, trustScore: state.trustScore, triggerTotal: state.triggerTotal
+            });
+          }
+          var sLine = isEn
+            ? 'Thank you for sitting quietly with me... That silence really helps me breathe again.'
+            : 'ขอบคุณนะคะที่นั่งเงียบๆ อยู่เป็นเพื่อนณิชา... ความเงียบนี้ช่วยให้ณิชาค่อยๆ ตั้งสติได้ขึ้นเยอะเลยค่ะ';
+          state.currentEmotion = 'CALM';
+          state.nichaLine = sLine;
+          state.nichaCue = isEn ? 'Taking a slow calming breath, shoulders relaxing' : 'สูดลมหายใจช้าๆ ไหล่คลายความตึงเครียดลง';
+          state.chatHistory.push({ role: 'user', text: isEn ? '[Therapeutic Silence 5s]' : '[ใช้ความเงียบเยียวยา 5 วินาที]' });
+          state.chatHistory.push({ role: 'ai', text: sLine });
+          if (state.stepNum === 4) state.stepNum = 5;
+          renderRoomHud();
+          speakVoice24kHz(sLine, { emotion: 'CALM', intensity: 0.72, gazeMode: 'eye_contact', headGesture: 'nod_slow' }, 'Sulafat', state.lang);
+          showToast(isEn ? 'Therapeutic Silence (+6% Trust · Load Reduced)' : 'ใช้ความเงียบเยียวยา (+6% ความไว้วางใจ · ลดภาวะข้อมูลล้นใจ)');
+          return;
+        }
+
+        var propLine = kind === 'tissue'
+          ? (isEn ? 'Thank you... Let me wipe my tears for a moment.' : 'ขอบคุณนะคะ... ฮึก... ขอณิชาซับน้ำตาสักครู่นะคะ')
+          : (isEn ? 'Thank you... This warm coffee helps steady my hands.' : 'ขอบคุณนะคะ... กาแฟอุ่นๆ ช่วยให้มือณิชาหายเย็นลงหน่อยค่ะ');
+        state.trustScore = Math.min(100, state.trustScore + 4);
+        state.nichaLine = propLine;
+        state.nichaCue = kind === 'tissue'
+          ? (isEn ? 'Accepting tissue gently to wipe tears' : 'รับกระดาษทิชชู่ซับน้ำตาเบาๆ')
+          : (isEn ? 'Holding the warm cup in both hands' : 'ประคองแก้วกาแฟอุ่นไว้ด้วยสองมือ');
+        state.chatHistory.push({ role: 'ai', text: propLine });
+        if (fxCtrl && typeof fxCtrl.triggerProp === 'function') {
+          try { fxCtrl.triggerProp(kind); } catch (_) {}
+        }
+        renderRoomHud();
+        speakVoice24kHz(propLine, { emotion: 'CALM', intensity: 0.68, gazeMode: 'avert_down', headGesture: 'nod_slow' }, 'Sulafat', state.lang);
+        showToast(isEn ? 'Gentle gesture received (+4% Trust)' : 'คุณฌิชารับรู้ถึงความใส่ใจ (+4% ความไว้วางใจ)');
+      }
+
+      async function finishAndEvaluate() {
+        stopSpeech();
+        var brain = getBrain();
+        var isEn = state.lang === 'en';
+        var bGraph = state.brain6.beliefGraph || { bd: 0.2, dignity: 0.2, fair: 0.2, family: 0.2, ready: 0.2 };
+        var baseScore = Math.max(45, Math.min(100, Math.round(52 + state.trustScore * 0.34 + state.matchedSteps.length * 1.4 + state.silenceCount * 3 - state.triggerTotal * 9)));
+        var baseRadar = [
+          { key: 'empathy', value: Math.min(100, baseScore + 4) },
+          { key: 'clarity', value: Math.min(100, Math.max(40, Math.round(55 + (bGraph.bd || 0.2) * 42))) },
+          { key: 'decoupling', value: Math.min(100, baseScore + (state.silenceCount > 0 ? 5 : -4) - state.triggerTotal * 8) },
+          { key: 'ethics', value: Math.min(100, Math.max(45, Math.round(58 + (bGraph.fair || 0.2) * 38))) },
+          { key: 'autonomy', value: Math.min(100, Math.max(45, Math.round(56 + (bGraph.ready || 0.2) * 40))) }
+        ];
+        var avgScore = Math.round(baseRadar.reduce(function (a, b) { return a + b.value; }, 0) / baseRadar.length);
+        var decCode = state.trustScore >= 68 ? 'CONSENT' : (state.trustScore < 42 ? 'DECLINE' : 'THINKING');
+        var reviews = (brain && typeof brain.buildLocalTurnReviews === 'function')
+          ? brain.buildLocalTurnReviews(state.chatHistory, state.lang)
+          : state.chatHistory.filter(function (x) { return x.role === 'user'; }).slice(-6).map(function (m, idx) {
+              return { turnIndex: idx + 1, clinicianQuote: m.text.slice(0, 84), tag: 'empathy', verdict: 'strong', tip: isEn ? 'Warm, respectful communication.' : 'สื่อสารอย่างสุภาพและอบอุ่นค่ะ' };
+            });
+
+        state.debrief = {
+          score: avgScore,
+          decisionCode: decCode,
+          decisionBadge: decCode === 'CONSENT'
+            ? (isEn ? 'Peaceful family consent to organ donation' : 'ครอบครัวคุณฌิชาตัดสินใจ: ยินยอมบริจาคอวัยวะด้วยความสงบ')
+            : (decCode === 'DECLINE'
+              ? (isEn ? 'Family not ready for donation at this time' : 'ครอบครัวคุณฌิชาตัดสินใจ: ยังไม่พร้อมบริจาคอวัยวะในครั้งนี้')
+              : (isEn ? 'Family requests quiet time to consult elders' : 'ครอบครัวคุณฌิชาตัดสินใจ: ขอเวลาปรึกษาญาติผู้ใหญ่เพิ่มเติม')),
+          radar: baseRadar,
+          summary: isEn ? 'You guided Nicha through acute grief with clinical poise and compassion.' : 'ท่านประคองความรู้สึกของคุณฌิชาและให้ข้อมูลคลินิกได้อย่างสุภาพและสมเกียรติค่ะ',
+          goldenMoment: state.silenceCount > 0 ? (isEn ? 'Effective use of Therapeutic Silence.' : 'ท่านใช้ความเงียบเยียวยา (Therapeutic Silence) ได้อย่างนุ่มนวลค่ะ') : '',
+          turningPoint: state.triggerTotal > 0 ? (isEn ? 'Watch for rushed donation phrasing before death acceptance.' : 'ควรระวังคำพูดที่เร่งรัดหรือพูดเรื่องบริจาคก่อนญาติยอมรับภาวะสมองตายค่ะ') : '',
+          betterPhrasing: '',
+          turnReviews: reviews,
+          benchmark: (brain && typeof brain.computeNationalPercentile === 'function')
+            ? brain.computeNationalPercentile(avgScore, null)
+            : { percentile: Math.min(98, Math.max(30, avgScore - 4)), nationalMean: 78 }
+        };
+
+        state.judgeBusy = Boolean(brain && typeof brain.runAiClinicalJudge === 'function' && state.chatHistory.length >= 4);
+        setPhase('result');
+
+        // Persist Local History + Clear Applied OSCE Prescription
+        var persistResult = function (dObj) {
+          try {
+            var prevHist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+            if (!Array.isArray(prevHist)) prevHist = [];
+            var axesMap = {};
+            (dObj.radar || []).forEach(function (r) { axesMap[r.key] = r.value; });
+            prevHist.unshift({
+              score: dObj.score, decision: dObj.decisionCode, axes: axesMap, beliefGraph: bGraph,
+              consentProbability: state.brain6.consentProbability,
+              bargeInCount: state.brain6.bargeInCount || 0,
+              contradictionCount: state.brain6.contradictionCount || 0,
+              difficulty: state.difficulty, lang: state.lang, timestamp: new Date().toISOString()
+            });
+            localStorage.setItem(HIST_KEY, JSON.stringify(prevHist.slice(0, 15)));
+            if (brain && typeof brain.clearOscePrescription === 'function') brain.clearOscePrescription();
+            var learner = getSavedLearner();
+            if (learner && learner.license && learner.license !== 'GUEST') {
+              learner.skillLabPassed = true;
+              learner.skillLabLastScore = dObj.score;
+              localStorage.setItem('rjcloud_user_v2', JSON.stringify(learner));
+              if (brain && typeof brain.syncSkillLabResultToFirestore === 'function') {
+                brain.syncSkillLabResultToFirestore({
+                  license: learner.license, score: dObj.score, axes: axesMap, decision: dObj.decisionCode,
+                  difficulty: state.difficulty, lang: state.lang, silenceCount: state.silenceCount, triggerTotal: state.triggerTotal,
+                  roleId: state.identity.roleId, roleLabel: state.identity.roleLabelTH,
+                  beliefGraph: bGraph, consentProbability: state.brain6.consentProbability,
+                  affectTimeline: state.brain6.affectTimeline || [],
+                  contradictionCount: state.brain6.contradictionCount || 0,
+                  bargeInCount: state.brain6.bargeInCount || 0,
+                  overloadCount: state.brain6.overloadTriggeredCount || 0,
+                  preConfidenceAvg: Number(((state.preEff[0] + state.preEff[1] + state.preEff[2]) / 3).toFixed(2)),
+                  postConfidenceAvg: Number(((state.postEff[0] + state.postEff[1] + state.postEff[2]) / 3).toFixed(2))
+                }).then(function (syncRes) {
+                  if (syncRes && syncRes.benchmark && state.debrief) {
+                    state.debrief.benchmark = syncRes.benchmark;
+                    if (state.phase === 'result') renderResult();
+                  }
+                }).catch(function () {});
+              }
+            }
+          } catch (_) {}
+        };
+
+        persistResult(state.debrief);
+
+        // Upgrade Debrief with Live AI Clinical Judge (Gemini Structured JSON)
+        if (state.judgeBusy && brain && typeof brain.runAiClinicalJudge === 'function') {
+          try {
+            var judged = await brain.runAiClinicalJudge([WORKER_URL, LEGACY_GAS_URL], {
+              lang: state.lang,
+              history: state.chatHistory,
+              identity: state.identity,
+              difficulty: state.difficulty,
+              decisionCode: decCode,
+              silenceCount: state.silenceCount,
+              triggerTotal: state.triggerTotal,
+              brain5State: state.brain6,
+              baseRadar: baseRadar
+            });
+            if (judged && state.debrief) {
+              state.debrief.score = judged.score;
+              state.debrief.radar = judged.radar;
+              state.debrief.summary = judged.summary || state.debrief.summary;
+              state.debrief.goldenMoment = judged.goldenMoment || state.debrief.goldenMoment;
+              state.debrief.turningPoint = judged.turningPoint || state.debrief.turningPoint;
+              state.debrief.betterPhrasing = judged.betterPhrasing || '';
+              if (judged.turnReviews && judged.turnReviews.length) state.debrief.turnReviews = judged.turnReviews;
+              persistResult(state.debrief);
+            }
+          } catch (_) {}
+          state.judgeBusy = false;
+          if (state.phase === 'result') renderResult();
+        }
+      }
+
+      /* ======================================================================
+       * 4. PHASE 1 RENDERER — APPLE CERAMIC FRAMELESS BRIEFING
+       * ====================================================================== */
+      function renderBriefing() {
+        var host = document.getElementById('viewBriefing');
+        if (!host) return;
+        var isEn = state.lang === 'en';
+        var brain = getBrain();
+        if (!state.osceRx && brain && typeof brain.readOscePrescription === 'function') {
+          state.osceRx = brain.readOscePrescription();
+        }
+        var effAvg = ((state.preEff[0] + state.preEff[1] + state.preEff[2]) / 3).toFixed(1);
+        var effQuestions = isEn
+          ? [
+              '1. Confidence explaining brain death in plain, compassionate language',
+              '2. Confidence holding space for acute grief and therapeutic silence',
+              '3. Confidence introducing organ donation gently without pressure'
+            ]
+          : [
+              '1. ความมั่นใจในการอธิบายภาวะสมองตายด้วยภาษาที่ญาติเข้าใจ',
+              '2. ความมั่นใจในการประคองอารมณ์โศกเศร้าและใช้ความเงียบเยียวยา',
+              '3. ความมั่นใจในการเปิดทางเลือกการบริจาคอวัยวะอย่างสมเกียรติ'
+            ];
+
+        host.innerHTML =
+          '<div class="aurora-stage" aria-hidden="true"><div class="aurora-orb orb-jade"></div><div class="aurora-orb orb-gold"></div></div>' +
+          '<header class="sticky top-2.5 z-30 px-3 sm:px-6 pt-1">' +
+            '<nav class="glass-nav max-w-4xl mx-auto rounded-full px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2">' +
+              '<a href="./index.html?return=dashboard&lang=' + encodeURIComponent(state.lang) + '&theme=' + encodeURIComponent(state.theme) + '" class="text-xs font-medium no-underline" style="color:var(--accent-teal);">← ' + (isEn ? 'Back to Classroom' : 'กลับห้องเรียน') + '</a>' +
+              '<div class="flex items-center gap-2">' +
+                '<div class="web-lang-switch" data-lang="' + state.lang + '" role="group">' +
+                  '<span class="web-lang-thumb" aria-hidden="true"></span>' +
+                  '<button type="button" data-pick-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
+                  '<button type="button" data-pick-lang="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
+                '</div>' +
+                renderThemeSwitchHtml() +
+              '</div>' +
+            '</nav>' +
+          '</header>' +
+
+          '<main class="relative z-10 max-w-3xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-9 space-y-6 flex-1">' +
+            '<div class="text-center space-y-2.5">' +
+              '<span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full font-mono text-[10px] tracking-[0.16em] uppercase" style="background:var(--well-bg);color:var(--accent-teal);">● AI BRAIN 6.0 ULTIMATE • WEBGPU 3D OSCE</span>' +
+              '<h1 class="ceramic-serif-grad text-5xl sm:text-6xl leading-none m-0">AI Skill Lab</h1>' +
+              '<p class="text-xs sm:text-sm max-w-xl mx-auto leading-relaxed m-0" style="color:var(--text-sub);">' +
+                (isEn
+                  ? 'Pat (32yo, husband of Nicha) suffered severe traumatic brain injury after a road accident. Brain death has been confirmed by the panel. Meet Nicha in the Rajavithi ICU Family Lounge.'
+                  : 'สามีของคุณฌิชา (คุณภัทร อายุ 32 ปี) ถูกรถยนต์ชนศีรษะฟาดพื้นหน้าอาคารที่ทำงาน แพทย์ตรวจวินิจฉัยภาวะสมองตายครบถ้วน พยาบาล ICU จึงแจ้งประสานทีมสหวิชาชีพเข้าดูแลคุณฌิชาในห้องรับรองญาติ') +
+              '</p>' +
+            '</div>' +
+
+            (state.osceRx && (state.osceRx.reasonTH || state.osceRx.reasonEN)
+              ? '<div class="editorial-block py-1 text-xs" style="border-left-color:var(--accent-gold);">' +
+                  '<div class="font-mono text-[10px] uppercase font-semibold" style="color:var(--accent-gold);">🎯 BI-DIRECTIONAL OSCE PRESCRIPTION FROM AI MASTER 7.0</div>' +
+                  '<div class="mt-0.5" style="color:var(--text-main);">' + escapeHtml(isEn ? state.osceRx.reasonEN : state.osceRx.reasonTH) + '</div>' +
+                '</div>'
+              : '') +
+
+            '<div class="space-y-2">' +
+              '<div class="text-center text-xs font-medium" style="color:var(--text-sub);">' + (isEn ? 'Select Your Clinical Role (MDT)' : 'บทบาทวิชาชีพของท่านในห้องรับรองญาติ') + '</div>' +
+              '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' +
+                ROLES.map(function (r) {
+                  return '<button type="button" data-pick-role="' + r.id + '" class="neu-btn py-2.5 px-3 rounded-full text-xs ' + (state.roleId === r.id ? 'is-picked' : '') + '">' + escapeHtml(isEn ? r.en : r.th) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+
+            '<div class="space-y-2">' +
+              '<div class="text-center text-xs font-medium" style="color:var(--text-sub);">' + (isEn ? 'Select Simulation Challenge Mode' : 'เลือกระดับความท้าทายของห้องจำลอง') + '</div>' +
+              '<div class="mode-seg-wrap" data-mode="' + state.difficulty + '">' +
+                '<span class="mode-seg-thumb" aria-hidden="true"></span>' +
+                '<button type="button" data-pick-diff="normal" class="mode-seg-btn relative z-10 text-left px-4 py-3 rounded-2xl border-0 bg-transparent cursor-pointer ' + (state.difficulty === 'normal' ? 'is-active' : '') + '">' +
+                  '<div class="text-xs sm:text-sm font-semibold">🟢 Normal Mode (มีคำแนะนำ)</div>' +
+                  '<div class="mode-sub text-[11px] mt-0.5">' + (isEn ? 'Shows Trust, 5-Axis Belief Graph & 10-step hints' : 'แสดงเกจ Trust, กราฟความเชื่อ 5 มิติ และแนวทางทั้ง 10 สเต็ป') + '</div>' +
+                '</button>' +
+                '<button type="button" data-pick-diff="hard" class="mode-seg-btn relative z-10 text-left px-4 py-3 rounded-2xl border-0 bg-transparent cursor-pointer ' + (state.difficulty === 'hard' ? 'is-active' : '') + '">' +
+                  '<div class="text-xs sm:text-sm font-semibold">🔥 Hard Mode (ทดสอบ OSCE จริง)</div>' +
+                  '<div class="mode-sub text-[11px] mt-0.5">' + (isEn ? 'Hides hints + live curveballs & Mother phone-in' : 'ซ่อนคำใบ้ + เหตุการณ์พลิกผัน & สายโทรเข้าคุณแม่') + '</div>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<section class="editorial-block space-y-4 py-1">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="text-xs sm:text-sm font-semibold">📊 ' + (isEn ? 'Pre-Simulation Self-Confidence (1–5)' : 'ประเมินความมั่นใจก่อนเข้าห้องรับรอง (1–5)') + '</div>' +
+                '<span class="font-mono text-xs px-3 py-1 rounded-full" style="background:var(--well-bg);color:var(--accent-teal);">' + (isEn ? 'Baseline Avg: ' : 'ค่าเฉลี่ยตั้งต้น: ') + effAvg + ' / 5.0</span>' +
+              '</div>' +
+              effQuestions.map(function (qTxt, qi) {
+                return '<div class="space-y-2">' +
+                  '<div class="text-xs sm:text-[13px]" style="color:var(--text-sub);">' + escapeHtml(qTxt) + '</div>' +
+                  '<div class="flex items-center gap-2">' +
+                    [1, 2, 3, 4, 5].map(function (v) {
+                      return '<button type="button" data-pre-eff="' + qi + ':' + v + '" class="eff-dot-btn ' + (state.preEff[qi] === v ? 'is-picked' : '') + '">' + v + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+            '</section>' +
+
+            '<div class="pt-1">' +
+              '<button type="button" id="btnStart3DLab" class="neu-cta w-full py-4 rounded-full text-sm sm:text-base font-semibold">🚪 ' + (isEn ? 'Enter 3D ICU Family Lounge — Meet Nicha →' : 'เริ่มเข้าห้องรับรองญาติ 3 มิติ — พบคุณฌิชา →') + '</button>' +
+            '</div>' +
+          '</main>';
+
+        host.querySelectorAll('[data-pick-lang]').forEach(function (b) { b.addEventListener('click', function () { switchLang(b.getAttribute('data-pick-lang')); }); });
+        host.querySelectorAll('[data-toggle-theme]').forEach(function (b) { b.addEventListener('click', function () { toggleTheme(b); }); });
+        host.querySelectorAll('[data-pick-role]').forEach(function (b) { b.addEventListener('click', function () { state.roleId = b.getAttribute('data-pick-role'); renderBriefing(); }); });
+        host.querySelectorAll('[data-pick-diff]').forEach(function (b) { b.addEventListener('click', function () { state.difficulty = b.getAttribute('data-pick-diff'); renderBriefing(); }); });
+        host.querySelectorAll('[data-pre-eff]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var p = b.getAttribute('data-pre-eff').split(':');
+            state.preEff[parseInt(p[0], 10)] = parseInt(p[1], 10);
+            renderBriefing();
+          });
+        });
+        var startBtn = host.querySelector('#btnStart3DLab');
+        if (startBtn) startBtn.addEventListener('click', startSimulation);
+      }
+
+      /* ======================================================================
+       * 5. PHASE 2 RENDERERS — 3D ROOM HUD & CONVERSATION DOCK
+       * ====================================================================== */
+      function renderDockHeaderOnly() {
+        var hdr = document.getElementById('dockHeaderSlot');
+        if (!hdr) return;
+        var isEn = state.lang === 'en';
+        hdr.innerHTML =
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2 min-w-0 ' + (state.isSpeaking ? 'is-speaking' : '') + '">' +
+              '<span class="ceramic-serif-grad text-2xl sm:text-[26px] leading-none pr-1 shrink-0">Nicha</span>' +
+              '<div class="flex items-center gap-[3px] h-4 shrink-0">' +
+                '<span class="voice-bar"></span><span class="voice-bar"></span><span class="voice-bar"></span><span class="voice-bar"></span><span class="voice-bar"></span>' +
+              '</div>' +
+              (state.isSpeaking
+                ? '<button type="button" id="btnStopNichaVoice" class="hud-btn text-[11px] text-rose-200 px-2.5">' + (isEn ? '■ Stop' : '■ หยุดเสียง') + '</button>'
+                : '<button type="button" id="btnReplayNichaVoice" ' + (!state.nichaLine ? 'disabled' : '') + ' class="hud-btn text-[11px] text-teal-200 px-2.5">' + (isEn ? '🔊 Replay' : '🔊 ฟังซ้ำ') + '</button>') +
+            '</div>' +
+            '<div class="flex items-center gap-1 shrink-0">' +
+              (state.chatHistory.length > 1
+                ? '<button type="button" id="btnToggleTranscript" class="hud-btn text-[11px] px-2 ' + (state.showTranscript ? 'is-active' : '') + '">📜 ' + state.chatHistory.length + '</button>'
+                : '') +
+              '<button type="button" id="btnFoldDock" class="hud-btn text-[11.5px] font-medium px-3">' + (isEn ? 'Hide ❯' : 'พับเก็บ ❯') + '</button>' +
+            '</div>' +
+          '</div>';
+
+        var stopB = hdr.querySelector('#btnStopNichaVoice');
+        if (stopB) stopB.addEventListener('click', stopSpeech);
+        var repB = hdr.querySelector('#btnReplayNichaVoice');
+        if (repB) repB.addEventListener('click', function () { speakVoice24kHz(state.nichaLine, { emotion: state.currentEmotion }, 'Sulafat', state.lang); });
+        var trB = hdr.querySelector('#btnToggleTranscript');
+        if (trB) trB.addEventListener('click', function (ev) { ev.stopPropagation(); state.showTranscript = !state.showTranscript; renderRoomHud(); });
+        var foldB = hdr.querySelector('#btnFoldDock');
+        if (foldB) foldB.addEventListener('click', function (ev) { ev.stopPropagation(); state.dockCollapsed = true; syncDockCollapseVisual(); });
+      }
+
+      function renderDockContentOnly() {
+        var slot = document.getElementById('dockContentSlot');
+        if (!slot) return;
+        var isEn = state.lang === 'en';
+        var curStepObj = LOCAL_STEPS[Math.max(0, Math.min(9, state.stepNum - 1))];
+        var dialogFontCls = state.dialogZoomStep === 2 ? 'text-lg sm:text-xl leading-relaxed' : (state.dialogZoomStep === 1 ? 'text-[15.5px] sm:text-lg leading-relaxed' : 'text-[13.5px] sm:text-[15px] leading-relaxed');
+        var cueFontCls = state.dialogZoomStep === 2 ? 'text-sm' : (state.dialogZoomStep === 1 ? 'text-[13px]' : 'text-[11.5px]');
+        var bGraph = state.brain6.beliefGraph || { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 };
+        var loadPct = Math.round((state.brain6.cognitiveLoad || 0.24) * 100);
+
+        slot.innerHTML =
+          '<div class="grid grid-cols-10 gap-1">' +
+            LOCAL_STEPS.map(function (st) {
+              return '<span class="step-dot ' + (st.step < state.stepNum ? 'is-done' : (st.step === state.stepNum ? 'is-now' : '')) + '"></span>';
+            }).join('') +
+          '</div>' +
+
+          (state.motherAlert
+            ? '<div class="px-3 py-2 rounded-xl bg-rose-500/25 border border-rose-300/45 text-rose-100 text-xs space-y-0.5">' +
+                '<div class="font-mono text-[10px] uppercase font-bold">📞 ' + escapeHtml(state.motherAlert.speaker) + '</div>' +
+                '<div>“' + escapeHtml(state.motherAlert.line) + '”</div>' +
+              '</div>'
+            : '') +
+
+          (state.showTranscript
+            ? '<div class="max-h-44 overflow-y-auto space-y-1.5 p-2.5 rounded-2xl bg-slate-950/55 border border-white/15">' +
+                state.chatHistory.map(function (m) {
+                  return '<div class="text-xs px-3 py-2 rounded-2xl ' + (m.role === 'user' ? 'bg-teal-700/80 text-white ml-6' : 'bg-white/15 text-slate-100 mr-6') + '">' + escapeHtml(m.text) + '</div>';
+                }).join('') +
+              '</div>'
+            : '<div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">' +
+                '<p class="m-0 text-white font-normal ' + dialogFontCls + '" style="text-shadow:0 1px 10px rgba(0,0,0,0.85);">' +
+                  (state.isThinking ? (isEn ? 'Nicha is listening & reflecting...' : 'คุณฌิชากำลังรับฟังและครุ่นคิด...') : ('“' + escapeHtml(state.nichaLine) + '”')) +
+                '</p>' +
+                (state.nichaCue ? '<p class="m-0 italic text-slate-200/90 ' + cueFontCls + '">(' + escapeHtml(state.nichaCue) + ')</p>' : '') +
+              '</div>') +
+
+          (state.brain6.shutdownActive
+            ? '<div class="px-3 py-1.5 rounded-xl bg-rose-500/25 border border-rose-300/45 text-rose-100 text-[11.5px]">🧠 ' + (isEn ? ('Emotional Shutdown (Load ' + loadPct + '%): Tap 🤫 Silence so Nicha can breathe.') : ('ภาวะข้อมูลล้นใจ (Load ' + loadPct + '%): กด “🤫 เงียบ” ให้คุณฌิชาตั้งสติก่อนค่ะ')) + '</div>'
+            : (state.repairWhisper
+              ? '<div class="px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-300/40 text-amber-100 text-[11.5px]">⚠️ ' + escapeHtml(state.repairWhisper) + '</div>'
+              : (state.difficulty === 'normal' && curStepObj
+                ? '<div class="text-[11px] text-slate-200/90 leading-snug">💡 ' + escapeHtml(isEn ? curStepObj.hintEN : curStepObj.hintTH) + '</div>'
+                : ''))) +
+
+          (state.difficulty === 'normal'
+            ? '<div class="space-y-1.5 pt-0.5">' +
+                '<div class="flex items-center justify-between text-[11px] text-slate-200">' +
+                  '<span>' + (isEn ? 'Trust · Step ' : 'ความไว้วางใจ · สเต็ป ') + state.stepNum + '/10</span>' +
+                  '<span class="font-mono font-semibold">' + state.trustScore + '% · Load ' + loadPct + '%</span>' +
+                '</div>' +
+                '<div class="h-1.5 rounded-full bg-white/20 overflow-hidden"><div class="h-full rounded-full transition-all duration-500" style="width:' + state.trustScore + '%;background:linear-gradient(90deg,#14b8a6,#fbbf24);"></div></div>' +
+                '<div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-200/85 font-mono">' +
+                  BELIEF_META.map(function (bm) { return '<span>' + (isEn ? bm.en : bm.th) + ' ' + Math.round((bGraph[bm.key] || 0) * 100) + '%</span>'; }).join('') +
+                '</div>' +
+              '</div>'
+            : '');
+
+        var finRow = document.getElementById('dockFinishRow');
+        if (finRow) {
+          var showFin = state.chatHistory.filter(function (x) { return x.role === 'user'; }).length >= 2;
+          finRow.classList.toggle('hidden', !showFin);
+          if (showFin) {
+            finRow.innerHTML = '<button type="button" id="btnFinishOsceNow" class="text-[11px] text-amber-200 underline cursor-pointer bg-transparent border-0">' + (isEn ? 'Finish & View 5-Axis OSCE Debrief →' : 'จบการฝึกและดูผลประเมิน 5 แกน OSCE →') + '</button>';
+            var fb = finRow.querySelector('#btnFinishOsceNow');
+            if (fb) fb.addEventListener('click', finishAndEvaluate);
+          }
+        }
+      }
+
+      function syncDockCollapseVisual() {
+        var panel = document.getElementById('roomDockPanel');
+        var tab = document.getElementById('roomPullTab');
+        var scrim = document.getElementById('roomCornerScrim');
+        var isEn = state.lang === 'en';
+        if (panel) panel.classList.toggle('is-collapsed', state.dockCollapsed);
+        if (tab) {
+          tab.classList.toggle('hidden', !state.dockCollapsed);
+          tab.textContent = isEn ? '❮ 💬 Open Conversation' : '❮ 💬 เปิดบทสนทนา';
+        }
+        if (scrim) {
+          scrim.classList.toggle('opacity-0', state.dockCollapsed);
+          scrim.classList.toggle('opacity-100', !state.dockCollapsed);
+        }
+      }
+
+      function renderRoomHud() {
+        var topHud = document.getElementById('roomTopHud');
+        if (!topHud) return;
+        var isEn = state.lang === 'en';
+        var emoInfo = EMO_INFO[state.currentEmotion] || EMO_INFO.GRIEF;
+
+        topHud.innerHTML =
+          '<div class="flex items-center justify-between gap-1.5 flex-wrap">' +
+            '<div class="flex items-center gap-1.5">' +
+              '<button type="button" id="btnRoomExit" class="vision-action-btn text-xs">← ' + (isEn ? 'Exit' : 'ออก') + '</button>' +
+              '<button type="button" id="btnRoomLang" class="vision-action-btn text-xs font-mono">🌐 ' + state.lang.toUpperCase() + '</button>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5">' +
+              '<div class="vision-pill px-1 py-0.5 text-xs">' +
+                '<button type="button" data-room-diff="normal" class="px-2 py-1 rounded-full border-0 cursor-pointer ' + (state.difficulty === 'normal' ? 'bg-teal-500/35 text-teal-200 font-semibold' : 'bg-transparent text-white/70') + '">Normal</button>' +
+                '<span class="opacity-35">|</span>' +
+                '<button type="button" data-room-diff="hard" class="px-2 py-1 rounded-full border-0 cursor-pointer ' + (state.difficulty === 'hard' ? 'bg-rose-500/35 text-rose-200 font-semibold' : 'bg-transparent text-white/70') + '">Hard</button>' +
+              '</div>' +
+              '<button type="button" id="btnRoomFontZoom" title="' + (isEn ? 'Adjust text size' : 'ปรับขนาดตัวอักษรบทสนทนา') + '" class="vision-action-btn text-xs font-mono px-2.5 ' + (state.dialogZoomStep > 0 ? 'is-active' : '') + '">' +
+                (state.dialogZoomStep === 2 ? '🔤 A++' : (state.dialogZoomStep === 1 ? '🔤 A+' : '🔤 A')) +
+              '</button>' +
+              renderThemeSwitchHtml() +
+            '</div>' +
+          '</div>' +
+          '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
+            '<div class="vision-pill px-3 py-1 text-[11.5px]">' +
+              '<span>' + emoInfo.icon + '</span>' +
+              '<span>' + (isEn ? 'Nicha: ' : 'คุณฌิชา: ') + (isEn ? emoInfo.en : emoInfo.th) + '</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5">' +
+              '<button type="button" data-room-prop="silence" ' + (state.isThinking ? 'disabled' : '') + ' class="vision-action-btn text-[11.5px] px-2.5">🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
+              '<button type="button" data-room-prop="tissue" ' + (state.isThinking ? 'disabled' : '') + ' class="vision-action-btn text-[11.5px] px-2.5">🧻 ' + (isEn ? 'Tissue' : 'ทิชชู่') + '</button>' +
+              '<button type="button" data-room-prop="coffee" ' + (state.isThinking ? 'disabled' : '') + ' class="vision-action-btn text-[11.5px] px-2.5">☕ ' + (isEn ? 'Coffee' : 'กาแฟ') + '</button>' +
+            '</div>' +
+          '</div>';
+
+        topHud.querySelector('#btnRoomExit').addEventListener('click', function () { setPhase('briefing'); });
+        topHud.querySelector('#btnRoomLang').addEventListener('click', function () { switchLang(isEn ? 'th' : 'en'); });
+        topHud.querySelectorAll('[data-room-diff]').forEach(function (b) {
+          b.addEventListener('click', function () { state.difficulty = b.getAttribute('data-room-diff'); renderRoomHud(); });
+        });
+        topHud.querySelector('#btnRoomFontZoom').addEventListener('click', function () {
+          state.dialogZoomStep = (state.dialogZoomStep + 1) % 3;
+          showToast(state.dialogZoomStep === 2 ? (isEn ? 'Font: Extra Large (A++)' : 'ขนาดฟอนต์: ใหญ่พิเศษ (A++)') : (state.dialogZoomStep === 1 ? (isEn ? 'Font: Large (A+)' : 'ขนาดฟอนต์: ใหญ่ (A+)') : (isEn ? 'Font: Standard (A)' : 'ขนาดฟอนต์: ปกติ (A)')), 1600);
+          renderRoomHud();
+        });
+        topHud.querySelectorAll('[data-toggle-theme]').forEach(function (b) { b.addEventListener('click', function () { toggleTheme(b); }); });
+        topHud.querySelectorAll('[data-room-prop]').forEach(function (b) {
+          b.addEventListener('click', function () { handlePropAction(b.getAttribute('data-room-prop')); });
+        });
+
+        var inp = document.getElementById('roomChatInput');
+        if (inp) {
+          inp.placeholder = isEn ? 'Type or speak to Nicha...' : (state.identity.introduced ? 'พิมพ์หรือกดไมค์พูดคุยกับคุณฌิชา...' : 'แนะนำชื่อและอาชีพของคุณ...');
+        }
+
+        renderDockHeaderOnly();
+        renderDockContentOnly();
+        syncDockCollapseVisual();
+      }
+
+      /* ======================================================================
+       * 6. PHASE 3 RENDERER — 5-AXIS OSCE DEBRIEF, POST-CONFIDENCE & TIME-TRAVEL
+       * ====================================================================== */
+      function buildRadarSvgString(radar) {
         var cx = 140, cy = 135, rMax = 84, count = RADAR_AXES.length;
         var pt = function (idx, ratio) {
           var ang = -Math.PI / 2 + (idx * Math.PI * 2) / count;
           return [cx + Math.cos(ang) * rMax * ratio, cy + Math.sin(ang) * rMax * ratio];
         };
-        var rings = [0.25, 0.5, 0.75, 1.0].map(function (lv, ri) {
-          return h('polygon', { key: 'rg' + ri, points: RADAR_AXES.map(function (_, i) { return pt(i, lv).join(','); }).join(' '), fill: 'none', stroke: 'rgba(148,163,184,0.34)', strokeWidth: 1 });
-        });
+        var rings = [0.25, 0.5, 0.75, 1.0].map(function (lv) {
+          return '<polygon points="' + RADAR_AXES.map(function (_, i) { return pt(i, lv).join(','); }).join(' ') + '" fill="none" stroke="rgba(148,163,184,0.34)" stroke-width="1" />';
+        }).join('');
         var spokes = RADAR_AXES.map(function (ax, i) {
           var p = pt(i, 1.0), lp = pt(i, 1.25);
-          return h('g', { key: 'sp' + ax.key },
-            h('line', { x1: cx, y1: cy, x2: p[0], y2: p[1], stroke: 'rgba(148,163,184,0.28)', strokeWidth: 1 }),
-            h('text', { x: lp[0], y: lp[1], textAnchor: 'middle', dominantBaseline: 'middle', fill: 'currentColor', fontSize: '10', fontWeight: '500' }, ax.shortTH)
-          );
-        });
+          return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="rgba(148,163,184,0.28)" stroke-width="1" />' +
+            '<text x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" fill="currentColor" font-size="10" font-weight="500">' + ax.shortTH + '</text>';
+        }).join('');
         var dataPts = RADAR_AXES.map(function (ax, i) {
-          var f = radar.find(function (r) { return r.key === ax.key; });
+          var f = (radar || []).find(function (r) { return r.key === ax.key; });
           return pt(i, f ? Math.max(0.12, Math.min(1, f.value / 100)) : 0.7).join(',');
         }).join(' ');
-        return h('svg', { viewBox: '0 0 280 270', className: 'w-full max-w-[260px] mx-auto block' },
-          rings, spokes, h('polygon', { points: dataPts, fill: 'rgba(15,118,110,0.22)', stroke: '#0f766e', strokeWidth: 2.2 })
-        );
+        return '<svg viewBox="0 0 280 270" class="w-full max-w-[260px] mx-auto block">' + rings + spokes + '<polygon points="' + dataPts + '" fill="rgba(15,118,110,0.22)" stroke="#0f766e" stroke-width="2.2" /></svg>';
       }
 
-      function bootApp() {
-        if (!window.React || !window.ReactDOM) {
-          var rootFallback = document.getElementById('skillLabRoot');
-          if (rootFallback) {
-            rootFallback.innerHTML = '<div style="padding:32px;text-align:center;font-family:sans-serif;">ไม่สามารถโหลด React ได้ กรุณารีเฟรชหน้าใหม่อีกครั้งค่ะ</div>';
+      async function runTimeTravel(rev) {
+        if (!state.timeTravelText.trim() || state.timeTravelBusy) return;
+        state.timeTravelBusy = true;
+        state.timeTravelRes = null;
+        renderResult();
+        var brain = getBrain();
+        var isEn = state.lang === 'en';
+        try {
+          if (brain && typeof brain.runCounterfactualTimeTravel === 'function') {
+            state.timeTravelRes = await brain.runCounterfactualTimeTravel([WORKER_URL, LEGACY_GAS_URL], {
+              lang: state.lang, originalQuote: rev.clinicianQuote, revisedQuote: state.timeTravelText.trim(), originalTag: rev.tag
+            });
+          } else {
+            var hasEmp = /(เสียใจ|เข้าใจ|ไม่เร่ง|ให้เวลา|sorry|understand|no pressure)/i.test(state.timeTravelText);
+            state.timeTravelRes = {
+              simulatedNichaReply: isEn
+                ? (hasEmp ? 'Thank you for saying that so gently... I feel safer listening now.' : 'I hear you... Please give me a quiet moment.')
+                : (hasEmp ? 'ขอบคุณมากนะคะที่พูดอย่างอ่อนโยนแบบนี้... ณิชารู้สึกอุ่นใจและพร้อมรับฟังมากขึ้นค่ะ' : 'ณิชาพอเข้าใจขึ้นบ้างแล้วค่ะ... ขอเวลาณิชาทำใจสักครู่นะคะ'),
+              trustDelta: hasEmp ? 9 : 3,
+              improvementNote: isEn ? 'Warm emotional validation raises family trust.' : 'การสะท้อนความรู้สึกอย่างอ่อนโยนและไม่กดดันช่วยเพิ่มความไว้วางใจได้ชัดเจนค่ะ'
+            };
           }
-          return;
+        } finally {
+          state.timeTravelBusy = false;
+          renderResult();
+        }
+      }
+
+      function renderResult() {
+        var host = document.getElementById('viewResult');
+        if (!host) return;
+        var isEn = state.lang === 'en';
+        var d = state.debrief || { score: 86, decisionBadge: '-', radar: [], summary: '', turnReviews: [], benchmark: { percentile: 82, nationalMean: 78 } };
+        var preAvg = ((state.preEff[0] + state.preEff[1] + state.preEff[2]) / 3).toFixed(1);
+        var postAvg = ((state.postEff[0] + state.postEff[1] + state.postEff[2]) / 3).toFixed(1);
+        var deltaEff = (Number(postAvg) - Number(preAvg)).toFixed(1);
+
+        host.innerHTML =
+          '<div class="aurora-stage no-print" aria-hidden="true"><div class="aurora-orb orb-jade"></div><div class="aurora-orb orb-gold"></div></div>' +
+          '<header class="no-print sticky top-2.5 z-30 px-3 sm:px-6 pt-1">' +
+            '<nav class="glass-nav max-w-4xl mx-auto rounded-full px-4 py-2 flex items-center justify-between gap-2">' +
+              '<a href="./index.html?return=posttest&lang=' + encodeURIComponent(state.lang) + '&theme=' + encodeURIComponent(state.theme) + '" class="text-xs font-medium no-underline" style="color:var(--accent-teal);">← ' + (isEn ? 'Return to Classroom (Post-test)' : 'กลับห้องเรียน (ไปสอบ Post-test)') + '</a>' +
+              renderThemeSwitchHtml() +
+            '</nav>' +
+          '</header>' +
+
+          '<main class="relative z-10 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 space-y-7 flex-1">' +
+            '<div class="text-center space-y-2">' +
+              '<span class="font-mono text-[10px] uppercase tracking-[0.18em]" style="color:var(--accent-teal);">AI BRAIN 6.0 ULTIMATE • 5-AXIS OSCE DEBRIEF' + (state.judgeBusy ? ' • ⏳ AI JUDGE ANALYZING...' : '') + '</span>' +
+              '<h1 class="ceramic-serif-grad text-5xl sm:text-6xl leading-none m-0">' + d.score + ' / 100</h1>' +
+              '<p class="text-sm font-medium m-0" style="color:var(--accent-teal);">' + escapeHtml(d.decisionBadge) + '</p>' +
+              (d.benchmark ? '<p class="font-mono text-xs m-0" style="color:var(--accent-gold);">🏅 ' + (isEn ? ('National Percentile: Top ' + (100 - d.benchmark.percentile) + '% (Mean ' + d.benchmark.nationalMean + ')') : ('เปอร์เซ็นไทล์ระดับประเทศ (13 เขต): อันดับที่ ' + d.benchmark.percentile + '% (ค่าเฉลี่ยประเทศ ' + d.benchmark.nationalMean + ')')) + '</p>' : '') +
+            '</div>' +
+
+            '<div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">' +
+              '<div>' + buildRadarSvgString(d.radar || []) + '</div>' +
+              '<div class="editorial-block space-y-2.5">' +
+                (d.radar || []).map(function (r) {
+                  var ax = RADAR_AXES.find(function (a) { return a.key === r.key; }) || { labelTH: r.key, labelEN: r.key };
+                  return '<div class="space-y-1">' +
+                    '<div class="flex justify-between text-xs"><span>' + escapeHtml(isEn ? ax.labelEN : ax.labelTH) + '</span><strong class="font-mono" style="color:var(--accent-teal);">' + r.value + '%</strong></div>' +
+                    '<div class="h-1.5 rounded-full overflow-hidden" style="background:var(--well-bg);"><div class="h-full rounded-full" style="width:' + r.value + '%;background:linear-gradient(90deg,#0f766e,#d97706);"></div></div>' +
+                  '</div>';
+                }).join('') +
+                '<p class="text-xs leading-relaxed pt-1 m-0" style="color:var(--text-sub);">' + escapeHtml(d.summary) + '</p>' +
+                (d.goldenMoment ? '<p class="text-xs m-0" style="color:var(--accent-teal);">✨ ' + escapeHtml(d.goldenMoment) + '</p>' : '') +
+                (d.turningPoint ? '<p class="text-xs m-0" style="color:var(--accent-gold);">🎯 ' + escapeHtml(d.turningPoint) + '</p>' : '') +
+                (d.betterPhrasing ? '<p class="text-xs m-0" style="color:var(--text-sub);">💬 ' + escapeHtml(d.betterPhrasing) + '</p>' : '') +
+              '</div>' +
+            '</div>' +
+
+            '<section class="editorial-block space-y-2 py-1">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">' +
+                '<span class="font-semibold">📈 ' + (isEn ? 'Post-Simulation Confidence (1–5)' : 'ประเมินความมั่นใจหลังฝึกเสร็จ (1–5)') + '</span>' +
+                '<span class="font-mono" style="color:var(--accent-teal);">Pre ' + preAvg + ' → Post ' + postAvg + ' (' + (Number(deltaEff) >= 0 ? '+' : '') + deltaEff + ')</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-2">' +
+                [1, 2, 3, 4, 5].map(function (v) {
+                  return '<button type="button" data-post-eff="' + v + '" class="eff-dot-btn ' + (state.postEff[0] === v ? 'is-picked' : '') + '">' + v + '</button>';
+                }).join('') +
+              '</div>' +
+            '</section>' +
+
+            '<div class="editorial-divider"></div>' +
+
+            '<section class="space-y-4">' +
+              '<h2 class="ceramic-serif-grad text-3xl leading-none m-0">' + (isEn ? 'Turn-by-Turn & Time-Travel Replay' : 'ทบทวนรายประโยค & ย้อนเวลา Time-Travel Replay') + '</h2>' +
+              (d.turnReviews || []).map(function (rv, idx) {
+                var isOpen = state.timeTravelIdx === idx;
+                return '<div class="editorial-block space-y-2 py-1">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">' +
+                    '<span class="font-mono" style="color:var(--accent-teal);">TURN ' + rv.turnIndex + ' • ' + escapeHtml(String(rv.tag || 'empathy').toUpperCase()) + '</span>' +
+                    '<button type="button" data-open-tt="' + idx + '" class="no-print neu-btn px-3 py-1 rounded-full text-[11px]">' + (isOpen ? '✕ ปิด' : '⏪ ลองพูดแก้เทิร์นนี้') + '</button>' +
+                  '</div>' +
+                  '<div class="text-xs sm:text-sm font-medium">“' + escapeHtml(rv.clinicianQuote) + '”</div>' +
+                  '<div class="text-xs" style="color:var(--text-sub);">💡 ' + escapeHtml(rv.tip) + '</div>' +
+                  (isOpen
+                    ? '<div class="no-print space-y-2 pt-2">' +
+                        '<textarea id="ttTextarea" rows="2" class="w-full p-3 rounded-2xl text-xs border outline-none" style="background:var(--well-bg);color:var(--text-main);border-color:var(--hairline);">' + escapeHtml(state.timeTravelText) + '</textarea>' +
+                        '<button type="button" id="btnRunTt" ' + (state.timeTravelBusy ? 'disabled' : '') + ' class="neu-cta px-4 py-2 rounded-full text-xs font-semibold">' + (state.timeTravelBusy ? 'กำลังจำลองผลลัพธ์ใหม่...' : '⚡ จำลองคำตอบใหม่ของคุณฌิชา') + '</button>' +
+                        (state.timeTravelRes
+                          ? '<div class="p-3 rounded-2xl space-y-1 text-xs" style="background:var(--well-bg);">' +
+                              '<div class="font-mono font-semibold" style="color:var(--accent-teal);">Trust Δ: ' + (state.timeTravelRes.trustDelta >= 0 ? '+' : '') + state.timeTravelRes.trustDelta + '%</div>' +
+                              '<div>คุณฌิชา: “' + escapeHtml(state.timeTravelRes.simulatedNichaReply) + '”</div>' +
+                              '<div style="color:var(--text-sub);">' + escapeHtml(state.timeTravelRes.improvementNote) + '</div>' +
+                            '</div>'
+                          : '') +
+                      '</div>'
+                    : '') +
+                '</div>';
+              }).join('') +
+            '</section>' +
+
+            '<div class="no-print flex flex-wrap gap-3 pt-2">' +
+              '<button type="button" id="btnExportPng" class="neu-btn px-4 py-3 rounded-full text-xs font-medium">📥 ' + (isEn ? 'Save Card PNG' : 'บันทึกการ์ดผล PNG') + '</button>' +
+              '<button type="button" id="btnPrintOsce" class="neu-btn px-4 py-3 rounded-full text-xs font-medium">🖨️ ' + (isEn ? 'Print Report' : 'พิมพ์รายงาน') + '</button>' +
+              '<button type="button" id="btnRetrySim" class="neu-btn px-4 py-3 rounded-full text-xs font-medium">↺ ' + (isEn ? 'Practice Again' : 'ฝึกใหม่อีกครั้ง') + '</button>' +
+              '<a href="./index.html?return=posttest&lang=' + encodeURIComponent(state.lang) + '&theme=' + encodeURIComponent(state.theme) + '" class="neu-cta px-6 py-3 rounded-full text-xs sm:text-sm font-semibold no-underline">🎓 ' + (isEn ? 'Save & Proceed to Post-Test →' : 'บันทึกผลและไปสอบ Post-test →') + '</a>' +
+            '</div>' +
+          '</main>';
+
+        host.querySelectorAll('[data-toggle-theme]').forEach(function (b) { b.addEventListener('click', function () { toggleTheme(b); }); });
+        host.querySelectorAll('[data-post-eff]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var v = parseInt(b.getAttribute('data-post-eff'), 10);
+            state.postEff = [v, v, v];
+            renderResult();
+          });
+        });
+        host.querySelectorAll('[data-open-tt]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var idx = parseInt(b.getAttribute('data-open-tt'), 10);
+            var rv = (d.turnReviews || [])[idx];
+            state.timeTravelIdx = state.timeTravelIdx === idx ? -1 : idx;
+            state.timeTravelText = rv ? rv.clinicianQuote : '';
+            state.timeTravelRes = null;
+            renderResult();
+          });
+        });
+        var ttTa = host.querySelector('#ttTextarea');
+        if (ttTa) ttTa.addEventListener('input', function () { state.timeTravelText = ttTa.value; });
+        var ttBtn = host.querySelector('#btnRunTt');
+        if (ttBtn) ttBtn.addEventListener('click', function () {
+          var rv = (d.turnReviews || [])[state.timeTravelIdx];
+          if (rv) runTimeTravel(rv);
+        });
+        var pngBtn = host.querySelector('#btnExportPng');
+        if (pngBtn) pngBtn.addEventListener('click', function () {
+          var brain = getBrain();
+          if (brain && typeof brain.exportResultCardPng === 'function') {
+            var learner = getSavedLearner();
+            brain.exportResultCardPng({
+              lang: state.lang, userName: learner.name, roleLabel: state.identity.roleLabelTH,
+              difficulty: state.difficulty, decisionBadge: d.decisionBadge,
+              score: d.score, radar: d.radar, axes: RADAR_AXES
+            });
+            showToast(isEn ? 'Exported 1080×1350 Result Card PNG!' : 'ดาวน์โหลดการ์ดผล OSCE (PNG) เรียบร้อยค่ะ');
+          } else {
+            window.print();
+          }
+        });
+        var prBtn = host.querySelector('#btnPrintOsce');
+        if (prBtn) prBtn.addEventListener('click', function () { window.print(); });
+        var rtBtn = host.querySelector('#btnRetrySim');
+        if (rtBtn) rtBtn.addEventListener('click', startSimulation);
+      }
+
+      /* ======================================================================
+       * 7. PERSISTENT COMPOSER & PULL-TAB EVENTS + SAFE BOOTSTRAP
+       * ====================================================================== */
+      function bindPersistentRoomEvents() {
+        var pullTab = document.getElementById('roomPullTab');
+        if (pullTab) {
+          pullTab.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            state.dockCollapsed = false;
+            syncDockCollapseVisual();
+          });
         }
 
-        var React = window.React;
-        var h = React.createElement;
-        var useState = React.useState;
-        var useEffect = React.useEffect;
-        var useRef = React.useRef;
-        var useCallback = React.useCallback;
+        var inp = document.getElementById('roomChatInput');
+        var sendBtn = document.getElementById('roomSendBtn');
+        var form = document.getElementById('dockComposerForm');
+        var micBtn = document.getElementById('roomMicBtn');
 
-        function SkillLabApp() {
-          var brainApi = window.RJCLOUD_SKILLLAB_BRAIN || null;
-          var audioApi = window.RJCLOUD_SKILLLAB_AUDIO || null;
-
-          var _th = useState(function () { return (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'dark' : 'light'; }), theme = _th[0], setTheme = _th[1];
-          var _lg = useState(function () { return window.__RJ_SKILLLAB_LANG === 'en' ? 'en' : 'th'; }), lang = _lg[0], setLang = _lg[1];
-          var _ph = useState('briefing'), phase = _ph[0], setPhase = _ph[1]; // 'briefing' | 'negotiating' | 'result'
-          var _df = useState('normal'), difficulty = _df[0], setDifficulty = _df[1];
-          var _ef = useState([3, 3, 3]), preEff = _ef[0], setPreEff = _ef[1];
-          var _pe = useState([4, 4, 4]), postEff = _pe[0], setPostEff = _pe[1];
-
-          var _st = useState(1), stepNum = _st[0], setStepNum = _st[1];
-          var _tr = useState(42), trustScore = _tr[0], setTrustScore = _tr[1];
-          var _em = useState('GRIEF'), currentEmotion = _em[0], setCurrentEmotion = _em[1];
-          var _nl = useState(''), nichaLine = _nl[0], setNichaLine = _nl[1];
-          var _nc = useState(''), nichaCue = _nc[0], setNichaCue = _nc[1];
-          var _ch = useState([]), chatHistory = _ch[0], setChatHistory = _ch[1];
-          var _in = useState(''), inputVal = _in[0], setInputVal = _in[1];
-          var _bu = useState(false), isThinking = _bu[0], setIsThinking = _bu[1];
-          var _sp = useState(false), isSpeaking = _sp[0], setIsSpeaking = _sp[1];
-          var _mc = useState(false), micLive = _mc[0], setMicLive = _mc[1];
-          var _dc = useState(false), dockCollapsed = _dc[0], setDockCollapsed = _dc[1];
-          var _dz = useState(0), dialogZoomStep = _dz[0], setDialogZoomStep = _dz[1];
-          var _sh = useState(false), showTranscript = _sh[0], setShowTranscript = _sh[1];
-          var _id = useState({ introduced: false, roleLabelTH: 'สหวิชาชีพ', addressTerm: 'คุณ', addressTermEN: 'you' }), identity = _id[0], setIdentity = _id[1];
-          var _bg = useState({ bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }), beliefGraph = _bg[0], setBeliefGraph = _bg[1];
-          var _sc = useState(0), silenceCount = _sc[0], setSilenceCount = _sc[1];
-          var _tt = useState(0), triggerTotal = _tt[0], setTriggerTotal = _tt[1];
-          var _ms = useState([]), matchedSteps = _ms[0], setMatchedSteps = _ms[1];
-          var _rw = useState(''), repairWhisper = _rw[0], setRepairWhisper = _rw[1];
-          var _to = useState(''), toastMsg = _to[0], setToastMsg = _to[1];
-          var _db = useState(null), debrief = _db[0], setDebrief = _db[1];
-          var _ttIdx = useState(-1), timeTravelIdx = _ttIdx[0], setTimeTravelIdx = _ttIdx[1];
-          var _ttTxt = useState(''), timeTravelText = _ttTxt[0], setTimeTravelText = _ttTxt[1];
-          var _ttRes = useState(null), timeTravelRes = _ttRes[0], setTimeTravelRes = _ttRes[1];
-          var _ttBusy = useState(false), timeTravelBusy = _ttBusy[0], setTimeTravelBusy = _ttBusy[1];
-
-          var stageRef = useRef(null);
-          var fxCtrlRef = useRef(null);
-          var voiceAudioRef = useRef(null);
-          var toastTimerRef = useRef(null);
-          var recogRef = useRef(null);
-          var isEn = lang === 'en';
-
-          var showToast = useCallback(function (msg, ms) {
-            setToastMsg(String(msg || ''));
-            clearTimeout(toastTimerRef.current);
-            toastTimerRef.current = setTimeout(function () { setToastMsg(''); }, ms || 2600);
-          }, []);
-
-          var toggleTheme = useCallback(function (ev) {
-            var btnEl = ev && ev.currentTarget ? ev.currentTarget : null;
-            setTheme(function (prev) {
-              var next = prev === 'dark' ? 'light' : 'dark';
-              document.documentElement.setAttribute('data-theme', next);
-              var m = document.querySelector('meta[name="theme-color"]');
-              if (m) m.setAttribute('content', next === 'dark' ? '#070b14' : '#eef2f7');
-              try { localStorage.setItem('rjcloud_theme_v3', next); localStorage.setItem('rjcloud_theme_v2', next); } catch (_) {}
-              if (btnEl) spawnSparkle(btnEl, next === 'dark');
-              return next;
-            });
-          }, []);
-
-          var switchLang = useCallback(function (nextL) {
-            var nl = nextL === 'en' ? 'en' : 'th';
-            setLang(nl);
-            document.documentElement.setAttribute('lang', nl);
-            try { localStorage.setItem('rjcloud_lang_v2', nl); } catch (_) {}
-            var stObj = LOCAL_STEPS[Math.max(0, Math.min(9, stepNum - 1))];
-            if (phase === 'negotiating' && stObj && chatHistory.length <= 1) {
-              setNichaLine(nl === 'en' ? stObj.lineEN : stObj.lineTH);
-              setNichaCue(nl === 'en' ? stObj.cueEN : stObj.cueTH);
+        if (inp) {
+          inp.addEventListener('input', function () {
+            if (sendBtn) sendBtn.disabled = state.isThinking || !inp.value.trim();
+            if (prosodyTracker && typeof prosodyTracker.markInputStart === 'function') prosodyTracker.markInputStart();
+            if (fxCtrl && typeof fxCtrl.setListening === 'function') {
+              try { fxCtrl.setListening(inp.value.trim().length > 0); } catch (_) {}
             }
-          }, [chatHistory.length, phase, stepNum]);
+          });
+        }
 
-          var stopSpeech = useCallback(function () {
-            setIsSpeaking(false);
-            if (fxCtrlRef.current && typeof fxCtrlRef.current.setTalking === 'function') {
-              try { fxCtrlRef.current.setTalking(false); } catch (_) {}
-            }
-            if (audioApi && typeof audioApi.stopActive === 'function') {
-              try { audioApi.stopActive(); } catch (_) {}
-            }
-            if (voiceAudioRef.current) {
-              try { voiceAudioRef.current.pause(); voiceAudioRef.current.currentTime = 0; } catch (_) {}
-            }
-            if ('speechSynthesis' in window) {
-              try { window.speechSynthesis.cancel(); } catch (_) {}
-            }
-          }, [audioApi]);
+        if (form) {
+          form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            if (inp) handleSendTurn(inp.value);
+          });
+        }
 
-          var speakNicha = useCallback(function (text, affectObj, targetLang) {
-            var clean = String(text || '').trim();
-            if (!clean) return;
-            stopSpeech();
-            if (fxCtrlRef.current && affectObj && typeof fxCtrlRef.current.setAffect === 'function') {
-              try { fxCtrlRef.current.setAffect(affectObj); } catch (_) {}
-            }
-            var setTalk = function (flag) {
-              setIsSpeaking(flag);
-              if (fxCtrlRef.current && typeof fxCtrlRef.current.setTalking === 'function') {
-                try { fxCtrlRef.current.setTalking(flag); } catch (_) {}
-              }
-            };
-            setTalk(true);
-
-            (async function () {
-              try {
-                var res = await fetch(WORKER_URL, {
-                  method: 'POST', redirect: 'follow',
-                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  body: JSON.stringify({ action: 'callGeminiTTS', text: clean.slice(0, 380), voiceName: 'Sulafat' })
-                });
-                if (res.ok) {
-                  var d = JSON.parse((await res.text()) || '{}');
-                  var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
-                  if (b64) {
-                    if (!voiceAudioRef.current) { voiceAudioRef.current = new Audio(); voiceAudioRef.current.playsInline = true; }
-                    voiceAudioRef.current.src = 'data:audio/wav;base64,' + b64;
-                    voiceAudioRef.current.onended = voiceAudioRef.current.onerror = function () { setTalk(false); };
-                    await voiceAudioRef.current.play();
-                    return;
-                  }
-                }
-              } catch (_) {}
-
-              if ('speechSynthesis' in window) {
-                try {
-                  var u = new SpeechSynthesisUtterance(clean);
-                  u.lang = (targetLang || lang) === 'en' ? 'en-US' : 'th-TH';
-                  u.onend = u.onerror = function () { setTalk(false); };
-                  window.speechSynthesis.speak(u);
-                  return;
-                } catch (_) {}
-              }
-              setTimeout(function () { setTalk(false); }, 1800);
-            })();
-          }, [lang, stopSpeech]);
-
-          /* Mount 3D Nicha & Rajavithi ICU Lounge (External skilllab-fx-engine.js First -> Built-In Three.js r165 Fallback) */
-          useEffect(function () {
-            if (phase !== 'negotiating' || !stageRef.current) return;
-            var hostEl = stageRef.current;
-            var cancelled = false;
-            var fallbackTimer = null;
-            var mountOpts = {
-              hostEl: hostEl, container: hostEl, mountEl: hostEl, element: hostEl,
-              glbUrl: './Tia_Nicha_CasualSit_BlackHair_20MB.glb',
-              modelUrl: './Tia_Nicha_CasualSit_BlackHair_20MB.glb',
-              isDark: theme === 'dark', theme: theme,
-              getVoiceLevel: function () {
-                return (window.RJCLOUD_SKILLLAB_AUDIO && typeof window.RJCLOUD_SKILLLAB_AUDIO.getLiveVoiceLevel === 'function')
-                  ? window.RJCLOUD_SKILLLAB_AUDIO.getLiveVoiceLevel() : -1;
-              }
-            };
-
-            function mountBuiltInIfNeeded() {
-              if (cancelled || !hostEl || hostEl.querySelector('canvas')) return;
-              if (window.__RJ_BUILTIN_NICHA_FX && typeof window.__RJ_BUILTIN_NICHA_FX.mount === 'function') {
-                try { fxCtrlRef.current = window.__RJ_BUILTIN_NICHA_FX.mount(mountOpts); } catch (e) { console.warn('Built-in 3D warning:', e); }
-              }
-            }
-
-            if (!fxCtrlRef.current) {
-              var fxApi = window.RJCLOUD_SKILLLAB_FX || window.__RJ_EXTERNAL_FX_MOD;
-              var mountedExternal = false;
-              if (fxApi) {
-                var fns = ['mount', 'mountStage', 'mountScene', 'createStage', 'createScene', 'init', 'initStage'];
-                for (var i = 0; i < fns.length; i++) {
-                  if (typeof fxApi[fns[i]] === 'function') {
-                    try { fxCtrlRef.current = fxApi[fns[i]](mountOpts); mountedExternal = true; break; } catch (_) {}
-                  }
-                }
-              }
-              if (!mountedExternal) mountBuiltInIfNeeded();
-              else fallbackTimer = setTimeout(mountBuiltInIfNeeded, 650);
-            }
-
-            return function () {
-              cancelled = true;
-              if (fallbackTimer) clearTimeout(fallbackTimer);
-              if (fxCtrlRef.current && typeof fxCtrlRef.current.dispose === 'function') {
-                try { fxCtrlRef.current.dispose(); } catch (_) {}
-              }
-              fxCtrlRef.current = null;
-            };
-          }, [phase]);
-
-          /* Sync Light/Dark Theme Live into the 3D ICU Lounge */
-          useEffect(function () {
-            if (phase === 'negotiating' && fxCtrlRef.current && typeof fxCtrlRef.current.setTheme === 'function') {
-              try { fxCtrlRef.current.setTheme(theme === 'dark'); } catch (_) {}
-            }
-          }, [phase, theme]);
-
-          var startSimulation = useCallback(function () {
-            var s1 = LOCAL_STEPS[0];
-            var line = isEn ? s1.lineEN : s1.lineTH;
-            var cue = isEn ? s1.cueEN : s1.cueTH;
-            setStepNum(1);
-            setTrustScore(42);
-            setCurrentEmotion('GRIEF');
-            setNichaLine(line);
-            setNichaCue(cue);
-            setChatHistory([{ role: 'ai', text: line }]);
-            setBeliefGraph({ bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 });
-            setSilenceCount(0);
-            setTriggerTotal(0);
-            setMatchedSteps([]);
-            setRepairWhisper('');
-            setDockCollapsed(false);
-            setPhase('negotiating');
-            setTimeout(function () { speakNicha(line, { emotion: 'GRIEF', intensity: 0.85 }, lang); }, 420);
-          }, [isEn, lang, speakNicha]);
-
-          var finishAndEvaluate = useCallback(function (finalTrust, hist, bGraph, sCount, trigCnt, mSteps) {
-            stopSpeech();
-            var userTurns = hist.filter(function (x) { return x.role === 'user'; });
-            var baseScore = Math.max(45, Math.min(100, Math.round(52 + finalTrust * 0.34 + mSteps.length * 1.4 + sCount * 3 - trigCnt * 9)));
-            var radar = [
-              { key: 'empathy', value: Math.min(100, baseScore + 4) },
-              { key: 'clarity', value: Math.min(100, Math.max(40, Math.round(55 + (bGraph.bd || 0.2) * 42))) },
-              { key: 'decoupling', value: Math.min(100, baseScore + (sCount > 0 ? 5 : -4) - trigCnt * 8) },
-              { key: 'ethics', value: Math.min(100, Math.max(45, Math.round(58 + (bGraph.fair || 0.2) * 38))) },
-              { key: 'autonomy', value: Math.min(100, Math.max(45, Math.round(56 + (bGraph.ready || 0.2) * 40))) }
-            ];
-            var avgScore = Math.round(radar.reduce(function (a, b) { return a + b.value; }, 0) / radar.length);
-            var decCode = finalTrust >= 68 ? 'CONSENT' : (finalTrust < 42 ? 'DECLINE' : 'THINKING');
-            var reviews = (brainApi && typeof brainApi.buildLocalTurnReviews === 'function')
-              ? brainApi.buildLocalTurnReviews(hist, lang)
-              : userTurns.slice(-6).map(function (m, idx) {
-                  return {
-                    turnIndex: idx + 1,
-                    clinicianQuote: m.text.slice(0, 84),
-                    tag: 'empathy',
-                    verdict: 'strong',
-                    tip: isEn ? 'Warm, respectful communication builds trust.' : 'สื่อสารอย่างสุภาพและอบอุ่น ช่วยสร้างความไว้วางใจได้ดีค่ะ'
-                  };
-                });
-
-            var resultObj = {
-              score: avgScore,
-              decisionCode: decCode,
-              decisionBadge: decCode === 'CONSENT'
-                ? (isEn ? 'Peaceful family consent to organ donation' : 'ครอบครัวคุณฌิชาตัดสินใจ: ยินยอมบริจาคอวัยวะด้วยความสงบ')
-                : (decCode === 'DECLINE'
-                  ? (isEn ? 'Family not ready for donation at this time' : 'ครอบครัวคุณฌิชาตัดสินใจ: ยังไม่พร้อมบริจาคอวัยวะในครั้งนี้')
-                  : (isEn ? 'Family requests quiet time to consult elders' : 'ครอบครัวคุณฌิชาตัดสินใจ: ขอเวลาปรึกษาญาติผู้ใหญ่เพิ่มเติม')),
-              radar: radar,
-              summary: isEn
-                ? 'You guided Nicha through acute grief with clinical poise and compassion.'
-                : 'ท่านประคองความรู้สึกของคุณฌิชาและให้ข้อมูลคลินิกได้อย่างสุภาพและสมเกียรติค่ะ',
-              turnReviews: reviews,
-              benchmark: (brainApi && typeof brainApi.computeNationalPercentile === 'function')
-                ? brainApi.computeNationalPercentile(avgScore, null)
-                : { percentile: Math.min(98, Math.max(30, avgScore - 4)), nationalMean: 78 }
-            };
-
-            setDebrief(resultObj);
-            setPhase('result');
-
-            try {
-              var prevHist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
-              var axesMap = {};
-              radar.forEach(function (r) { axesMap[r.key] = r.value; });
-              prevHist.unshift({
-                score: avgScore, decision: decCode, axes: axesMap, beliefGraph: bGraph,
-                difficulty: difficulty, lang: lang, timestamp: new Date().toISOString()
-              });
-              localStorage.setItem(HIST_KEY, JSON.stringify(prevHist.slice(0, 15)));
-              var learner = getSavedLearner();
-              if (learner && learner.license && learner.license !== 'GUEST') {
-                learner.skillLabPassed = true;
-                learner.skillLabLastScore = avgScore;
-                localStorage.setItem('rjcloud_user_v2', JSON.stringify(learner));
-                if (brainApi && typeof brainApi.syncSkillLabResultToFirestore === 'function') {
-                  brainApi.syncSkillLabResultToFirestore({
-                    license: learner.license, score: avgScore, axes: axesMap, decision: decCode,
-                    difficulty: difficulty, lang: lang, silenceCount: sCount, triggerTotal: trigCnt,
-                    beliefGraph: bGraph, preConfidenceAvg: Number(((preEff[0] + preEff[1] + preEff[2]) / 3).toFixed(2)),
-                    postConfidenceAvg: Number(((postEff[0] + postEff[1] + postEff[2]) / 3).toFixed(2))
-                  });
-                }
-              }
-            } catch (_) {}
-          }, [brainApi, difficulty, isEn, lang, postEff, preEff, stopSpeech]);
-
-          var handleSendTurn = useCallback(async function (rawText) {
-            var text = String(rawText || '').trim();
-            if (!text || isThinking) return;
-            stopSpeech();
-            setInputVal('');
-            setIsThinking(true);
-            setRepairWhisper('');
-
-            var nextHist = chatHistory.concat([{ role: 'user', text: text }]);
-            setChatHistory(nextHist);
-
-            // Detect clinician role introduction
-            var nextId = Object.assign({}, identity);
-            if (/(พยาบาล|nurse|tc)/i.test(text)) { nextId.introduced = true; nextId.addressTerm = 'คุณพยาบาล'; nextId.addressTermEN = 'Nurse'; }
-            else if (/(หมอ|แพทย์|doctor|dr\.)/i.test(text)) { nextId.introduced = true; nextId.addressTerm = 'คุณหมอ'; nextId.addressTermEN = 'Doctor'; }
-            else if (/(ชื่อ|สวัสดี|เจ้าหน้าที่|i am|my name)/i.test(text)) { nextId.introduced = true; }
-            setIdentity(nextId);
-
-            // Clinical Rupture / Empathy / Belief Graph Evaluation
-            var low = text.toLowerCase();
-            var mentionsDonation = /(บริจาค|อวัยวะ|donat|organ)/.test(low);
-            var hasPressure = /(รีบเซ็น|เดี๋ยวอวัยวะเสื่อม|เห็นแก่ตัว|บังคับ|hurry|sign now)/.test(low);
-            var prematureDon = mentionsDonation && stepNum <= 3;
-            var causedRupture = hasPressure || prematureDon;
-            var hasEmpathy = /(เสียใจ|เข้าใจ|ร้องไห้|อยู่เป็นเพื่อน|ไม่เร่ง|ไม่กดดัน|ขอโทษ|sorry|understand|here with you|no pressure|take your time)/.test(low);
-
-            var nextBelief = Object.assign({}, beliefGraph);
-            if (/(ก้านสมอง|เสียชีวิตถาวร|ไม่ใช่โคม่า|เครื่องช่วยหายใจ|ไม่ฟื้น|brainstem|permanent|not.*coma|ventilator)/i.test(text)) nextBelief.bd = Math.min(1, Number((nextBelief.bd + 0.28).toFixed(2)));
-            if (/(ตกแต่งร่าง|สมเกียรติ|รดน้ำศพ|จัดพิธี|ศัลยแพทย์|restore|dignity|funeral)/i.test(text)) nextBelief.dignity = Math.min(1, Number((nextBelief.dignity + 0.30).toFixed(2)));
-            if (/(สภากาชาด|ไม่มีค่าใช้จ่าย|ฟรี|โปร่งใส|ตามคิว|red cross|zero cost|transparent|fair)/i.test(text)) nextBelief.fair = Math.min(1, Number((nextBelief.fair + 0.30).toFixed(2)));
-            if (/(คุณแม่|ญาติผู้ใหญ่|มหาทาน|ความเชื่อ|ปรึกษาครอบครัว|mother|elders|merit|belief)/i.test(text)) nextBelief.family = Math.min(1, Number((nextBelief.family + 0.28).toFixed(2)));
-            if (/(เคารพ.*ตัดสินใจ|ไม่เร่ง|ไม่กดดัน|ให้เวลา|กอดลา|respect.*decision|no pressure|goodbye)/i.test(text)) nextBelief.ready = Math.min(1, Number((nextBelief.ready + 0.28).toFixed(2)));
-            if (hasEmpathy && !causedRupture) nextBelief.ready = Math.min(1, Number((nextBelief.ready + 0.08).toFixed(2)));
-            if (causedRupture) nextBelief.ready = Math.max(0.05, Number((nextBelief.ready - 0.18).toFixed(2)));
-            setBeliefGraph(nextBelief);
-
-            var deltaTrust = causedRupture ? -12 : (hasEmpathy ? 8 : 4);
-            var nextTrust = Math.max(15, Math.min(100, trustScore + deltaTrust));
-            setTrustScore(nextTrust);
-
-            var nextTrig = causedRupture ? (triggerTotal + 1) : triggerTotal;
-            setTriggerTotal(nextTrig);
-
-            var nextMatched = matchedSteps.slice();
-            if (!causedRupture && nextMatched.indexOf(stepNum) === -1) nextMatched.push(stepNum);
-            setMatchedSteps(nextMatched);
-
-            var nextStep = causedRupture ? stepNum : Math.min(10, stepNum + 1);
-            var stepObj = LOCAL_STEPS[nextStep - 1] || LOCAL_STEPS[9];
-
-            if (causedRupture) {
-              setRepairWhisper(isEn
-                ? 'Repair Tip: Apologize warmly, pause donation talk, and allow Nicha time to grieve first.'
-                : 'แนวทางกู้สถานการณ์: ขอโทษอย่างจริงใจ หยุดประเด็นบริจาคไว้ก่อน และให้พื้นที่คุณฌิชาทำใจเรื่องการสูญเสียค่ะ');
-            }
-
-            // Try Live Gemini Worker AI Response first, fallback cleanly to localized 10-step dialogue
-            var aiReply = '';
-            var aiEmo = causedRupture ? 'ANGRY' : stepObj.emotion;
-            var aiCue = causedRupture
-              ? (isEn ? 'Pulling back slightly, eyes strained and defensive' : 'ชะงักตัวถอย สีหน้าตึงเครียดและสะเทือนใจ')
-              : (isEn ? stepObj.cueEN : stepObj.cueTH);
-
-            try {
-              var sys = isEn
-                ? 'You are Nicha (30yo wife of Pat, a 32yo brain-dead ICU patient at Rajavithi Hospital). Reply naturally in 1–2 emotional sentences strictly in pure English. Current step ' + nextStep + '/10. ' + (causedRupture ? 'React hurt/shocked because clinician rushed donation or pressured you.' : 'Respond authentically to the clinician and gently transition toward: ' + stepObj.lineEN)
-                : 'คุณคือคุณฌิชา (ภรรยาอายุ 30 ปีของคุณภัทร ผู้ป่วยสมองตาย ICU รพ.ราชวิถี) ตอบกลับอย่างสมจริงเป็นภาษาไทยล้วน 1–2 ประโยค สเต็ป ' + nextStep + '/10 ' + (causedRupture ? 'แสดงความช็อก/ตึงเครียดที่ผู้เรียนเร่งรัดหรือพูดเรื่องบริจาคเร็วเกินไป' : 'ตอบรับคำพูดผู้เรียนอย่างเป็นธรรมชาติและเชื่อมเข้าสู่ความกังวลถัดไป: ' + stepObj.lineTH);
-
-              var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-              var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 10000) : null;
-              var res = await fetch(WORKER_URL, {
-                method: 'POST', redirect: 'follow',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action: 'callGemini', prompt: sys + '\n\nClinician said: "' + text + '"', temperature: 0.55, maxOutputTokens: 260 }),
-                signal: ctrl ? ctrl.signal : undefined
-              });
-              if (tm) clearTimeout(tm);
-              if (res.ok) {
-                var jd = JSON.parse((await res.text()) || '{}');
-                var rawR = String(jd.reply || jd.text || '').replace(/^["“]+|["”]+$/g, '').trim();
-                if (rawR.length >= 8 && rawR.length <= 420) aiReply = rawR;
-              }
-            } catch (_) {}
-
-            if (!aiReply) {
-              aiReply = causedRupture
-                ? (isEn ? 'Wait... Please don’t rush me about organ donation right now. I can barely process that Pat is gone!' : 'เดี๋ยวนะคะ... อย่าเพิ่งเร่งณิชาเรื่องบริจาคอวัยวะตอนนี้เลยนะคะ ณิชายังทำใจไม่ทันจริงๆ ค่ะ...')
-                : (isEn ? stepObj.lineEN : stepObj.lineTH);
-            }
-
-            var finalHist = nextHist.concat([{ role: 'ai', text: aiReply }]);
-            setStepNum(nextStep);
-            setCurrentEmotion(aiEmo);
-            setNichaLine(aiReply);
-            setNichaCue(aiCue);
-            setChatHistory(finalHist);
-            setIsThinking(false);
-
-            speakNicha(aiReply, { emotion: aiEmo, intensity: 0.85, headGesture: causedRupture ? 'shake' : 'nod_slow' }, lang);
-
-            if (!causedRupture && stepNum >= 10) {
-              setTimeout(function () {
-                finishAndEvaluate(nextTrust, finalHist, nextBelief, silenceCount, nextTrig, nextMatched);
-              }, 3400);
-            }
-          }, [beliefGraph, chatHistory, finishAndEvaluate, identity, isEn, isThinking, lang, matchedSteps, silenceCount, speakNicha, stepNum, stopSpeech, triggerTotal, trustScore]);
-
-          var handlePropAction = useCallback(function (kind) {
-            if (isThinking) return;
-            if (kind === 'silence') {
-              setSilenceCount(function (c) { return c + 1; });
-              setTrustScore(function (t) { return Math.min(100, t + 6); });
-              setRepairWhisper('');
-              var sLine = isEn
-                ? 'Thank you for sitting quietly with me... That silence really helps me breathe again.'
-                : 'ขอบคุณนะคะที่นั่งเงียบๆ อยู่เป็นเพื่อนณิชา... ความเงียบนี้ช่วยให้ณิชาค่อยๆ ตั้งสติได้ขึ้นเยอะเลยค่ะ';
-              setCurrentEmotion('CALM');
-              setNichaLine(sLine);
-              setNichaCue(isEn ? 'Taking a slow calming breath, shoulders relaxing' : 'สูดลมหายใจช้าๆ ไหล่คลายความตึงเครียดลง');
-              setChatHistory(function (prev) { return prev.concat([{ role: 'user', text: isEn ? '[Therapeutic Silence 5s]' : '[ใช้ความเงียบเยียวยา 5 วินาที]' }, { role: 'ai', text: sLine }]); });
-              if (stepNum === 4) setStepNum(5);
-              speakNicha(sLine, { emotion: 'CALM', intensity: 0.72, headGesture: 'nod_slow' }, lang);
-              showToast(isEn ? 'Therapeutic Silence (+6% Trust)' : 'ใช้ความเงียบเยียวยา (+6% ความไว้วางใจ)');
-              return;
-            }
-            var propLine = kind === 'tissue'
-              ? (isEn ? 'Thank you... Let me wipe my tears for a moment.' : 'ขอบคุณนะคะ... ฮึก... ขอณิชาซับน้ำตาสักครู่นะคะ')
-              : (isEn ? 'Thank you... This warm coffee helps steady my hands.' : 'ขอบคุณนะคะ... กาแฟอุ่นๆ ช่วยให้มือณิชาหายเย็นลงหน่อยค่ะ');
-            setTrustScore(function (t) { return Math.min(100, t + 4); });
-            setNichaLine(propLine);
-            setNichaCue(kind === 'tissue'
-              ? (isEn ? 'Accepting tissue gently to wipe tears' : 'รับกระดาษทิชชู่ซับน้ำตาเบาๆ')
-              : (isEn ? 'Holding the warm cup in both hands' : 'ประคองแก้วกาแฟอุ่นไว้ด้วยสองมือ'));
-            setChatHistory(function (prev) { return prev.concat([{ role: 'ai', text: propLine }]); });
-            if (fxCtrlRef.current && typeof fxCtrlRef.current.triggerProp === 'function') {
-              try { fxCtrlRef.current.triggerProp(kind); } catch (_) {}
-            }
-            speakNicha(propLine, { emotion: 'CALM', intensity: 0.68, headGesture: 'nod_slow' }, lang);
-            showToast(isEn ? 'Gentle gesture received (+4% Trust)' : 'คุณฌิชารับรู้ถึงความใส่ใจ (+4% ความไว้วางใจ)');
-          }, [isEn, isThinking, lang, showToast, speakNicha, stepNum]);
-
-          var toggleMic = useCallback(function () {
+        if (micBtn) {
+          micBtn.addEventListener('click', function () {
             var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) { showToast(isEn ? 'Voice input not supported on this browser.' : 'เบราว์เซอร์นี้ไม่รองรับไมค์ พิมพ์ข้อความแทนได้ค่ะ'); return; }
-            if (micLive && recogRef.current) {
-              try { recogRef.current.stop(); } catch (_) {}
-              setMicLive(false);
+            if (!SR) {
+              showToast(state.lang === 'en' ? 'Voice input not supported on this browser.' : 'เบราว์เซอร์นี้ไม่รองรับไมค์ พิมพ์ข้อความแทนได้ค่ะ');
               return;
+            }
+            if (state.micLive && recogRef) {
+              try { recogRef.stop(); } catch (_) {}
+              state.micLive = false;
+              micBtn.classList.remove('mic-live');
+              if (prosodyTracker && typeof prosodyTracker.stopMicMeter === 'function') prosodyTracker.stopMicMeter();
+              return;
+            }
+            if (state.isSpeaking && prosodyTracker && typeof prosodyTracker.markBargeIn === 'function') {
+              prosodyTracker.markBargeIn();
             }
             stopSpeech();
             try {
               var rec = new SR();
-              rec.lang = isEn ? 'en-US' : 'th-TH';
+              rec.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
               rec.interimResults = true;
-              recogRef.current = rec;
-              setMicLive(true);
+              recogRef = rec;
+              state.micLive = true;
+              state.usedMicThisTurn = true;
+              micBtn.classList.add('mic-live');
+              if (prosodyTracker && typeof prosodyTracker.startMicMeter === 'function') prosodyTracker.startMicMeter();
+              if (fxCtrl && typeof fxCtrl.setListening === 'function') {
+                try { fxCtrl.setListening(true); } catch (_) {}
+              }
               rec.onresult = function (ev) {
                 var tr = '';
                 for (var i = 0; i < ev.results.length; i++) tr += ev.results[i][0].transcript;
-                if (tr) setInputVal(tr.trim());
+                if (tr && inp) {
+                  inp.value = tr.trim();
+                  if (sendBtn) sendBtn.disabled = state.isThinking || !inp.value.trim();
+                }
               };
-              rec.onerror = rec.onend = function () { setMicLive(false); };
+              rec.onerror = rec.onend = function () {
+                state.micLive = false;
+                micBtn.classList.remove('mic-live');
+                if (prosodyTracker && typeof prosodyTracker.stopMicMeter === 'function') prosodyTracker.stopMicMeter();
+              };
               rec.start();
-            } catch (_) { setMicLive(false); }
-          }, [isEn, micLive, showToast, stopSpeech]);
-
-          var runTimeTravel = useCallback(async function (rev) {
-            if (!timeTravelText.trim() || timeTravelBusy) return;
-            setTimeTravelBusy(true);
-            setTimeTravelRes(null);
-            try {
-              if (brainApi && typeof brainApi.runCounterfactualTimeTravel === 'function') {
-                var r = await brainApi.runCounterfactualTimeTravel([WORKER_URL], {
-                  lang: lang, originalQuote: rev.clinicianQuote, revisedQuote: timeTravelText.trim(), originalTag: rev.tag
-                });
-                setTimeTravelRes(r);
-              } else {
-                var hasEmp = /(เสียใจ|เข้าใจ|ไม่เร่ง|ให้เวลา|sorry|understand|no pressure)/i.test(timeTravelText);
-                setTimeTravelRes({
-                  simulatedNichaReply: isEn
-                    ? (hasEmp ? 'Thank you for saying that so gently... I feel safer listening now.' : 'I hear you... Please give me a quiet moment.')
-                    : (hasEmp ? 'ขอบคุณมากนะคะที่พูดอย่างอ่อนโยนแบบนี้... ณิชารู้สึกอุ่นใจและพร้อมรับฟังมากขึ้นค่ะ' : 'ณิชาพอเข้าใจขึ้นบ้างแล้วค่ะ... ขอเวลาณิชาทำใจสักครู่นะคะ'),
-                  trustDelta: hasEmp ? 9 : 3,
-                  improvementNote: isEn ? 'Warm emotional validation raises family trust.' : 'การสะท้อนความรู้สึกอย่างอ่อนโยนและไม่กดดันช่วยเพิ่มความไว้วางใจได้ชัดเจนค่ะ'
-                });
-              }
-            } finally {
-              setTimeTravelBusy(false);
+            } catch (_) {
+              state.micLive = false;
+              micBtn.classList.remove('mic-live');
             }
-          }, [brainApi, isEn, lang, timeTravelBusy, timeTravelText]);
-
-          /* Reusable Website-Exact Sparkle Sun–Moon Button */
-          var renderThemeSwitch = function () {
-            return h('button', {
-              type: 'button',
-              onClick: toggleTheme,
-              className: 'sparkle-switch',
-              'aria-label': isEn ? 'Toggle light or dark mode' : 'สลับโหมดสว่างหรือมืด',
-              'aria-pressed': theme === 'dark' ? 'true' : 'false'
-            },
-              h('span', { className: 'sw-aura', 'aria-hidden': 'true' }),
-              h('span', { className: 'sw-thumb', 'aria-hidden': 'true' },
-                h('span', { className: 'sw-icon-sun' },
-                  h('svg', { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.1, strokeLinecap: 'round', strokeLinejoin: 'round' },
-                    h('circle', { cx: 12, cy: 12, r: 4 }),
-                    h('path', { d: 'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41' })
-                  )
-                ),
-                h('span', { className: 'sw-icon-moon' },
-                  h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'currentColor' },
-                    h('path', { d: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' })
-                  )
-                )
-              ),
-              h('span', { className: 'sw-spark-layer', 'aria-hidden': 'true' })
-            );
-          };
-
-          /* ==================== PHASE 1: APPLE CERAMIC BRIEFING ==================== */
-          if (phase === 'briefing') {
-            var effAvg = ((preEff[0] + preEff[1] + preEff[2]) / 3).toFixed(1);
-            var effQuestions = isEn
-              ? [
-                  '1. Confidence explaining brain death in plain, compassionate language',
-                  '2. Confidence holding space for acute grief and therapeutic silence',
-                  '3. Confidence introducing organ donation gently without pressure'
-                ]
-              : [
-                  '1. ความมั่นใจในการอธิบายภาวะสมองตายด้วยภาษาที่ญาติเข้าใจ',
-                  '2. ความมั่นใจในการประคองอารมณ์โศกเศร้าและใช้ความเงียบเยียวยา',
-                  '3. ความมั่นใจในการเปิดทางเลือกการบริจาคอวัยวะอย่างสมเกียรติ'
-                ];
-
-            return h('div', { className: 'min-h-screen relative flex flex-col' },
-              h('div', { className: 'aurora-stage', 'aria-hidden': 'true' },
-                h('div', { className: 'aurora-orb orb-jade' }),
-                h('div', { className: 'aurora-orb orb-gold' })
-              ),
-
-              /* Website-Style Glass Header */
-              h('header', { className: 'sticky top-2.5 z-30 px-3 sm:px-6 pt-1' },
-                h('nav', { className: 'glass-nav max-w-4xl mx-auto rounded-full px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2' },
-                  h('a', {
-                    href: './index.html?return=dashboard&lang=' + encodeURIComponent(lang) + '&theme=' + encodeURIComponent(theme),
-                    className: 'text-xs font-medium no-underline',
-                    style: { color: 'var(--accent-teal)' }
-                  }, '← ', isEn ? 'Back to Classroom' : 'กลับห้องเรียน'),
-
-                  h('div', { className: 'flex items-center gap-2' },
-                    h('div', { className: 'web-lang-switch', 'data-lang': lang, role: 'group' },
-                      h('span', { className: 'web-lang-thumb', 'aria-hidden': 'true' }),
-                      h('button', { type: 'button', onClick: function () { switchLang('th'); }, className: 'web-lang-opt ' + (lang === 'th' ? 'is-active' : '') }, 'TH'),
-                      h('button', { type: 'button', onClick: function () { switchLang('en'); }, className: 'web-lang-opt ' + (lang === 'en' ? 'is-active' : '') }, 'EN')
-                    ),
-                    renderThemeSwitch()
-                  )
-                )
-              ),
-
-              h('main', { className: 'relative z-10 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-7 flex-1' },
-                h('div', { className: 'text-center space-y-2.5' },
-                  h('span', { className: 'inline-flex items-center gap-2 px-3.5 py-1 rounded-full font-mono text-[10px] tracking-[0.16em] uppercase', style: { background: 'var(--well-bg)', color: 'var(--accent-teal)' } },
-                    '● AI BRAIN 6.0 ULTIMATE • 3D CLINICAL OSCE'
-                  ),
-                  h('h1', { className: 'ceramic-serif-grad text-5xl sm:text-6xl leading-none m-0' }, 'AI Skill Lab'),
-                  h('p', { className: 'text-xs sm:text-sm max-w-xl mx-auto leading-relaxed m-0', style: { color: 'var(--text-sub)' } },
-                    isEn
-                      ? 'Pat (32yo, husband of Nicha) suffered severe traumatic brain injury after a road accident. Brain death has been confirmed by the panel. Meet Nicha in the Rajavithi ICU Family Lounge.'
-                      : 'สามีของคุณฌิชา (คุณภัทร อายุ 32 ปี) ถูกรถยนต์ชนศีรษะฟาดพื้นหน้าอาคารที่ทำงาน แพทย์ตรวจวินิจฉัยภาวะสมองตายครบถ้วน พยาบาล ICU จึงแจ้งประสานทีมสหวิชาชีพเข้าดูแลคุณฌิชาในห้องรับรองญาติ'
-                  )
-                ),
-
-                /* Mode Selector (High-Contrast Text on Warm Ivory Active Pill) */
-                h('div', { className: 'space-y-2' },
-                  h('div', { className: 'text-center text-xs font-medium', style: { color: 'var(--text-sub)' } },
-                    isEn ? 'Select Simulation Challenge Mode' : 'เลือกระดับความท้าทายของห้องจำลอง'
-                  ),
-                  h('div', { className: 'mode-seg-wrap', 'data-mode': difficulty },
-                    h('span', { className: 'mode-seg-thumb', 'aria-hidden': 'true' }),
-                    h('button', {
-                      type: 'button',
-                      onClick: function () { setDifficulty('normal'); },
-                      className: 'mode-seg-btn relative z-10 text-left px-4 py-3 rounded-2xl border-0 bg-transparent cursor-pointer ' + (difficulty === 'normal' ? 'is-active' : '')
-                    },
-                      h('div', { className: 'text-xs sm:text-sm font-semibold' }, '🟢 Normal Mode (มีคำแนะนำ)'),
-                      h('div', { className: 'mode-sub text-[11px] mt-0.5' }, isEn ? 'Shows Trust gauge & 10-step hints' : 'แสดงเกจ Trust และแนวทางทั้ง 10 สเต็ป')
-                    ),
-                    h('button', {
-                      type: 'button',
-                      onClick: function () { setDifficulty('hard'); },
-                      className: 'mode-seg-btn relative z-10 text-left px-4 py-3 rounded-2xl border-0 bg-transparent cursor-pointer ' + (difficulty === 'hard' ? 'is-active' : '')
-                    },
-                      h('div', { className: 'text-xs sm:text-sm font-semibold' }, '🔥 Hard Mode (ทดสอบ OSCE จริง)'),
-                      h('div', { className: 'mode-sub text-[11px] mt-0.5' }, isEn ? 'Hides hints + live curveballs' : 'ซ่อนคำใบ้ + เหตุการณ์พลิกผันสมจริง')
-                    )
-                  )
-                ),
-
-                /* Pre-Simulation Self-Efficacy (Frameless Editorial Block) */
-                h('section', { className: 'editorial-block space-y-4 py-1' },
-                  h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
-                    h('div', { className: 'text-xs sm:text-sm font-semibold' }, '📊 ', isEn ? 'Pre-Simulation Self-Confidence (1–5)' : 'ประเมินความมั่นใจก่อนเข้าห้องรับรอง (1–5)'),
-                    h('span', { className: 'font-mono text-xs px-3 py-1 rounded-full', style: { background: 'var(--well-bg)', color: 'var(--accent-teal)' } },
-                      (isEn ? 'Baseline Avg: ' : 'ค่าเฉลี่ยตั้งต้น: ') + effAvg + ' / 5.0'
-                    )
-                  ),
-                  effQuestions.map(function (qText, qi) {
-                    return h('div', { key: 'ef' + qi, className: 'space-y-2' },
-                      h('div', { className: 'text-xs sm:text-[13px]', style: { color: 'var(--text-sub)' } }, qText),
-                      h('div', { className: 'flex items-center gap-2' },
-                        [1, 2, 3, 4, 5].map(function (val) {
-                          return h('button', {
-                            key: 'v' + val,
-                            type: 'button',
-                            onClick: function () {
-                              setPreEff(function (prev) { var nxt = prev.slice(); nxt[qi] = val; return nxt; });
-                            },
-                            className: 'eff-dot-btn ' + (preEff[qi] === val ? 'is-picked' : '')
-                          }, String(val));
-                        })
-                      )
-                    );
-                  })
-                ),
-
-                h('div', { className: 'pt-2' },
-                  h('button', {
-                    type: 'button',
-                    onClick: startSimulation,
-                    className: 'neu-cta w-full py-4 rounded-full text-sm sm:text-base font-semibold'
-                  }, '🚪 ', isEn ? 'Enter 3D ICU Family Lounge — Meet Nicha →' : 'เริ่มเข้าห้องรับรองญาติ 3 มิติ — พบคุณฌิชา →')
-                )
-              )
-            );
-          }
-
-          /* ==================== PHASE 2: 3D CONSULTATION ROOM ==================== */
-          if (phase === 'negotiating') {
-            var emoInfo = EMO_INFO[currentEmotion] || EMO_INFO.GRIEF;
-            var curStepObj = LOCAL_STEPS[Math.max(0, Math.min(9, stepNum - 1))];
-            var dialogFontCls = dialogZoomStep === 2 ? 'text-lg sm:text-xl leading-relaxed' : (dialogZoomStep === 1 ? 'text-[15.5px] sm:text-lg leading-relaxed' : 'text-[13.5px] sm:text-[15px] leading-relaxed');
-            var cueFontCls = dialogZoomStep === 2 ? 'text-sm' : (dialogZoomStep === 1 ? 'text-[13px]' : 'text-[11.5px]');
-
-            return h('div', { className: 'fixed inset-0 overflow-hidden stage-bg-fallback select-none' },
-              /* 3D WebGL Stage Host */
-              h('div', { ref: stageRef, className: 'absolute inset-0 z-0 w-full h-full' }),
-              h('div', { className: 'top-scrim absolute inset-x-0 top-0 h-36 z-10 pointer-events-none' }),
-              h('div', { className: 'corner-scrim absolute inset-0 z-10 pointer-events-none ' + (dockCollapsed ? 'opacity-0' : 'opacity-100') }),
-
-              /* TOP HUD CONTROLS (OUTER FONT SIZE & SPARKLE LIGHT/DARK SWITCH • 🔄 & ⚙️ REMOVED) */
-              h('header', { className: 'fixed top-0 left-0 right-0 z-20 px-3 sm:px-5 pt-safe space-y-2' },
-                h('div', { className: 'flex items-center justify-between gap-1.5 flex-wrap' },
-                  h('div', { className: 'flex items-center gap-1.5' },
-                    h('button', { type: 'button', onClick: function () { stopSpeech(); setPhase('briefing'); }, className: 'vision-action-btn text-xs' }, '← ', isEn ? 'Exit' : 'ออก'),
-                    h('button', { type: 'button', onClick: function () { switchLang(isEn ? 'th' : 'en'); }, className: 'vision-action-btn text-xs font-mono' }, '🌐 ', lang.toUpperCase())
-                  ),
-                  h('div', { className: 'flex items-center gap-1.5' },
-                    h('div', { className: 'vision-pill px-1 py-0.5 text-xs' },
-                      h('button', { type: 'button', onClick: function () { setDifficulty('normal'); }, className: 'px-2 py-1 rounded-full border-0 cursor-pointer ' + (difficulty === 'normal' ? 'bg-teal-500/35 text-teal-200 font-semibold' : 'bg-transparent text-white/70') }, 'Normal'),
-                      h('span', { className: 'opacity-35' }, '|'),
-                      h('button', { type: 'button', onClick: function () { setDifficulty('hard'); }, className: 'px-2 py-1 rounded-full border-0 cursor-pointer ' + (difficulty === 'hard' ? 'bg-rose-500/35 text-rose-200 font-semibold' : 'bg-transparent text-white/70') }, 'Hard')
-                    ),
-                    h('button', {
-                      type: 'button',
-                      title: isEn ? 'Adjust text size' : 'ปรับขนาดตัวอักษรบทสนทนา',
-                      onClick: function () {
-                        setDialogZoomStep(function (z) {
-                          var nz = (z + 1) % 3;
-                          showToast(nz === 2 ? (isEn ? 'Font: Extra Large (A++)' : 'ขนาดฟอนต์: ใหญ่พิเศษ (A++)') : (nz === 1 ? (isEn ? 'Font: Large (A+)' : 'ขนาดฟอนต์: ใหญ่ (A+)') : (isEn ? 'Font: Standard (A)' : 'ขนาดฟอนต์: ปกติ (A)')), 1600);
-                          return nz;
-                        });
-                      },
-                      className: 'vision-action-btn text-xs font-mono px-2.5 ' + (dialogZoomStep > 0 ? 'is-active' : '')
-                    }, dialogZoomStep === 2 ? '🔤 A++' : (dialogZoomStep === 1 ? '🔤 A+' : '🔤 A')),
-                    renderThemeSwitch()
-                  )
-                ),
-
-                h('div', { className: 'flex flex-wrap items-center justify-between gap-1.5' },
-                  h('div', { className: 'vision-pill px-3 py-1 text-[11.5px]' },
-                    h('span', null, emoInfo.icon),
-                    h('span', null, (isEn ? 'Nicha: ' : 'คุณฌิชา: ') + (isEn ? emoInfo.en : emoInfo.th))
-                  ),
-                  h('div', { className: 'flex items-center gap-1.5' },
-                    h('button', { type: 'button', disabled: isThinking, onClick: function () { handlePropAction('silence'); }, className: 'vision-action-btn text-[11.5px] px-2.5' }, '🤫 ', isEn ? 'Silence' : 'เงียบ'),
-                    h('button', { type: 'button', disabled: isThinking, onClick: function () { handlePropAction('tissue'); }, className: 'vision-action-btn text-[11.5px] px-2.5' }, '🧻 ', isEn ? 'Tissue' : 'ทิชชู่'),
-                    h('button', { type: 'button', disabled: isThinking, onClick: function () { handlePropAction('coffee'); }, className: 'vision-action-btn text-[11.5px] px-2.5' }, '☕ ', isEn ? 'Coffee' : 'กาแฟ')
-                  )
-                )
-              ),
-
-              /* PULL-TAB ONLY SHOWN WHEN DOCK IS COLLAPSED (ZERO OVERLAP!) */
-              dockCollapsed && h('button', {
-                type: 'button',
-                onClick: function (ev) { ev.stopPropagation(); setDockCollapsed(false); },
-                className: 'fixed right-3.5 bottom-5 z-40 vision-action-btn is-active px-4 py-2.5 text-xs shadow-xl'
-              }, isEn ? '❮ 💬 Open Conversation' : '❮ 💬 เปิดบทสนทนา'),
-
-              /* FRAMELESS CONVERSATION DOCK */
-              h('aside', { className: 'dock-panel vision-dock-card fixed right-3 sm:right-6 bottom-3 sm:bottom-5 z-30 w-[min(94vw,436px)] max-h-[76vh] p-3.5 flex flex-col gap-2.5 pb-safe ' + (dockCollapsed ? 'is-collapsed' : '') },
-                h('div', { className: 'flex items-center justify-between gap-2' },
-                  h('div', { className: 'flex items-center gap-2 min-w-0 ' + (isSpeaking ? 'is-speaking' : '') },
-                    h('span', { className: 'ceramic-serif-grad text-2xl sm:text-[26px] leading-none pr-1 shrink-0' }, 'Nicha'),
-                    h('div', { className: 'flex items-center gap-[3px] h-4 shrink-0' },
-                      h('span', { className: 'voice-bar' }), h('span', { className: 'voice-bar' }), h('span', { className: 'voice-bar' }), h('span', { className: 'voice-bar' }), h('span', { className: 'voice-bar' })
-                    ),
-                    isSpeaking
-                      ? h('button', { type: 'button', onClick: stopSpeech, className: 'hud-btn text-[11px] text-rose-200 px-2.5' }, isEn ? '■ Stop' : '■ หยุดเสียง')
-                      : h('button', { type: 'button', disabled: !nichaLine, onClick: function () { speakNicha(nichaLine, { emotion: currentEmotion }, lang); }, className: 'hud-btn text-[11px] text-teal-200 px-2.5' }, isEn ? '🔊 Replay' : '🔊 ฟังซ้ำ')
-                  ),
-                  h('div', { className: 'flex items-center gap-1 shrink-0' },
-                    chatHistory.length > 1 && h('button', {
-                      type: 'button',
-                      onClick: function (ev) { ev.stopPropagation(); setShowTranscript(function (v) { return !v; }); },
-                      className: 'hud-btn text-[11px] px-2 ' + (showTranscript ? 'is-active' : '')
-                    }, '📜 ' + chatHistory.length),
-                    h('button', {
-                      type: 'button',
-                      onClick: function (ev) { ev.stopPropagation(); setDockCollapsed(true); },
-                      className: 'hud-btn text-[11.5px] font-medium px-3'
-                    }, isEn ? 'Hide ❯' : 'พับเก็บ ❯')
-                  )
-                ),
-
-                /* 10-Step Rail */
-                h('div', { className: 'grid grid-cols-10 gap-1' },
-                  LOCAL_STEPS.map(function (st) {
-                    return h('span', { key: 'dot' + st.step, className: 'step-dot ' + (st.step < stepNum ? 'is-done' : (st.step === stepNum ? 'is-now' : '')) });
-                  })
-                ),
-
-                /* Transcript Drawer or Active Speech */
-                showTranscript
-                  ? h('div', { className: 'max-h-44 overflow-y-auto space-y-1.5 p-2.5 rounded-2xl bg-slate-950/55 border border-white/15' },
-                      chatHistory.map(function (m, idx) {
-                        return h('div', { key: 'm' + idx, className: 'text-xs px-3 py-2 rounded-2xl ' + (m.role === 'user' ? 'bg-teal-700/80 text-white ml-6' : 'bg-white/15 text-slate-100 mr-6') }, m.text);
-                      })
-                    )
-                  : h('div', { className: 'space-y-1.5 max-h-48 overflow-y-auto pr-1' },
-                      h('p', { className: 'm-0 text-white font-normal ' + dialogFontCls, style: { textShadow: '0 1px 10px rgba(0,0,0,0.85)' } },
-                        isThinking ? (isEn ? 'Nicha is listening closely...' : 'คุณฌิชากำลังรับฟัง...') : ('“' + nichaLine + '”')
-                      ),
-                      nichaCue && h('p', { className: 'm-0 italic text-slate-200/90 ' + cueFontCls }, '(' + nichaCue + ')')
-                    ),
-
-                /* Repair Whisper or Normal Mode Hint */
-                repairWhisper
-                  ? h('div', { className: 'px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-300/40 text-amber-100 text-[11.5px]' }, '⚠️ ', repairWhisper)
-                  : (difficulty === 'normal' && curStepObj && h('div', { className: 'text-[11px] text-slate-200/90 leading-snug' }, '💡 ', isEn ? curStepObj.hintEN : curStepObj.hintTH)),
-
-                /* Trust Gauge & 5-Axis Belief Graph (Normal Mode) */
-                difficulty === 'normal' && h('div', { className: 'space-y-1.5 pt-0.5' },
-                  h('div', { className: 'flex items-center justify-between text-[11px] text-slate-200' },
-                    h('span', null, (isEn ? 'Trust · Step ' : 'ความไว้วางใจ · สเต็ป ') + stepNum + '/10'),
-                    h('span', { className: 'font-mono font-semibold' }, trustScore + '%')
-                  ),
-                  h('div', { className: 'h-1.5 rounded-full bg-white/20 overflow-hidden' },
-                    h('div', { className: 'h-full rounded-full transition-all duration-500', style: { width: trustScore + '%', background: 'linear-gradient(90deg,#14b8a6,#fbbf24)' } })
-                  ),
-                  h('div', { className: 'flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-200/85 font-mono' },
-                    BELIEF_META.map(function (bm) {
-                      return h('span', { key: bm.key }, (isEn ? bm.en : bm.th) + ' ' + Math.round((beliefGraph[bm.key] || 0) * 100) + '%');
-                    })
-                  )
-                ),
-
-                /* Composer Bar */
-                h('form', {
-                  onSubmit: function (ev) { ev.preventDefault(); handleSendTurn(inputVal); },
-                  className: 'vision-composer flex items-center gap-1.5'
-                },
-                  h('button', { type: 'button', onClick: toggleMic, className: 'hud-btn !min-h-[34px] !w-[34px] !p-0 ' + (micLive ? 'mic-live' : ''), title: 'Voice input' }, '🎙️'),
-                  h('input', {
-                    type: 'text',
-                    value: inputVal,
-                    onChange: function (ev) { setInputVal(ev.target.value); },
-                    placeholder: isEn ? 'Type or speak to Nicha...' : (identity.introduced ? 'พิมพ์หรือกดไมค์พูดคุยกับคุณฌิชา...' : 'แนะนำชื่อและอาชีพของคุณ...'),
-                    className: 'flex-1 min-w-0 bg-transparent border-0 text-white text-sm outline-none px-1.5'
-                  }),
-                  h('button', { type: 'submit', disabled: isThinking || !inputVal.trim(), className: 'vision-send-btn' }, '↑')
-                ),
-
-                chatHistory.length >= 4 && h('div', { className: 'flex justify-end' },
-                  h('button', {
-                    type: 'button',
-                    onClick: function () { finishAndEvaluate(trustScore, chatHistory, beliefGraph, silenceCount, triggerTotal, matchedSteps); },
-                    className: 'text-[11px] text-amber-200 underline cursor-pointer bg-transparent border-0'
-                  }, isEn ? 'Finish & View 5-Axis OSCE Debrief →' : 'จบการฝึกและดูผลประเมิน 5 แกน OSCE →')
-                )
-              ),
-
-              toastMsg && h('div', { className: 'fixed top-24 left-1/2 -translate-x-1/2 z-50 vision-pill px-4 py-2 text-xs' }, toastMsg)
-            );
-          }
-
-          /* ==================== PHASE 3: 5-AXIS OSCE DEBRIEF RESULT ==================== */
-          var d = debrief || { score: 86, decisionBadge: '-', radar: [], summary: '', turnReviews: [], benchmark: { percentile: 82, nationalMean: 78 } };
-          return h('div', { className: 'min-h-screen relative flex flex-col' },
-            h('div', { className: 'aurora-stage', 'aria-hidden': 'true' },
-              h('div', { className: 'aurora-orb orb-jade' }),
-              h('div', { className: 'aurora-orb orb-gold' })
-            ),
-            h('header', { className: 'sticky top-2.5 z-30 px-3 sm:px-6 pt-1' },
-              h('nav', { className: 'glass-nav max-w-4xl mx-auto rounded-full px-4 py-2 flex items-center justify-between gap-2' },
-                h('a', { href: './index.html?return=posttest&lang=' + encodeURIComponent(lang) + '&theme=' + encodeURIComponent(theme), className: 'text-xs font-medium no-underline', style: { color: 'var(--accent-teal)' } }, '← ', isEn ? 'Return to Classroom (Post-test)' : 'กลับห้องเรียน (ไปสอบ Post-test)'),
-                renderThemeSwitch()
-              )
-            ),
-            h('main', { className: 'relative z-10 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 space-y-7 flex-1' },
-              h('div', { className: 'text-center space-y-2' },
-                h('span', { className: 'font-mono text-[10px] uppercase tracking-[0.18em]', style: { color: 'var(--accent-teal)' } }, 'AI BRAIN 6.0 ULTIMATE • 5-AXIS OSCE DEBRIEF'),
-                h('h1', { className: 'ceramic-serif-grad text-5xl sm:text-6xl leading-none m-0' }, d.score + ' / 100'),
-                h('p', { className: 'text-sm font-medium m-0', style: { color: 'var(--accent-teal)' } }, d.decisionBadge),
-                d.benchmark && h('p', { className: 'font-mono text-xs m-0', style: { color: 'var(--accent-gold)' } },
-                  '🏅 ' + (isEn ? ('National Percentile: Top ' + (100 - d.benchmark.percentile) + '% (Mean ' + d.benchmark.nationalMean + ')') : ('เปอร์เซ็นไทล์ระดับประเทศ (13 เขต): อันดับที่ ' + d.benchmark.percentile + '% (ค่าเฉลี่ยประเทศ ' + d.benchmark.nationalMean + ')'))
-                )
-              ),
-
-              h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-6 items-center' },
-                h('div', null, renderRadarSvgLocal(h, d.radar || [])),
-                h('div', { className: 'editorial-block space-y-2.5' },
-                  (d.radar || []).map(function (r) {
-                    var ax = RADAR_AXES.find(function (a) { return a.key === r.key; }) || { labelTH: r.key, labelEN: r.key };
-                    return h('div', { key: r.key, className: 'space-y-1' },
-                      h('div', { className: 'flex justify-between text-xs' },
-                        h('span', null, isEn ? ax.labelEN : ax.labelTH),
-                        h('strong', { className: 'font-mono', style: { color: 'var(--accent-teal)' } }, r.value + '%')
-                      ),
-                      h('div', { className: 'h-1.5 rounded-full overflow-hidden', style: { background: 'var(--well-bg)' } },
-                        h('div', { className: 'h-full rounded-full', style: { width: r.value + '%', background: 'linear-gradient(90deg,#0f766e,#d97706)' } })
-                      )
-                    );
-                  }),
-                  h('p', { className: 'text-xs leading-relaxed pt-1 m-0', style: { color: 'var(--text-sub)' } }, d.summary)
-                )
-              ),
-
-              h('div', { className: 'editorial-divider' }),
-
-              /* Turn-by-Turn OSCE Replay & Counterfactual Time-Travel */
-              h('section', { className: 'space-y-4' },
-                h('h2', { className: 'ceramic-serif-grad text-3xl leading-none m-0' }, isEn ? 'Turn-by-Turn & Time-Travel Replay' : 'ทบทวนรายประโยค & ย้อนเวลา Time-Travel Replay'),
-                (d.turnReviews || []).map(function (rv, idx) {
-                  var isOpen = timeTravelIdx === idx;
-                  return h('div', { key: 'rv' + idx, className: 'editorial-block space-y-2 py-1' },
-                    h('div', { className: 'flex flex-wrap items-center justify-between gap-2 text-xs' },
-                      h('span', { className: 'font-mono', style: { color: 'var(--accent-teal)' } }, 'TURN ' + rv.turnIndex + ' • ' + String(rv.tag || 'empathy').toUpperCase()),
-                      h('button', {
-                        type: 'button',
-                        onClick: function () { setTimeTravelIdx(isOpen ? -1 : idx); setTimeTravelText(rv.clinicianQuote); setTimeTravelRes(null); },
-                        className: 'neu-btn px-3 py-1 rounded-full text-[11px]'
-                      }, isOpen ? '✕ ปิด' : '⏪ ลองพูดแก้เทิร์นนี้')
-                    ),
-                    h('div', { className: 'text-xs sm:text-sm font-medium' }, '“', rv.clinicianQuote, '”'),
-                    h('div', { className: 'text-xs', style: { color: 'var(--text-sub)' } }, '💡 ', rv.tip),
-                    isOpen && h('div', { className: 'space-y-2 pt-2' },
-                      h('textarea', {
-                        rows: 2, value: timeTravelText, onChange: function (ev) { setTimeTravelText(ev.target.value); },
-                        className: 'w-full p-3 rounded-2xl text-xs border outline-none',
-                        style: { background: 'var(--well-bg)', color: 'var(--text-main)', borderColor: 'var(--hairline)' }
-                      }),
-                      h('button', { type: 'button', disabled: timeTravelBusy, onClick: function () { runTimeTravel(rv); }, className: 'neu-cta px-4 py-2 rounded-full text-xs font-semibold' },
-                        timeTravelBusy ? 'กำลังจำลองผลลัพธ์ใหม่...' : '⚡ จำลองคำตอบใหม่ของคุณฌิชา'
-                      ),
-                      timeTravelRes && h('div', { className: 'p-3 rounded-2xl space-y-1 text-xs', style: { background: 'var(--well-bg)' } },
-                        h('div', { className: 'font-mono font-semibold', style: { color: 'var(--accent-teal)' } }, 'Trust Δ: ' + (timeTravelRes.trustDelta >= 0 ? '+' : '') + timeTravelRes.trustDelta + '%'),
-                        h('div', null, 'คุณฌิชา: “', timeTravelRes.simulatedNichaReply, '”'),
-                        h('div', { style: { color: 'var(--text-sub)' } }, timeTravelRes.improvementNote)
-                      )
-                    )
-                  );
-                })
-              ),
-
-              h('div', { className: 'flex flex-wrap gap-3 pt-2' },
-                h('button', { type: 'button', onClick: startSimulation, className: 'neu-btn px-5 py-3 rounded-full text-xs font-medium' }, '🔄 ', isEn ? 'Practice Again' : 'ฝึกใหม่อีกครั้ง'),
-                h('a', {
-                  href: './index.html?return=posttest&lang=' + encodeURIComponent(lang) + '&theme=' + encodeURIComponent(theme),
-                  className: 'neu-cta px-6 py-3 rounded-full text-xs sm:text-sm font-semibold no-underline'
-                }, '🎓 ', isEn ? 'Save & Proceed to Post-Test →' : 'บันทึกผลและไปสอบ Post-test →')
-              )
-            )
-          );
+          });
         }
+      }
 
-        var rootEl = document.getElementById('skillLabRoot');
-        if (rootEl) {
-          if (typeof window.ReactDOM.createRoot === 'function') {
-            window.ReactDOM.createRoot(rootEl).render(h(SkillLabApp));
-          } else {
-            window.ReactDOM.render(h(SkillLabApp), rootEl);
+      function boot() {
+        try {
+          bindPersistentRoomEvents();
+          renderBriefing();
+        } catch (err) {
+          console.error('AI Skill Lab boot error:', err);
+          var vb = document.getElementById('viewBriefing');
+          if (vb) {
+            vb.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif;">เกิดข้อผิดพลาดในการโหลดหน้า AI Skill Lab: ' + escapeHtml(err && err.message ? err.message : String(err)) + '</div>';
           }
         }
       }
 
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp);
-      else bootApp();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+      else boot();
     })();
   </script>
 </body>
