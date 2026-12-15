@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#e6ebf0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Admin Mission Control — organ cloud 2.0 (v2027.149 • AI Master 7.0 SBAR &amp; CRS Telemetry)</title>
+    <title>Admin Mission Control — organ cloud 2.0 (v2027.213 • 40-Question Exam Bank, 20-Module Curriculum &amp; SBAR/CRS Telemetry)</title>
 
     <!-- ซิงค์ธีมสว่างมาตรฐาน/มืดทันที + โหลดไฟล์โมดูลกลางเฉพาะบนโดเมนจริง (Zero-Build GitHub Pages) -->
     <script>
@@ -33,7 +33,7 @@
             manifest.href = './manifest.json';
             document.head.appendChild(manifest);
 
-            ['./data.js?v=202799', './learning-core.js?v=202799', './cert-engine.js?v=202799', './keynote-sound-fx.js?v=2027142'].forEach(function (src) {
+            ['./data.js?v=202799', './learning-core.js?v=202799', './cert-engine.js?v=202799', './keynote-sound-fx.js?v=2027142', './learning-curriculum-20.js?v=2027213', './learning-exam-bank.js?v=2027213'].forEach(function (src) {
               const s = document.createElement('script');
               s.src = src;
               s.async = false;
@@ -683,7 +683,7 @@
         import * as LucideIcons from 'lucide-react';
         import { initializeApp, getApps, getApp } from 'firebase/app';
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
-        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
+        import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 
         // ============================================================================
         // 1. PRODUCTION CONFIGURATION, COURSE CATALOG DEFAULTS & CNEU HELPERS
@@ -1235,6 +1235,51 @@
                 return Object.keys(rawSets).sort((a, b) => Number(a) - Number(b)).map(k => (Array.isArray(rawSets[k]) ? rawSets[k] : []));
             }
             return [parseRawExams(window.QUIZ_QUESTIONS_RAW || [])];
+        }
+
+        function extractDefaultExamBankQuestions() {
+            const eb = window.RJCLOUD_EXAM_BANK || {};
+            let raw = [];
+            if (typeof eb.getDefaultBank === 'function') {
+                const d = eb.getDefaultBank();
+                raw = Array.isArray(d) ? d : (Array.isArray(d?.questions) ? d.questions : []);
+            } else if (Array.isArray(eb.DEFAULT_EXAM_BANK)) {
+                raw = eb.DEFAULT_EXAM_BANK;
+            } else if (Array.isArray(eb.DEFAULT_QUESTIONS)) {
+                raw = eb.DEFAULT_QUESTIONS;
+            } else if (Array.isArray(eb.QUESTIONS)) {
+                raw = eb.QUESTIONS;
+            } else if (Array.isArray(eb.BANK)) {
+                raw = eb.BANK;
+            }
+            return raw.map((q, idx) => normalizeExamBankItem(q, idx));
+        }
+
+        function normalizeExamBankItem(q = {}, idx = 0) {
+            const optTH = Array.isArray(q.optionsTH) && q.optionsTH.length > 0
+                ? q.optionsTH.map(x => String(x || ''))
+                : (Array.isArray(q.options) && q.options.length > 0 ? q.options.map(x => String(x || '')) : ['', '', '', '']);
+            while (optTH.length < 4) optTH.push('');
+            const optEN = Array.isArray(q.optionsEN) && q.optionsEN.length > 0
+                ? q.optionsEN.map(x => String(x || ''))
+                : ['', '', '', ''];
+            while (optEN.length < 4) optEN.push('');
+            const rawSet = String(q.set || q.phase || (idx < 20 ? 'pre' : 'post')).toLowerCase();
+            const normSet = rawSet.includes('post') ? 'post' : 'pre';
+            const modNum = Math.max(1, Math.min(20, Number(q.moduleId || q.module || ((idx % 20) + 1)) || 1));
+            const ansIdx = Math.max(0, Math.min(3, Number(q.answer ?? q.correctIndex ?? 0) || 0));
+            return {
+                id: String(q.id || `Q${String(idx + 1).padStart(2, '0')}`),
+                set: normSet,
+                moduleId: modNum,
+                qTH: String(q.qTH || q.questionTH || q.question || ''),
+                qEN: String(q.qEN || q.questionEN || ''),
+                optionsTH: optTH.slice(0, 4),
+                optionsEN: optEN.slice(0, 4),
+                answer: ansIdx,
+                explainTH: String(q.explainTH || q.rationaleTH || q.explanation || ''),
+                explainEN: String(q.explainEN || q.rationaleEN || '')
+            };
         }
 
         function resolveRegionId(department = '') {
@@ -1806,6 +1851,24 @@
                 questionSets: [parseRawExams(window.QUIZ_QUESTIONS_RAW || [])]
             }));
 
+            // 40-Question Bilingual Exam Bank State (Synced with Firestore elearning_config/exams & learning-exam-bank.js)
+            const [examBankConfig, setExamBankConfig] = useState(() => ({
+                mode: 'split_20_20',
+                passPercent: MIN_POSTTEST_PERCENT,
+                updatedAt: '',
+                updatedBy: '',
+                questions: extractDefaultExamBankQuestions()
+            }));
+            const [examBankCloudLoaded, setExamBankCloudLoaded] = useState(false);
+            const [examFilterSet, setExamFilterSet] = useState('ALL'); // ALL | pre | post
+            const [examFilterMod, setExamFilterMod] = useState('ALL'); // ALL | 1..20
+            const [examSearch, setExamSearch] = useState('');
+            const [examEditingId, setExamEditingId] = useState(null);
+            const [examEditorView, setExamEditorView] = useState('native'); // native | bridge
+            const [showLegacyQuiz, setShowLegacyQuiz] = useState(false);
+            const examBridgeHostRef = useRef(null);
+            const examImportInputRef = useRef(null);
+
             // Filters & Modals State
             const [searchTerm, setSearchTerm] = useState('');
             const [filterType, setFilterType] = useState('ALL');
@@ -2056,8 +2119,72 @@
                     () => {}
                 );
 
-                return () => { unsubUsers(); unsubOnsite(); unsubSettings(); unsubContent(); unsubMisconceptions(); };
+                const unsubExams = onSnapshot(
+                    doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_config', 'exams'),
+                    (snap) => {
+                        if (snap.exists()) {
+                            const data = snap.data() || {};
+                            const qs = Array.isArray(data.questions) && data.questions.length > 0
+                                ? data.questions.map((q, i) => normalizeExamBankItem(q, i))
+                                : extractDefaultExamBankQuestions();
+                            setExamBankConfig(prev => ({
+                                ...prev,
+                                mode: data.mode || prev.mode || 'split_20_20',
+                                passPercent: Number(data.passPercent || prev.passPercent || MIN_POSTTEST_PERCENT),
+                                updatedAt: data.updatedAt || '',
+                                updatedBy: data.updatedBy || '',
+                                questions: qs
+                            }));
+                            setExamBankCloudLoaded(true);
+                        } else {
+                            setExamBankConfig(prev => {
+                                if (prev.questions && prev.questions.length > 0) return prev;
+                                return { ...prev, questions: extractDefaultExamBankQuestions() };
+                            });
+                        }
+                    },
+                    (err) => console.warn('Exams snapshot warning:', err)
+                );
+
+                return () => { unsubUsers(); unsubOnsite(); unsubSettings(); unsubContent(); unsubMisconceptions(); unsubExams(); };
             }, [adminSession]);
+
+            // Hydrate 40-question defaults once learning-exam-bank.js finishes loading (if Cloud doc is not yet created)
+            useEffect(() => {
+                if (examBankCloudLoaded || (examBankConfig.questions && examBankConfig.questions.length > 0)) return;
+                let tries = 0;
+                const timer = setInterval(() => {
+                    tries += 1;
+                    const defaults = extractDefaultExamBankQuestions();
+                    if (defaults.length > 0) {
+                        setExamBankConfig(prev => (prev.questions && prev.questions.length > 0 ? prev : { ...prev, questions: defaults }));
+                        clearInterval(timer);
+                    } else if (tries >= 15) {
+                        clearInterval(timer);
+                    }
+                }, 400);
+                return () => clearInterval(timer);
+            }, [examBankCloudLoaded, examBankConfig.questions.length]);
+
+            // Mount optional external learning-exam-bank.js visual editor when Admin switches to Bridge View
+            useEffect(() => {
+                if (activeTab !== 'content' || contentSubTab !== 'quiz' || examEditorView !== 'bridge') return;
+                const host = examBridgeHostRef.current;
+                if (!host) return;
+                if (window.RJCLOUD_EXAM_BANK && typeof window.RJCLOUD_EXAM_BANK.mountAdminEditor === 'function') {
+                    host.innerHTML = '';
+                    try {
+                        window.RJCLOUD_EXAM_BANK.mountAdminEditor(host, {
+                            db: fbDb,
+                            fs: { doc, getDoc, setDoc, onSnapshot, deleteDoc },
+                            appId: CONFIG.appId,
+                            adminName: adminSession?.email || 'Admin'
+                        });
+                    } catch (err) {
+                        console.warn('mountAdminEditor warning:', err);
+                    }
+                }
+            }, [activeTab, contentSubTab, examEditorView, adminSession]);
 
             // Redraw Profession-Aware Certificate Preview Canvas
             useEffect(() => {
@@ -2215,16 +2342,22 @@
             };
 
             const handleCheckWorkerHealth = async () => {
-                const url = (systemConfig.gatewayUrl || DEFAULT_WORKER_URL).trim();
-                if (!url) return;
+                const rawUrl = (systemConfig.gatewayUrl || DEFAULT_WORKER_URL).trim().replace(/\/+$/, '');
+                if (!rawUrl) return;
                 setWorkerHealthBusy(true);
+                const t0 = performance.now();
                 try {
-                    const res = await fetch(url, { method: 'GET' });
+                    let res = await fetch(`${rawUrl}/health`, { method: 'GET' }).catch(() => null);
+                    if (!res || !res.ok) {
+                        res = await fetch(rawUrl, { method: 'GET' });
+                    }
+                    const latencyMs = Math.round(performance.now() - t0);
                     const data = await res.json();
-                    setWorkerHealth({ ok: res.ok && data.status === 'ok', ...data });
-                    showToast(`Cloudflare Worker ออนไลน์ • พูลคีย์ ${data.geminiKeyPoolSize || 0} คีย์ • รุ่น ${data.version || '-'}`);
+                    const gasReady = Boolean((systemConfig.appsScriptUrl || '').trim().startsWith('https://script.google.com/'));
+                    setWorkerHealth({ ok: res.ok && (data.status === 'ok' || data.ok === true), latencyMs, gasReady, ...data });
+                    showToast(`Cloudflare Worker ออนไลน์ (${latencyMs} ms) • พูลคีย์ ${data.geminiKeyPoolSize || 0} คีย์ • รุ่น ${data.version || '-'}`);
                 } catch (err) {
-                    setWorkerHealth({ ok: false, error: err.message });
+                    setWorkerHealth({ ok: false, error: err.message, gasReady: Boolean((systemConfig.appsScriptUrl || '').trim()) });
                     showToast('ไม่สามารถติดต่อ Cloudflare Worker ได้ชั่วคราวค่ะ', 'error');
                 } finally {
                     setWorkerHealthBusy(false);
@@ -2317,6 +2450,171 @@
                 } catch (err) {
                     showToast('บันทึกเนื้อหาไม่สำเร็จ: ' + err.message, 'error');
                 }
+            };
+
+            const persistExamBank = async (nextBank = examBankConfig, customMsg = '') => {
+                const normalizedQuestions = (Array.isArray(nextBank.questions) ? nextBank.questions : []).map((q, idx) => normalizeExamBankItem(q, idx));
+                const payload = {
+                    mode: nextBank.mode || 'split_20_20',
+                    passPercent: Math.max(50, Math.min(100, Number(nextBank.passPercent || MIN_POSTTEST_PERCENT))),
+                    questions: normalizedQuestions,
+                    totalCount: normalizedQuestions.length,
+                    preCount: normalizedQuestions.filter(q => q.set === 'pre').length,
+                    postCount: normalizedQuestions.filter(q => q.set === 'post').length,
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: adminSession?.email || CONFIG.contactEmail
+                };
+                setExamBankConfig(payload);
+                if (!fbDb) { showToast('ไม่พบการเชื่อมต่อ Firestore ค่ะ', 'error'); return false; }
+                try {
+                    await setDoc(doc(fbDb, 'artifacts', CONFIG.appId, 'public', 'data', 'elearning_config', 'exams'), payload, { merge: true });
+                    showToast(customMsg || `บันทึกคลังข้อสอบ Pre/Post (${payload.totalCount} ข้อ) ขึ้น Cloud เรียบร้อยค่ะ`);
+                    return true;
+                } catch (err) {
+                    showToast('บันทึกคลังข้อสอบไม่สำเร็จ: ' + err.message, 'error');
+                    return false;
+                }
+            };
+
+            const handleUpdateExamQuestion = (qId, patch) => {
+                setExamBankConfig(prev => ({
+                    ...prev,
+                    questions: prev.questions.map(q => (q.id === qId ? { ...q, ...patch } : q))
+                }));
+            };
+
+            const handleUpdateExamOption = (qId, langKey, optIdx, val) => {
+                setExamBankConfig(prev => ({
+                    ...prev,
+                    questions: prev.questions.map(q => {
+                        if (q.id !== qId) return q;
+                        const arr = Array.isArray(q[langKey]) ? [...q[langKey]] : ['', '', '', ''];
+                        arr[optIdx] = val;
+                        return { ...q, [langKey]: arr };
+                    })
+                }));
+            };
+
+            const handleAddExamQuestion = () => {
+                const nextNum = examBankConfig.questions.length + 1;
+                const newId = `Q${String(nextNum).padStart(2, '0')}_${Date.now().toString(36).slice(-3).toUpperCase()}`;
+                const targetSet = examFilterSet === 'post' ? 'post' : (examFilterSet === 'pre' ? 'pre' : (nextNum <= 20 ? 'pre' : 'post'));
+                const targetMod = examFilterMod !== 'ALL' ? Number(examFilterMod) : ((nextNum - 1) % 20) + 1;
+                const newItem = normalizeExamBankItem({
+                    id: newId,
+                    set: targetSet,
+                    moduleId: targetMod,
+                    qTH: 'คำถามใหม่ (กรุณาแก้ไขโจทย์ภาษาไทย)',
+                    qEN: 'New question (edit English prompt)',
+                    optionsTH: ['ตัวเลือก ก', 'ตัวเลือก ข', 'ตัวเลือก ค', 'ตัวเลือก ง'],
+                    optionsEN: ['Option A', 'Option B', 'Option C', 'Option D'],
+                    answer: 0,
+                    explainTH: '',
+                    explainEN: ''
+                }, nextNum - 1);
+                setExamBankConfig(prev => ({ ...prev, questions: [newItem, ...prev.questions] }));
+                setExamEditingId(newId);
+                showToast('เพิ่มข้อสอบใหม่แล้ว — กรุณาแก้ไขและกด “บันทึกคลังข้อสอบขึ้น Cloud” ค่ะ', 'info');
+            };
+
+            const handleDeleteExamQuestion = (qItem) => {
+                askConfirm({
+                    title: 'ยืนยันการลบข้อสอบ',
+                    message: `ต้องการลบข้อสอบ ${qItem.id} (บทที่ ${qItem.moduleId}) ใช่หรือไม่? (อย่าลืมกดบันทึกขึ้น Cloud หลังแก้ไข)`,
+                    danger: true,
+                    confirmText: 'ลบข้อสอบนี้',
+                    onConfirm: () => {
+                        setExamBankConfig(prev => ({
+                            ...prev,
+                            questions: prev.questions.filter(q => q.id !== qItem.id)
+                        }));
+                        if (examEditingId === qItem.id) setExamEditingId(null);
+                        showToast(`ลบข้อสอบ ${qItem.id} ออกจากรายการแล้วค่ะ`, 'info');
+                    }
+                });
+            };
+
+            const handleLoadDefault40ExamBank = () => {
+                const defaults = extractDefaultExamBankQuestions();
+                if (defaults.length === 0) {
+                    showToast('ยังไม่พบข้อมูลจากไฟล์ learning-exam-bank.js กรุณาอัปโหลดไฟล์ไว้โฟลเดอร์เดียวกับ admin.html ค่ะ', 'error');
+                    return;
+                }
+                askConfirm({
+                    title: 'ดึงคลังข้อสอบมาตรฐาน 40 ข้อ (20 บทเรียน)',
+                    message: `พบคลังข้อสอบมาตรฐาน ${defaults.length} ข้อจาก learning-exam-bank.js ต้องการโหลดมาแทนที่รายการในหน้าแก้ไขปัจจุบันใช่หรือไม่? (ยังไม่ทับ Cloud จนกว่าจะกดบันทึก)`,
+                    confirmText: `โหลด ${defaults.length} ข้อ`,
+                    onConfirm: () => {
+                        setExamBankConfig(prev => ({ ...prev, questions: defaults }));
+                        setExamEditingId(null);
+                        showToast(`โหลดข้อสอบมาตรฐาน ${defaults.length} ข้อเรียบร้อย — กด “บันทึกคลังข้อสอบขึ้น Cloud” เพื่อใช้งานจริงค่ะ`);
+                    }
+                });
+            };
+
+            const handleExportExamBankJson = () => {
+                try {
+                    const blob = new Blob([JSON.stringify(examBankConfig, null, 2)], { type: 'application/json;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `organ_cloud_exam_bank_${examBankConfig.questions.length}q_${new Date().toISOString().split('T')[0]}.json`;
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    showToast(`ส่งออกไฟล์ JSON คลังข้อสอบ ${examBankConfig.questions.length} ข้อเรียบร้อยค่ะ`);
+                } catch (err) {
+                    showToast('ส่งออก JSON ไม่สำเร็จ: ' + err.message, 'error');
+                }
+            };
+
+            const handleImportExamBankJson = (e) => {
+                const file = e.target?.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = JSON.parse(String(reader.result || '{}'));
+                        const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.questions) ? parsed.questions : []);
+                        if (rawList.length === 0) throw new Error('ไม่พบรายการข้อสอบในไฟล์ JSON');
+                        const normalized = rawList.map((q, i) => normalizeExamBankItem(q, i));
+                        setExamBankConfig(prev => ({
+                            ...prev,
+                            mode: parsed.mode || prev.mode,
+                            passPercent: Number(parsed.passPercent || prev.passPercent || MIN_POSTTEST_PERCENT),
+                            questions: normalized
+                        }));
+                        showToast(`นำเข้าข้อสอบ ${normalized.length} ข้อสำเร็จ — กด “บันทึกคลังข้อสอบขึ้น Cloud” เพื่อยืนยันค่ะ`);
+                    } catch (err) {
+                        showToast('ไฟล์ JSON ไม่ถูกต้อง: ' + err.message, 'error');
+                    } finally {
+                        if (e.target) e.target.value = '';
+                    }
+                };
+                reader.readAsText(file);
+            };
+
+            const handleSyncLessonsFromCurriculum20 = () => {
+                const curr = window.RJCLOUD_CURRICULUM_20 || {};
+                const modList = Array.isArray(curr.MODULES) ? curr.MODULES : (Array.isArray(curr.CURRICULUM_20) ? curr.CURRICULUM_20 : (typeof curr.mergeModules === 'function' ? curr.mergeModules(contentConfig.lessons) : []));
+                if (!Array.isArray(modList) || modList.length === 0) {
+                    showToast('ยังไม่พบข้อมูลจากไฟล์ learning-curriculum-20.js กรุณาอัปโหลดไฟล์ไว้โฟลเดอร์เดียวกับ admin.html ค่ะ', 'error');
+                    return;
+                }
+                const existingById = new Map((contentConfig.lessons || []).map(l => [Number(l.id), l]));
+                const merged = modList.map((m, idx) => {
+                    const id = Number(m.id || idx + 1);
+                    const old = existingById.get(id) || {};
+                    return {
+                        ...old,
+                        id,
+                        title: m.titleTH || m.title || old.title || `บทที่ ${id}`,
+                        titleEN: m.titleEN || old.titleEN || '',
+                        videoId: old.videoId || m.videoId || '',
+                        documentUrl: old.documentUrl || m.documentUrl || ''
+                    };
+                });
+                setContentConfig(p => ({ ...p, lessons: merged }));
+                showToast(`ผสานรายชื่อครบ ${merged.length} บทเรียนโดยคงลิงก์ VDO/PDF เดิมไว้ครบ — กด “บันทึกบทเรียน” เพื่อขึ้น Cloud ค่ะ`);
             };
 
             const handleUpdateUser = async (u, changes) => {
@@ -2875,6 +3173,17 @@
                 showToast(`ส่งออก CSV "${activeReportMeta.fileTag}" จำนวน ${activeReportMeta.rows.length} รายเรียบร้อยค่ะ`);
             };
 
+            const filteredExamQuestions = useMemo(() => {
+                const qText = examSearch.trim().toLowerCase();
+                return (examBankConfig.questions || []).filter(item => {
+                    if (examFilterSet !== 'ALL' && item.set !== examFilterSet) return false;
+                    if (examFilterMod !== 'ALL' && Number(item.moduleId) !== Number(examFilterMod)) return false;
+                    if (!qText) return true;
+                    const hay = `${item.id} ${item.qTH} ${item.qEN} ${(item.optionsTH || []).join(' ')} ${(item.optionsEN || []).join(' ')} ${item.explainTH}`.toLowerCase();
+                    return hay.includes(qText);
+                });
+            }, [examBankConfig.questions, examFilterSet, examFilterMod, examSearch]);
+
             const inspectorLinks = useMemo(() => ([
                 { id: 'elearn_home', group: 'e-Learning (learn.coerj.com)', title: 'หน้าแรกต้นดอกท้อ (index.html)', desc: 'หน้า Welcome + ฉากต้นดอกท้อ Ultra-Realism + ปุ่มเลือกภาษา TH/EN', url: './index.html', icon: 'Home' },
                 { id: 'elearn_dash', group: 'e-Learning (learn.coerj.com)', title: 'ห้องเรียนหลัก (Classroom)', desc: 'ตรวจหน้าบทเรียน, AI สรุป 1 นาที, เอกสารประกอบการเรียน และ 5 ขั้นตอน', url: './index.html?return=dashboard', icon: 'BookOpen', requiresSession: true },
@@ -2883,6 +3192,8 @@
                 { id: 'elearn_onsite_org', group: 'e-Learning (learn.coerj.com)', title: 'คลังรายชื่อ Onsite & ใบเซ็นชื่อ A4', desc: 'ตรวจรายชื่อย้อนหลังทุกรุ่นและสตูดิโอพิมพ์ใบเซ็นชื่อ PDF', url: './onsite.html?mode=organizer', icon: 'Printer' },
                 { id: 'elearn_verify', group: 'e-Learning (learn.coerj.com)', title: 'ตรวจสอบใบประกาศฯ QR', desc: 'หน้าตรวจสอบความถูกต้องประกาศนียบัตรดิจิทัลสาธารณะ', url: './verify.html', icon: 'QrCode' },
                 { id: 'elearn_exec', group: 'e-Learning (learn.coerj.com)', title: 'Dashboard ผู้บริหาร 13 เขต', desc: 'สถิติภาพรวม 13 เขตสุขภาพแบบ Zero-PII + Eco 1-Read', url: './executive.html', icon: 'BarChart3' },
+                { id: 'elearn_v2_new', group: 'e-Learning (learn.coerj.com)', title: 'ห้องเรียนใหม่ Apple Intelligence (learning-index.html)', desc: 'หน้า e-Learning โฉมใหม่ + 20 บทเรียนสรุปละเอียด + ข้อสอบ 40 ข้อ + OTP 6 หลัก', url: './learning-index.html', icon: 'Sparkles' },
+                { id: 'elearn_audio_studio', group: 'e-Learning (learn.coerj.com)', title: 'สตูดิโอเสียง 24kHz ทั้งระบบ (111 คลิป)', desc: 'สร้างและดาวน์โหลดเสียง AI 24kHz ครบทั้ง Portal, Website, 8 อวัยวะ และ 20 บทเรียน', url: './welcome-audio-studio.html', icon: 'Volume2' },
                 { id: 'web_portal', group: 'Website Portal (coerj.com)', title: 'ประตูพอร์ทัล Bento 3 การ์ด', desc: 'หน้าแรก www.coerj.com พร้อมการ์ด Welcome 3D + เสียง AI ต้อนรับ 2 ภาษา', url: 'https://www.coerj.com/', icon: 'LayoutGrid' },
                 { id: 'web_beta', group: 'Website Portal (coerj.com)', title: 'เว็บหลัก organ cloud 2.0', desc: 'Anatomy 3D 8 อวัยวะ + สถิติสภากาชาดไทย + NOED + MDT 2027', url: 'https://www.coerj.com/website.html', icon: 'Globe' }
             ]), []);
@@ -3684,7 +3995,7 @@
                                             บทเรียน ({contentConfig.lessons.length})
                                         </button>
                                         <button type="button" onClick={() => setContentSubTab('quiz')} className={`neu-btn px-4 py-2 text-xs font-display font-bold ${contentSubTab === 'quiz' ? 'is-pressed' : ''}`}>
-                                            คลังข้อสอบ ({(contentConfig.questionSets[0] || []).length})
+                                            คลังข้อสอบ Pre/Post ({examBankConfig.questions.length || (contentConfig.questionSets[0] || []).length} ข้อ)
                                         </button>
                                     </div>
 
@@ -3695,6 +4006,15 @@
                                             </button>
                                             <button type="button" onClick={() => persistSettings({ courseCatalog }, 'บันทึกรายการหลักสูตรทั้งหมดขึ้น Cloud และอัปเดตหน้าเว็บแล้วค่ะ')} className="rjc2-pill-btn px-5 py-2.5 font-display font-extrabold text-xs inline-flex items-center gap-1.5">
                                                 <Icon name="Save" size={14} /> บันทึกการแก้ไขหลักสูตรขึ้น Cloud
+                                            </button>
+                                        </div>
+                                    ) : contentSubTab === 'quiz' ? (
+                                        <div className="flex flex-wrap gap-2">
+                                            <button type="button" onClick={handleAddExamQuestion} className="neu-btn px-4 py-2.5 text-xs font-bold text-prism-adaptive">
+                                                <Icon name="Plus" size={14} /> เพิ่มข้อสอบใหม่
+                                            </button>
+                                            <button type="button" onClick={() => persistExamBank(examBankConfig)} className="rjc2-pill-btn px-5 py-2.5 font-display font-extrabold text-xs inline-flex items-center gap-1.5">
+                                                <Icon name="Save" size={14} /> บันทึกคลังข้อสอบขึ้น Cloud ({examBankConfig.questions.length} ข้อ)
                                             </button>
                                         </div>
                                     ) : (
@@ -3798,6 +4118,15 @@
 
                                 {contentSubTab === 'lessons' && (
                                     <div key="sub_lessons" className="oc-step-enter spatial-card rounded-[1.75rem] p-4 sm:p-5 space-y-3">
+                                        <div className="neu-inset p-3.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                                            <div>
+                                                <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block">20-MODULE CURRICULUM SYNC (TH/EN)</span>
+                                                <p className="text-secondary-adaptive m-0 mt-0.5">เชื่อมต่อชื่อบทเรียนและสรุปละเอียดทั้ง 20 บทจาก <b>learning-curriculum-20.js</b> โดยคงลิงก์ VDO/PDF เดิมไว้ครบทุกบทค่ะ</p>
+                                            </div>
+                                            <button type="button" onClick={handleSyncLessonsFromCurriculum20} className="neu-btn px-3.5 py-2 text-xs font-bold text-prism-adaptive shrink-0">
+                                                <Icon name="RefreshCw" size={13} /> ดึงหัวข้อครบ 20 บท (คง VDO/PDF เดิม)
+                                            </button>
+                                        </div>
                                         {contentConfig.lessons.map((l, idx) => (
                                             <div key={l.id || idx} className="spatial-soft p-3.5 rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs">
                                                 <span className="sm:col-span-1 font-mono font-bold text-prism-adaptive">#{l.id}</span>
@@ -3813,19 +4142,331 @@
                                 )}
 
                                 {contentSubTab === 'quiz' && (
-                                    <div key="sub_quiz" className="oc-step-enter spatial-card rounded-[1.75rem] p-4 sm:p-5 space-y-3 max-h-[600px] overflow-y-auto custom-scrollbar">
-                                        {(contentConfig.questionSets[0] || []).map((q, idx) => (
-                                            <div key={q.id || idx} className="spatial-soft p-3.5 rounded-2xl space-y-2 text-xs">
-                                                <p className="font-bold text-primary-adaptive"><span className="font-mono text-prism-adaptive mr-1.5">{idx + 1}.</span>{q.question}</p>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                                    {(q.options || []).map((op, oi) => (
-                                                        <div key={oi} className={`px-2.5 py-1.5 rounded-lg ${Number(q.answer) === oi ? 'bg-aurora-500/20 text-accent-adaptive font-bold' : 'text-secondary-adaptive'}`}>
-                                                            {Number(q.answer) === oi ? '✓ ' : ''}{op}
+                                    <div key="sub_quiz" className="oc-step-enter space-y-4">
+                                        {/* แผงควบคุมคลังข้อสอบ Pre-test / Post-test 40 ข้อ (Firestore: elearning_config/exams) */}
+                                        <div className="spatial-card rounded-[28px] p-4 sm:p-5 space-y-4">
+                                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                                                <div>
+                                                    <span className="font-mono text-[10px] font-bold text-accent-adaptive uppercase block">
+                                                        EXAM BANK STUDIO 40 QUESTIONS (TH/EN) • FIRESTORE: elearning_config/exams
+                                                    </span>
+                                                    <h3 className="font-display font-extrabold text-base sm:text-lg text-primary-adaptive m-0 mt-0.5">
+                                                        แก้ไขแบบทดสอบ Pre-test &amp; Post-test ทั้งหมด 40 ข้อ (ดึงจาก 20 บทเรียน)
+                                                    </h3>
+                                                    <p className="text-xs text-secondary-adaptive m-0 mt-0.5">
+                                                        ปรับโจทย์ ตัวเลือก เฉลย คำอธิบายทั้งไทย–อังกฤษ โหมดแยกชุด และเกณฑ์ผ่านได้ทันที ซิงก์ตรงไปยังหน้าห้องเรียนอัตโนมัติค่ะ
+                                                    </p>
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2 text-xs font-mono shrink-0">
+                                                    <span className="px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-primary-adaptive font-bold">
+                                                        รวม {examBankConfig.questions.length} ข้อ
+                                                    </span>
+                                                    <span className="px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-prism-adaptive font-bold">
+                                                        Pre {examBankConfig.questions.filter(q => q.set === 'pre').length}
+                                                    </span>
+                                                    <span className="px-3 py-1 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] text-accent-adaptive font-bold">
+                                                        Post {examBankConfig.questions.filter(q => q.set === 'post').length}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                                                <div className="sm:col-span-2">
+                                                    <label className="block text-[11px] font-bold text-secondary-adaptive mb-1 ml-1">โหมดการจัดชุดข้อสอบ</label>
+                                                    <select
+                                                        value={examBankConfig.mode || 'split_20_20'}
+                                                        onChange={e => setExamBankConfig(p => ({ ...p, mode: e.target.value }))}
+                                                        className="touch-target spatial-input w-full px-3.5 py-2 rounded-2xl text-xs font-bold"
+                                                    >
+                                                        <option value="split_20_20">แยกชุด Pre-test (20 ข้อ) + Post-test (20 ข้อ) — แนะนำ</option>
+                                                        <option value="all_40">ใช้คลังรวมทั้งหมด 40 ข้อทั้ง Pre-test และ Post-test</option>
+                                                    </select>
+                                                </div>
+                                                <FieldInput
+                                                    label="เกณฑ์สอบผ่าน Post-test (%)"
+                                                    type="number"
+                                                    min="50"
+                                                    max="100"
+                                                    value={examBankConfig.passPercent}
+                                                    onChange={e => setExamBankConfig(p => ({ ...p, passPercent: Number(e.target.value) || 80 }))}
+                                                />
+                                                <div className="flex flex-col justify-end">
+                                                    <div className="neu-inset px-3 py-2 text-[11px] font-mono text-muted-adaptive">
+                                                        <div>อัปเดตล่าสุด:</div>
+                                                        <div className="text-primary-adaptive font-bold truncate">{examBankConfig.updatedAt ? formatThaiDateTimeFull(examBankConfig.updatedAt) : 'ยังไม่ได้บันทึกขึ้น Cloud'}</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--neu-divider)]">
+                                                <div className="flex flex-wrap gap-2">
+                                                    <button type="button" onClick={handleLoadDefault40ExamBank} className="neu-btn px-3.5 py-2 text-xs font-bold text-accent-adaptive">
+                                                        <Icon name="RefreshCw" size={13} /> โหลดมาตรฐาน 40 ข้อ (20 บท)
+                                                    </button>
+                                                    <button type="button" onClick={handleExportExamBankJson} className="neu-btn px-3.5 py-2 text-xs font-bold">
+                                                        <Icon name="Download" size={13} className="text-prism-adaptive" /> Export JSON
+                                                    </button>
+                                                    <button type="button" onClick={() => examImportInputRef.current && examImportInputRef.current.click()} className="neu-btn px-3.5 py-2 text-xs font-bold">
+                                                        <Icon name="Upload" size={13} className="text-amber-adaptive" /> Import JSON
+                                                    </button>
+                                                    <input ref={examImportInputRef} type="file" accept=".json,application/json" onChange={handleImportExamBankJson} className="hidden" />
+                                                </div>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    <button type="button" onClick={() => setExamEditorView('native')} className={`neu-btn px-3 py-1.5 text-[11px] font-bold ${examEditorView === 'native' ? 'is-pressed' : ''}`}>
+                                                        ตัวแก้ไขใน Admin
+                                                    </button>
+                                                    {Boolean(window.RJCLOUD_EXAM_BANK && typeof window.RJCLOUD_EXAM_BANK.mountAdminEditor === 'function') && (
+                                                        <button type="button" onClick={() => setExamEditorView('bridge')} className={`neu-btn px-3 py-1.5 text-[11px] font-bold ${examEditorView === 'bridge' ? 'is-pressed' : ''}`}>
+                                                            ตัวแก้ไขจาก Module
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {examEditorView === 'bridge' ? (
+                                            <div className="spatial-card rounded-[28px] p-4 sm:p-5">
+                                                <div ref={examBridgeHostRef} className="min-h-[320px]" />
+                                            </div>
+                                        ) : (
+                                            <div className="spatial-card rounded-[28px] p-4 sm:p-5 space-y-4">
+                                                {/* แถบค้นหาและตัวกรองชุด Pre/Post + บทที่ 1-20 */}
+                                                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                                                    <div className="relative flex-1">
+                                                        <Icon name="Search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-adaptive" />
+                                                        <input
+                                                            value={examSearch}
+                                                            onChange={e => setExamSearch(e.target.value)}
+                                                            placeholder="ค้นหาคำถาม ตัวเลือก คำอธิบาย หรือรหัสข้อ (เช่น Q01, Apnea, SPIKES)..."
+                                                            className="touch-target spatial-input w-full pl-10 pr-4 py-2 rounded-2xl text-xs sm:text-sm"
+                                                        />
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {[
+                                                            { id: 'ALL', label: `ทั้งหมด (${examBankConfig.questions.length})` },
+                                                            { id: 'pre', label: `Pre-test (${examBankConfig.questions.filter(q => q.set === 'pre').length})` },
+                                                            { id: 'post', label: `Post-test (${examBankConfig.questions.filter(q => q.set === 'post').length})` }
+                                                        ].map(f => (
+                                                            <button key={f.id} type="button" onClick={() => setExamFilterSet(f.id)} className={`neu-btn px-3 py-2 text-xs font-bold ${examFilterSet === f.id ? 'is-pressed' : ''}`}>
+                                                                {f.label}
+                                                            </button>
+                                                        ))}
+                                                        <select
+                                                            value={examFilterMod}
+                                                            onChange={e => setExamFilterMod(e.target.value)}
+                                                            className="spatial-input px-3 py-2 rounded-full text-xs font-bold"
+                                                        >
+                                                            <option value="ALL">ทุกบทเรียน (1–20)</option>
+                                                            {Array.from({ length: 20 }, (_, i) => (
+                                                                <option key={i + 1} value={String(i + 1)}>บทที่ {i + 1}</option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                {/* รายการข้อสอบทั้งหมดแบบแก้ไขได้ทันที */}
+                                                <div className="space-y-3 max-h-[680px] overflow-y-auto custom-scrollbar pr-1">
+                                                    {filteredExamQuestions.map((q, idx) => {
+                                                        const isEditing = examEditingId === q.id;
+                                                        return (
+                                                            <div key={q.id || idx} className="spatial-soft rounded-2xl p-4 space-y-3 text-xs">
+                                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                                        <span className="px-2.5 py-0.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10.5px] font-bold text-primary-adaptive">{q.id}</span>
+                                                                        <span className={`px-2.5 py-0.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10.5px] font-bold uppercase ${q.set === 'post' ? 'text-accent-adaptive' : 'text-prism-adaptive'}`}>
+                                                                            {q.set === 'post' ? 'POST-TEST' : 'PRE-TEST'}
+                                                                        </span>
+                                                                        <span className="px-2.5 py-0.5 rounded-full bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] font-mono text-[10.5px] font-bold text-amber-adaptive">
+                                                                            MOD {String(q.moduleId).padStart(2, '0')}
+                                                                        </span>
+                                                                    </div>
+                                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setExamEditingId(isEditing ? null : q.id)}
+                                                                            className={`neu-btn px-3 py-1.5 text-[11px] font-bold ${isEditing ? 'is-pressed text-accent-adaptive' : 'text-prism-adaptive'}`}
+                                                                        >
+                                                                            <Icon name={isEditing ? 'ChevronUp' : 'Edit3'} size={13} /> {isEditing ? 'พับหน้าแก้ไข' : 'แก้ไขข้อนี้'}
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleDeleteExamQuestion(q)}
+                                                                            className="neu-btn w-8 h-8 text-rose-adaptive"
+                                                                            title="ลบข้อสอบนี้"
+                                                                        >
+                                                                            <Icon name="Trash2" size={13} />
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+
+                                                                {!isEditing ? (
+                                                                    <div className="space-y-2">
+                                                                        <p className="font-bold text-sm text-primary-adaptive m-0">{q.qTH || '(ยังไม่มีโจทย์ภาษาไทย)'}</p>
+                                                                        {q.qEN && <p className="text-[11.5px] text-muted-adaptive m-0">{q.qEN}</p>}
+                                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                                                                            {(q.optionsTH || []).map((op, oi) => (
+                                                                                <div key={oi} className={`px-3 py-1.5 rounded-xl border ${Number(q.answer) === oi ? 'bg-[var(--neu-bg)] shadow-[var(--shadow-pressed-sm)] border-[var(--neu-teal-soft)] text-accent-adaptive font-bold' : 'border-transparent text-secondary-adaptive'}`}>
+                                                                                    {Number(q.answer) === oi ? '✓ ' : `${['ก.', 'ข.', 'ค.', 'ง.'][oi] || ''} `}{op}
+                                                                                </div>
+                                                                            ))}
+                                                                        </div>
+                                                                        {q.explainTH && (
+                                                                            <p className="text-[11px] text-secondary-adaptive neu-inset px-3 py-2 m-0">
+                                                                                <b className="text-accent-adaptive">คำอธิบายเฉลย:</b> {q.explainTH}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="neu-inset p-4 space-y-3">
+                                                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                                                            <div>
+                                                                                <label className="block text-[11px] font-bold text-secondary-adaptive mb-1">ชุดข้อสอบ</label>
+                                                                                <select
+                                                                                    value={q.set}
+                                                                                    onChange={e => handleUpdateExamQuestion(q.id, { set: e.target.value })}
+                                                                                    className="spatial-input w-full px-3 py-2 rounded-xl text-xs font-bold"
+                                                                                >
+                                                                                    <option value="pre">Pre-test (ก่อนเรียน)</option>
+                                                                                    <option value="post">Post-test (หลังเรียน)</option>
+                                                                                </select>
+                                                                            </div>
+                                                                            <div>
+                                                                                <label className="block text-[11px] font-bold text-secondary-adaptive mb-1">เชื่อมโยงบทเรียน</label>
+                                                                                <select
+                                                                                    value={q.moduleId}
+                                                                                    onChange={e => handleUpdateExamQuestion(q.id, { moduleId: Number(e.target.value) || 1 })}
+                                                                                    className="spatial-input w-full px-3 py-2 rounded-xl text-xs font-bold"
+                                                                                >
+                                                                                    {Array.from({ length: 20 }, (_, i) => (
+                                                                                        <option key={i + 1} value={i + 1}>บทที่ {i + 1}</option>
+                                                                                    ))}
+                                                                                </select>
+                                                                            </div>
+                                                                            <div>
+                                                                                <label className="block text-[11px] font-bold text-accent-adaptive mb-1">คำตอบที่ถูกต้อง (เฉลย)</label>
+                                                                                <select
+                                                                                    value={Number(q.answer || 0)}
+                                                                                    onChange={e => handleUpdateExamQuestion(q.id, { answer: Number(e.target.value) || 0 })}
+                                                                                    className="spatial-input w-full px-3 py-2 rounded-xl text-xs font-bold text-accent-adaptive"
+                                                                                >
+                                                                                    <option value={0}>ข้อที่ 1 (ก / A)</option>
+                                                                                    <option value={1}>ข้อที่ 2 (ข / B)</option>
+                                                                                    <option value={2}>ข้อที่ 3 (ค / C)</option>
+                                                                                    <option value={3}>ข้อที่ 4 (ง / D)</option>
+                                                                                </select>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                                                                            <div className="space-y-2">
+                                                                                <label className="block text-[11px] font-bold text-primary-adaptive">โจทย์ภาษาไทย (TH)</label>
+                                                                                <textarea
+                                                                                    rows="2"
+                                                                                    value={q.qTH || ''}
+                                                                                    onChange={e => handleUpdateExamQuestion(q.id, { qTH: e.target.value })}
+                                                                                    className="spatial-input w-full px-3 py-2 rounded-xl text-xs font-bold"
+                                                                                />
+                                                                                {[0, 1, 2, 3].map(oi => (
+                                                                                    <div key={oi} className="flex items-center gap-2">
+                                                                                        <span className={`font-mono text-[11px] font-bold w-6 text-center ${Number(q.answer) === oi ? 'text-accent-adaptive' : 'text-muted-adaptive'}`}>
+                                                                                            {Number(q.answer) === oi ? '✓' : ['ก', 'ข', 'ค', 'ง'][oi]}
+                                                                                        </span>
+                                                                                        <input
+                                                                                            value={(q.optionsTH || [])[oi] || ''}
+                                                                                            onChange={e => handleUpdateExamOption(q.id, 'optionsTH', oi, e.target.value)}
+                                                                                            placeholder={`ตัวเลือกภาษาไทย ${oi + 1}`}
+                                                                                            className="spatial-input flex-1 px-3 py-1.5 rounded-xl text-xs"
+                                                                                        />
+                                                                                    </div>
+                                                                                ))}
+                                                                                <label className="block text-[11px] font-bold text-secondary-adaptive pt-1">คำอธิบายเหตุผลทางคลินิก (TH)</label>
+                                                                                <textarea
+                                                                                    rows="2"
+                                                                                    value={q.explainTH || ''}
+                                                                                    onChange={e => handleUpdateExamQuestion(q.id, { explainTH: e.target.value })}
+                                                                                    className="spatial-input w-full px-3 py-2 rounded-xl text-xs"
+                                                                                />
+                                                                            </div>
+
+                                                                            <div className="space-y-2">
+                                                                                <label className="block text-[11px] font-bold text-primary-adaptive">Question (English)</label>
+                                                                                <textarea
+                                                                                    rows="2"
+                                                                                    value={q.qEN || ''}
+                                                                                    onChange={e => handleUpdateExamQuestion(q.id, { qEN: e.target.value })}
+                                                                                    className="spatial-input w-full px-3 py-2 rounded-xl text-xs"
+                                                                                />
+                                                                                {[0, 1, 2, 3].map(oi => (
+                                                                                    <div key={oi} className="flex items-center gap-2">
+                                                                                        <span className={`font-mono text-[11px] font-bold w-6 text-center ${Number(q.answer) === oi ? 'text-accent-adaptive' : 'text-muted-adaptive'}`}>
+                                                                                            {Number(q.answer) === oi ? '✓' : ['A', 'B', 'C', 'D'][oi]}
+                                                                                        </span>
+                                                                                        <input
+                                                                                            value={(q.optionsEN || [])[oi] || ''}
+                                                                                            onChange={e => handleUpdateExamOption(q.id, 'optionsEN', oi, e.target.value)}
+                                                                                            placeholder={`English option ${oi + 1}`}
+                                                                                            className="spatial-input flex-1 px-3 py-1.5 rounded-xl text-xs"
+                                                                                        />
+                                                                                    </div>
+                                                                                ))}
+                                                                                <label className="block text-[11px] font-bold text-secondary-adaptive pt-1">Clinical Rationale (English)</label>
+                                                                                <textarea
+                                                                                    rows="2"
+                                                                                    value={q.explainEN || ''}
+                                                                                    onChange={e => handleUpdateExamQuestion(q.id, { explainEN: e.target.value })}
+                                                                                    className="spatial-input w-full px-3 py-2 rounded-xl text-xs"
+                                                                                />
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div className="flex justify-end gap-2 pt-1">
+                                                                            <button type="button" onClick={() => setExamEditingId(null)} className="neu-btn px-4 py-2 text-xs font-bold">เสร็จสิ้นข้อนี้</button>
+                                                                            <button type="button" onClick={() => persistExamBank(examBankConfig)} className="rjc2-pill-btn px-4 py-2 text-xs font-display font-extrabold">บันทึกขึ้น Cloud ทันที</button>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                    {filteredExamQuestions.length === 0 && (
+                                                        <div className="py-10 text-center text-muted-adaptive space-y-2">
+                                                            <p className="m-0">ไม่พบข้อสอบตามเงื่อนไขที่ค้นหา หรือยังไม่ได้โหลดคลังข้อสอบ 40 ข้อ</p>
+                                                            <button type="button" onClick={handleLoadDefault40ExamBank} className="neu-btn px-4 py-2 text-xs font-bold text-accent-adaptive">
+                                                                โหลดคลังข้อสอบมาตรฐาน 40 ข้อจาก learning-exam-bank.js
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* คงคลังข้อสอบชุดเดิม (Legacy content/questionSets) ไว้ครบ 100% ไม่ลบทิ้ง */}
+                                        <div className="spatial-card rounded-[24px] p-4 space-y-3">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-mono text-[10.5px] font-bold text-muted-adaptive uppercase">
+                                                    LEGACY QUESTION BANK (content/questionSets • {(contentConfig.questionSets[0] || []).length} ข้อเดิม)
+                                                </span>
+                                                <button type="button" onClick={() => setShowLegacyQuiz(v => !v)} className="neu-btn px-3 py-1.5 text-[11px] font-bold">
+                                                    {showLegacyQuiz ? 'ซ่อนข้อสอบชุดเดิม' : 'เปิดดูข้อสอบชุดเดิม'}
+                                                </button>
+                                            </div>
+                                            {showLegacyQuiz && (
+                                                <div className="space-y-2.5 max-h-[380px] overflow-y-auto custom-scrollbar">
+                                                    {(contentConfig.questionSets[0] || []).map((q, idx) => (
+                                                        <div key={q.id || idx} className="spatial-soft p-3.5 rounded-2xl space-y-2 text-xs">
+                                                            <p className="font-bold text-primary-adaptive"><span className="font-mono text-prism-adaptive mr-1.5">{idx + 1}.</span>{q.question}</p>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                                {(q.options || []).map((op, oi) => (
+                                                                    <div key={oi} className={`px-2.5 py-1.5 rounded-lg ${Number(q.answer) === oi ? 'bg-aurora-500/20 text-accent-adaptive font-bold' : 'text-secondary-adaptive'}`}>
+                                                                        {Number(q.answer) === oi ? '✓ ' : ''}{op}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
                                                         </div>
                                                     ))}
                                                 </div>
-                                            </div>
-                                        ))}
+                                            )}
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -4110,8 +4751,11 @@
                                             <div className="neu-inset p-3.5 text-xs font-mono space-y-1">
                                                 <div className={workerHealth.ok ? 'text-accent-adaptive font-bold' : 'text-rose-adaptive font-bold'}>
                                                     {workerHealth.ok
-                                                        ? `✓ ONLINE • v${workerHealth.version || '-'} • Key Pool: ${workerHealth.geminiKeyPoolSize || 0} คีย์`
+                                                        ? `✓ ONLINE${workerHealth.latencyMs ? ` (${workerHealth.latencyMs} ms)` : ''} • v${workerHealth.version || '-'} • Key Pool: ${workerHealth.geminiKeyPoolSize || 0} คีย์`
                                                         : `✗ OFFLINE: ${workerHealth.error || 'ไม่สามารถเชื่อมต่อได้'}`}
+                                                </div>
+                                                <div className="text-[11px] text-secondary-adaptive">
+                                                    OTP Gateway (Apps Script): {workerHealth.gasReady ? '✓ พร้อมใช้งาน (Failover Active)' : '○ ยังไม่ได้ตั้งค่า URL'}
                                                 </div>
                                                 {Array.isArray(workerHealth.textModels) && (
                                                     <div className="text-[11px] text-secondary-adaptive">Text Models: {workerHealth.textModels.join(' → ')}</div>
