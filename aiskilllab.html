@@ -71,6 +71,7 @@
         if (isRealHost) {
           [
             './skilllab-ai-brain.js?v=2027227',
+            './skilllab-cognitive-core.js?v=2027228',
             './skilllab-fx-engine.js?v=2027227',
             './clinical-mentor-master.js?v=2027227'
           ].forEach(function (src) {
@@ -838,6 +839,9 @@
         emotion: 'GRIEF',
         latestEmotionBeats: [],
         brainState: null,
+        dualBrainState: null,
+        leftHemiScore: 22,
+        rightHemiScore: 30,
         prosodyTracker: null,
         history: [],
         silenceCount: 0,
@@ -889,6 +893,7 @@
       } catch (_) {}
 
       function getBrain() { return window.RJCLOUD_SKILLLAB_BRAIN || null; }
+      function getCogCore() { return window.RJCLOUD_COGNITIVE_CORE || null; }
 
       function escapeHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1498,6 +1503,16 @@
         var isEn = state.lang === 'en';
         stopAllVoices();
 
+        var cog = getCogCore();
+        var dualTelemetry = (cog && typeof cog.processDualHemisphereTurn === 'function')
+          ? cog.processDualHemisphereTurn(text, state.dualBrainState, { step: state.step, recentSilence: state.recentSilence, motherCallActive: state.motherCallState === 'active' })
+          : null;
+        if (dualTelemetry) {
+          state.dualBrainState = dualTelemetry.dualState;
+          state.leftHemiScore = dualTelemetry.leftScore;
+          state.rightHemiScore = dualTelemetry.rightScore;
+        }
+
         var prosody = state.prosodyTracker ? state.prosodyTracker.consumeTurnTelemetry(text, Boolean(usedMic)) : { usedMic: Boolean(usedMic), wasBargeIn: false, rushedPace: false };
         var turnNum = state.history.filter(function (m) { return m.role === 'user'; }).length + 1;
 
@@ -1525,13 +1540,15 @@
 
         var aiParsedObj = null;
         try {
-          var sysInst = (br && typeof br.buildLanguageSystemInstruction === 'function')
-            ? br.buildLanguageSystemInstruction(state.lang, null, state.difficulty, state.step, {
-                brain8State: state.brainState,
-                turnAnalysis: analysis,
-                motherCallActive: state.motherCallState === 'active'
-              })
-            : 'You are Khun Nicha, grieving wife of a brain-dead patient at Rajavithi Hospital. Respond naturally in JSON {"reply":"...","emotion":"GRIEF"}.';
+          var sysInst = (cog && dualTelemetry && typeof cog.buildDualHemispherePrompt === 'function')
+            ? cog.buildDualHemispherePrompt(state.lang, dualTelemetry, state.step, state.difficulty, state.motherCallState === 'active')
+            : ((br && typeof br.buildLanguageSystemInstruction === 'function')
+                ? br.buildLanguageSystemInstruction(state.lang, null, state.difficulty, state.step, {
+                    brain8State: state.brainState,
+                    turnAnalysis: analysis,
+                    motherCallActive: state.motherCallState === 'active'
+                  })
+                : 'You are Khun Nicha, grieving wife of a brain-dead patient at Rajavithi Hospital. Respond naturally in JSON {"reply":"...","emotion":"GRIEF"}.');
 
           var turnPacket = 'STEP ' + state.step + '/10 | CLINICIAN SAID: "' + text + '"';
           var contents = (br && typeof br.buildNativeMultiTurnContents === 'function')
@@ -1549,9 +1566,10 @@
                   contents: contents,
                   systemInstruction: sysInst,
                   responseMimeType: 'application/json',
-                  responseSchema: br ? br.NICHA_TURN_RESPONSE_SCHEMA : undefined,
-                  temperature: 0.55,
-                  maxOutputTokens: 1024
+                  responseSchema: (cog && cog.NICHA_DUAL_BRAIN_SCHEMA) ? cog.NICHA_DUAL_BRAIN_SCHEMA : (br ? br.NICHA_TURN_RESPONSE_SCHEMA : undefined),
+                  thinkingLevel: 'medium',
+                  temperature: 0.62,
+                  maxOutputTokens: 1600
                 })
               });
               if (!res.ok) continue;
@@ -1634,41 +1652,41 @@
               ? br.buildAdaptiveRepairWhisper(gate, analysis, state.brainState, state.lang, Boolean(aiParsedObj && aiParsedObj.promptInjectionDetected), { contradiction: contradiction, prosody: prosody })
               : '');
 
-        state.history.push({
-          role: 'model',
-          speaker: 'nicha',
-          speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา',
-          cue: replyCue,
-          text: replyText
-        });
-        if (motherReplyText) {
-          state.history.push({
-            role: 'model',
-            speaker: 'mother',
-            speakerLabel: isEn ? 'Pat’s Mother (Phone)' : 'คุณแม่พี่ภัทร (ลำโพง)',
-            cue: '',
-            text: motherReplyText
-          });
-        }
+        var fallbackObj = (cog && dualTelemetry && typeof cog.synthesizeDualHemisphereFallback === 'function')
+          ? cog.synthesizeDualHemisphereFallback(text, dualTelemetry, state.step, state.lang)
+          : ((br && typeof br.synthesizeNaturalFallbackReply === 'function')
+              ? br.synthesizeNaturalFallbackReply(text, analysis, state.step, state.brainState, state.lang)
+              : {
+                  reply: isEn ? 'Thank you for explaining so gently... Could you help me understand what happens next for Pat?' : 'ขอบคุณนะคะที่อธิบายให้ณิชาฟังอย่างอ่อนโยน... ช่วยบอกณิชาหน่อยได้ไหมคะว่าขั้นตอนต่อไปจะเป็นอย่างไร?',
+                  cue: isEn ? 'Wipes tears softly' : 'ซับน้ำตาเบาๆ และตั้งใจฟัง',
+                  emotion: 'GRIEF', gazeMode: 'eye_contact', headGesture: 'nod_slow', nextPendingTopic: 'grief_processing'
+                });
 
-        state.sending = false;
-        renderRoomDock();
+        var replyText = (aiParsedObj && aiParsedObj.reply) ? String(aiParsedObj.reply).trim() : fallbackObj.reply;
+        var replyCue = (aiParsedObj && aiParsedObj.cue) ? String(aiParsedObj.cue).trim() : fallbackObj.cue;
+        var aiEmo = (aiParsedObj && aiParsedObj.emotion) ? aiParsedObj.emotion : fallbackObj.emotion;
+        var aiGaze = (aiParsedObj && aiParsedObj.gazeMode) ? aiParsedObj.gazeMode : fallbackObj.gazeMode;
+        var aiGesture = (aiParsedObj && aiParsedObj.headGesture) ? aiParsedObj.headGesture : fallbackObj.headGesture;
 
-        if (fxCtrl) {
-          if (typeof fxCtrl.setThinking === 'function') { try { fxCtrl.setThinking(false); } catch (_) {} }
-          if (typeof fxCtrl.setAffect === 'function') {
-            try {
-              fxCtrl.setAffect({
-                emotion: aiEmo,
-                secondaryEmotion: aiParsedObj && aiParsedObj.secondaryEmotion,
-                intensity: (aiParsedObj && aiParsedObj.intensity) || 0.88,
-                gazeMode: aiGaze,
-                headGesture: aiGesture,
-                emotionBeats: state.latestEmotionBeats
-              });
-            } catch (_) {}
-          } else if (typeof fxCtrl.setEmotion === 'function') {
-            try { fxCtrl.setEmotion(aiEmo); } catch (_) {}
+        var trustDelta = (aiParsedObj && typeof aiParsedObj.trustDelta === 'number' && Number.isFinite(aiParsedObj.trustDelta))
+          ? Math.max(-16, Math.min(14, Math.round(aiParsedObj.trustDelta)))
+          : (causedRupture ? -12 : (analysis.prematureDonation ? -10 : (analysis.dodgedPending ? -5 : (analysis.hasEmpathy ? 8 : 4))));
+        if (state.recentSilence) trustDelta += 3;
+        state.trust = Math.max(8, Math.min(100, state.trust + trustDelta));
+
+        var motherReplyText = '';
+        var nextMotherAlign = state.brainState ? state.brainState.motherAlignment : 0.22;
+        if (state.motherCallState === 'active') {
+          if (aiParsedObj && aiParsedObj.motherReply) {
+            motherReplyText = String(aiParsedObj.motherReply).trim();
+          } else if (cog && dualTelemetry && typeof cog.evaluateDualHemisphereMotherTurn === 'function') {
+            var dualMed = cog.evaluateDualHemisphereMotherTurn(text, dualTelemetry, state.lang);
+            motherReplyText = dualMed.motherReply;
+            if (dualMed.resolved) nextMotherAlign = Math.min(1.0, nextMotherAlign + 0.25);
+          } else if (br && typeof br.evaluateMotherMediation === 'function') {
+            var med = br.evaluateMotherMediation(text, nextMotherAlign, state.activePhoneEvent, state.lang);
+            nextMotherAlign = med.nextAlignment;
+            motherReplyText = med.motherReply;
           }
         }
 
@@ -1720,6 +1738,10 @@
         state.motherCallState = 'idle';
         state.activePhoneEvent = null;
         state.brainState = createFreshBrainState();
+        var cogInit = getCogCore();
+        state.dualBrainState = (cogInit && typeof cogInit.createDualHemisphereState === 'function') ? cogInit.createDualHemisphereState() : null;
+        state.leftHemiScore = 22;
+        state.rightHemiScore = 30;
         var br = getBrain();
         state.prosodyTracker = (br && typeof br.createProsodyTracker === 'function') ? br.createProsodyTracker() : null;
 
@@ -2147,6 +2169,10 @@
                 '<span>' + (isEn ? 'Fair ' : 'โปร่งใส ') + Math.round((bg.fair || 0) * 100) + '%</span>' +
                 '<span>' + (isEn ? 'Mom ' : 'คุยคุณแม่ ') + Math.round((bg.family || 0) * 100) + '%</span>' +
                 '<span>' + (isEn ? 'Ready ' : 'พร้อมตัดสินใจ ') + Math.round((bg.ready || 0) * 100) + '%</span>' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2 text-[10px] stat-num pt-0.5 text-cyan-200/90">' +
+                '<span>🧠 ' + (isEn ? 'Left (Logic/Lang) ' : 'ซีกซ้าย (ตรรกะ/ภาษา) ') + state.leftHemiScore + '%</span>' +
+                '<span>🎨 ' + (isEn ? 'Right (Emotion/Imagery) ' : 'ซีกขวา (อารมณ์/จินตนาการ) ') + state.rightHemiScore + '%</span>' +
               '</div>' +
             '</div>' +
 
