@@ -1,3 +1,4 @@
+```javascript
 /**
  * ============================================================================
  * © 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์
@@ -28,7 +29,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.183-brain-7.0-rajavithi-ip-clean';
+  var VERSION = '2027.184-brain-7.0-auto-mother-call-static-clips';
 
   var COPYRIGHT_META = Object.freeze({
     ownerTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์',
@@ -130,7 +131,74 @@
   };
 
   // Multi-Party Speakerphone Events: Distinct Voices (Mother 'Gacrux' <-> Nicha 'Sulafat')
+  // Pre-recorded static WAV clips for the opening greeting to save TTS quota 100%
+  var MOTHER_STATIC_GREETING_CLIPS = Object.freeze({
+    th: [
+      {
+        id: 'mother_greet_th_1',
+        speaker: 'mother',
+        audioUrl: './audio/mother-call-1-mother.wav',
+        text: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่กำลังรีบมาโรงพยาบาล... ตาภัทรเป็นยังไงบ้างลูก แล้วตอนนี้หนูนั่งคุยอยู่กับใครเหรอ?'
+      },
+      {
+        id: 'mother_greet_th_2',
+        speaker: 'nicha',
+        audioUrl: './audio/mother-call-2-nicha.wav',
+        cue: 'คุณฌิชาปาดน้ำตา กดรับสายเปิดลำโพงเพื่อให้คุณแม่ได้ยินพร้อมกับผู้เรียน',
+        text: 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมแพทย์พยาบาลของโรงพยาบาลราชวิถีค่ะ เดี๋ยวฌิชาเล่าให้แม่ฟังก่อนนะคะ...'
+      }
+    ],
+    en: [
+      {
+        id: 'mother_greet_en_1',
+        speaker: 'mother',
+        audioUrl: './audio/mother-call-1-mother-en.wav',
+        text: 'Hello Nicha, it’s Mom! I’m rushing to the hospital right now... How is Pat doing, and who are you sitting with?'
+      },
+      {
+        id: 'mother_greet_en_2',
+        speaker: 'nicha',
+        audioUrl: './audio/mother-call-2-nicha-en.wav',
+        cue: 'Nicha wipes her tears and puts the phone on speakerphone so you and Pat’s mother can hear each other',
+        text: 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now. Let me tell you what we just talked about...'
+      }
+    ]
+  });
+
   var MOTHER_PHONE_EVENTS = {
+    autoMeritDonation: {
+      id: 'mother_auto_merit_donation',
+      step: 0,
+      autoAnswerDelayMs: 5000,
+      useStaticGreeting: true,
+      callerTH: 'คุณแม่พี่ภัทร',
+      callerEN: 'Pat’s Mother',
+      subTH: 'สายเรียกเข้าอัตโนมัติ • รับสายเปิดลำโพงใน 5 วินาที',
+      subEN: 'Auto Incoming Call • Answering on speakerphone in 5s',
+      staticGreeting: MOTHER_STATIC_GREETING_CLIPS,
+      exchange: [
+        {
+          speaker: 'mother',
+          audioUrlTH: './audio/mother-call-1-mother.wav',
+          audioUrlEN: './audio/mother-call-1-mother-en.wav',
+          th: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่กำลังรีบมาโรงพยาบาล... ตาภัทรเป็นยังไงบ้างลูก แล้วตอนนี้หนูนั่งคุยอยู่กับใครเหรอ?',
+          en: 'Hello Nicha, it’s Mom! I’m rushing to the hospital right now... How is Pat doing, and who are you sitting with?'
+        },
+        {
+          speaker: 'nicha',
+          audioUrlTH: './audio/mother-call-2-nicha.wav',
+          audioUrlEN: './audio/mother-call-2-nicha-en.wav',
+          cueTH: 'คุณฌิชาปาดน้ำตา กดรับสายเปิดลำโพงเพื่อให้คุณแม่ได้ยินพร้อมกับผู้เรียน',
+          cueEN: 'Nicha wipes her tears and puts the phone on speakerphone so you and Pat’s mother can hear each other',
+          th: 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมแพทย์พยาบาลของโรงพยาบาลราชวิถีค่ะ เดี๋ยวฌิชาเล่าให้แม่ฟังก่อนนะคะ...',
+          en: 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now. Let me tell you what we just talked about...'
+        }
+      ],
+      resolvedMotherReplyTH: 'ฟังคุณอธิบายอย่างชัดเจนและให้เกียรติลูกชายแม่ขนาดนี้... แม่โล่งใจขึ้นมากเลยค่ะ ขอบคุณที่ไม่เร่งรัดพวกเรานะคะ เดี๋ยวแม่คุยกับฌิชาดูอีกทีนะลูก...',
+      resolvedMotherReplyEN: 'Hearing you explain with such care and respect eases my heart so much... Thank you for not rushing our family.',
+      stillWorriedMotherReplyTH: 'แม่ก็ยังกังวลอยู่ดีค่ะ... ช่วยอธิบายให้แม่มั่นใจอีกนิดได้ไหมคะว่าร่างลูกแม่จะเรียบร้อยสมเกียรติและไม่กดดันครอบครัวเราจริงๆ?',
+      stillWorriedMotherReplyEN: 'I’m still scared... Could you please reassure me gently about his dignity and that we truly have time?'
+    },
     step6: {
       id: 'mother_body_concern',
       step: 6,
@@ -235,6 +303,16 @@
       coachComparison: { type: 'STRING' }
     },
     required: ['simulatedNichaReply', 'trustDelta']
+  };
+
+  var MOTHER_CONTINUATION_RESPONSE_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+      nichaRecap: { type: 'STRING' },
+      nichaCue: { type: 'STRING' },
+      motherFollowUp: { type: 'STRING' }
+    },
+    required: ['nichaRecap', 'motherFollowUp']
   };
 
   var CLINICAL_JUDGE_RESPONSE_SCHEMA = {
@@ -485,6 +563,7 @@
       contradictionCount: 0,
       bargeInCount: 0,
       motherPhoneTriggeredSteps: [],
+      motherAutoCallDone: false,
       overloadTriggeredCount: 0,
       lastRepairWhisper: '',
       affectTimeline: []
@@ -581,11 +660,26 @@
   }
 
   function shouldTriggerMotherPhoneIn(stepNum, difficulty, brainState) {
+    // Respect strict 1-call-per-session auto trigger policy
+    if (brainState && brainState.motherAutoCallDone) return null;
     if (difficulty !== 'hard') return null;
     var triggered = (brainState && Array.isArray(brainState.motherPhoneTriggeredSteps)) ? brainState.motherPhoneTriggeredSteps : [];
     if (stepNum === 6 && triggered.indexOf(6) === -1) return MOTHER_PHONE_EVENTS.step6;
     if (stepNum === 8 && triggered.indexOf(8) === -1) return MOTHER_PHONE_EVENTS.step8;
     return null;
+  }
+
+  /**
+   * Auto-trigger Pat's Mother speakerphone call ONCE per session when the learner
+   * mentions merit/blessing (บุญ, กุศล, มหาทาน) or organ donation (บริจาคอวัยวะ).
+   */
+  function shouldTriggerMotherByKeyword(userText, brainState) {
+    if (brainState && brainState.motherAutoCallDone) return null;
+    var raw = String(userText || '').trim();
+    if (!raw) return null;
+    var triggered = /(ทำบุญ|ได้บุญ|บุญกุศล|บุญ|กุศล|มหาทาน|อานิสงส์|บริจาคอวัยวะ|การบริจาค|บริจาค|organ\s*donat|donat(?:e|ing|ion)|merit|blessing)/i.test(raw);
+    if (!triggered) return null;
+    return MOTHER_PHONE_EVENTS.autoMeritDonation;
   }
 
   function normalizeGestureForFx(g) {
@@ -840,6 +934,111 @@
       coachComparison: hasPressure
         ? (isEn ? 'Revised wording still feels urgent; try adding empathy and zero-pressure reassurance.' : 'ประโยคใหม่ยังมีน้ำเสียงเร่งรัด ลองเติมความเห็นอกเห็นใจและการให้เวลาครอบครัวค่ะ')
         : (isEn ? 'Much warmer framing—lowers cognitive overload and raises trust.' : 'น้ำเสียงอบอุ่นและให้เกียรติมากขึ้น ช่วยลดความตึงเครียดและเพิ่มความไว้วางใจได้ชัดเจนค่ะ')
+    };
+  }
+
+  /**
+   * Generate dynamic post-greeting continuation for Pat's Mother speakerphone call:
+   * 1) nichaRecap: Nicha briefly tells Mother what she and the learner have discussed so far.
+   * 2) motherFollowUp: Mother asks the learner directly based on the conversation context.
+   */
+  async function generateMotherContextContinuation(endpoints, params) {
+    var p = params || {};
+    var isEn = p.lang === 'en';
+    var history = Array.isArray(p.history) ? p.history : [];
+    var latestLearnerText = String(p.latestLearnerText || '').trim();
+    var recentTranscript = history.slice(-10).map(function (m, idx) {
+      return (idx + 1) + '. [' + String(m.speakerLabel || (m.role === 'user' ? 'CLINICIAN' : 'NICHA')) + ']: ' + String(m.text || '').trim();
+    }).join('\n');
+
+    var sysPrompt = isEn
+      ? [
+          'You are writing the next 2 spoken turns on a live speakerphone call in Rajavithi Hospital ICU family lounge.',
+          'Khun Nicha (Pat’s wife) just answered Pat’s Mother’s call on speakerphone.',
+          'Output ONLY valid JSON matching the schema:',
+          '1. "nichaRecap": Khun Nicha (2 concise emotional sentences) briefly summarizes to Mom what the clinician just explained so far (such as Pat’s brain death and the clinician mentioning merit/organ donation).',
+          '2. "nichaCue": 1 short physical stage cue for Nicha.',
+          '3. "motherFollowUp": Pat’s Mother (2 concise emotional sentences) reacts to Nicha’s recap and directly asks the clinician on speakerphone a specific follow-up question tied to what was just discussed (e.g., body dignity, funeral rites, afterlife merit, or extra costs).'
+        ].join('\n')
+      : [
+          'คุณกำลังเขียนบทสนทนาต่อเนื่อง 2 ช่วงบนสายโทรศัพท์เปิดลำโพงในห้องรับรองญาติ ICU รพ.ราชวิถี (ภาษาไทยธรรมชาติ 100%)',
+          'คุณฌิชาเพิ่งรับสายคุณแม่พี่ภัทรและเปิดลำโพงเสร็จแล้ว',
+          'ตอบเป็น JSON ตาม Schema เท่านั้น:',
+          '1. "nichaRecap": คุณฌิชา (2-3 ประโยคสั้นๆ เสียงเครือเป็นธรรมชาติ) เล่าสิ่งที่เพิ่งคุยกับผู้เรียน (แพทย์/พยาบาล) ให้คุณแม่ฟังคร่าวๆ ตามประวัติสนทนาจริง เช่น อาการสมองตายของพี่ภัทร และที่ผู้เรียนเพิ่งพูดถึงเรื่องบุญกุศลหรือการบริจาคอวัยวะ',
+          '2. "nichaCue": บรรยายท่าทางสั้นๆ ของคุณฌิชา 1 บรรทัด',
+          '3. "motherFollowUp": คุณแม่พี่ภัทร (2 ประโยคสั้นๆ น้ำเสียงห่วงลูกและกังวลใจ) ตอบรับเรื่องที่คุณฌิชาเล่า แล้วหันมาถามผู้เรียน (ในฐานะบุคคลที่ 3) ต่อตรงตามประเด็นที่เพิ่งคุยกัน เช่น กังวลว่าร่างลูกจะเสียรูปไหม จะรดน้ำศพได้จริงไหม เรื่องชาติหน้า หรือต้องเสียค่าใช้จ่ายเพิ่มไหม'
+        ].join('\n');
+
+    var userPrompt = '=== CONVERSATION SO FAR ===\n' + (recentTranscript || '(Clinician just mentioned merit / organ donation)') +
+      '\n\nLATEST CLINICIAN MESSAGE: ' + latestLearnerText;
+
+    var eps = Array.isArray(endpoints) && endpoints.length ? endpoints : [DEFAULT_WORKER_URL, LEGACY_GAS_URL];
+    for (var i = 0; i < eps.length; i++) {
+      try {
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 12000) : null;
+        var res = await fetch(eps[i], {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'callGemini',
+            prompt: userPrompt,
+            systemInstruction: sysPrompt,
+            responseMimeType: 'application/json',
+            responseSchema: MOTHER_CONTINUATION_RESPONSE_SCHEMA,
+            temperature: 0.45,
+            maxOutputTokens: 640
+          }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (tm) clearTimeout(tm);
+        if (!res.ok) continue;
+        var data = JSON.parse((await res.text()) || '{}');
+        var rawTxt = String(data.reply || data.text || '').trim();
+        var fb = rawTxt.indexOf('{'), lb = rawTxt.lastIndexOf('}');
+        if (fb === -1 || lb <= fb) continue;
+        var parsed = JSON.parse(rawTxt.slice(fb, lb + 1));
+        if (parsed && parsed.nichaRecap && parsed.motherFollowUp) {
+          return {
+            nichaRecap: String(parsed.nichaRecap).trim(),
+            nichaCue: String(parsed.nichaCue || '').trim() || (isEn ? 'Holds the speakerphone closely, glancing toward you for support' : 'คุณฌิชาถือโทรศัพท์เปิดลำโพง มองมาที่ผู้เรียนด้วยแววตาหวังให้ช่วยอธิบายคุณแม่'),
+            motherFollowUp: String(parsed.motherFollowUp).trim()
+          };
+        }
+      } catch (_) {}
+    }
+
+    // Smart Context-Aware Local Fallback (matches what the learner actually mentioned)
+    var fullText = (recentTranscript + ' ' + latestLearnerText).toLowerCase();
+    var mentionedMerit = /(บุญ|กุศล|มหาทาน|merit|blessing)/i.test(fullText);
+    var mentionedBrainDeath = /(สมองตาย|ก้านสมอง|brain\s*death|brainstem)/i.test(fullText);
+    var mentionedDignity = /(ตกแต่งร่าง|รดน้ำศพ|สมเกียรติ|dignity|funeral)/i.test(fullText);
+
+    if (isEn) {
+      return {
+        nichaRecap: mentionedBrainDeath
+          ? 'Mom... the team just explained that Pat’s brain has permanently stopped working, and they gently mentioned the option of organ donation as a final act of merit to help save other lives.'
+          : 'Mom... the care team has been sitting with me about Pat, and they just brought up the possibility of organ donation and making merit to help other patients.',
+        nichaCue: 'Holds the speakerphone with trembling hands, looking toward you for gentle support',
+        motherFollowUp: mentionedMerit
+          ? 'Wait... you mentioned merit and organ donation—please tell me honestly, if we allow this, will my son’s body be disfigured or incomplete in the next life, and can we still hold a normal funeral?'
+          : 'Please answer me honestly as the care team... will operating on my son disfigure his body, can we hold a traditional funeral, and will our family have to pay extra?'
+      };
+    }
+
+    var recapTH = mentionedBrainDeath
+      ? 'แม่คะ... เมื่อกี้คุณหมอคุณพยาบาลเพิ่งอธิบายให้ณิชาฟังว่าพี่ภัทรอยู่ในภาวะสมองตายแล้วจริงๆ ค่ะ แล้วท่านก็เพิ่งเล่าถึงทางเลือกเรื่องการทำบุญกุศลครั้งสุดท้ายด้วยการบริจาคอวัยวะของพี่ภัทรช่วยต่อชีวิตคนอื่นค่ะแม่...'
+      : 'แม่คะ... เมื่อกี้ณิชานั่งคุยกับคุณหมอคุณพยาบาลเรื่องอาการของพี่ภัทรค่ะ แล้วท่านเพิ่งพูดถึงเรื่องการทำบุญสร้างกุศลด้วยการบริจาคอวัยวะของพี่ภัทรช่วยชีวิตผู้ป่วยคนอื่นค่ะแม่...';
+
+    var motherQTH = mentionedMerit && !mentionedDignity
+      ? 'เดี๋ยวก่อนนะคุณ... ที่คุณเพิ่งพูดเรื่องทำบุญกุศลกับการบริจาคอวัยวะ แม่ก็อยากให้ลูกได้บุญนะ แต่แม่กลัวเหลือเกินว่าร่างตาภัทรจะไม่สมบูรณ์ เกิดชาติหน้าจะไม่ครบสามสิบสอง แล้วจะรดน้ำศพตามประเพณีได้จริงเหรอคะ?'
+      : 'ถ้าอย่างนั้นคุณช่วยตอบแม่ตามตรงเลยนะคะ... ร่างลูกชายแม่จะเสียรูปไหม จะจัดพิธีรดน้ำศพได้ปกติหรือเปล่า แล้วครอบครัวเราต้องจ่ายค่าผ่าตัดเพิ่มไหมคะ?';
+
+    return {
+      nichaRecap: recapTH,
+      nichaCue: 'คุณฌิชาถือโทรศัพท์เปิดลำโพง มือสั่นเล็กน้อย แล้วหันมามองผู้เรียนเพื่อให้ช่วยอธิบายคุณแม่',
+      motherFollowUp: motherQTH
     };
   }
 
@@ -1111,7 +1310,9 @@
     TIME_TRAVEL_RESPONSE_SCHEMA: TIME_TRAVEL_RESPONSE_SCHEMA,
     CLINICAL_JUDGE_RESPONSE_SCHEMA: CLINICAL_JUDGE_RESPONSE_SCHEMA,
     HARD_MODE_CURVEBALLS: HARD_MODE_CURVEBALLS,
+    MOTHER_STATIC_GREETING_CLIPS: MOTHER_STATIC_GREETING_CLIPS,
     MOTHER_PHONE_EVENTS: MOTHER_PHONE_EVENTS,
+    MOTHER_CONTINUATION_RESPONSE_SCHEMA: MOTHER_CONTINUATION_RESPONSE_SCHEMA,
     createDefaultBeliefGraph: createDefaultBeliefGraph,
     computeConsentProbability: computeConsentProbability,
     updateBeliefGraph: updateBeliefGraph,
@@ -1124,6 +1325,8 @@
     extractCommitments: extractCommitments,
     detectCommitmentContradiction: detectCommitmentContradiction,
     shouldTriggerMotherPhoneIn: shouldTriggerMotherPhoneIn,
+    shouldTriggerMotherByKeyword: shouldTriggerMotherByKeyword,
+    generateMotherContextContinuation: generateMotherContextContinuation,
     readCrossSessionProfile: readCrossSessionProfile,
     readOscePrescription: readOscePrescription,
     updateCognitiveAffectState: updateCognitiveAffectState,
@@ -1144,3 +1347,4 @@
     exportPsychometricCalibrationCsv: exportPsychometricCalibrationCsv
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+```
