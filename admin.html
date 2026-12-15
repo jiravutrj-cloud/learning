@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#e6ebf0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Admin Mission Control — organ cloud 2.0 (v2027.213 • 40-Question Exam Bank, 20-Module Curriculum &amp; SBAR/CRS Telemetry)</title>
+    <title>Admin Mission Control — organ cloud 2.0 (v2027.214 • 40-Question Exam Bank Auto-Sync, 20-Module Curriculum &amp; SBAR/CRS Telemetry)</title>
 
     <!-- ซิงค์ธีมสว่างมาตรฐาน/มืดทันที + โหลดไฟล์โมดูลกลางเฉพาะบนโดเมนจริง (Zero-Build GitHub Pages) -->
     <script>
@@ -33,7 +33,7 @@
             manifest.href = './manifest.json';
             document.head.appendChild(manifest);
 
-            ['./data.js?v=202799', './learning-core.js?v=202799', './cert-engine.js?v=202799', './keynote-sound-fx.js?v=2027142', './learning-curriculum-20.js?v=2027213', './learning-exam-bank.js?v=2027213'].forEach(function (src) {
+            ['./data.js?v=202799', './learning-core.js?v=202799', './cert-engine.js?v=202799', './keynote-sound-fx.js?v=2027142', './learning-curriculum-20.js?v=2027214', './learning-exam-bank.js?v=2027214'].forEach(function (src) {
               const s = document.createElement('script');
               s.src = src;
               s.async = false;
@@ -1237,48 +1237,141 @@
             return [parseRawExams(window.QUIZ_QUESTIONS_RAW || [])];
         }
 
-        function extractDefaultExamBankQuestions() {
-            const eb = window.RJCLOUD_EXAM_BANK || {};
-            let raw = [];
-            if (typeof eb.getDefaultBank === 'function') {
-                const d = eb.getDefaultBank();
-                raw = Array.isArray(d) ? d : (Array.isArray(d?.questions) ? d.questions : []);
-            } else if (Array.isArray(eb.DEFAULT_EXAM_BANK)) {
-                raw = eb.DEFAULT_EXAM_BANK;
-            } else if (Array.isArray(eb.DEFAULT_QUESTIONS)) {
-                raw = eb.DEFAULT_QUESTIONS;
-            } else if (Array.isArray(eb.QUESTIONS)) {
-                raw = eb.QUESTIONS;
-            } else if (Array.isArray(eb.BANK)) {
-                raw = eb.BANK;
+        function isQuestionLikeObj(o) {
+            if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
+            const hasPrompt = Boolean(o.qTH || o.questionTH || o.question || o.promptTH || o.prompt || o.stemTH || o.stem || o.textTH || o.text || o.q);
+            const hasOpts = Array.isArray(o.optionsTH) || Array.isArray(o.options) || Array.isArray(o.choicesTH) || Array.isArray(o.choices);
+            return hasPrompt || hasOpts;
+        }
+
+        function collectQuestionArraysFromObj(obj, depth = 0, seen = new Set()) {
+            if (!obj || typeof obj !== 'object' || depth > 3 || seen.has(obj)) return [];
+            seen.add(obj);
+            if (Array.isArray(obj)) {
+                const valid = obj.filter(isQuestionLikeObj);
+                return valid.length >= 2 ? valid : [];
             }
+            // Check explicit pre/post paired arrays first
+            const preArr = obj.pretest || obj.preTest || obj.PRETEST || obj.pre || obj.PRE;
+            const postArr = obj.posttest || obj.postTest || obj.POSTTEST || obj.post || obj.POST;
+            if (Array.isArray(preArr) && Array.isArray(postArr)) {
+                const taggedPre = preArr.filter(isQuestionLikeObj).map(x => ({ ...x, set: x.set || 'pre' }));
+                const taggedPost = postArr.filter(isQuestionLikeObj).map(x => ({ ...x, set: x.set || 'post' }));
+                if (taggedPre.length + taggedPost.length >= 2) return [...taggedPre, ...taggedPost];
+            }
+            let best = [];
+            for (const key of Object.keys(obj)) {
+                const val = obj[key];
+                if (!val || typeof val !== 'object') continue;
+                const found = collectQuestionArraysFromObj(val, depth + 1, seen);
+                if (found.length > best.length) best = found;
+            }
+            return best;
+        }
+
+        function extractDefaultExamBankQuestions() {
+            const eb = window.RJCLOUD_EXAM_BANK || window.RJCLOUD_EXAMS || window.EXAM_BANK_40 || {};
+            let raw = [];
+
+            // 1. Try common getter methods on window.RJCLOUD_EXAM_BANK
+            const getterNames = ['getDefaultBank', 'getDefaultQuestions', 'getAllQuestions', 'getQuestions', 'getBank', 'getExamBank', 'getAll', 'getItems'];
+            for (const fn of getterNames) {
+                if (typeof eb[fn] === 'function') {
+                    try {
+                        const res = eb[fn]();
+                        const found = collectQuestionArraysFromObj(res);
+                        if (found.length > raw.length) raw = found;
+                    } catch (_) {}
+                }
+            }
+
+            // 2. Try phase-split getter methods (e.g. getExamSet('pre') + getExamSet('post'))
+            if (raw.length === 0) {
+                const splitGetters = ['getExamSet', 'getExamQuestions', 'getQuestionsFor', 'getSet', 'getQuiz'];
+                for (const fn of splitGetters) {
+                    if (typeof eb[fn] === 'function') {
+                        try {
+                            const pre = eb[fn]('pre') || eb[fn]('pretest');
+                            const post = eb[fn]('post') || eb[fn]('posttest');
+                            const preList = collectQuestionArraysFromObj(pre).map(x => ({ ...x, set: x.set || 'pre' }));
+                            const postList = collectQuestionArraysFromObj(post).map(x => ({ ...x, set: x.set || 'post' }));
+                            if (preList.length + postList.length > raw.length) {
+                                raw = [...preList, ...postList];
+                            }
+                        } catch (_) {}
+                    }
+                }
+            }
+
+            // 3. Try direct known properties & deep auto-discovery across all properties on eb
+            if (raw.length === 0) {
+                const directKeys = [
+                    'DEFAULT_EXAM_BANK', 'DEFAULT_BANK', 'DEFAULT_QUESTIONS', 'DEFAULT_ITEMS', 'DEFAULT_EXAMS', 'DEFAULT_40',
+                    'EXAM_BANK_40', 'EXAM_BANK', 'QUESTIONS_40', 'QUESTIONS', 'ITEMS', 'BANK', 'EXAMS', 'ALL_QUESTIONS',
+                    'questions', 'items', 'bank', 'exams', 'defaultBank', 'defaultQuestions', 'allQuestions'
+                ];
+                for (const k of directKeys) {
+                    if (eb[k]) {
+                        const found = collectQuestionArraysFromObj(eb[k]);
+                        if (found.length > raw.length) raw = found;
+                    }
+                }
+            }
+
+            if (raw.length === 0) {
+                raw = collectQuestionArraysFromObj(eb);
+            }
+
+            // 4. Fallback: check other common window globals if learning-exam-bank.js exported them separately
+            if (raw.length === 0) {
+                ['EXAM_BANK_40', 'DEFAULT_EXAM_BANK_40', 'RJCLOUD_EXAM_QUESTIONS'].forEach(gName => {
+                    if (raw.length === 0 && window[gName]) {
+                        const found = collectQuestionArraysFromObj(window[gName]);
+                        if (found.length > 0) raw = found;
+                    }
+                });
+            }
+
             return raw.map((q, idx) => normalizeExamBankItem(q, idx));
         }
 
         function normalizeExamBankItem(q = {}, idx = 0) {
-            const optTH = Array.isArray(q.optionsTH) && q.optionsTH.length > 0
-                ? q.optionsTH.map(x => String(x || ''))
-                : (Array.isArray(q.options) && q.options.length > 0 ? q.options.map(x => String(x || '')) : ['', '', '', '']);
+            const rawOptTH = Array.isArray(q.optionsTH) && q.optionsTH.length > 0
+                ? q.optionsTH
+                : (Array.isArray(q.choicesTH) && q.choicesTH.length > 0
+                    ? q.choicesTH
+                    : (Array.isArray(q.options) && q.options.length > 0
+                        ? q.options
+                        : (Array.isArray(q.choices) && q.choices.length > 0 ? q.choices : ['', '', '', ''])));
+            const optTH = rawOptTH.map(x => (typeof x === 'object' && x !== null ? String(x.th || x.labelTH || x.text || '') : String(x || '')));
             while (optTH.length < 4) optTH.push('');
-            const optEN = Array.isArray(q.optionsEN) && q.optionsEN.length > 0
-                ? q.optionsEN.map(x => String(x || ''))
-                : ['', '', '', ''];
+
+            const rawOptEN = Array.isArray(q.optionsEN) && q.optionsEN.length > 0
+                ? q.optionsEN
+                : (Array.isArray(q.choicesEN) && q.choicesEN.length > 0
+                    ? q.choicesEN
+                    : (Array.isArray(q.options) && q.options.some(x => typeof x === 'object' && x !== null && (x.en || x.labelEN))
+                        ? q.options.map(x => String(x?.en || x?.labelEN || ''))
+                        : ['', '', '', '']));
+            const optEN = rawOptEN.map(x => (typeof x === 'object' && x !== null ? String(x.en || x.labelEN || x.text || '') : String(x || '')));
             while (optEN.length < 4) optEN.push('');
-            const rawSet = String(q.set || q.phase || (idx < 20 ? 'pre' : 'post')).toLowerCase();
+
+            const rawSet = String(q.set || q.phase || q.testType || q.group || q.examType || (idx < 20 ? 'pre' : 'post')).toLowerCase();
             const normSet = rawSet.includes('post') ? 'post' : 'pre';
-            const modNum = Math.max(1, Math.min(20, Number(q.moduleId || q.module || ((idx % 20) + 1)) || 1));
-            const ansIdx = Math.max(0, Math.min(3, Number(q.answer ?? q.correctIndex ?? 0) || 0));
+            const modNum = Math.max(1, Math.min(20, Number(q.moduleId || q.module || q.lessonId || q.lesson || q.mod || ((idx % 20) + 1)) || 1));
+            const rawAns = q.answer ?? q.correctIndex ?? q.correct ?? q.correctAnswer ?? q.ans ?? q.answerIndex ?? 0;
+            const ansIdx = Math.max(0, Math.min(3, Number(rawAns) || 0));
             return {
                 id: String(q.id || `Q${String(idx + 1).padStart(2, '0')}`),
                 set: normSet,
                 moduleId: modNum,
-                qTH: String(q.qTH || q.questionTH || q.question || ''),
-                qEN: String(q.qEN || q.questionEN || ''),
+                qTH: String(q.qTH || q.questionTH || q.promptTH || q.stemTH || q.textTH || q.question || q.prompt || q.stem || q.q || ''),
+                qEN: String(q.qEN || q.questionEN || q.promptEN || q.stemEN || q.textEN || ''),
                 optionsTH: optTH.slice(0, 4),
                 optionsEN: optEN.slice(0, 4),
                 answer: ansIdx,
-                explainTH: String(q.explainTH || q.rationaleTH || q.explanation || ''),
-                explainEN: String(q.explainEN || q.rationaleEN || '')
+                explainTH: String(q.explainTH || q.rationaleTH || q.explanationTH || q.explanation || q.rationale || ''),
+                explainEN: String(q.explainEN || q.rationaleEN || q.explanationEN || '')
             };
         }
 
@@ -2149,22 +2242,27 @@
                 return () => { unsubUsers(); unsubOnsite(); unsubSettings(); unsubContent(); unsubMisconceptions(); unsubExams(); };
             }, [adminSession]);
 
-            // Hydrate 40-question defaults once learning-exam-bank.js finishes loading (if Cloud doc is not yet created)
+            // Hydrate 40-question defaults once learning-exam-bank.js finishes loading (whenever questions list is still empty)
             useEffect(() => {
-                if (examBankCloudLoaded || (examBankConfig.questions && examBankConfig.questions.length > 0)) return;
+                if (examBankConfig.questions && examBankConfig.questions.length > 0) return;
                 let tries = 0;
-                const timer = setInterval(() => {
-                    tries += 1;
+                const tryHydrate = () => {
                     const defaults = extractDefaultExamBankQuestions();
                     if (defaults.length > 0) {
                         setExamBankConfig(prev => (prev.questions && prev.questions.length > 0 ? prev : { ...prev, questions: defaults }));
-                        clearInterval(timer);
-                    } else if (tries >= 15) {
+                        return true;
+                    }
+                    return false;
+                };
+                if (tryHydrate()) return;
+                const timer = setInterval(() => {
+                    tries += 1;
+                    if (tryHydrate() || tries >= 20) {
                         clearInterval(timer);
                     }
-                }, 400);
+                }, 350);
                 return () => clearInterval(timer);
-            }, [examBankCloudLoaded, examBankConfig.questions.length]);
+            }, [examBankConfig.questions.length, activeTab, contentSubTab]);
 
             // Mount optional external learning-exam-bank.js visual editor when Admin switches to Bridge View
             useEffect(() => {
@@ -2537,7 +2635,8 @@
             const handleLoadDefault40ExamBank = () => {
                 const defaults = extractDefaultExamBankQuestions();
                 if (defaults.length === 0) {
-                    showToast('ยังไม่พบข้อมูลจากไฟล์ learning-exam-bank.js กรุณาอัปโหลดไฟล์ไว้โฟลเดอร์เดียวกับ admin.html ค่ะ', 'error');
+                    const ebKeys = window.RJCLOUD_EXAM_BANK ? Object.keys(window.RJCLOUD_EXAM_BANK).join(', ') : 'ยังไม่โหลด';
+                    showToast(`ยังไม่พบชุดข้อสอบใน learning-exam-bank.js (keys: ${ebKeys}) — ลองสลับไปปุ่ม “ตัวแก้ไขจาก Module” ด้านบนได้ค่ะ`, 'error');
                     return;
                 }
                 askConfirm({
@@ -2594,8 +2693,21 @@
             };
 
             const handleSyncLessonsFromCurriculum20 = () => {
-                const curr = window.RJCLOUD_CURRICULUM_20 || {};
-                const modList = Array.isArray(curr.MODULES) ? curr.MODULES : (Array.isArray(curr.CURRICULUM_20) ? curr.CURRICULUM_20 : (typeof curr.mergeModules === 'function' ? curr.mergeModules(contentConfig.lessons) : []));
+                const curr = window.RJCLOUD_CURRICULUM_20 || window.CURRICULUM_20 || {};
+                let modList = [];
+                if (typeof curr.mergeModules === 'function') {
+                    try { modList = curr.mergeModules(contentConfig.lessons) || []; } catch (_) {}
+                }
+                if (!Array.isArray(modList) || modList.length === 0) {
+                    if (typeof curr.getModules === 'function') modList = curr.getModules() || [];
+                    else if (typeof curr.getAllModules === 'function') modList = curr.getAllModules() || [];
+                    else modList = curr.MODULES || curr.CURRICULUM_20 || curr.LESSONS || curr.modules || curr.lessons || [];
+                }
+                if ((!Array.isArray(modList) || modList.length === 0) && curr && typeof curr === 'object') {
+                    for (const k of Object.keys(curr)) {
+                        if (Array.isArray(curr[k]) && curr[k].length >= 10) { modList = curr[k]; break; }
+                    }
+                }
                 if (!Array.isArray(modList) || modList.length === 0) {
                     showToast('ยังไม่พบข้อมูลจากไฟล์ learning-curriculum-20.js กรุณาอัปโหลดไฟล์ไว้โฟลเดอร์เดียวกับ admin.html ค่ะ', 'error');
                     return;
