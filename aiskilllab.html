@@ -25,8 +25,8 @@
   <!-- 1. Instant Theme & Language Sync + Safe Real-Host Module Loader -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '2027187';
-      window.__RJ_UI_VER = '2027187';
+      window.__RJ_MODULE_VER = '2027197';
+      window.__RJ_UI_VER = '2027197';
 
       try {
         var params = new URLSearchParams(window.location.search);
@@ -1338,7 +1338,7 @@
 
             var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
             var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 4000) : null;
-            var res = await fetch(staticUrl + '?v=2027187', { cache: 'force-cache', signal: ctrl ? ctrl.signal : undefined });
+            var res = await fetch(staticUrl + '?v=2027197', { cache: 'no-cache', signal: ctrl ? ctrl.signal : undefined });
             if (tm) clearTimeout(tm);
 
             if (res.ok && String(res.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
@@ -1382,8 +1382,10 @@
         stopAllVoices();
         state.briefingVoicePlaying = true;
         updateLiveSpeakingUi();
-        var script = state.lang === 'en' ? BRIEFING_VOICE_SCRIPT.en : BRIEFING_VOICE_SCRIPT.th;
-        speakCastVoice(script, 'nicha', function () {
+        var isEn = state.lang === 'en';
+        var script = isEn ? BRIEFING_VOICE_SCRIPT.en : BRIEFING_VOICE_SCRIPT.th;
+        var staticBriefUrl = isEn ? './audio/skilllab-brief-en.wav' : './audio/skilllab-brief-th.wav';
+        playStaticAudioOrTts(staticBriefUrl, script, 'nicha', function () {
           state.briefingVoicePlaying = false;
           updateLiveSpeakingUi();
         });
