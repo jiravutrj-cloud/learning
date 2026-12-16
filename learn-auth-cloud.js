@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.240-auth-cloud';
+  var VERSION = '2027.241-auth-cloud-kpi40';
   var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var GAS_OTP_URL = 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
   var FIRESTORE_APP_ID = 'rjcloud-organ-2027';
@@ -337,20 +337,18 @@
   }
 
   function getExamBank(examType, remoteExamConfig) {
-    var isPost = examType === 'posttest' || examType === 'post';
     var eb = global.RJCLOUD_EXAM_BANK;
     if (eb) {
       var live = typeof eb.getQuestionsForPhase === 'function'
-        ? eb.getQuestionsForPhase(isPost ? 'post' : 'pre')
-        : (typeof eb.getQuestionsFor === 'function' ? eb.getQuestionsFor(isPost ? 'posttest' : 'pretest') : null);
-      if (Array.isArray(live) && live.length > 0) return live.map(normalizeExamItem);
+        ? eb.getQuestionsForPhase('all')
+        : (typeof eb.getAllQuestions === 'function' ? eb.getAllQuestions() : null);
+      if (Array.isArray(live) && live.length > 0) {
+        return live.filter(function (q) { return q.active !== false; }).map(normalizeExamItem);
+      }
     }
     if (remoteExamConfig && Array.isArray(remoteExamConfig.questions) && remoteExamConfig.questions.length > 0) {
       var active = remoteExamConfig.questions.map(normalizeExamItem).filter(function (q) { return q.active !== false; });
-      if (remoteExamConfig.mode === 'all_40') return active;
-      var target = isPost ? 'post' : 'pre';
-      var sub = active.filter(function (q) { return q.set === target || q.set === 'both'; });
-      return sub.length > 0 ? sub : active;
+      if (active.length > 0) return active;
     }
     return COMPACT_FALLBACK_EXAM.map(normalizeExamItem);
   }
