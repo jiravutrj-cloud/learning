@@ -34,7 +34,14 @@
   <script>
     (function () {
       window.__RJ_KEYNOTE_AUDIO_VER = '2027256';
-      window.__RJ_LEARN_VER = '2027259';
+      window.__RJ_LEARN_VER = '2027266';
+
+      // Ensure baseline config exists before clinical-mentor-master.js initializes
+      window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
+        appName: 'organ cloud',
+        appId: 'rjcloud-organ-2027',
+        gatewayUrl: 'https://organ-cloud-api.jiravut-rj.workers.dev'
+      };
 
       try {
         var qp = new URLSearchParams(window.location.search);
@@ -411,47 +418,102 @@
     @keyframes screenFadeUp { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
     #appToast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 16px); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.24s ease, transform 0.24s ease; }
     #appToast.is-show { opacity: 1; transform: translate(-50%, 0); }
-    #rjmFab, .rjm-fab, #rjmLauncher, .rjm-launcher { z-index: 125 !important; }
-    #rjmModal, .rjm-modal, #rjmBackdrop, .rjm-backdrop { z-index: 185 !important; }
+
+    /* Guaranteed top stacking for native & fallback AI Master Ultra 7.0 */
+    #rjmFab, .rjm-fab, #rjmLauncher, .rjm-launcher, #rjMentorFab, .rj-mentor-fab, #clinicalMentorFab, .clinical-mentor-fab { z-index: 140 !important; }
+    #rjmModal, .rjm-modal, #rjmBackdrop, .rjm-backdrop, #rjMentorModal, .rj-mentor-modal { z-index: 195 !important; }
+
+    /* Built-in AI Master Ultra 7.0 Crystal Floating Launcher (Bottom-Left) */
+    #rjAiMasterOrb {
+      position: fixed;
+      left: max(16px, env(safe-area-inset-left, 16px));
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
+      z-index: 140;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 8px 16px 8px 10px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(236, 248, 255, 0.78) 100%);
+      backdrop-filter: blur(22px) saturate(195%);
+      -webkit-backdrop-filter: blur(22px) saturate(195%);
+      border: 1.5px solid rgba(2, 132, 199, 0.42);
+      color: var(--text);
+      box-shadow: 0 14px 32px -8px rgba(2, 132, 199, 0.34), 0 0 20px rgba(6, 182, 212, 0.24), inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+    }
+    html[data-theme="dark"] #rjAiMasterOrb {
+      background: linear-gradient(135deg, rgba(16, 30, 50, 0.88) 0%, rgba(12, 22, 38, 0.78) 100%);
+      border-color: rgba(56, 189, 248, 0.56);
+      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.65), 0 0 24px rgba(34, 211, 238, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    }
+    #rjAiMasterOrb:hover { transform: translateY(-2px) scale(1.02); border-color: var(--ocean-border); box-shadow: var(--ocean-glow); }
+    #rjAiMasterOrb:active { transform: scale(0.96); }
+    .rjam-orb-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 55%, #14b8a6 100%);
+      color: #ffffff;
+      font-size: 14px;
+      box-shadow: 0 4px 12px -2px rgba(6, 182, 212, 0.55);
+      flex-shrink: 0;
+    }
+
+    #rjAiMasterBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 195;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      padding: 16px;
+      background: rgba(7, 11, 20, 0.44);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    @media (min-width: 640px) {
+      #rjAiMasterBackdrop { padding: 24px; }
+    }
+    .rjam-panel {
+      width: min(94vw, 430px);
+      max-height: min(84vh, 640px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 28px;
+      overflow: hidden;
+      background: var(--modal-glass);
+      backdrop-filter: blur(26px) saturate(195%);
+      -webkit-backdrop-filter: blur(26px) saturate(195%);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 28px 64px -16px rgba(14, 52, 88, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+      color: var(--text);
+      animation: screenFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    html[data-theme="dark"] .rjam-panel {
+      box-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
 
     @media print {
       @page { size: A4; margin: 12mm; }
-      .no-print, #cosmosCanvas, .aurora-stage, .ai-edge-aura, #appToast, #learnIpModal { display: none !important; }
+      .no-print, #cosmosCanvas, .aurora-stage, .ai-edge-aura, #appToast, #learnIpModal, #rjAiMasterOrb, #rjAiMasterBackdrop { display: none !important; }
       body { background: #ffffff !important; color: #0f172a !important; }
       .liquid-card { background: #ffffff !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
     }
   </style>
 </head>
-<body class="min-h-screen">
-  <!-- LAYER 0: COSMOS BACKDROP (LANDING ONLY) -->
-  <canvas id="cosmosCanvas" aria-hidden="true"></canvas>
-
-  <!-- LAYER 1: SOFT AMBIENT AURORA -->
-  <div class="aurora-stage" aria-hidden="true">
-    <div class="aurora-orb orb-jade"></div>
-    <div class="aurora-orb orb-gold"></div>
-    <div class="aurora-orb orb-violet"></div>
-    <div class="aurora-orb orb-rose"></div>
-  </div>
-
-  <!-- LAYER 2: OCEAN-BLUE PRISMATIC EDGE AURA (SPEAKING INDICATOR) -->
-  <div class="ai-edge-aura" aria-hidden="true"></div>
-
-  <!-- LAYER 3: MAIN APPLICATION ROOT -->
-  <div id="appRoot" class="relative z-10 flex-1 flex flex-col"></div>
-
-  <!-- OFFICIAL COPYRIGHT & INTELLECTUAL PROPERTY MODAL -->
-  <div id="learnIpModal" class="hidden" role="dialog" aria-modal="true" aria-label="ข้อมูลลิขสิทธิ์และข้อกำหนดการใช้งาน"></div>
-
-  <!-- FLOATING TOAST (ZERO alert() / confirm()) -->
-  <div id="appToast" role="status" aria-live="polite">
-    <div class="neu-pill px-5 py-2.5 text-xs font-medium" style="color:var(--teal);">
-      <span id="appToastText"></span>
-    </div>
-  </div>
-
-  <!-- Layer A: Data & Clinical Examination Bank (40 Questions KPI + 20 Modules) -->
+  <!-- Layer A: Data, Core & Clinical Examination Bank (40 Questions KPI + 20 Modules) -->
   <script src="./data.js?v=2027251"></script>
+  <script src="./learning-core.js?v=2027266"></script>
   <script src="./learning-curriculum-20.js?v=2027251"></script>
   <script src="./learning-exam-bank.js?v=2027251"></script>
 
@@ -463,9 +525,248 @@
   <!-- Layer C: Main Screen Renderer & App Controller -->
   <script src="./learn-screens.js?v=2027257"></script>
 
-  <!-- Layer D: Tactile Sound FX & AI Master Ultra 7.0 Co-Pilot -->
-  <script src="./keynote-sound-fx.js?v=2027253" defer></script>
-  <script src="./clinical-mentor-master.js?v=2027253" defer></script>
+  <!-- Layer D: Tactile Sound FX & AI Master Ultra 7.0 Co-Pilot (Ordered sync load) -->
+  <script src="./keynote-sound-fx.js?v=2027266"></script>
+  <script src="./clinical-mentor-master.js?v=2027266"></script>
+
+  <!-- Guaranteed AI Master Ultra 7.0 Watchdog + Built-in Crystal Co-Pilot Fallback -->
+  <script>
+    (function () {
+      var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+      var NATIVE_FAB_SELECTORS = '#rjmFab, .rjm-fab, #rjmLauncher, .rjm-launcher, #rjMentorFab, .rj-mentor-fab, #clinicalMentorFab, .clinical-mentor-fab, [data-rjm-fab="1"]';
+      var mentorHistory = [];
+      var mentorBusy = false;
+
+      function escHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function getLang() {
+        return document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'th';
+      }
+
+      function findVisibleNativeFab() {
+        try {
+          var nodes = document.querySelectorAll(NATIVE_FAB_SELECTORS);
+          for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (!el || el.id === 'rjAiMasterOrb') continue;
+            var cs = window.getComputedStyle(el);
+            var rect = el.getBoundingClientRect();
+            if (cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.05 && rect.width >= 24 && rect.height >= 24) {
+              el.style.zIndex = '140';
+              return el;
+            }
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function tryOpenNativeMentor(tab) {
+        try {
+          var api = window.RJCLOUD_MENTOR_MASTER || window.RJMentorMaster || window.ClinicalMentorMaster;
+          if (api && !api.__isFallback) {
+            if (typeof api.open === 'function') { api.open(tab || 'mentor'); return true; }
+            if (typeof api.toggle === 'function') { api.toggle(); return true; }
+          }
+          var nativeFab = findVisibleNativeFab();
+          if (nativeFab) { nativeFab.click(); return true; }
+        } catch (_) {}
+        return false;
+      }
+
+      function closeFallbackPanel() {
+        var bd = document.getElementById('rjAiMasterBackdrop');
+        if (bd && bd.parentNode) bd.parentNode.removeChild(bd);
+      }
+
+      function renderMessages() {
+        var listEl = document.getElementById('rjamChatList');
+        if (!listEl) return;
+        var isEn = getLang() === 'en';
+        if (mentorHistory.length === 0) {
+          mentorHistory.push({
+            role: 'ai',
+            text: isEn
+              ? 'Hello! I am AI Master Ultra 7.0 — your Rajavithi Hospital Organ Donation & Transplantation clinical tutor. Ask me about brain death criteria, ICU DMGs, Cold Chain CIT, SPIKES & Decoupling, or SBAR handovers.'
+              : 'สวัสดีค่ะ พี่เลี้ยง AI Master Ultra 7.0 ประจำศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ รพ.ราชวิถี ยินดีดูแลค่ะ ถามได้ทุกเรื่องทั้งเกณฑ์สมองตาย, ICU DMGs, เวลาทอง CIT, หลัก SPIKES/Decoupling หรือซ้อมส่งเวร SBAR ได้เลยนะคะ'
+          });
+        }
+        listEl.innerHTML = mentorHistory.map(function (m) {
+          var isUser = m.role === 'user';
+          return '<div style="display:flex;justify-content:' + (isUser ? 'flex-end' : 'flex-start') + ';">' +
+            '<div style="max-width:86%;padding:10px 13px;border-radius:18px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;' +
+              (isUser
+                ? 'background:linear-gradient(135deg,#0284c7,#14b8a6);color:#ffffff;'
+                : 'background:var(--glass-strong);border:1px solid var(--border);color:var(--text);') + '">' +
+              escHtml(m.text) +
+            '</div>' +
+          '</div>';
+        }).join('') + (mentorBusy ? '<div style="font-size:11.5px;color:var(--ocean-primary);padding:4px 8px;">✦ AI Master กำลังวิเคราะห์คำตอบคลินิก...</div>' : '');
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+
+      async function askFallbackMentor(questionText) {
+        var q = String(questionText || '').trim();
+        if (!q || mentorBusy) return;
+        var isEn = getLang() === 'en';
+        mentorHistory.push({ role: 'user', text: q });
+        mentorBusy = true;
+        renderMessages();
+
+        var answer = '';
+        try {
+          var sysPrompt = isEn
+            ? 'You are AI Master Ultra 7.0, clinical organ donation & transplantation mentor at Rajavithi Hospital, Thailand. Reply concisely (3-5 bullet points), evidence-based (Thai Medical Council, KDIGO, UNOS DMGs, SPIKES & Decoupling), zero PII.'
+            : 'คุณคือพี่เลี้ยงคลินิก AI Master Ultra 7.0 ประจำศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี ตอบภาษาไทยสุภาพ กระชับ ชัดเจน อ้างอิงมาตรฐานแพทยสภาไทย สภากาชาดไทย ICU DMGs, Cold Chain 2–4°C และหลัก SPIKES & Decoupling (ห้ามขอข้อมูลส่วนบุคคลผู้ป่วย)';
+          var res = await fetch(WORKER_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'callGemini',
+              prompt: q,
+              systemInstruction: sysPrompt,
+              temperature: 0.4,
+              maxOutputTokens: 700
+            })
+          });
+          if (res.ok) {
+            var data = JSON.parse((await res.text()) || '{}');
+            answer = String(data.reply || data.text || '').trim();
+          }
+        } catch (_) {}
+
+        if (!answer) {
+          var low = q.toLowerCase();
+          if (/(สมองตาย|apnea|brain\s*death)/i.test(low)) {
+            answer = isEn
+              ? 'Brain Death Prerequisites: Known irreversible cause, core temp ≥ 35–36°C, SBP ≥ 90–100 mmHg, zero sedatives/paralytics, absent all brainstem reflexes, and Apnea Test PaCO₂ ≥ 60 mmHg across 2 independent exams ≥ 6 hours apart.'
+              : 'เกณฑ์วินิจฉัยสมองตาย (แพทยสภา): ทราบสาเหตุถาวร, อุณหภูมิกาย ≥ 35–36°C, SBP ≥ 90–100 mmHg, ปลอดยากดประสาท/หย่อนกล้ามเนื้อ, ตรวจไม่พบรีเฟล็กซ์ก้านสมองทุกข้อ และทำ Apnea Test (PaCO₂ ≥ 60 mmHg) ยืนยัน 2 ครั้งห่างกัน ≥ 6 ชม. โดยคณะแพทย์อิสระ ≥ 3 ท่านค่ะ';
+          } else if (/(cit|cold|น้ำแข็ง|อุณหภูมิ)/i.test(low)) {
+            answer = isEn
+              ? 'Cold Chain & CIT Golden Windows: Maintain 2–4°C in melting crushed ice (never dry ice). Heart/Lungs 4–6h • Liver 8–12h • Pancreas 12–18h • Kidneys 24–36h • Corneas 7–14 days.'
+              : 'มาตรฐาน Cold Chain 2–4°C ด้วยน้ำแข็งบดละลาย (ห้ามใช้น้ำแข็งแห้ง) บรรจุถุงปลอดเชื้อ 3 ชั้น • เวลาทอง CIT: หัวใจ–ปอด 4–6 ชม. | ตับ 8–12 ชม. | ตับอ่อน 12–18 ชม. | ไต 24–36 ชม. | กระจกตา 7–14 วันค่ะ';
+          } else if (/(dmg|icu|เบาจืด|na\+|di\b)/i.test(low)) {
+            answer = isEn
+              ? 'ICU Donor Management Goals (DMGs): MAP ≥ 65 mmHg, Temp 36–37.5°C, Urine 0.5–3 mL/kg/hr, Serum Na⁺ 135–150 mEq/L, Vt 6–8 mL/kg IBW. Treat Central DI promptly with DDAVP/Vasopressin + hypotonic fluids.'
+              : 'เป้าหมาย ICU DMGs: MAP ≥ 65 mmHg, อุณหภูมิ 36–37.5°C, ปัสสาวะ 0.5–3 mL/kg/hr, Na⁺ 135–150 mEq/L (คุม < 155 เพื่อถนอมตับ), Vt 6–8 mL/kg IBW • หากพบเบาจืด Central DI ให้รีบให้ DDAVP/Vasopressin ร่วมกับสารน้ำ Hypotonic ค่ะ';
+          } else {
+            answer = isEn
+              ? 'SPIKES & Decoupling Principle: Always separate brain-death notification from the organ donation offer. Explain ventilator movement in plain language, hold therapeutic silence, reassure dignified body restoration & zero extra cost, and respect family autonomy unconditionally.'
+              : 'หลัก SPIKES & Decoupling: แยกช่วงแจ้งข่าวสมองตายออกจากการเปิดประเด็นบริจาคอวัยวะเสมอ อธิบายเครื่องช่วยหายใจด้วยภาษาคนทั่วไป ใช้ความเงียบเยียวยา ยืนยันการตกแต่งร่างสมเกียรติและไม่มีค่าผ่าตัดเพิ่ม พร้อมเคารพการตัดสินใจของครอบครัวทุกทางค่ะ';
+          }
+        }
+
+        mentorHistory.push({ role: 'ai', text: answer });
+        mentorBusy = false;
+        renderMessages();
+      }
+
+      function openFallbackPanel(prefillQuestion) {
+        if (tryOpenNativeMentor('mentor')) return;
+        closeFallbackPanel();
+        var isEn = getLang() === 'en';
+        var bd = document.createElement('div');
+        bd.id = 'rjAiMasterBackdrop';
+        bd.className = 'no-print';
+        bd.setAttribute('role', 'dialog');
+        bd.setAttribute('aria-modal', 'true');
+        bd.setAttribute('aria-label', 'AI Master Ultra 7.0');
+
+        var chips = isEn
+          ? ['Brain Death & Apnea Test', 'ICU DMGs & Central DI', 'Cold Chain 2–4°C & CIT', 'SPIKES & Decoupling']
+          : ['เกณฑ์สมองตาย & Apnea Test', 'เป้าหมาย ICU DMGs & เบาจืด', 'Cold Chain 2–4°C & เวลาทอง CIT', 'หลัก SPIKES & Decoupling'];
+
+        bd.innerHTML =
+          '<div class="rjam-panel">' +
+            '<div style="padding:14px 16px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+              '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                '<span class="rjam-orb-icon">✦</span>' +
+                '<div style="min-width:0;">' +
+                  '<div style="font-family:var(--font-display);font-weight:700;font-size:14px;color:var(--ocean-primary);">AI Master Ultra 7.0</div>' +
+                  '<div style="font-size:10.5px;color:var(--muted);">' + (isEn ? 'Rajavithi COE Clinical Tutor • Zero-PII' : 'พี่เลี้ยงคลินิก รพ.ราชวิถี • Zero-PII') + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<button id="rjamCloseBtn" type="button" class="neu-pill !min-h-[32px] !w-8 !p-0 text-xs">✕</button>' +
+            '</div>' +
+            '<div style="padding:10px 14px 6px;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--hairline);">' +
+              chips.map(function (c) {
+                return '<button type="button" data-rjam-chip="' + escHtml(c) + '" class="neu-pill !min-h-[28px] !px-2.5 text-[10.5px]">' + escHtml(c) + '</button>';
+              }).join('') +
+            '</div>' +
+            '<div id="rjamChatList" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:220px;"></div>' +
+            '<form id="rjamForm" style="padding:10px 12px;border-top:1px solid var(--hairline);display:flex;gap:8px;align-items:center;">' +
+              '<input id="rjamInput" type="text" class="well-input !min-h-[42px] text-xs flex-1" placeholder="' + (isEn ? 'Ask any clinical organ donation question...' : 'พิมพ์คำถามคลินิกที่อยากปรึกษาพี่เลี้ยง AI...') + '" autocomplete="off" />' +
+              '<button type="submit" class="ivory-cta !min-h-[42px] !px-4 !py-1.5 text-xs shrink-0">➤</button>' +
+            '</form>' +
+          '</div>';
+
+        document.body.appendChild(bd);
+        renderMessages();
+
+        bd.addEventListener('click', function (ev) { if (ev.target === bd) closeFallbackPanel(); });
+        document.getElementById('rjamCloseBtn').addEventListener('click', closeFallbackPanel);
+        bd.querySelectorAll('[data-rjam-chip]').forEach(function (b) {
+          b.addEventListener('click', function () { askFallbackMentor(b.getAttribute('data-rjam-chip')); });
+        });
+        document.getElementById('rjamForm').addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var inp = document.getElementById('rjamInput');
+          var val = inp ? inp.value.trim() : '';
+          if (!val) return;
+          inp.value = '';
+          askFallbackMentor(val);
+        });
+        if (prefillQuestion) askFallbackMentor(prefillQuestion);
+      }
+
+      function ensureVisibleLauncher() {
+        var existingFallback = document.getElementById('rjAiMasterOrb');
+        var nativeFab = findVisibleNativeFab();
+        if (nativeFab) {
+          if (existingFallback && existingFallback.parentNode) existingFallback.parentNode.removeChild(existingFallback);
+          return;
+        }
+        if (existingFallback) return;
+
+        var isEn = getLang() === 'en';
+        var orb = document.createElement('button');
+        orb.id = 'rjAiMasterOrb';
+        orb.type = 'button';
+        orb.className = 'no-print';
+        orb.setAttribute('aria-label', 'เปิดพี่เลี้ยงคลินิก AI Master Ultra 7.0');
+        orb.innerHTML =
+          '<span class="rjam-orb-icon" aria-hidden="true">✦</span>' +
+          '<span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;">' +
+            '<span style="font-size:12px;font-weight:700;color:var(--ocean-primary);">AI Master 7.0</span>' +
+            '<span style="font-size:9.5px;color:var(--muted);">' + (isEn ? 'Clinical Co-Pilot' : 'พี่เลี้ยงคลินิก AI') + '</span>' +
+          '</span>';
+        orb.addEventListener('click', function () { openFallbackPanel(); });
+        document.body.appendChild(orb);
+      }
+
+      // Wire fallback API only if external clinical-mentor-master.js didn't expose one
+      function wireMentorWatchdog() {
+        if (!window.RJCLOUD_MENTOR_MASTER || typeof window.RJCLOUD_MENTOR_MASTER.open !== 'function') {
+          window.RJCLOUD_MENTOR_MASTER = {
+            __isFallback: true,
+            open: function () { openFallbackPanel(); },
+            ask: function (q) { openFallbackPanel(q); },
+            close: closeFallbackPanel
+          };
+        }
+        ensureVisibleLauncher();
+        // Re-check after external deferred resources finish so native FAB never duplicates
+        setTimeout(ensureVisibleLauncher, 850);
+        setTimeout(ensureVisibleLauncher, 2200);
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireMentorWatchdog);
+      else wireMentorWatchdog();
+    })();
+  </script>
 
   <!-- Safe Runtime Guard -->
   <script>
