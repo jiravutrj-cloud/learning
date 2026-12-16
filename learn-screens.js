@@ -211,6 +211,7 @@
     var o = opts || {};
     var isEn = state.lang === 'en';
     var showGpuBadge = (state.screen === 'welcome');
+    var showWelcomeVoice = (state.screen === 'welcome' || state.screen === 'login' || state.screen === 'register');
     var voiceActive = audioEngine ? audioEngine.isAnyVoiceActive() : false;
     return (
       '<header class="no-print sticky top-2.5 z-40 px-3 sm:px-6 pt-2">' +
@@ -224,10 +225,12 @@
               : '') +
           '</div>' +
           '<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">' +
-            '<button id="btnHeaderKeynoteVoice" type="button" class="voice-pill ' + (voiceActive ? 'is-playing' : '') + '">' +
-              '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
-              '<span data-hv-lbl="1" class="hidden sm:inline">' + (voiceActive ? (isEn ? 'Stop AI Voice' : 'หยุดเสียง AI') : (isEn ? 'Welcome AI' : 'เสียงแนะนำ AI')) + '</span>' +
-            '</button>' +
+            (showWelcomeVoice
+              ? '<button id="btnHeaderKeynoteVoice" type="button" class="voice-pill ' + (voiceActive ? 'is-playing' : '') + '">' +
+                  '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+                  '<span data-hv-lbl="1" class="hidden sm:inline">' + (voiceActive ? (isEn ? 'Stop AI Voice' : 'หยุดเสียง AI') : (isEn ? 'Welcome AI' : 'เสียงแนะนำ AI')) + '</span>' +
+                '</button>'
+              : '') +
             '<div class="web-lang-switch" data-lang="' + state.lang + '">' +
               '<span class="web-lang-thumb" aria-hidden="true"></span>' +
               '<button type="button" data-set-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
@@ -243,27 +246,8 @@
   }
 
   function renderConnectionStatusBar() {
-    var isEn = state.lang === 'en';
-    var c = state.conn;
-    var dotColor = c.checking ? '#d97706' : (c.workerOk ? '#059669' : (c.workerOk === false ? '#e11d48' : '#64748b'));
-    var statusTxt = c.checking
-      ? (isEn ? 'Checking OTP & Cloud connectivity...' : 'กำลังตรวจสอบการเชื่อมต่อ Worker / OTP / Cloud...')
-      : (c.workerOk
-          ? (isEn ? ('Online • Worker & OTP Ready (' + c.workerMs + 'ms)') : ('เชื่อมต่อปกติ • Worker & OTP พร้อมส่ง (' + c.workerMs + 'ms)'))
-          : (c.checked
-              ? (isEn ? ('Failover Ready (' + c.detail + ')') : ('พบปัญหา Worker (' + c.detail + ') • ใช้โหมดสำรอง GAS'))
-              : (isEn ? 'Tap to test OTP & Cloud connection' : 'แตะเพื่อตรวจสอบการเชื่อมต่อระบบ OTP')));
-    return (
-      '<div class="w-full flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl text-[11px]" style="background:var(--well);border:1px solid var(--border-soft);">' +
-        '<div class="flex items-center gap-2 min-w-0">' +
-          '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + dotColor + ';"></span>' +
-          '<span class="font-mono truncate" style="color:var(--sub);">' + esc(statusTxt) + '</span>' +
-        '</div>' +
-        '<button id="btnCheckConn" type="button" class="bg-transparent border-0 text-[11px] font-semibold underline cursor-pointer shrink-0" style="color:var(--teal);" ' + (c.checking ? 'disabled' : '') + '>' +
-          '🔄 ' + (isEn ? 'Test Connection' : 'ตรวจสอบการเชื่อมต่อ') +
-        '</button>' +
-      '</div>'
-    );
+    // Kept silent for learners so internal gateway/Worker diagnostics never clutter sign-in
+    return '';
   }
 
   // ==========================================================================
@@ -466,7 +450,7 @@
 
     return (
       renderGlassHeader({ showBack: false }) +
-      '<main class="screen-enter max-w-5xl w-full mx-auto px-4 py-5 space-y-5 pb-28 lg:pb-20">' +
+      '<main class="screen-enter max-w-5xl w-full mx-auto px-4 py-5 space-y-5 pb-16">' +
         (state.liveConfig && state.liveConfig.status === 'live'
           ? '<div class="liquid-card p-4 flex flex-wrap items-center justify-between gap-3" style="border-color:rgba(190,18,60,0.4);">' +
               '<div class="text-xs sm:text-sm"><strong style="color:var(--rose);">🔴 LIVE ON AIR:</strong> ' + esc(state.liveConfig.topic || 'การบรรยายพิเศษ organ cloud 2.0') + '</div>' +
@@ -536,108 +520,6 @@
           '</div>' +
         '</section>' +
         renderCopyrightAndAdminFooter() +
-      '</main>' +
-
-      '<nav class="mobile-thumb-dock no-print" aria-label="One-Handed Classroom Dock">' +
-        '<button id="mobDockStudy" type="button" class="mobile-dock-btn is-active"><span>🎬</span><span>' + (isEn ? 'Lesson' : 'บทเรียน') + '</span></button>' +
-        '<button id="mobDockMods" type="button" class="mobile-dock-btn"><span>📚</span><span>' + (isEn ? '20 Mods' : '20 บท') + '</span></button>' +
-        '<button id="mobDockExam" type="button" class="mobile-dock-btn"><span>✅</span><span>' + (isEn ? 'Post-test' : 'แบบทดสอบ') + '</span></button>' +
-        '<button id="mobDockLogout" type="button" class="mobile-dock-btn" style="color:var(--rose);"><span>🚪</span><span>' + (isEn ? 'Sign Out' : 'ออกระบบ') + '</span></button>' +
-      '</nav>'
-    );
-  }
-
-  // ==========================================================================
-  // 5. SCREENS 4 & 4B: 40-QUESTION EXAM ENGINE + CLINICAL RATIONALE REVIEW
-  // ==========================================================================
-  function getExamJumpBtnStyle(isAns, isMis) {
-    if (isMis) {
-      return 'border:1.5px solid rgba(190,18,60,0.75);background:rgba(190,18,60,0.14);color:#be123c;';
-    }
-    if (isAns) {
-      return 'border:1.5px solid #0284c7;background:linear-gradient(135deg,#0284c7 0%,#06b6d4 100%);color:#ffffff;box-shadow:0 4px 12px -3px rgba(2,132,199,0.48);';
-    }
-    return 'border:1.25px solid rgba(15,23,42,0.14);';
-  }
-
-  function getExamOptionInlineStyle(isPicked) {
-    if (isPicked) {
-      return 'border:2px solid #0284c7;background:linear-gradient(135deg,rgba(14,165,233,0.16) 0%,rgba(20,184,166,0.16) 100%);box-shadow:0 8px 22px -6px rgba(2,132,199,0.34);';
-    }
-    return 'border:1.25px solid rgba(15,23,42,0.13);';
-  }
-
-  function renderExamScreen(examType) {
-    var isPost = examType === 'posttest';
-    var isEn = state.lang === 'en';
-    var auth = getAuth();
-    var bank = auth.getExamBank(examType, state.remoteExamConfig);
-    var passPct = auth.getExamPassPercent(state.remoteExamConfig);
-    var answeredCnt = 0;
-    for (var k = 0; k < bank.length; k++) if (state.examAnswers[k] !== undefined) answeredCnt += 1;
-    var pctDone = Math.round((answeredCnt / Math.max(1, bank.length)) * 100);
-    var letters = isEn ? ['A', 'B', 'C', 'D'] : ['ก', 'ข', 'ค', 'ง'];
-    var missingArr = Array.isArray(state.examUnansweredAlert) ? state.examUnansweredAlert : [];
-
-    return (
-      renderGlassHeader({ showBack: true }) +
-      '<main class="screen-enter max-w-3xl w-full mx-auto px-4 py-6 space-y-5 pb-20">' +
-        '<div class="text-center space-y-1">' +
-          '<div class="text-[10.5px] font-semibold uppercase tracking-widest" style="color:var(--ocean-primary,#0284c7);">' +
-            (isPost
-              ? ('STEP 4 • POST-TEST KPI ASSESSMENT (≥ ' + passPct + '%) • ' + bank.length + ' QUESTIONS')
-              : ('STEP 1 • PRE-TEST KPI BASELINE • ' + bank.length + ' QUESTIONS')) +
-          '</div>' +
-          '<h1 class="serif-emerald-gold text-3xl sm:text-5xl leading-tight m-0">' + (isPost ? (isEn ? 'Post-Test Assessment' : 'แบบทดสอบหลังเรียน (Post-test)') : (isEn ? 'Pre-Test Assessment' : 'แบบทดสอบก่อนเรียน (Pre-test)')) + '</h1>' +
-          '<p class="text-xs sm:text-sm m-0" style="color:var(--sub,#334155);">' +
-            (isEn
-              ? ('Answered <span id="examAnsweredCnt" class="stat-num">' + answeredCnt + '</span> / <span class="stat-num">' + bank.length + '</span> questions (Identical Pre &amp; Post KPI Set)')
-              : ('ตอบแล้ว <span id="examAnsweredCnt" class="stat-num">' + answeredCnt + '</span> / <span class="stat-num">' + bank.length + '</span> ข้อ (ข้อสอบชุดเดียวกันทั้งก่อนและหลังเรียนเพื่อวัด KPI)')) +
-          '</p>' +
-        '</div>' +
-
-        '<section class="liquid-card p-4 space-y-3">' +
-          '<div class="h-2.5 rounded-full overflow-hidden" style="background:rgba(15,23,42,0.08);"><div id="examProgressBar" class="h-full rounded-full transition-all duration-300" style="width:' + pctDone + '%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div></div>' +
-          '<div id="examJumpGrid" class="flex flex-wrap gap-1.5 justify-center">' +
-            bank.map(function (_, idx) {
-              var isAns = state.examAnswers[idx] !== undefined;
-              var isMis = missingArr.indexOf(idx) !== -1;
-              return '<button id="examJump_' + idx + '" type="button" data-exam-jump="' + idx + '" class="neu-pill stat-num !min-h-[30px] !w-9 !p-0 text-[11px]" style="' + getExamJumpBtnStyle(isAns, isMis) + '">' + String(idx + 1).padStart(2, '0') + '</button>';
-            }).join('') +
-          '</div>' +
-        '</section>' +
-
-        '<div id="examQuestionsWrap" class="space-y-4">' +
-          bank.map(function (item, idx) {
-            var opts = isEn ? item.optionsEN : item.optionsTH;
-            var picked = state.examAnswers[idx];
-            var isMis = missingArr.indexOf(idx) !== -1;
-            return '<article id="examCard_' + idx + '" class="liquid-card p-5 space-y-3" style="' + (isMis ? 'border-color:rgba(190,18,60,0.72);' : '') + '">' +
-              '<div class="text-sm sm:text-[15px] font-medium leading-relaxed">' +
-                '<strong class="stat-num mr-1.5" style="color:var(--ocean-primary,#0284c7);">' + (idx + 1) + '.</strong>' +
-                esc(isEn ? item.qEN : item.qTH) +
-              '</div>' +
-              '<div class="space-y-2.5">' +
-                opts.map(function (op, oi) {
-                  var isPicked = picked === oi;
-                  return '<button type="button" data-exam-pick="' + idx + ':' + oi + '" aria-pressed="' + (isPicked ? 'true' : 'false') + '" class="exam-opt-btn w-full text-left px-4 py-3 rounded-2xl text-xs sm:text-sm cursor-pointer flex items-start justify-between gap-2.5 ' + (isPicked ? 'is-selected' : '') + '" style="' + getExamOptionInlineStyle(isPicked) + '">' +
-                    '<span class="flex items-start gap-2 leading-relaxed">' +
-                      '<strong class="stat-num shrink-0" style="color:var(--ocean-primary,#0284c7);">' + (letters[oi] || 'A') + '.</strong>' +
-                      '<span>' + esc(op) + '</span>' +
-                    '</span>' +
-                    '<span data-pick-check="1" class="shrink-0 font-bold text-sm" style="color:#0284c7;">' + (isPicked ? '✓' : '') + '</span>' +
-                  '</button>';
-                }).join('') +
-              '</div>' +
-            '</article>';
-          }).join('') +
-        '</div>' +
-
-        '<div class="pt-2">' +
-          '<button id="btnSubmitExam" type="button" class="ivory-cta w-full py-4 text-sm sm:text-base">' +
-            '<span>✅</span><span>' + (isPost ? (isEn ? 'Submit Post-Test & Measure KPI →' : 'ส่งคำตอบ Post-test และประเมินผล KPI →') : (isEn ? 'Submit Pre-Test & Open Classroom →' : 'ส่งคำตอบ Pre-test และเข้าห้องเรียน →')) + '</span>' +
-          '</button>' +
-        '</div>' +
       '</main>'
     );
   }
@@ -688,23 +570,20 @@
 
     return (
       renderGlassHeader({ showBack: true }) +
-      '<main class="screen-enter max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-24">' +
-        '<section class="liquid-card p-6 text-center space-y-3">' +
-          '<div class="inline-flex px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:' + (isPost ? (res.passed ? 'rgba(5,150,105,0.14)' : 'rgba(190,18,60,0.14)') : 'var(--ocean-tint)') + ';color:' + (isPost ? (res.passed ? '#059669' : 'var(--rose)') : 'var(--ocean-primary,#0284c7)') + ';">' + (isPost ? (res.passed ? '✓ PASSED' : '↺ REVIEW & RETAKE') : '✓ PRE-TEST KPI BASELINE RECORDED') + '</div>' +
-          '<h1 class="serif-emerald-gold stat-num text-5xl sm:text-6xl leading-none m-0">' + res.pct + '%</h1>' +
-          '<p class="text-sm m-0" style="color:var(--sub);">' + (isEn ? 'Score: ' : 'คะแนนที่ได้ ') + '<strong class="stat-num">' + esc(res.scoreStr) + '</strong> (เกณฑ์ผ่าน ≥ ' + res.passPercent + '%)</p>' +
-          (kpiGain !== null
-            ? '<div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold" style="background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.35);color:#0284c7;">' +
-                '<span>📈 KPI Learning Gain:</span>' +
-                '<span class="stat-num">Pre ' + prePct + '% → Post ' + res.pct + '% (' + (kpiGain >= 0 ? '+' : '') + kpiGain + '%)</span>' +
-              '</div>'
-            : '') +
-          '<div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">' +
-            (isPost && res.passed
-              ? '<button id="btnResultNextStep" type="button" class="ai-prism-cta">🏆 ' + (isEn ? 'Claim QR Certificate & A4 Letter →' : 'รับใบประกาศนียบัตร QR และหนังสือรับรอง A4 →') + '</button>'
-              : '<button id="btnResultNextStep" type="button" class="ivory-cta">📚 ' + (isEn ? 'Continue to Classroom →' : 'เข้าสู่ห้องเรียน 20 บทเรียน →') + '</button>') +
-            (isPost && !res.passed ? '<button id="btnRetakePosttest" type="button" class="neu-pill !min-h-[46px] px-5 text-xs" style="color:var(--ocean-primary,#0284c7);">↺ ' + (isEn ? 'Retake Post-Test' : 'สอบ Post-test ใหม่') + '</button>' : '') +
+      '<main class="screen-enter max-w-3xl w-full mx-auto px-4 py-6 space-y-5 pb-20">' +
+        '<div class="text-center space-y-1">' +
+          '<div class="text-[10.5px] font-semibold uppercase tracking-widest" style="color:var(--ocean-primary,#0284c7);">' +
+            (isPost
+              ? ('STEP 4 • POST-TEST (≥ ' + passPct + '%) • ' + bank.length + ' ' + (isEn ? 'QUESTIONS' : 'ข้อ'))
+              : ('STEP 1 • PRE-TEST • ' + bank.length + ' ' + (isEn ? 'QUESTIONS' : 'ข้อ'))) +
           '</div>' +
+          '<h1 class="serif-emerald-gold text-3xl sm:text-5xl leading-tight m-0">' + (isPost ? (isEn ? 'Post-Test Assessment' : 'แบบทดสอบหลังเรียน (Post-test)') : (isEn ? 'Pre-Test Assessment' : 'แบบทดสอบก่อนเรียน (Pre-test)')) + '</h1>' +
+          '<p class="text-xs sm:text-sm m-0" style="color:var(--sub,#334155);">' +
+            (isEn
+              ? ('Answered <span id="examAnsweredCnt" class="stat-num">' + answeredCnt + '</span> / <span class="stat-num">' + bank.length + '</span> questions')
+              : ('ตอบแล้ว <span id="examAnsweredCnt" class="stat-num">' + answeredCnt + '</span> / <span class="stat-num">' + bank.length + '</span> ข้อ')) +
+          '</p>' +
+        '</div>' +
         '</section>' +
 
         (domKeys.length ? '<section class="liquid-card p-5 space-y-3"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary,#0284c7);">📊 ' + (isEn ? 'COMPETENCY DOMAINS' : 'ผลคะแนนแยกตามโดเมนสมรรถนะ') + '</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' + domKeys.map(function (dom) { var d = res.domainBreakdown[dom], dp = Math.round((d.correct / Math.max(1, d.total)) * 100); return '<div class="study-section-box space-y-1"><div class="flex justify-between text-xs font-medium"><span class="truncate">' + esc(dom) + '</span><strong class="stat-num">' + dp + '%</strong></div><div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(15,23,42,0.08);"><div class="h-full rounded-full" style="width:' + dp + '%;background:linear-gradient(90deg,#0284c7,#14b8a6);"></div></div></div>'; }).join('') + '</div></section>' : '') +
@@ -1027,10 +906,6 @@
       var bN = root.querySelector('#btnNextMod'); if (bN) bN.addEventListener('click', function () { stopVoices(); state.selectedLessonId = Math.min(mods.length, activeMod.id + 1); renderApp(); });
       var logoutFn = function () { stopVoices(); clearInterval(otpResendTimer); state.user = null; state.loginInput = ''; state.otpSent = false; auth.clearSavedUser(); state.screen = 'welcome'; showToast(isEn ? 'Signed out.' : 'ออกจากระบบเรียบร้อยแล้วค่ะ'); renderApp(); };
       var bL = root.querySelector('#btnLogoutLearner'); if (bL) bL.addEventListener('click', logoutFn);
-      var mS = root.querySelector('#mobDockStudy'); if (mS) mS.addEventListener('click', function () { var el = document.getElementById('classroomVideoAnchor'); if (el) el.scrollIntoView({ behavior: 'smooth' }); });
-      var mM = root.querySelector('#mobDockMods'); if (mM) mM.addEventListener('click', function () { var el = document.getElementById('classroomModulesAnchor'); if (el) el.scrollIntoView({ behavior: 'smooth' }); });
-      var mE = root.querySelector('#mobDockExam'); if (mE) mE.addEventListener('click', function () { var m = auth.getUserProgressMeta(state.user, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig }); if (!m.canPosttest) { showToast('กรุณาทำ ' + m.missingForPost.join(' + ') + ' ให้ครบก่อนค่ะ'); return; } state.examAnswers = {}; state.screen = 'posttest'; renderApp(); });
-      var mO = root.querySelector('#mobDockLogout'); if (mO) mO.addEventListener('click', logoutFn);
       return;
     }
 
