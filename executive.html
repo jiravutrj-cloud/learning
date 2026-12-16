@@ -1,54 +1,86 @@
 <!DOCTYPE html>
+<!--
+  ============================================================================
+  © 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์
+  Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
+  All Rights Reserved.
+
+  Project: organ cloud 2.0 — National 13-Health-Region Executive Dashboard
+  File   : executive.html (Phase 1.3 • v2027.262 • Pearl White Crystal Liquid Glass)
+  Role   : Zero-PII Eco 1-Read Executive Analytics (`executive_summary/global`)
+             1. National KPI Cards (Learners, Pass Rate, 40-Q KPI Learning Gain,
+                AI Skill Lab Score, 3rd-Party Mother Mediation, CSAT & Self-Efficacy)
+             2. 5-Axis OSCE Competency + 3rd-Party Mother Mediation Breakdown
+             3. Family Decision Mix (CONSENT / THINKING / DECLINE)
+             4. All 13 Health Regions + DMS/BKK Performance Comparison
+             5. Zero-PII CSV Export & A4 Executive Print Summary
+  ============================================================================
+-->
 <html lang="th" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#e7edf4" />
-  <meta name="description" content="Organ Cloud 2.0 DASHBOARD — แดชบอร์ดผู้บริหารข้อมูลจริงจาก Firestore ครบ 13 เขตสุขภาพ แผนที่ประเทศไทย 3 มิติ WebGPU และวิเคราะห์ AI Skill Lab (Zero-PII PDPA)" />
-  <title>Organ Cloud 2.0 DASHBOARD — โรงพยาบาลราชวิถี</title>
+  <meta name="theme-color" content="#eef4fa" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="author" content="ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์" />
+  <meta name="description" content="Executive Dashboard 13 เขตสุขภาพ (Zero-PII 1-Read) แสดงผล KPI Learning Gain 40 ข้อ, คะแนน AI Skill Lab OSCE 5 แกน และ Mother Mediation Score — organ cloud 2.0 โรงพยาบาลราชวิถี" />
+  <title>Executive Dashboard 13 เขตสุขภาพ (Zero-PII) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. Instant Theme & Language Sync (No Flash) -->
+  <!-- 1. Instant Theme, Language & Real-Host Boot Sync -->
   <script>
     (function () {
+      window.__RJ_EXEC_VER = '2027262';
       try {
-        var params = new URLSearchParams(window.location.search);
-        var paramTheme = params.get('theme');
-        var savedTheme = paramTheme || localStorage.getItem('rjcloud_theme_v2') || localStorage.getItem('rjcloud_theme_v3');
+        var qp = new URLSearchParams(window.location.search);
+        var pTheme = qp.get('theme');
+        var savedTheme = pTheme || localStorage.getItem('rjcloud_theme_v3') || localStorage.getItem('rjcloud_theme_v2') || 'light';
         var mode = savedTheme === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', mode);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', mode === 'dark' ? '#070b14' : '#e7edf4');
-        if (paramTheme === 'light' || paramTheme === 'dark') {
-          localStorage.setItem('rjcloud_theme_v2', mode);
-          localStorage.setItem('rjcloud_theme_v3', mode);
-        }
+        if (meta) meta.setAttribute('content', mode === 'dark' ? '#0c121a' : '#eef4fa');
 
-        var pLang = String(params.get('lang') || '').toLowerCase();
+        var pLang = String(qp.get('lang') || '').toLowerCase();
         var lang = (pLang === 'en' || pLang === 'th') ? pLang : (localStorage.getItem('rjcloud_lang_v2') || 'th');
-        document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'th');
-        window.__EXEC_INIT_LANG = lang === 'en' ? 'en' : 'th';
+        lang = lang === 'en' ? 'en' : 'th';
+        document.documentElement.setAttribute('lang', lang);
+        window.__RJ_INIT_LANG = lang;
       } catch (_) {
-        window.__EXEC_INIT_LANG = 'th';
+        window.__RJ_INIT_LANG = 'th';
+      }
+
+      try {
+        var loc = window.location;
+        var host = String(loc.hostname || '').toLowerCase();
+        var proto = String(loc.protocol || '').toLowerCase();
+        window.__RJ_IS_REAL_HOST =
+          (proto === 'https:' || proto === 'http:') &&
+          loc.origin !== 'null' &&
+          /(^|\.)(coerj\.com|github\.io)$|^(localhost|127\.0\.0\.1)$/i.test(host);
+      } catch (_) {
+        window.__RJ_IS_REAL_HOST = false;
       }
     })();
   </script>
 
-  <!-- 2. Tailwind CSS & Apple-Style Thin/Light Typography -->
+  <!-- 2. Tailwind CSS & Native System Font Stack -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@200;300;400;500;600&family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Sarabun:wght@300;400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <script>
     if (window.tailwind) {
       tailwind.config = {
+        darkMode: 'class',
         theme: {
           extend: {
             fontFamily: {
-              display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Anuphan', 'sans-serif'],
-              sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Inter', 'Anuphan', 'sans-serif'],
+              serifRoyal: ['Cormorant Garamond', 'Georgia', 'serif'],
+              display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Thonburi', 'SamsungOne', 'Inter', 'Anuphan', 'sans-serif'],
+              sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Thonburi', 'SamsungOne', 'Inter', 'Anuphan', 'Sarabun', 'sans-serif'],
               mono: ['SF Mono', 'JetBrains Mono', 'ui-monospace', 'monospace']
             }
           }
@@ -57,750 +89,215 @@
     }
   </script>
 
+  <!-- 3. Embedded Pearl White + Ultra-Clear Crystal Liquid Glass Theme -->
   <style>
-    /* ========================================================================
-       1. APPLE VISIONOS SPATIAL GLASS TOKENS (LIGHT & DARK)
-       ======================================================================== */
     :root, html[data-theme="light"] {
-      --bg: #e7edf4;
-      --surface: rgba(255, 255, 255, 0.76);
-      --surface-end: rgba(240, 245, 251, 0.66);
-      --nav-bg: rgba(255, 255, 255, 0.76);
-      --border: rgba(255, 255, 255, 0.92);
-      --border-soft: rgba(148, 163, 184, 0.22);
+      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Thonburi", "SamsungOne", "Inter", "Anuphan", sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Thonburi", "SamsungOne", "Inter", "Anuphan", "Sarabun", sans-serif;
+      --bg: #eef4fa;
+      --bg-pearl-1: #f7fafe;
+      --bg-pearl-2: #edf4fa;
+      --bg-pearl-3: #e4eff8;
+      --well: rgba(212, 228, 244, 0.62);
+      --glass-grad: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 251, 255, 0.50) 100%);
+      --glass-strong: rgba(255, 255, 255, 0.80);
+      --glass-box: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(238, 247, 254, 0.58) 100%);
+      --glass-pill: rgba(255, 255, 255, 0.76);
+      --nav-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(244, 250, 255, 0.60) 100%);
+      --hairline: rgba(15, 35, 65, 0.11);
+      --border: rgba(14, 116, 144, 0.18);
+      --border-outer: rgba(14, 116, 144, 0.20);
+      --border-soft: rgba(14, 116, 144, 0.14);
       --text: #0f172a;
       --sub: #334155;
-      --muted: #64748b;
-      --teal: #0f766e;
-      --sky: #0284c7;
-      --rose: #be123c;
+      --muted: #52647a;
+      --ocean-primary: #0284c7;
+      --ocean-cyan: #06b6d4;
+      --ocean-teal: #0d9488;
+      --ocean-tint: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(20, 184, 166, 0.18) 100%);
+      --ocean-border: rgba(2, 132, 199, 0.64);
+      --ocean-glow: 0 0 0 2px rgba(56, 189, 248, 0.25), 0 10px 26px -6px rgba(2, 132, 199, 0.30), 0 0 20px rgba(6, 182, 212, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+      --emerald: #059669;
       --gold: #a16207;
-      --violet: #6d28d9;
-      --shadow-in: inset 0 2px 6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-      --shadow-out: 0 10px 24px -10px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      --rose: #be123c;
+      --shadow-in-sm: inset 0 1.5px 4px rgba(15, 35, 65, 0.08), 0 1px 0 rgba(255, 255, 255, 0.96);
+      --shadow-glass: 0 16px 38px -16px rgba(14, 52, 88, 0.15), 0 3px 10px -4px rgba(14, 52, 88, 0.07), inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(14, 116, 144, 0.07);
+      --shadow-pill: 0 4px 14px -6px rgba(14, 52, 88, 0.13), 0 1px 3px rgba(14, 52, 88, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+      --shadow-btn: 0 10px 24px -6px rgba(2, 132, 199, 0.44), 0 0 16px rgba(6, 182, 212, 0.26);
     }
 
     html[data-theme="dark"] {
-      --bg: #070b14;
-      --surface: rgba(24, 34, 52, 0.62);
-      --surface-end: rgba(12, 18, 30, 0.78);
-      --nav-bg: rgba(18, 26, 40, 0.74);
-      --border: rgba(255, 255, 255, 0.14);
-      --border-soft: rgba(255, 255, 255, 0.08);
+      --bg: #0c121a;
+      --bg-pearl-1: #111923;
+      --bg-pearl-2: #0f1721;
+      --bg-pearl-3: #0c121a;
+      --well: rgba(14, 24, 38, 0.48);
+      --glass-grad: linear-gradient(155deg, rgba(30, 46, 68, 0.54) 0%, rgba(14, 24, 38, 0.36) 100%);
+      --glass-strong: rgba(22, 36, 54, 0.64);
+      --glass-box: rgba(22, 36, 54, 0.58);
+      --glass-pill: rgba(20, 34, 52, 0.54);
+      --nav-bg: linear-gradient(180deg, rgba(24, 38, 56, 0.68) 0%, rgba(14, 24, 38, 0.48) 100%);
+      --hairline: rgba(186, 230, 253, 0.12);
+      --border: rgba(224, 242, 254, 0.22);
+      --border-outer: rgba(186, 230, 253, 0.16);
+      --border-soft: rgba(186, 230, 253, 0.16);
       --text: #f8fafc;
       --sub: #cbd5e1;
       --muted: #94a3b8;
-      --teal: #5eead4;
-      --sky: #7dd3fc;
-      --rose: #fda4af;
+      --ocean-primary: #38bdf8;
+      --ocean-cyan: #22d3ee;
+      --ocean-teal: #2dd4bf;
+      --ocean-tint: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(20, 184, 166, 0.22) 100%);
+      --ocean-border: rgba(34, 211, 238, 0.72);
+      --ocean-glow: 0 0 0 2.5px rgba(34, 211, 238, 0.24), 0 10px 28px -4px rgba(14, 165, 233, 0.42), 0 0 22px rgba(34, 211, 238, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --emerald: #34d399;
       --gold: #fde68a;
-      --violet: #c4b5fd;
-      --shadow-in: inset 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      --shadow-out: 0 12px 28px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --rose: #fda4af;
+      --shadow-in-sm: inset 0 2px 6px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --shadow-glass: 0 20px 44px -14px rgba(0, 0, 0, 0.56), inset 0 1.5px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      --shadow-pill: 0 10px 24px -10px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      --shadow-btn: 0 12px 26px -6px rgba(14, 165, 233, 0.46);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+    .hidden { display: none !important; }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; overflow-x: clip; -webkit-text-size-adjust: 100%; }
+
     body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(ellipse 68% 54% at 10% 6%, rgba(45, 212, 191, 0.16) 0%, transparent 56%),
-        radial-gradient(ellipse 64% 52% at 90% 88%, rgba(253, 230, 138, 0.14) 0%, transparent 58%),
-        var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Anuphan', sans-serif;
-      font-weight: 300;
-      letter-spacing: -0.008em;
-      overflow-x: clip;
-      -webkit-font-smoothing: antialiased;
-      transition: background-color 0.3s ease, color 0.3s ease;
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      color: var(--text); font-family: var(--font-body); font-weight: 400; letter-spacing: -0.008em;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 68% 52% at 12% 10%, rgba(125, 211, 252, 0.34) 0%, transparent 60%),
+        radial-gradient(ellipse 66% 52% at 88% 18%, rgba(153, 246, 228, 0.32) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 48% at 52% 92%, rgba(254, 243, 199, 0.44) 0%, transparent 62%),
+        linear-gradient(160deg, var(--bg-pearl-1) 0%, var(--bg-pearl-2) 48%, var(--bg-pearl-3) 100%);
+      -webkit-font-smoothing: antialiased; transition: background-color 0.35s ease, color 0.3s ease;
+    }
+    html[data-theme="dark"] body {
+      background-image:
+        radial-gradient(ellipse 70% 56% at 18% 14%, rgba(14, 165, 233, 0.18) 0%, transparent 62%),
+        radial-gradient(ellipse 64% 52% at 84% 24%, rgba(20, 184, 166, 0.16) 0%, transparent 60%),
+        linear-gradient(165deg, var(--bg-pearl-1) 0%, var(--bg-pearl-2) 52%, var(--bg-pearl-3) 100%);
     }
 
-    h1, h2, h3, .font-display {
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Anuphan', sans-serif;
-      letter-spacing: -0.022em;
+    h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.018em; }
+    .stat-num { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "JetBrains Mono", system-ui, sans-serif !important; font-variant-numeric: tabular-nums lining-nums; font-weight: 600; }
+
+    .serif-emerald-gold {
+      font-family: var(--font-display); font-weight: 600 !important; letter-spacing: -0.02em;
+      background: linear-gradient(96deg, #0369a1 0%, #0284c7 42%, #06b6d4 78%, #14b8a6 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
     }
-    .font-extrabold, .font-bold { font-weight: 400 !important; }
-    .font-semibold { font-weight: 300 !important; }
-    b, strong { font-weight: 500; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    .apple-thin-num {
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
-      font-weight: 200 !important;
-      letter-spacing: -0.036em;
-      font-variant-numeric: tabular-nums;
+    html[data-theme="dark"] .serif-emerald-gold {
+      background: linear-gradient(96deg, #7dd3fc 0%, #38bdf8 45%, #22d3ee 80%, #5eead4 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
     }
 
-    /* ========================================================================
-       2. SCROLL-REACTIVE 3D AURORA, PROGRESS BEAM & DIRECTIONAL GLASS SHEEN
-       ======================================================================== */
-    :root { --scroll-p: 0; --scroll-vel: 0; --scroll-energy: 0; --scroll-dir: 1; }
-    .scroll-progress-rail { position: fixed; top: 0; left: 0; right: 0; height: 2.5px; z-index: 80; pointer-events: none; }
-    .scroll-progress-beam {
-      position: relative; height: 100%; width: 0%; border-radius: 0 999px 999px 0;
-      background: linear-gradient(90deg, rgba(20, 184, 166, 0.35) 0%, #2dd4bf 50%, #38bdf8 80%, #fde68a 96%, #ffffff 100%);
-      box-shadow: 0 0 calc(6px + var(--scroll-energy) * 14px) rgba(45, 212, 191, 0.65);
-      will-change: width;
+    .glass-nav { background: var(--nav-bg); backdrop-filter: blur(20px) saturate(195%); -webkit-backdrop-filter: blur(20px) saturate(195%); border: 1.25px solid var(--border); box-shadow: var(--shadow-glass); }
+    .liquid-card {
+      position: relative; border-radius: 26px; background: var(--glass-grad);
+      backdrop-filter: blur(20px) saturate(195%); -webkit-backdrop-filter: blur(20px) saturate(195%);
+      border: 1.25px solid var(--border); box-shadow: var(--shadow-glass); isolation: isolate;
     }
-    .scroll-progress-beam::after {
-      content: ""; position: absolute; right: -2px; top: 50%; width: 8px; height: 8px; border-radius: 9999px;
-      transform: translateY(-50%) scale(calc(0.85 + var(--scroll-energy) * 0.55));
-      background: radial-gradient(circle, #ffffff 24%, #fde68a 64%, transparent 100%);
-      box-shadow: 0 0 10px rgba(253, 230, 138, 0.80), 0 0 16px rgba(94, 234, 212, 0.65);
-      opacity: calc(0.42 + var(--scroll-energy) * 0.52);
-    }
-    .scroll-light-stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-    .scroll-orb { position: absolute; border-radius: 9999px; will-change: transform, opacity; filter: blur(60px); transition: opacity 0.4s ease; }
-    .scroll-orb-jade { top: -12%; left: -8%; width: 48vw; height: 48vw; max-width: 600px; max-height: 600px; background: radial-gradient(circle at 40% 40%, rgba(45, 212, 191, 0.24) 0%, rgba(14, 165, 233, 0.11) 48%, transparent 72%); animation: execOrbFloat 15s ease-in-out infinite alternate; }
-    .scroll-orb-gold { top: 28%; right: -12%; width: 44vw; height: 44vw; max-width: 540px; max-height: 540px; background: radial-gradient(circle at 50% 50%, rgba(253, 230, 138, 0.22) 0%, rgba(251, 146, 60, 0.09) 46%, transparent 72%); animation: execOrbFloat 18s ease-in-out -4s infinite alternate-reverse; }
-    .scroll-orb-sky { bottom: -16%; left: 22%; width: 52vw; height: 40vw; max-width: 640px; max-height: 460px; background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.20) 0%, rgba(139, 92, 246, 0.10) 48%, transparent 74%); animation: execOrbFloat 20s ease-in-out -8s infinite alternate; }
-    .scroll-kinetic-wave {
-      position: absolute; left: -10%; right: -10%; height: 34vh; top: 30vh;
-      background: linear-gradient(180deg, transparent 0%, rgba(94, 234, 212, 0.12) 36%, rgba(253, 230, 138, 0.13) 52%, rgba(56, 189, 248, 0.10) 68%, transparent 100%);
-      filter: blur(38px); opacity: 0; will-change: transform, opacity;
-    }
-    @keyframes execOrbFloat { 0% { margin-top: 0px; margin-left: 0px; } 100% { margin-top: 22px; margin-left: 18px; } }
+    .study-section-box { border-radius: 20px; padding: 14px 16px; background: var(--glass-box); border: 1.25px solid var(--border-soft); box-shadow: var(--shadow-pill); }
 
-    /* ========================================================================
-       3. SURFACES, HERO BANNER, CONTROLS & WEBGPU STAGE
-       ======================================================================== */
-    .floating-nav {
-      background: var(--nav-bg); backdrop-filter: blur(32px) saturate(185%); -webkit-backdrop-filter: blur(32px) saturate(185%);
-      border: 1px solid var(--border); border-radius: 9999px;
-      box-shadow: 0 18px 42px -14px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    .ivory-cta {
+      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 9px 20px; border-radius: 18px;
+      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 60%, #14b8a6 100%);
+      color: #ffffff !important; border: 1px solid rgba(255, 255, 255, 0.55);
+      font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; touch-action: manipulation;
+      box-shadow: var(--shadow-btn); transition: transform 0.16s ease, filter 0.16s ease;
     }
-    html[data-theme="dark"] .floating-nav {
-      box-shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    }
+    .ivory-cta:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.04); }
 
-    .ceramic-card {
-      position: relative; overflow: hidden;
-      background: linear-gradient(155deg, var(--surface) 0%, var(--surface-end) 100%);
-      border: 1px solid var(--border); border-radius: 28px;
-      box-shadow: 0 24px 56px -22px rgba(15, 23, 42, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    .neu-pill {
+      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 6px 13px; border-radius: 16px;
+      background: var(--glass-pill); color: var(--text); border: 1.25px solid var(--border); box-shadow: var(--shadow-pill);
+      font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; touch-action: manipulation;
+      transition: transform 0.16s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
     }
-    html[data-theme="dark"] .ceramic-card {
-      box-shadow: 0 30px 68px -22px rgba(0, 0, 0, 0.80), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    }
-    .ceramic-card > * { position: relative; z-index: 4; }
-    .ceramic-card::before, .exec-hero-dark::before {
-      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
-      background:
-        linear-gradient(118deg, transparent calc(var(--sheen-pos, 50%) - 22%), rgba(255, 255, 255, 0.18) calc(var(--sheen-pos, 50%) - 5%), rgba(94, 234, 212, 0.14) var(--sheen-pos, 50%), rgba(253, 230, 138, 0.12) calc(var(--sheen-pos, 50%) + 5%), transparent calc(var(--sheen-pos, 50%) + 22%)),
-        radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(94, 234, 212, 0.12) 0%, rgba(253, 230, 138, 0.05) 42%, transparent 72%);
-      opacity: var(--sheen-o, 0.20); transition: opacity 0.26s ease;
-    }
-    .ceramic-card::after {
-      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
-      box-shadow: inset 0 1.5px 0 rgba(94, 234, 212, var(--rim-top, 0.12)), inset 0 -1.5px 0 rgba(253, 230, 138, var(--rim-bot, 0.09));
-      transition: box-shadow 0.22s ease;
-    }
+    .neu-pill:hover:not(:disabled) { transform: translateY(-1px); color: var(--ocean-primary); border-color: var(--ocean-border); }
+    .neu-pill.is-active { background: var(--ocean-tint); color: var(--ocean-primary) !important; border-color: var(--ocean-border); box-shadow: var(--ocean-glow); }
 
-    .exec-hero-dark {
-      position: relative; overflow: hidden; border-radius: 32px; color: #f8fafc;
-      background:
-        radial-gradient(ellipse 64% 80% at 10% 10%, rgba(94, 234, 212, 0.24) 0%, transparent 56%),
-        radial-gradient(ellipse 60% 76% at 88% 90%, rgba(253, 230, 138, 0.18) 0%, transparent 56%),
-        linear-gradient(148deg, rgba(10, 20, 38, 0.90) 0%, rgba(14, 42, 54, 0.88) 52%, rgba(15, 24, 42, 0.94) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 32px 76px -20px rgba(4, 10, 26, 0.65), inset 0 1.5px 0 rgba(255, 255, 255, 0.30);
+    .web-lang-switch {
+      position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; align-items: center;
+      padding: 3px; min-height: 36px; min-width: 80px; border-radius: 9999px;
+      background: var(--well); border: 1.25px solid var(--border-outer); box-shadow: var(--shadow-in-sm); user-select: none;
     }
-    .vision-dashboard-title {
-      background: linear-gradient(100deg, #ffffff 0%, #f8fafc 38%, #e0f2fe 68%, #ffffff 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .vision-gold-badge {
-      background: linear-gradient(100deg, #fffbeb 0%, #fde68a 48%, #5eead4 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-
-    .neu-inset {
-      background: rgba(255, 255, 255, 0.45); border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.68); box-shadow: var(--shadow-in);
-    }
-    html[data-theme="dark"] .neu-inset { background: rgba(8, 13, 24, 0.56); border-color: rgba(255, 255, 255, 0.09); }
-
-    .neu-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 14px;
-      border-radius: 9999px; background: rgba(255, 255, 255, 0.56); color: var(--text); border: 1px solid var(--border);
-      box-shadow: var(--shadow-out); cursor: pointer; text-decoration: none; touch-action: manipulation;
-      transition: transform 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-    }
-    html[data-theme="dark"] .neu-btn { background: rgba(255, 255, 255, 0.07); }
-    .neu-btn:hover { transform: translateY(-1px); color: var(--teal); border-color: var(--teal); }
-    .neu-btn:active { transform: scale(0.97); }
-
-    .cta-teal {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 18px;
-      border-radius: 9999px; border: 1px solid rgba(255, 255, 255, 0.28);
-      background: linear-gradient(135deg, #1b7d74 0%, #0284c7 100%); color: #ffffff; cursor: pointer;
-      box-shadow: 0 12px 26px -8px rgba(15, 118, 110, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.36);
-      transition: transform 0.18s ease, filter 0.18s ease;
-    }
-    .cta-teal:hover { filter: brightness(1.08); transform: translateY(-1px); }
-
-    .lang-pill {
-      position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; min-width: 78px;
-      border-radius: 9999px; background: rgba(255, 255, 255, 0.50); box-shadow: var(--shadow-in); border: 1px solid var(--border);
-    }
-    html[data-theme="dark"] .lang-pill { background: rgba(8, 13, 24, 0.64); }
-    .lang-pill-thumb {
+    .web-lang-thumb {
       position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9999px;
-      background: linear-gradient(135deg, #1b7d74, #0284c7); transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;
+      background: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
+      transform: translate3d(0%, 0, 0); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; z-index: 1;
     }
-    .lang-pill[data-lang="en"] .lang-pill-thumb { transform: translate3d(100%, 0, 0); }
-    .lang-pill button {
-      position: relative; z-index: 2; border: none; background: transparent; padding: 4px 8px;
-      font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted); cursor: pointer;
-    }
-    .lang-pill button.is-active { color: #ffffff; }
+    html[data-theme="dark"] .web-lang-thumb { background: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 100%); }
+    .web-lang-switch[data-lang="en"] .web-lang-thumb { transform: translate3d(100%, 0, 0); }
+    .web-lang-opt { position: relative; z-index: 2; border: none; background: transparent; padding: 3px 8px; font-family: var(--font-display); font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .web-lang-opt.is-active { color: #ffffff; }
+    html[data-theme="dark"] .web-lang-opt.is-active { color: #0f172a; }
 
-    .filter-chip {
-      padding: 6px 13px; border-radius: 9999px; font-size: 11.5px; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.56); color: var(--sub); cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
-    }
-    html[data-theme="dark"] .filter-chip { background: rgba(255, 255, 255, 0.06); }
-    .filter-chip:hover { color: var(--teal); border-color: var(--teal); }
-    .filter-chip.is-active { background: linear-gradient(135deg, #1b7d74 0%, #0284c7 100%); color: #ffffff; border-color: transparent; }
-
-    /* Living Thailand WebGPU Stage */
-    .th-gpu-stage {
-      position: relative; width: 100%; height: 480px; border-radius: 24px; overflow: hidden;
-      background: radial-gradient(ellipse 80% 70% at 50% 42%, #0e2438 0%, #071222 65%, #040913 100%);
-      border: 1px solid rgba(255, 255, 255, 0.20); cursor: grab; user-select: none; touch-action: pan-y;
-    }
-    .th-gpu-stage:active { cursor: grabbing; }
-    .th-gpu-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    .th-hud-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px;
-      background: rgba(8, 16, 30, 0.64); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #f8fafc; font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
-    }
-    .th-mood-btn {
-      padding: 4px 10px; border-radius: 9999px; border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(8, 16, 30, 0.56); color: rgba(241, 245, 249, 0.85); font-size: 10.5px; cursor: pointer;
-    }
-    .th-mood-btn.is-active { background: rgba(94, 234, 212, 0.28); border-color: rgba(253, 230, 138, 0.72); color: #fffbeb; }
-    .th-hover-card {
-      position: absolute; z-index: 25; pointer-events: none; opacity: 0;
-      transform: translate(-50%, -100%) translateY(-8px); transition: opacity 0.16s ease, transform 0.18s ease;
-      min-width: 185px; padding: 9px 12px; border-radius: 16px;
-      background: rgba(9, 17, 32, 0.88); backdrop-filter: blur(18px); border: 1px solid rgba(253, 230, 138, 0.48); color: #f8fafc;
-    }
-    .th-hover-card.is-show { opacity: 1; transform: translate(-50%, -100%) translateY(-13px); }
-
-    .region-row { cursor: pointer; border-radius: 14px; border: 1px solid transparent; transition: background 0.18s ease, border-color 0.18s ease; }
-    .region-row:hover { background: rgba(20, 184, 166, 0.08); }
-    .region-row.is-focused { background: rgba(20, 184, 166, 0.14); border-color: var(--teal); }
-
-    /* Ambient Data Ribbons */
-    .ambient-track { position: relative; height: 6.5px; border-radius: 9999px; background: rgba(148, 163, 184, 0.18); overflow: visible; display: flex; align-items: center; }
-    html[data-theme="dark"] .ambient-track { background: rgba(255, 255, 255, 0.08); }
-    .ambient-beam {
-      position: relative; height: 100%; border-radius: 9999px;
-      background: linear-gradient(90deg, var(--beam-start) 0%, var(--beam-mid) 58%, var(--beam-end) 94%, rgba(255, 255, 255, 0.92) 100%);
-      box-shadow: 0 2px 10px var(--beam-glow); transition: width 0.75s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .beam-jade   { --beam-start: rgba(15,118,110,0.14); --beam-mid: rgba(20,184,166,0.68); --beam-end: #5eead4; --beam-glow: rgba(20,184,166,0.38); }
-    .beam-gold   { --beam-start: rgba(197,160,89,0.16); --beam-mid: rgba(245,158,11,0.70); --beam-end: #fde68a; --beam-glow: rgba(245,158,11,0.38); }
-    .beam-violet { --beam-start: rgba(109,40,217,0.16); --beam-mid: rgba(139,92,246,0.68); --beam-end: #c4b5fd; --beam-glow: rgba(139,92,246,0.36); }
-    .beam-sky    { --beam-start: rgba(2,132,199,0.14);  --beam-mid: rgba(56,189,248,0.66); --beam-end: #7dd3fc; --beam-glow: rgba(56,189,248,0.35); }
-    .beam-rose   { --beam-start: rgba(190,18,60,0.14);  --beam-mid: rgba(244,63,94,0.64);  --beam-end: #fda4af; --beam-glow: rgba(244,63,94,0.32); }
-    .beam-silver { --beam-start: rgba(100,116,139,0.12); --beam-mid: rgba(148,163,184,0.52); --beam-end: #e2e8f0; --beam-glow: rgba(148,163,184,0.24); }
-
-    /* ========================================================================
-       4. SPARKLE SUN–MOON THEME SWITCH
-       ======================================================================== */
     .sparkle-switch {
-      --sw-w: 64px; --sw-h: 34px; --sw-pad: 3.5px;
-      position: relative; width: var(--sw-w); height: var(--sw-h); padding: 0; border-radius: 12px;
-      border: 1.5px solid rgba(255, 255, 255, 0.92); background: linear-gradient(180deg, #dde4ed 0%, #eef2f7 100%);
-      box-shadow: inset 0 3px 8px rgba(15, 23, 42, 0.12), 0 8px 20px -6px rgba(245, 158, 11, 0.34);
-      cursor: pointer; outline: none; overflow: visible; flex-shrink: 0; touch-action: manipulation;
-      transition: background 0.42s ease, border-color 0.42s ease, box-shadow 0.42s ease, transform 0.18s ease;
+      --sw-w: 58px; --sw-h: 34px; --sw-pad: 3px; position: relative; width: var(--sw-w); height: var(--sw-h); padding: 0; border-radius: 11px;
+      border: 1.25px solid var(--border-outer); background: var(--well); box-shadow: var(--shadow-in-sm); cursor: pointer; outline: none; flex-shrink: 0;
     }
-    .sparkle-switch:active { transform: scale(0.96); }
-    html[data-theme="dark"] .sparkle-switch {
-      border-color: rgba(148, 163, 184, 0.28); background: linear-gradient(180deg, #0b101d 0%, #151e32 100%);
-      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.72), 0 10px 24px -6px rgba(99, 102, 241, 0.46);
-    }
-    .sw-aura {
-      position: absolute; top: 50%; left: calc(var(--sw-w) - var(--sw-h) * 0.5);
-      width: calc(var(--sw-h) * 1.55); height: calc(var(--sw-h) * 1.55); transform: translate(-50%, -50%);
-      border-radius: 9999px; background: radial-gradient(circle, rgba(251, 191, 36, 0.55) 0%, rgba(251, 146, 60, 0.16) 50%, transparent 74%);
-      filter: blur(8px); pointer-events: none; z-index: 0; transition: left 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.42s ease;
-    }
-    html[data-theme="dark"] .sw-aura { left: calc(var(--sw-h) * 0.5); background: radial-gradient(circle, rgba(129, 140, 248, 0.62) 0%, rgba(56, 189, 248, 0.22) 50%, transparent 74%); }
     .sw-thumb {
       position: absolute; top: var(--sw-pad); left: var(--sw-pad);
       width: calc(var(--sw-h) - var(--sw-pad) * 2); height: calc(var(--sw-h) - var(--sw-pad) * 2);
-      border-radius: 9px; display: flex; align-items: center; justify-content: center; z-index: 2;
-      background: linear-gradient(145deg, #fffdf7 0%, #fef3c7 52%, #fde68a 100%);
-      border: 1px solid rgba(255, 255, 255, 0.96);
-      box-shadow: 0 5px 12px -3px rgba(217, 119, 6, 0.42), 0 0 14px rgba(251, 191, 36, 0.36), inset 0 1px 0 #ffffff;
-      transform: translate3d(calc(var(--sw-w) - var(--sw-h)), 0, 0);
-      transition: transform 0.50s cubic-bezier(0.22, 1, 0.36, 1), background 0.42s ease, box-shadow 0.42s ease, border-color 0.42s ease;
+      border-radius: 8px; display: flex; align-items: center; justify-content: center; z-index: 2;
+      background: linear-gradient(145deg, #fffdf7 0%, #fef3c7 52%, #fde68a 100%); border: 1px solid rgba(217, 119, 6, 0.28);
+      transform: translate3d(calc(var(--sw-w) - var(--sw-h)), 0, 0); transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), background 0.38s ease;
     }
-    html[data-theme="dark"] .sw-thumb {
-      transform: translate3d(0, 0, 0); background: linear-gradient(145deg, #312e81 0%, #1e1b4b 55%, #0f172a 100%);
-      border-color: rgba(165, 180, 252, 0.55); box-shadow: 0 6px 14px -3px rgba(0, 0, 0, 0.78), 0 0 16px rgba(129, 140, 248, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    }
-    .sw-icon-sun, .sw-icon-moon { position: absolute; display: flex; align-items: center; justify-content: center; transition: opacity 0.34s ease, transform 0.50s cubic-bezier(0.22, 1, 0.36, 1); }
-    .sw-icon-sun { color: #b45309; opacity: 1; transform: rotate(0deg) scale(1); }
-    .sw-icon-moon { color: #e0e7ff; opacity: 0; transform: rotate(-80deg) scale(0.45); }
-    html[data-theme="dark"] .sw-icon-sun { opacity: 0; transform: rotate(80deg) scale(0.45); }
-    html[data-theme="dark"] .sw-icon-moon { opacity: 1; transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 6px rgba(165, 180, 252, 0.85)); }
-    .sw-spark-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 6; }
-    .sw-spark-dot { position: absolute; border-radius: 9999px; pointer-events: none; will-change: transform, opacity; animation: swSparkFly var(--dur, 0.62s) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    @keyframes swSparkFly { 0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.1); } 100% { opacity: 0; transform: translate3d(var(--tx, 0px), var(--ty, -32px), 0) scale(0.15); } }
+    html[data-theme="dark"] .sw-thumb { transform: translate3d(0, 0, 0); background: linear-gradient(145deg, #312e81 0%, #1e1b4b 55%, #0f172a 100%); border-color: rgba(165, 180, 252, 0.55); }
+    .sw-icon-sun, .sw-icon-moon { position: absolute; display: flex; align-items: center; justify-content: center; transition: opacity 0.28s ease; }
+    .sw-icon-sun { color: #b45309; opacity: 1; }
+    .sw-icon-moon { color: #e0e7ff; opacity: 0; }
+    html[data-theme="dark"] .sw-icon-sun { opacity: 0; }
+    html[data-theme="dark"] .sw-icon-moon { opacity: 1; }
 
-    /* ========================================================================
-       5. FLOATING LIQUID GLASS PARABOLIC ARC LIGHT-JUMP DOCK (5 EXEC SECTIONS)
-       ======================================================================== */
-    .exec-arc-float {
-      position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-      transform: translate3d(-50%, 0, 0); z-index: 65; width: min(94vw, 468px); overflow: visible;
+    .ocean-ripple-core {
+      position: absolute; border-radius: 9999px; pointer-events: none; will-change: transform, opacity;
+      background: radial-gradient(circle, rgba(224, 249, 255, 0.88) 0%, rgba(56, 189, 248, 0.50) 34%, rgba(20, 184, 166, 0.24) 64%, transparent 76%);
+      transform: translate3d(-50%, -50%, 0) scale(0.08); animation: rippleCore 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards; z-index: 1;
     }
-    .exec-arc-flight-svg { position: absolute; inset: -105px 0 0 0; width: 100%; height: calc(100% + 105px); pointer-events: none; overflow: visible; z-index: 8; }
-    .exec-arc-orb {
-      position: absolute; top: 0; left: 0; width: 13px; height: 13px; margin-left: -6.5px; margin-top: -6.5px; border-radius: 9999px;
-      background: radial-gradient(circle, #ffffff 20%, var(--arc-color, #2dd4bf) 66%, transparent 100%);
-      box-shadow: 0 0 11px 3px #ffffff, 0 0 22px 6px var(--arc-color, #2dd4bf), 0 0 38px 9px var(--arc-cone-top, rgba(45, 212, 191, 0.45));
-      pointer-events: none; z-index: 12; opacity: 0; will-change: transform, opacity;
-    }
-    .exec-arc-dock {
-      position: relative; z-index: 4; width: 100%; padding: 10px 6px 9px; border-radius: 26px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(244, 248, 253, 0.30) 100%);
-      backdrop-filter: blur(28px) saturate(195%); -webkit-backdrop-filter: blur(28px) saturate(195%);
-      border: 1px solid rgba(255, 255, 255, 0.78);
-      box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.18), 0 4px 14px -4px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.34);
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; user-select: none; touch-action: none; cursor: grab;
-      transition: background 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease;
-    }
-    html[data-theme="dark"] .exec-arc-dock {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
-      border-color: rgba(255, 255, 255, 0.24);
-      box-shadow: 0 20px 46px -12px rgba(0, 0, 0, 0.52), inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
-    }
-    .exec-arc-dock.is-dragging { cursor: grabbing; }
-    .exec-arc-ring-holder {
-      position: absolute; top: 0; left: 0; width: 42px; height: 42px; margin-left: -21px; margin-top: -21px;
-      pointer-events: none; z-index: 2; will-change: transform, opacity; transition: opacity 0.2s ease;
-    }
-    .exec-arc-ring-circle {
-      position: absolute; inset: 0; border-radius: 9999px; border: 1.5px solid var(--arc-color, #14b8a6);
-      background: radial-gradient(circle, var(--arc-cone-mid, rgba(45, 212, 191, 0.24)) 0%, rgba(255, 255, 255, 0.42) 74%);
-      box-shadow: 0 0 16px -2px var(--arc-cone-top, rgba(45, 212, 191, 0.48)), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    html[data-theme="dark"] .exec-arc-ring-circle {
-      border-color: var(--arc-ring, rgba(94, 234, 212, 0.82));
-      background: radial-gradient(circle, var(--arc-cone-mid, rgba(45, 212, 191, 0.24)) 0%, rgba(255, 255, 255, 0.06) 72%);
-      box-shadow: 0 0 18px -2px var(--arc-cone-top, rgba(45, 212, 191, 0.55)), inset 0 0 10px var(--arc-cone-mid, rgba(45, 212, 191, 0.28));
-    }
-    .exec-arc-ring-holder.is-in-flight { opacity: 0.14; }
-    .exec-arc-ring-holder.is-in-flight .exec-arc-ring-circle { transform: scale(0.75); }
-    .exec-arc-dock.is-dragging .exec-arc-ring-circle { transform: scale(1.08); }
-    .exec-arc-icon-bloom { position: absolute; inset: -12px; border-radius: 9999px; background: radial-gradient(circle, var(--arc-cone-top, rgba(45, 212, 191, 0.36)) 0%, transparent 68%); filter: blur(8px); opacity: 0.85; pointer-events: none; }
-    .exec-arc-land-ripple { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--arc-color, #2dd4bf); opacity: 0; pointer-events: none; }
-    .exec-arc-land-ripple.is-pulsing { animation: execArcLand 0.54s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    @keyframes execArcLand { 0% { transform: scale(0.75); opacity: 0.95; } 100% { transform: scale(1.65); opacity: 0; } }
-    .exec-arc-btn {
-      position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-      padding: 7px 2px 2px; border: none; background: transparent; color: rgba(15, 23, 42, 0.62); cursor: pointer; outline: none;
-      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.72); transition: color 0.22s ease;
-    }
-    html[data-theme="dark"] .exec-arc-btn { color: rgba(226, 232, 240, 0.70); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55); }
-    .exec-arc-btn .arc-ico { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease; }
-    .exec-arc-btn .arc-lbl { font-size: 9.5px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
-    .exec-arc-btn.is-active { color: #0f172a; font-weight: 600; }
-    .exec-arc-btn.is-active .arc-ico { color: #0f172a; transform: scale(1.1); filter: drop-shadow(0 0 8px var(--arc-color, #2dd4bf)); }
-    html[data-theme="dark"] .exec-arc-btn.is-active { color: #ffffff; }
-    html[data-theme="dark"] .exec-arc-btn.is-active .arc-ico { color: #ffffff; filter: drop-shadow(0 0 8px var(--arc-color, #2dd4bf)); }
-    .ceramic-card.is-arc-focused {
-      border-color: rgba(94, 234, 212, 0.72) !important;
-      box-shadow: 0 0 0 2.5px rgba(94, 234, 212, 0.45), 0 24px 56px -22px rgba(15, 23, 42, 0.18) !important;
-    }
+    @keyframes rippleCore { 0% { transform: translate3d(-50%, -50%, 0) scale(0.08); opacity: 0.96; } 100% { transform: translate3d(-50%, -50%, 0) scale(2.85); opacity: 0; } }
 
-    @media (prefers-reduced-motion: reduce) {
-      .scroll-orb, .exec-arc-land-ripple.is-pulsing, .sw-spark-dot { animation: none !important; }
-    }
+    .screen-enter { animation: screenFadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes screenFadeUp { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+
+    #execToast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 16px); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.22s ease, transform 0.22s ease; }
+    #execToast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
     @media print {
-      body { background: #ffffff !important; color: #0f172a !important; padding: 12px !important; }
-      header, .no-print, #execToast, #execArcDockFloat, #scrollLightStage, #scrollProgressRail { display: none !important; }
-      .ceramic-card, .exec-hero-dark {
-        box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid;
-        -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
-      }
+      @page { size: A4 portrait; margin: 12mm; }
+      .no-print, #execToast { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .liquid-card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; page-break-inside: avoid; }
+      .study-section-box { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
     }
   </style>
 </head>
-<body class="px-3 sm:px-6 py-3 sm:py-6 pb-24 sm:pb-28 flex flex-col items-center gap-4 sm:gap-5">
+<body class="min-h-screen">
+  <div id="execRoot" class="relative z-10 flex-1 flex flex-col"></div>
 
-  <!-- TOP LUMINOUS SCROLL PROGRESS FILAMENT -->
-  <div id="scrollProgressRail" class="scroll-progress-rail" aria-hidden="true">
-    <div id="scrollProgressBeam" class="scroll-progress-beam"></div>
-  </div>
-
-  <!-- FIXED SCROLL-REACTIVE 3D AURORA & KINETIC LIGHT STAGE -->
-  <div id="scrollLightStage" class="scroll-light-stage" aria-hidden="true">
-    <div id="scrollOrbJade" class="scroll-orb scroll-orb-jade"></div>
-    <div id="scrollOrbGold" class="scroll-orb scroll-orb-gold"></div>
-    <div id="scrollOrbSky" class="scroll-orb scroll-orb-sky"></div>
-    <div id="scrollKineticWave" class="scroll-kinetic-wave"></div>
-  </div>
-
-  <!-- ========================================================================
-       1. FLOATING VISIONOS NAVIGATION BAR
-       ======================================================================== -->
-  <header class="w-full max-w-7xl floating-nav px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-3 z-40">
-    <div class="flex items-center gap-2 flex-wrap min-w-0">
-      <a id="backWelcomeLink" href="https://coerj.com/?view=cards" class="neu-btn text-xs font-display" style="color: var(--teal);">
-        🏠 <span data-i18n="backWelcome">หน้า Welcome</span>
-      </a>
-      <a id="backClassLink" href="./index.html" class="neu-btn text-xs font-display">
-        ← <span data-i18n="backClass">ห้องเรียน</span>
-      </a>
-      <div class="hidden lg:flex items-center gap-2 font-display text-xs pl-1">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>Organ Cloud <span style="color: var(--teal);">2.0</span> <span class="font-mono text-[10.5px]" style="color: var(--gold);">DASHBOARD</span></span>
-      </div>
-    </div>
-
-    <div class="flex items-center gap-2 flex-wrap">
-      <span id="liveSyncPill" class="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] px-3 py-1 rounded-full neu-inset" style="color: var(--teal);">
-        ● LIVE TELEMETRY
-      </span>
-      <a id="goAdminLink" href="./admin.html" class="neu-btn text-xs font-display" style="color: var(--gold);">
-        🛡️ <span class="hidden sm:inline" data-i18n="goAdmin">Admin Control</span>
-      </a>
-      <div id="langSwitch" data-lang="th" class="lang-pill" role="group" aria-label="Switch language">
-        <span class="lang-pill-thumb"></span>
-        <button type="button" data-set-lang="th" class="is-active">TH</button>
-        <button type="button" data-set-lang="en">EN</button>
-      </div>
-      <button id="themeBtn" type="button" class="sparkle-switch" aria-label="Toggle theme">
-        <span class="sw-aura" aria-hidden="true"></span>
-        <span class="sw-thumb" aria-hidden="true">
-          <span class="sw-icon-sun">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-          </span>
-          <span class="sw-icon-moon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-          </span>
-        </span>
-        <span class="sw-spark-layer" aria-hidden="true"></span>
-      </button>
-    </div>
-  </header>
-
-  <!-- ========================================================================
-       2. MAIN EXECUTIVE WORKSPACE (LIVE FIRESTORE • ZERO-PII)
-       ======================================================================== -->
-  <main class="relative z-10 w-full max-w-7xl space-y-5">
-
-    <!-- HERO COMMAND BANNER -->
-    <section class="exec-hero-dark px-6 py-5 sm:px-8 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="relative z-10 flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background: linear-gradient(145deg, rgba(255,255,255,0.20), rgba(94,234,212,0.14)); border: 1px solid rgba(255,255,255,0.34);">
-          <span class="font-mono text-sm text-teal-200">2.0</span>
-        </div>
-        <div>
-          <h1 class="vision-dashboard-title font-display text-2xl sm:text-4xl m-0 leading-none">
-            Organ Cloud 2.0 <span class="vision-gold-badge">DASHBOARD</span>
-          </h1>
-          <p class="font-mono text-[10px] text-teal-200/90 m-0 mt-1.5 uppercase tracking-wider">
-            RAJAVITHI HOSPITAL • 13 HEALTH REGIONS + GLOBAL • REAL-TIME FIRESTORE
-          </p>
-        </div>
-      </div>
-
-      <div class="no-print relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
-        <button id="btnAiExecBrief" type="button" class="cta-teal text-xs sm:text-sm">
-          <span>🧠</span><span data-i18n="aiBriefBtn">สรุปบทวิเคราะห์ผู้บริหาร (Gemini 4)</span>
-        </button>
-        <button id="btnExportExecCsv" type="button" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/22 text-white text-xs font-display cursor-pointer transition">
-          📥 <span data-i18n="exportCsv">ส่งออก CSV</span>
-        </button>
-        <button id="btnPrintExec" type="button" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/22 text-white text-xs font-display cursor-pointer transition">
-          🖨️ <span data-i18n="printReport">พิมพ์รายงาน</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- AI EXECUTIVE BRIEFING DRAWER -->
-    <section id="aiBriefCard" class="hidden ceramic-card p-5 sm:p-6 space-y-3 border-teal-500/35">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 to-sky-600 text-white inline-flex items-center justify-center text-sm">🧠</span>
-          <div>
-            <span class="font-mono text-[10px] uppercase block" style="color: var(--teal);">GEMINI 4 HYDROGEN • EXECUTIVE POLICY BRIEF</span>
-            <h2 class="font-display text-sm sm:text-base m-0" data-i18n="aiBriefTitle">บทวิเคราะห์เชิงยุทธศาสตร์สำหรับผู้บริหาร</h2>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="btnCopyBrief" type="button" class="neu-btn !min-h-[34px] !py-1 !px-3 text-[11px] font-display" style="color: var(--teal);">
-            📋 <span data-i18n="copyBrief">คัดลอก</span>
-          </button>
-          <button id="btnCloseBrief" type="button" class="neu-btn !min-h-[34px] !w-[34px] !p-0 text-xs">✕</button>
-        </div>
-      </div>
-      <div id="aiBriefBody" class="neu-inset p-4 text-xs sm:text-sm leading-relaxed space-y-2" style="color: var(--sub);"></div>
-    </section>
-
-    <!-- COHORT FILTER BAR -->
-    <section class="no-print flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2 overflow-x-auto pb-1" id="cohortFilterBar">
-        <button type="button" data-cohort="all" class="filter-chip is-active" data-i18n="fltAll">🌐 ทั้งหมด (13 เขต + สากล)</button>
-        <button type="button" data-cohort="thai" class="filter-chip" data-i18n="fltThai">🇹🇭 บุคลากรไทย (13 เขตสุขภาพ)</button>
-        <button type="button" data-cohort="intl" class="filter-chip" data-i18n="fltIntl">🌍 ผู้เรียนนานาชาติ (INT-2027)</button>
-        <button type="button" data-cohort="onsite" class="filter-chip" data-i18n="fltOnsite">🎫 เทียบโอน Onsite / MDT</button>
-      </div>
-      <span id="lastUpdatedStamp" class="font-mono text-[11px]" style="color: var(--muted);"></span>
-    </section>
-
-    <!-- 5 EXECUTIVE KPI CARDS -->
-    <section id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5"></section>
-
-    <!-- ROW 1: WEBGPU LIVING THAILAND 3D RELIEF MAP + 13 HEALTH REGIONS -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-
-      <!-- LEFT 6 COLS: WEBGPU LIVING THAILAND 3D RELIEF -->
-      <article id="execMapCard" class="lg:col-span-6 ceramic-card p-4 sm:p-5 flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div>
-            <span class="font-mono text-[10px] uppercase block" style="color: var(--teal);">LIVING THAILAND • 3D TOPOGRAPHIC RELIEF</span>
-            <h2 class="font-display text-base sm:text-lg m-0" data-i18n="mapTitle">แผนที่ประเทศไทย 3 มิติ (13 เขตสุขภาพ &amp; สากล)</h2>
-          </div>
-          <span id="regionFocusBadge" class="font-mono text-[10.5px] px-3 py-1 rounded-full neu-inset" style="color: var(--sky);"></span>
-        </div>
-
-        <div id="thGpuStage" class="th-gpu-stage flex-1">
-          <canvas id="thTerrainCanvas" class="th-gpu-canvas"></canvas>
-          <canvas id="thOverlayCanvas" class="th-gpu-canvas"></canvas>
-
-          <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-            <span id="gpuBackendPill" class="th-hud-pill pointer-events-auto">
-              <span class="w-2 h-2 rounded-full bg-teal-300 shadow-[0_0_8px_#5eead4]"></span>
-              <span>⚡ INITIALIZING GPU...</span>
-            </span>
-            <div class="flex items-center gap-1.5 pointer-events-auto">
-              <button type="button" data-map-mood="dawn" class="th-mood-btn is-active" data-i18n="moodDawn">🌅 อรุณรุ่ง</button>
-              <button type="button" data-map-mood="night" class="th-mood-btn" data-i18n="moodNight">🌌 ยามค่ำคืน</button>
-            </div>
-          </div>
-
-          <div id="thHoverCard" class="th-hover-card"></div>
-
-          <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-            <span class="th-hud-pill text-[9.5px] text-amber-100/95">
-              <span>🧭</span>
-              <span data-i18n="mapAtmosphereHint">เลื่อนเมาส์เอียงมุมมอง 3 มิติ • แตะจุดเขต 1–13 เพื่อเจาะลึก</span>
-            </span>
-            <span class="th-hud-pill text-[9.5px] text-teal-200">ANDAMAN • GULF OF THAILAND</span>
-          </div>
-        </div>
-      </article>
-
-      <!-- RIGHT 6 COLS: 13 HEALTH REGIONS + MDT DONUT + MONTHLY VELOCITY -->
-      <div class="lg:col-span-6 flex flex-col gap-4 sm:gap-5">
-        <article id="execRegionsCard" class="ceramic-card p-5 sm:p-6 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-mono text-[10px] uppercase block" style="color: var(--teal);">NATIONAL COVERAGE • 13 HEALTH REGIONS + INTL</span>
-              <h2 class="font-display text-base sm:text-lg m-0" data-i18n="regTitle">การกระจายตัวผู้เรียนรายเขตสุขภาพ</h2>
-            </div>
-            <span id="dataSourceTag" class="font-mono text-[10px]" style="color: var(--gold);">FIRESTORE LIVE</span>
-          </div>
-          <div id="regionBarsHost" class="space-y-1.5 max-h-[250px] overflow-y-auto pr-1"></div>
-        </article>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 flex-1">
-          <article class="ceramic-card p-5 space-y-3 flex flex-col justify-between">
-            <div>
-              <span class="font-mono text-[10px] uppercase block" style="color: var(--rose);">MULTIDISCIPLINARY MIX</span>
-              <h2 class="font-display text-sm sm:text-base m-0" data-i18n="roleTitle">สัดส่วนบุคลากรสหวิชาชีพ (MDT)</h2>
-            </div>
-            <div class="flex items-center gap-3">
-              <div id="roleDonutHost" class="shrink-0"></div>
-              <div id="roleLegendHost" class="space-y-2 text-[11.5px] flex-1 min-w-0"></div>
-            </div>
-          </article>
-
-          <article class="ceramic-card p-5 space-y-3 flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <span class="font-mono text-[10px] uppercase block" style="color: var(--sky);">VELOCITY • 6 MO</span>
-                <h2 class="font-display text-sm sm:text-base m-0" data-i18n="trendTitle">แนวโน้มผู้สำเร็จหลักสูตร</h2>
-              </div>
-              <span id="trendDeltaPill" class="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-emerald-500/15" style="color: var(--teal);">0</span>
-            </div>
-            <div id="trendChartHost" class="neu-inset p-2.5"></div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ROW 2: AI SKILL LAB (NICHA 3D OSCE) 5-AXIS + CLINICAL IMPACT + TOP HOSPITALS -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-      <article id="execOsceCard" class="lg:col-span-5 ceramic-card p-5 sm:p-6 space-y-4">
-        <div>
-          <span class="font-mono text-[10px] uppercase block" style="color: var(--teal);">3D AI SKILL LAB • NICHA CASE OSCE</span>
-          <h2 class="font-display text-base sm:text-lg m-0" data-i18n="radarTitle">ค่าเฉลี่ยสมรรถนะการสื่อสาร 5 แกน</h2>
-        </div>
-        <div id="osceRadarHost" class="py-1"></div>
-        <div id="osceAxisBarsHost" class="space-y-2 text-xs"></div>
-      </article>
-
-      <div class="lg:col-span-7 space-y-4 sm:space-y-5 flex flex-col">
-        <article class="ceramic-card p-5 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-mono text-[10px] uppercase block" style="color: var(--gold);">CLINICAL IMPACT • SELF-EFFICACY &amp; OUTCOMES</span>
-              <h2 class="font-display text-base sm:text-lg m-0" data-i18n="impactTitle">ประสิทธิผลทางคลินิก: ความมั่นใจก่อน–หลังฝึก &amp; ผลตัดสินใจครอบครัว</h2>
-            </div>
-            <span id="confidenceDeltaBadge" class="font-mono text-xs px-3 py-1 rounded-full bg-emerald-500/15" style="color: var(--teal);"></span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="neu-inset p-4 space-y-3">
-              <div class="text-xs font-display" style="color: var(--sub);" data-i18n="effTitle">คะแนนความมั่นใจเฉลี่ย (เต็ม 5.0)</div>
-              <div id="efficacyBarsHost" class="space-y-2.5"></div>
-            </div>
-            <div class="neu-inset p-4 space-y-3">
-              <div class="text-xs font-display" style="color: var(--sub);" data-i18n="outcomeTitle">ผลลัพธ์การสื่อสารเคสคุณฌิชา</div>
-              <div id="outcomeBarsHost" class="space-y-2.5"></div>
-            </div>
-          </div>
-        </article>
-
-        <article id="execHospCard" class="ceramic-card p-5 sm:p-6 space-y-3 flex-1">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="font-mono text-[10px] uppercase block" style="color: var(--violet);">NETWORK LEADERBOARD</span>
-              <h2 class="font-display text-base m-0" data-i18n="topHospTitle">โรงพยาบาลและสถาบันเครือข่ายที่ส่งบุคลากรสูงสุด</h2>
-            </div>
-            <span class="font-mono text-[10.5px]" style="color: var(--muted);">TOP 6</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-400/20 font-mono text-[10px] uppercase" style="color: var(--muted);">
-                  <th class="py-2 pr-2" data-i18n="colOrg">โรงพยาบาล / สถาบัน</th>
-                  <th class="py-2 px-2" data-i18n="colReg">เขต / ประเทศ</th>
-                  <th class="py-2 px-2 text-right" data-i18n="colLearners">ผู้เรียน</th>
-                  <th class="py-2 pl-2 text-right" data-i18n="colPass">ผ่านเกณฑ์</th>
-                </tr>
-              </thead>
-              <tbody id="topHospBody" class="divide-y divide-slate-400/15"></tbody>
-            </table>
-          </div>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <footer class="relative z-10 text-center text-[11px] max-w-2xl pb-4 px-2" style="color: var(--muted);" data-i18n="footerNote">
-    © 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • Organ Cloud 2.0 DASHBOARD • Live Firestore Telemetry (PDPA Compliant)
-  </footer>
-
-  <!-- Floating Liquid Glass Parabolic ARC Light-Jump Dock (5 Executive Sections) -->
-  <nav id="execArcDockFloat" class="exec-arc-float no-print" aria-label="แถบนำทางลัด Organ Cloud 2.0 DASHBOARD">
-    <svg id="execArcFlightSvg" class="exec-arc-flight-svg" aria-hidden="true">
-      <defs>
-        <filter id="execArcTrailGlow" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="3.2" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-      <path id="execArcTrailHalo" d="" fill="none" stroke="var(--arc-color, #2dd4bf)" stroke-width="5.5" stroke-linecap="round" opacity="0" filter="url(#execArcTrailGlow)" />
-      <path id="execArcTrailCore" d="" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0" />
-    </svg>
-    <div id="execArcOrb" class="exec-arc-orb" aria-hidden="true"></div>
-    <div id="execArcDock" class="exec-arc-dock" role="tablist">
-      <div id="execArcRingHolder" class="exec-arc-ring-holder" aria-hidden="true">
-        <div class="exec-arc-icon-bloom"></div>
-        <div class="exec-arc-ring-circle"></div>
-        <div id="execArcLandRipple" class="exec-arc-land-ripple"></div>
-      </div>
-
-      <button type="button" class="exec-arc-btn is-active" data-exec-arc="0" role="tab" aria-selected="true">
-        <span class="arc-ico">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" />
-            <rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" />
-          </svg>
-        </span>
-        <span class="arc-lbl">KPIs</span>
-      </button>
-
-      <button type="button" class="exec-arc-btn" data-exec-arc="1" role="tab" aria-selected="false">
-        <span class="arc-ico">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
-            <line x1="9" y1="3" x2="9" y2="18" /><line x1="15" y1="6" x2="15" y2="21" />
-          </svg>
-        </span>
-        <span class="arc-lbl">3D Map</span>
-      </button>
-
-      <button type="button" class="exec-arc-btn" data-exec-arc="2" role="tab" aria-selected="false">
-        <span class="arc-ico">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
-          </svg>
-        </span>
-        <span class="arc-lbl">Regions</span>
-      </button>
-
-      <button type="button" class="exec-arc-btn" data-exec-arc="3" role="tab" aria-selected="false">
-        <span class="arc-ico">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z" />
-          </svg>
-        </span>
-        <span class="arc-lbl">AI Lab</span>
-      </button>
-
-      <button type="button" class="exec-arc-btn" data-exec-arc="4" role="tab" aria-selected="false">
-        <span class="arc-ico">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 21h18" /><path d="M5 21V7l7-4 7 4v14" /><path d="M9 21v-6h6v6" />
-          </svg>
-        </span>
-        <span class="arc-lbl">Network</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Floating Toast (Zero alert()/confirm()) -->
-  <div id="execToast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300">
-    <div class="ceramic-card px-5 py-2.5 rounded-full text-xs font-display" style="color: var(--teal);">
+  <!-- FLOATING TOAST (ZERO alert() / confirm()) -->
+  <div id="execToast" role="status" aria-live="polite">
+    <div class="neu-pill px-5 py-2.5 text-xs font-medium" style="color:var(--ocean-primary);">
       <span id="execToastText"></span>
     </div>
   </div>
 
-  <!-- ========================================================================
-       3. EXECUTIVE DASHBOARD RUNTIME (FIRESTORE LIVE + WEBGPU 3D + SCROLL LIGHTS)
-       ======================================================================== -->
+  <!-- Tactile Sound FX & AI Master Ultra 7.0 -->
+  <script src="./keynote-sound-fx.js?v=2027262" defer></script>
+  <script src="./clinical-mentor-master.js?v=2027262" defer></script>
+
   <script>
     (function () {
       'use strict';
 
-      var APP_ID = 'rjcloud-organ-2027';
-      var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
-      var WELCOME_PORTAL_URL = 'https://coerj.com/';
-      var FB_CONFIG = {
+      var FIRESTORE_APP_ID = 'rjcloud-organ-2027';
+      var FIRESTORE_CONFIG = {
         apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
         authDomain: 'rj-cloud-organ.firebaseapp.com',
         projectId: 'rj-cloud-organ',
@@ -809,1336 +306,455 @@
         appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
       };
 
-      var IS_REAL_HOST =
-        (location.protocol === 'https:' || location.protocol === 'http:') &&
-        location.origin !== 'null' &&
-        !/(googleusercontent|usercontent\.goog|webcontainer|stackblitz|sandbox|srcdoc|blob:)/i.test(location.href);
-
-      // ======================================================================
-      // A. GEOGRAPHIC THAILAND POLYGON & 13 HEALTH REGION NODES
-      // ======================================================================
-      var LON_MIN = 97.1, LON_MAX = 105.9, LAT_MIN = 5.2, LAT_MAX = 20.8;
-      function geoToUV(lat, lon) {
-        return [
-          0.08 + ((lon - LON_MIN) / (LON_MAX - LON_MIN)) * 0.84,
-          0.04 + ((LAT_MAX - lat) / (LAT_MAX - LAT_MIN)) * 0.92
-        ];
-      }
-
-      var TH_MAINLAND_UV = [
-        [20.46, 99.88], [20.36, 100.12], [20.22, 100.46], [19.86, 100.52],
-        [19.58, 101.24], [19.05, 101.28], [18.42, 101.26], [17.75, 101.08],
-        [17.88, 101.66], [18.08, 102.24], [17.92, 102.75], [18.38, 103.65],
-        [18.18, 104.22], [17.42, 104.78], [16.54, 104.74], [16.02, 105.28],
-        [15.32, 105.62], [14.68, 105.45], [14.32, 105.02], [14.36, 104.12],
-        [14.28, 103.32], [14.12, 102.72], [13.68, 102.56], [13.10, 102.42],
-        [12.75, 102.54], [12.15, 102.78], [11.65, 102.92], [11.98, 102.45],
-        [12.34, 102.18], [12.66, 101.26], [12.65, 100.90], [13.28, 100.92],
-        [13.52, 100.62], [13.52, 100.14], [13.06, 100.04], [12.56, 99.96],
-        [11.82, 99.82], [11.12, 99.54], [10.48, 99.22], [9.82, 99.16],
-        [9.22, 99.32],  [9.28, 99.84],  [8.68, 100.02], [8.35, 100.22],
-        [7.78, 100.38], [7.22, 100.60], [6.88, 101.26], [6.48, 101.84],
-        [6.22, 102.09], [5.80, 101.82], [5.62, 101.14], [6.18, 100.96],
-        [6.44, 100.42], [6.42, 100.12], [6.85, 99.78],  [7.32, 99.52],
-        [7.88, 99.04],  [8.15, 98.78],  [8.24, 98.30],  [8.88, 98.26],
-        [9.56, 98.48],  [9.98, 98.60],  [10.65, 98.86], [11.42, 99.42],
-        [12.22, 99.46], [12.92, 99.24], [13.56, 99.18], [14.32, 98.86],
-        [15.28, 98.36], [16.06, 98.74], [16.72, 98.54], [17.46, 98.08],
-        [18.14, 97.72], [18.58, 97.36], [19.22, 97.86], [19.72, 98.18],
-        [19.95, 99.04], [20.18, 99.38]
-      ].map(function (p) { return geoToUV(p[0], p[1]); });
-
-      var TH_ISLANDS_UV = [
-        { uv: geoToUV(7.94, 98.34), rx: 0.011, ry: 0.015 },
-        { uv: geoToUV(9.51, 100.01), rx: 0.010, ry: 0.008 }
+      var REGIONS = [
+        { id: 'BKK',   th: 'เขต 13 (กทม. / กรมการแพทย์)', en: 'Region 13 (Bangkok / DMS)' },
+        { id: 'R1',    th: 'เขตสุขภาพที่ 1 (เชียงใหม่)',   en: 'Health Region 1 (North Upper)' },
+        { id: 'R2',    th: 'เขตสุขภาพที่ 2 (พิษณุโลก)',    en: 'Health Region 2 (North Lower)' },
+        { id: 'R3',    th: 'เขตสุขภาพที่ 3 (นครสวรรค์)',   en: 'Health Region 3 (Upper Central)' },
+        { id: 'R4',    th: 'เขตสุขภาพที่ 4 (สระบุรี)',     en: 'Health Region 4 (Central)' },
+        { id: 'R5',    th: 'เขตสุขภาพที่ 5 (ราชบุรี)',     en: 'Health Region 5 (West)' },
+        { id: 'R6',    th: 'เขตสุขภาพที่ 6 (ชลบุรี)',      en: 'Health Region 6 (East)' },
+        { id: 'R7',    th: 'เขตสุขภาพที่ 7 (ขอนแก่น)',     en: 'Health Region 7 (NE Central)' },
+        { id: 'R8',    th: 'เขตสุขภาพที่ 8 (อุดรธานี)',    en: 'Health Region 8 (NE Upper)' },
+        { id: 'R9',    th: 'เขตสุขภาพที่ 9 (นครราชสีมา)',  en: 'Health Region 9 (NE Lower)' },
+        { id: 'R10',   th: 'เขตสุขภาพที่ 10 (อุบลราชธานี)', en: 'Health Region 10 (Far East NE)' },
+        { id: 'R11',   th: 'เขตสุขภาพที่ 11 (นครศรีฯ)',    en: 'Health Region 11 (South Upper)' },
+        { id: 'R12',   th: 'เขตสุขภาพที่ 12 (สงขลา)',      en: 'Health Region 12 (South Lower)' },
+        { id: 'OTHER', th: 'เครือข่ายอื่นๆ / นานาชาติ',    en: 'Other / International' }
       ];
-      var CHAO_PHRAYA_UV = [[15.70,100.13],[15.18,100.14],[14.68,100.42],[14.35,100.56],[13.98,100.52],[13.75,100.50],[13.52,100.58]].map(function (p) { return geoToUV(p[0], p[1]); });
-      var PING_NAN_UV = [[18.78,98.98],[17.80,99.06],[16.86,99.14],[16.18,99.64],[15.70,100.13]].map(function (p) { return geoToUV(p[0], p[1]); });
 
-      var REGION_GEO_NODES = [
-        { id: 'R1',   sumKey: 'R1',   key: 'เขตสุขภาพที่ 1',             lat: 18.79, lon: 98.98,  th: 'เขต 1 (เชียงใหม่ • เหนือตอนบน)',    en: 'Region 1 (Chiang Mai)' },
-        { id: 'R2',   sumKey: 'R2',   key: 'เขตสุขภาพที่ 2',             lat: 16.82, lon: 100.26, th: 'เขต 2 (พิษณุโลก • เหนือตอนล่าง)',   en: 'Region 2 (Phitsanulok)' },
-        { id: 'R3',   sumKey: 'R3',   key: 'เขตสุขภาพที่ 3',             lat: 15.70, lon: 100.13, th: 'เขต 3 (นครสวรรค์ • กลางตอนบน)',     en: 'Region 3 (Nakhon Sawan)' },
-        { id: 'R4',   sumKey: 'R4',   key: 'เขตสุขภาพที่ 4',             lat: 14.53, lon: 100.91, th: 'เขต 4 (สระบุรี • ปริมณฑลตอนบน)',    en: 'Region 4 (Saraburi)' },
-        { id: 'R5',   sumKey: 'R5',   key: 'เขตสุขภาพที่ 5',             lat: 13.54, lon: 99.81,  th: 'เขต 5 (ราชบุรี • ตะวันตก)',         en: 'Region 5 (Ratchaburi)' },
-        { id: 'R6',   sumKey: 'R6',   key: 'เขตสุขภาพที่ 6',             lat: 13.36, lon: 101.08, th: 'เขต 6 (ชลบุรี • ตะวันออก)',         en: 'Region 6 (Chonburi)' },
-        { id: 'R7',   sumKey: 'R7',   key: 'เขตสุขภาพที่ 7',             lat: 16.44, lon: 102.83, th: 'เขต 7 (ขอนแก่น • อีสานกลาง)',       en: 'Region 7 (Khon Kaen)' },
-        { id: 'R8',   sumKey: 'R8',   key: 'เขตสุขภาพที่ 8',             lat: 17.41, lon: 102.79, th: 'เขต 8 (อุดรธานี • อีสานบน)',        en: 'Region 8 (Udon Thani)' },
-        { id: 'R9',   sumKey: 'R9',   key: 'เขตสุขภาพที่ 9',             lat: 14.97, lon: 102.10, th: 'เขต 9 (โคราช • นครชัยบุรินทร์)',    en: 'Region 9 (Korat)' },
-        { id: 'R10',  sumKey: 'R10',  key: 'เขตสุขภาพที่ 10',            lat: 15.23, lon: 104.86, th: 'เขต 10 (อุบลราชธานี • อีสานล่าง)',  en: 'Region 10 (Ubon)' },
-        { id: 'R11',  sumKey: 'R11',  key: 'เขตสุขภาพที่ 11',            lat: 9.14,  lon: 99.33,  th: 'เขต 11 (สุราษฎร์ฯ • ใต้ตอนบน)',     en: 'Region 11 (Surat Thani)' },
-        { id: 'R12',  sumKey: 'R12',  key: 'เขตสุขภาพที่ 12',            lat: 7.01,  lon: 100.47, th: 'เขต 12 (หาดใหญ่ • ใต้ตอนล่าง)',     en: 'Region 12 (Hat Yai)' },
-        { id: 'R13',  sumKey: 'BKK',  key: 'เขตสุขภาพที่ 13 (กรุงเทพฯ)', lat: 13.76, lon: 100.54, th: 'เขต 13 (กทม. • ศูนย์ฯ รพ.ราชวิถี)', en: 'Region 13 (Bangkok • Rajavithi)' },
-        { id: 'INTL', sumKey: 'INTL', key: 'International',              lat: 8.95,  lon: 103.65, th: 'เครือข่ายนานาชาติ (INT-2027)',      en: 'International Hub (INT-2027)' }
-      ].map(function (n) {
-        var uv = geoToUV(n.lat, n.lon);
-        n.u = uv[0]; n.v = uv[1];
-        return n;
-      });
+      var OSCE_AXES = [
+        { key: 'empathy',    th: '1. ความเห็นอกเห็นใจ (Empathy)',        en: '1. Empathetic Validation' },
+        { key: 'clarity',    th: '2. ความชัดเจนคลินิก (Clarity)',        en: '2. Clinical Clarity' },
+        { key: 'decoupling', th: '3. แยกแจ้งข่าว–บริจาค (Decoupling)',   en: '3. SPIKES & Decoupling' },
+        { key: 'ethics',     th: '4. จริยธรรมและโปร่งใส (Ethics)',       en: '4. Ethics & Dignity' },
+        { key: 'autonomy',   th: '5. เคารพสิทธิ์ครอบครัว (Autonomy)',    en: '5. Family Autonomy' }
+      ];
 
-      // ======================================================================
-      // B. WEBGPU WGSL LIVING THAILAND 3D RELIEF ENGINE (WITH 2.5D FALLBACK)
-      // ======================================================================
-      function buildThailandHeightfieldData(W, H) {
-        var data = new Uint8Array(W * H * 4), nPoly = TH_MAINLAND_UV.length;
-        function inPoly(u, v) {
-          var inside = false;
-          for (var i = 0, j = nPoly - 1; i < nPoly; j = i++) {
-            var xi = TH_MAINLAND_UV[i][0], yi = TH_MAINLAND_UV[i][1], xj = TH_MAINLAND_UV[j][0], yj = TH_MAINLAND_UV[j][1];
-            if (((yi > v) !== (yj > v)) && (u < ((xj - xi) * (v - yi)) / ((yj - yi) || 1e-6) + xi)) inside = !inside;
-          }
-          if (!inside) {
-            for (var k = 0; k < TH_ISLANDS_UV.length; k++) {
-              var isl = TH_ISLANDS_UV[k];
-              if (Math.pow((u - isl.uv[0]) / isl.rx, 2) + Math.pow((v - isl.uv[1]) / isl.ry, 2) <= 1) return true;
-            }
-          }
-          return inside;
-        }
-        function coastDist(u, v) {
-          var md = 999;
-          for (var i = 0, j = nPoly - 1; i < nPoly; j = i++) {
-            var x1 = TH_MAINLAND_UV[j][0], y1 = TH_MAINLAND_UV[j][1], x2 = TH_MAINLAND_UV[i][0], y2 = TH_MAINLAND_UV[i][1];
-            var dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy || 1e-6;
-            var t = Math.max(0, Math.min(1, ((u - x1) * dx + (v - y1) * dy) / len2));
-            var d2 = Math.pow(u - (x1 + t * dx), 2) + Math.pow(v - (y1 + t * dy), 2);
-            if (d2 < md) md = d2;
-          }
-          return Math.sqrt(md);
-        }
-        var peaks = [
-          { u: 0.25, v: 0.14, r: 0.13, h: 0.96 }, { u: 0.36, v: 0.13, r: 0.11, h: 0.84 },
-          { u: 0.24, v: 0.26, r: 0.09, h: 0.72 }, { u: 0.45, v: 0.26, r: 0.08, h: 0.68 },
-          { u: 0.29, v: 0.44, r: 0.07, h: 0.65 }, { u: 0.56, v: 0.36, r: 0.12, h: 0.44 },
-          { u: 0.74, v: 0.29, r: 0.14, h: 0.36 }, { u: 0.33, v: 0.76, r: 0.06, h: 0.62 },
-          { u: 0.42, v: 0.89, r: 0.06, h: 0.66 }
-        ];
-        function hN(x, y) { var s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
-        function sN(x, y) {
-          var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-          var ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-          var a = hN(ix, iy), b = hN(ix + 1, iy), c = hN(ix, iy + 1), d = hN(ix + 1, iy + 1);
-          return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
-        }
-        for (var y = 0; y < H; y++) {
-          var v = (y + 0.5) / H;
-          for (var x = 0; x < W; x++) {
-            var u = (x + 0.5) / W, inside = inPoly(u, v), dist = coastDist(u, v), idx = (y * W + x) * 4;
-            var landMask = Math.max(0, Math.min(1, 0.5 + (inside ? dist : -dist) * 140));
-            var elev = 0;
-            if (landMask > 0.01) {
-              var ridge = 0;
-              for (var m = 0; m < peaks.length; m++) {
-                var pk = peaks[m], du = u - pk.u, dv = (v - pk.v) * 1.2, d2 = (du * du + dv * dv) / (pk.r * pk.r);
-                if (d2 < 3.5) ridge += pk.h * Math.exp(-d2 * 1.35);
-              }
-              var plain = 1.0 - 0.65 * Math.exp(-(((u - 0.42) * (u - 0.42) + (v - 0.44) * (v - 0.44)) / 0.014));
-              elev = Math.max(0, Math.min(1, (Math.min(0.24, dist * 4.5) + ridge * plain * (0.62 + 0.50 * sN(u * 24, v * 32))) * landMask));
-            }
-            var shallow = inside ? 1.0 : Math.exp(-dist * 15.5);
-            var city = 0;
-            for (var n = 0; n < REGION_GEO_NODES.length; n++) {
-              var nd = REGION_GEO_NODES[n]; if (nd.id === 'INTL') continue;
-              var rad = nd.id === 'R13' ? 0.052 : 0.028;
-              city += (nd.id === 'R13' ? 1.0 : 0.68) * Math.exp(-((u - nd.u) * (u - nd.u) + Math.pow((v - nd.v) * 1.25, 2)) / (rad * rad));
-            }
-            data[idx] = Math.round(landMask * 255); data[idx + 1] = Math.round(elev * 255);
-            data[idx + 2] = Math.round(Math.max(0, Math.min(1, shallow)) * 255);
-            data[idx + 3] = Math.round(Math.max(0, Math.min(1, city * landMask)) * 255);
-          }
-        }
-        return data;
-      }
-
-      var WGSL_THAILAND_SHADER = `
-        struct U { time: f32, mood: f32, tiltX: f32, tiltY: f32, focusU: f32, focusV: f32, hasFocus: f32, aspect: f32 };
-        @group(0) @binding(0) var<uniform> u: U;
-        @group(0) @binding(1) var mapTex: texture_2d<f32>;
-        @group(0) @binding(2) var mapSamp: sampler;
-        struct V { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32> };
-        @vertex fn vs_main(@builtin(vertex_index) vid: u32) -> V {
-          var pts = array<vec2<f32>,6>(vec2<f32>(-1.,-1.),vec2<f32>(1.,-1.),vec2<f32>(-1.,1.),vec2<f32>(-1.,1.),vec2<f32>(1.,-1.),vec2<f32>(1.,1.));
-          var o: V; let p = pts[vid]; o.pos = vec4<f32>(p,0.,1.); o.uv = vec2<f32>(p.x*0.5+0.5, 0.5-p.y*0.5); return o;
-        }
-        fn h2(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(127.1,311.7)))*43758.5453); }
-        fn n2(p: vec2<f32>) -> f32 {
-          let i = floor(p); let f = fract(p); let u2 = f*f*(3.-2.*f);
-          return mix(mix(h2(i),h2(i+vec2<f32>(1.,0.)),u2.x),mix(h2(i+vec2<f32>(0.,1.)),h2(i+vec2<f32>(1.,1.)),u2.x),u2.y);
-        }
-        fn fbm(p: vec2<f32>) -> f32 {
-          var v=0.; var a=0.5; var q=p;
-          for (var i=0;i<4;i++) { v+=a*n2(q); q=q*2.04+vec2<f32>(1.7,9.2); a*=0.5; }
-          return v;
-        }
-        @fragment fn fs_main(in: V) -> @location(0) vec4<f32> {
-          let c = in.uv - vec2<f32>(0.5,0.5);
-          let uv = vec2<f32>(0.5,0.5) + c*(1.+c.y*u.tiltY*0.13+c.x*u.tiltX*0.11) + vec2<f32>(u.tiltX*0.014, u.tiltY*0.014);
-          let s = textureSample(mapTex, mapSamp, clamp(uv, vec2<f32>(0.002), vec2<f32>(0.998)));
-          let land=s.r; let elev=s.g; let shallow=s.b; let city=s.a;
-          let eps = vec2<f32>(1./256., 1./384.);
-          let eL=textureSample(mapTex,mapSamp,clamp(uv-vec2<f32>(eps.x,0.),vec2<f32>(0.),vec2<f32>(1.))).g;
-          let eR=textureSample(mapTex,mapSamp,clamp(uv+vec2<f32>(eps.x,0.),vec2<f32>(0.),vec2<f32>(1.))).g;
-          let eU=textureSample(mapTex,mapSamp,clamp(uv-vec2<f32>(0.,eps.y),vec2<f32>(0.),vec2<f32>(1.))).g;
-          let eD=textureSample(mapTex,mapSamp,clamp(uv+vec2<f32>(0.,eps.y),vec2<f32>(0.),vec2<f32>(1.))).g;
-          let nrm = normalize(vec3<f32>((eL-eR)*4.2, (eU-eD)*4.2, 1.0));
-          let wave = fbm(uv*vec2<f32>(18.,26.) + vec2<f32>(u.time*0.08, -u.time*0.05));
-          let shim = pow(max(0., sin(uv.x*50.+u.time*0.7+wave*5.)*cos(uv.y*42.-u.time*0.5)), 6.);
-          let dawnSea = mix(vec3<f32>(0.04,0.12,0.22), vec3<f32>(0.07,0.40,0.46), pow(shallow,1.35)) + vec3<f32>(0.98,0.85,0.65)*shim*(0.13+shallow*0.16) + vec3<f32>(0.96,0.64,0.54)*exp(-length(uv-vec2<f32>(0.88,0.24))*2.1)*0.20;
-          let diff = max(0., dot(nrm, normalize(vec3<f32>(0.74,-0.32,0.58))));
-          let rim = pow(1.-max(0., nrm.z), 2.2);
-          var dawnLand = mix(vec3<f32>(0.11,0.42,0.36), vec3<f32>(0.07,0.29,0.25), smoothstep(0.18,0.55,elev));
-          dawnLand = mix(dawnLand, vec3<f32>(0.86,0.72,0.45), smoothstep(0.54,0.92,elev)*(0.45+0.55*diff));
-          dawnLand = dawnLand*(0.58+0.68*diff) + vec3<f32>(1.0,0.90,0.68)*rim*0.36;
-          let nightSea = mix(vec3<f32>(0.02,0.05,0.11), vec3<f32>(0.05,0.17,0.27), pow(shallow,1.8)) + vec3<f32>(0.36,0.82,0.90)*shim*0.07;
-          let nightLand = vec3<f32>(0.05,0.11,0.18)*(0.74+0.55*diff) + vec3<f32>(0.26,0.76,0.72)*rim*0.20 + vec3<f32>(1.0,0.84,0.48)*pow(city,1.35)*1.15*(0.88+0.12*sin(u.time*2.2+uv.x*16.)) + vec3<f32>(0.37,0.92,0.83)*pow(city,2.2)*0.45;
-          var col = mix(mix(dawnSea,nightSea,u.mood), mix(dawnLand,nightLand,u.mood), smoothstep(0.40,0.60,land));
-          let edge = smoothstep(0.20,0.50,land)*(1.-smoothstep(0.50,0.82,land));
-          col += mix(vec3<f32>(0.98,0.93,0.80), vec3<f32>(0.37,0.92,0.83), u.mood)*edge*0.54;
-          if (u.hasFocus > 0.5) {
-            let fd = length((uv - vec2<f32>(u.focusU, u.focusV))*vec2<f32>(u.aspect, 1.));
-            col += vec3<f32>(0.99,0.88,0.52)*exp(-fd*fd*42.)*0.24;
-          }
-          return vec4<f32>(col * clamp(1.-dot(c*1.12,c*1.12)*0.45, 0.56, 1.05), 1.);
-        }
-      `;
-
-      function createLivingThailandMapEngine(opts) {
-        var stageEl = opts.stageEl, terrainCv = opts.terrainCv, overlayCv = opts.overlayCv;
-        var badgeEl = opts.badgeEl, hoverCardEl = opts.hoverCardEl;
-        var onPickRegion = opts.onPickRegion, getRegionMetricsMap = opts.getRegionMetricsMap, getLang = opts.getLang;
-
-        var TEX_W = 256, TEX_H = 384;
-        var heightData = buildThailandHeightfieldData(TEX_W, TEX_H);
-
-        var st = {
-          moodTarget: 0, moodCur: 0, tiltX: 0, tiltY: 0, targetTiltX: 0, targetTiltY: 0,
-          selectedKey: '', hoveredNode: null, backend: 'init',
-          gpuDevice: null, gpuCtx: null, gpuPipeline: null, gpuBindGroup: null, gpuUniformBuf: null,
-          fallbackOff: null, fallbackMood: -1, W: 480, H: 480, dpr: 1, screenNodes: []
-        };
-
-        function buildFb(isNight) {
-          var off = document.createElement('canvas'); off.width = TEX_W; off.height = TEX_H;
-          var octx = off.getContext('2d'), img = octx.createImageData(TEX_W, TEX_H), out = img.data;
-          for (var y = 0; y < TEX_H; y++) {
-            var v = y / TEX_H;
-            for (var x = 0; x < TEX_W; x++) {
-              var u = x / TEX_W, i = (y * TEX_W + x) * 4;
-              var land = heightData[i] / 255, elev = heightData[i + 1] / 255, shallow = heightData[i + 2] / 255, city = heightData[i + 3] / 255;
-              var iL = (y * TEX_W + Math.max(0, x - 1)) * 4, iR = (y * TEX_W + Math.min(TEX_W - 1, x + 1)) * 4;
-              var iU = (Math.max(0, y - 1) * TEX_W + x) * 4, iD = (Math.min(TEX_H - 1, y + 1) * TEX_W + x) * 4;
-              var nx = (heightData[iL + 1] - heightData[iR + 1]) / 255 * 4.0, ny = (heightData[iU + 1] - heightData[iD + 1]) / 255 * 4.0;
-              var diff = Math.max(0, (nx * 0.74 - ny * 0.32 + 0.58) / Math.hypot(nx, ny, 1));
-              var mixL = Math.max(0, Math.min(1, (land - 0.40) / 0.20)), coast = Math.max(0, 1 - Math.abs(land - 0.5) * 3.6);
-              var r, g, b;
-              if (!isNight) {
-                var oR = 10 + 18 * Math.pow(shallow, 1.35) + Math.exp(-Math.hypot(u - 0.88, v - 0.24) * 2.1) * 44;
-                var oG = 32 + 80 * Math.pow(shallow, 1.35) + Math.exp(-Math.hypot(u - 0.88, v - 0.24) * 2.1) * 28;
-                var oB = 58 + 64 * Math.pow(shallow, 1.35) + Math.exp(-Math.hypot(u - 0.88, v - 0.24) * 2.1) * 24;
-                var lR = (28 + elev * 150 * (0.45 + 0.55 * diff)) * (0.62 + 0.55 * diff);
-                var lG = (106 + elev * 72) * (0.62 + 0.55 * diff), lB = (90 - elev * 16) * (0.62 + 0.55 * diff);
-                r = oR * (1 - mixL) + lR * mixL + coast * 106; g = oG * (1 - mixL) + lG * mixL + coast * 102; b = oB * (1 - mixL) + lB * mixL + coast * 80;
-              } else {
-                var nR = 6 + 10 * Math.pow(shallow, 1.7), nG = 14 + 34 * Math.pow(shallow, 1.7), nB = 28 + 46 * Math.pow(shallow, 1.7);
-                var tR = 14 * (0.72 + 0.55 * diff) + Math.pow(city, 1.3) * 242;
-                var tG = 32 * (0.72 + 0.55 * diff) + Math.pow(city, 1.3) * 195 + Math.pow(city, 2.2) * 52;
-                var tB = 50 * (0.72 + 0.55 * diff) + Math.pow(city, 1.3) * 90 + Math.pow(city, 2.2) * 84;
-                r = nR * (1 - mixL) + tR * mixL + coast * 40; g = nG * (1 - mixL) + tG * mixL + coast * 118; b = nB * (1 - mixL) + tB * mixL + coast * 112;
-              }
-              out[i] = Math.max(0, Math.min(255, Math.round(r))); out[i + 1] = Math.max(0, Math.min(255, Math.round(g)));
-              out[i + 2] = Math.max(0, Math.min(255, Math.round(b))); out[i + 3] = 255;
-            }
-          }
-          octx.putImageData(img, 0, 0); return off;
-        }
-
-        function setBadge(txt) {
-          if (badgeEl) badgeEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-teal-300 shadow-[0_0_8px_#5eead4]"></span><span>' + txt + '</span>';
-        }
-
-        async function tryInitWebGPU() {
-          try {
-            if (!navigator.gpu) throw 0;
-            var adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-            if (!adapter) throw 0;
-            var device = await adapter.requestDevice();
-            var ctx = terrainCv.getContext('webgpu');
-            if (!ctx) throw 0;
-            var format = navigator.gpu.getPreferredCanvasFormat();
-            ctx.configure({ device: device, format: format, alphaMode: 'premultiplied' });
-            var tex = device.createTexture({ size: [TEX_W, TEX_H, 1], format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
-            device.queue.writeTexture({ texture: tex }, heightData, { bytesPerRow: TEX_W * 4, rowsPerImage: TEX_H }, [TEX_W, TEX_H, 1]);
-            var sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-            var uBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-            var mod = device.createShaderModule({ code: WGSL_THAILAND_SHADER });
-            var pipe = device.createRenderPipeline({
-              layout: 'auto', vertex: { module: mod, entryPoint: 'vs_main' },
-              fragment: { module: mod, entryPoint: 'fs_main', targets: [{ format: format }] },
-              primitive: { topology: 'triangle-list' }
-            });
-            var bg = device.createBindGroup({
-              layout: pipe.getBindGroupLayout(0),
-              entries: [{ binding: 0, resource: { buffer: uBuf } }, { binding: 1, resource: tex.createView() }, { binding: 2, resource: sampler }]
-            });
-            st.gpuDevice = device; st.gpuCtx = ctx; st.gpuPipeline = pipe; st.gpuBindGroup = bg; st.gpuUniformBuf = uBuf;
-            st.backend = 'webgpu';
-            setBadge('⚡ WEBGPU WGSL • 3D RELIEF');
-          } catch (_) {
-            st.backend = '2d';
-            st.fallbackOff = buildFb(st.moodTarget > 0.5);
-            st.fallbackMood = st.moodTarget > 0.5 ? 1 : 0;
-            setBadge('✨ GPU 2.5D RELIEF');
-          }
-        }
-
-        function resize() {
-          if (!stageEl) return;
-          var r = stageEl.getBoundingClientRect();
-          st.W = Math.max(280, Math.round(r.width || 480));
-          st.H = Math.max(360, Math.round(r.height || 480));
-          st.dpr = Math.min(window.devicePixelRatio || 1, 2);
-          terrainCv.width = Math.round(st.W * st.dpr); terrainCv.height = Math.round(st.H * st.dpr);
-          overlayCv.width = Math.round(st.W * st.dpr); overlayCv.height = Math.round(st.H * st.dpr);
-        }
-
-        function uvToSc(u, v) {
-          var cx = u - 0.5, cy = v - 0.5;
-          var shift = 1.0 - (cy * st.tiltY * 0.13 + cx * st.tiltX * 0.11);
-          return [(0.5 + cx * shift - st.tiltX * 0.015) * st.W, (0.5 + cy * shift - st.tiltY * 0.015) * st.H];
-        }
-
-        function frame(now) {
-          requestAnimationFrame(frame);
-          if (document.hidden) return;
-          var t = now * 0.001;
-          st.moodCur += (st.moodTarget - st.moodCur) * 0.07;
-          st.tiltX += (st.targetTiltX - st.tiltX) * 0.08;
-          st.tiltY += (st.targetTiltY - st.tiltY) * 0.08;
-
-          if (st.backend === 'webgpu' && st.gpuDevice && st.gpuCtx && st.gpuPipeline) {
-            try {
-              var fn = REGION_GEO_NODES.find(function (n) { return n.key === st.selectedKey; }) || st.hoveredNode;
-              st.gpuDevice.queue.writeBuffer(st.gpuUniformBuf, 0, new Float32Array([t, st.moodCur, st.tiltX, st.tiltY, fn ? fn.u : 0.5, fn ? fn.v : 0.5, fn ? 1.0 : 0.0, st.W / Math.max(1, st.H)]));
-              var enc = st.gpuDevice.createCommandEncoder();
-              var pass = enc.beginRenderPass({ colorAttachments: [{ view: st.gpuCtx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0.02, g: 0.06, b: 0.12, a: 1 } }] });
-              pass.setPipeline(st.gpuPipeline); pass.setBindGroup(0, st.gpuBindGroup); pass.draw(6, 1, 0, 0); pass.end();
-              st.gpuDevice.queue.submit([enc.finish()]);
-            } catch (_) { st.backend = '2d'; setBadge('✨ GPU 2.5D RELIEF'); }
-          } else {
-            var tc = terrainCv.getContext('2d');
-            if (tc) {
-              var wn = st.moodTarget > 0.5 ? 1 : 0;
-              if (st.fallbackMood !== wn || !st.fallbackOff) { st.fallbackOff = buildFb(wn === 1); st.fallbackMood = wn; }
-              tc.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
-              tc.clearRect(0, 0, st.W, st.H);
-              tc.save();
-              tc.translate(st.W * 0.5, st.H * 0.5); tc.scale(1.03, 1.03);
-              tc.translate(-st.W * 0.5 - st.tiltX * 8, -st.H * 0.5 - st.tiltY * 8);
-              tc.drawImage(st.fallbackOff, 0, 0, st.W, st.H);
-              tc.restore();
-            }
-          }
-
-          var ctx = overlayCv.getContext('2d');
-          if (!ctx) return;
-          ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
-          ctx.clearRect(0, 0, st.W, st.H);
-          var isNight = st.moodCur > 0.5, metricsMap = getRegionMetricsMap();
-
-          [CHAO_PHRAYA_UV, PING_NAN_UV].forEach(function (rv, idx) {
-            ctx.beginPath();
-            rv.forEach(function (pt, i) { var sc = uvToSc(pt[0], pt[1]); if (i === 0) ctx.moveTo(sc[0], sc[1]); else ctx.lineTo(sc[0], sc[1]); });
-            ctx.strokeStyle = isNight ? 'rgba(94, 234, 212, 0.42)' : 'rgba(254, 243, 199, 0.50)';
-            ctx.lineWidth = idx === 0 ? 1.8 : 1.2; ctx.lineCap = 'round'; ctx.stroke();
-          });
-
-          var hubPt = uvToSc(REGION_GEO_NODES[12].u, REGION_GEO_NODES[12].v);
-          st.screenNodes = [];
-          REGION_GEO_NODES.forEach(function (nd, idx) {
-            var pt = uvToSc(nd.u, nd.v);
-            var cnt = metricsMap[nd.key] ? metricsMap[nd.key].count : 0;
-            var isHub = nd.id === 'R13', isIntl = nd.id === 'INTL';
-            var isSel = st.selectedKey === nd.key, isHov = st.hoveredNode && st.hoveredNode.id === nd.id;
-
-            if (!isHub) {
-              var cx = (hubPt[0] + pt[0]) * 0.5 + (pt[1] < hubPt[1] ? -18 : 18);
-              var cy = (hubPt[1] + pt[1]) * 0.5 - 14;
-              ctx.beginPath(); ctx.moveTo(hubPt[0], hubPt[1]); ctx.quadraticCurveTo(cx, cy, pt[0], pt[1]);
-              ctx.strokeStyle = (isSel || isHov) ? 'rgba(253, 230, 138, 0.88)' : 'rgba(94, 234, 212, 0.26)';
-              ctx.lineWidth = (isSel || isHov) ? 2.0 : 1.0; ctx.stroke();
-
-              var s = (t * 0.30 + idx * 0.12) % 1, inv = 1 - s;
-              var qx = inv * inv * hubPt[0] + 2 * inv * s * cx + s * s * pt[0];
-              var qy = inv * inv * hubPt[1] + 2 * inv * s * cy + s * s * pt[1];
-              ctx.fillStyle = (isSel || isHov) ? '#fffbeb' : '#5eead4';
-              ctx.beginPath(); ctx.arc(qx, qy, (isSel || isHov) ? 2.6 : 1.7, 0, Math.PI * 2); ctx.fill();
-            }
-
-            var rad = isHub ? 13 : (isIntl ? 11.5 : (9.5 + Math.min(3.5, cnt * 0.04)));
-            if (isSel || isHov) rad += 2.2;
-            st.screenNodes.push({ nd: nd, x: pt[0], y: pt[1], r: rad + 8 });
-
-            ctx.fillStyle = isIntl ? '#8b5cf6' : ((isHub || isSel) ? '#fbbf24' : '#14b8a6');
-            ctx.strokeStyle = isSel ? '#fffbeb' : 'rgba(255,255,255,0.84)'; ctx.lineWidth = isSel ? 2.0 : 1.2;
-            ctx.beginPath(); ctx.arc(pt[0], pt[1], rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-            ctx.fillStyle = (isHub || isSel) && !isIntl ? '#1c1917' : '#ffffff';
-            ctx.font = '700 ' + (isHub ? '9.5' : '8.5') + 'px "JetBrains Mono", monospace';
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(isIntl ? 'IN' : nd.id.replace('R', ''), pt[0], pt[1] + 0.5);
-          });
-        }
-
-        function hitTest(cx, cy) {
-          var r = stageEl.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, best = null, bestD = 999;
-          for (var i = 0; i < st.screenNodes.length; i++) {
-            var it = st.screenNodes[i], d = Math.hypot(x - it.x, y - it.y);
-            if (d <= it.r && d < bestD) { best = it; bestD = d; }
-          }
-          return best;
-        }
-
-        function updateHover(hit) {
-          if (!hoverCardEl) return;
-          if (!hit) { hoverCardEl.classList.remove('is-show'); return; }
-          var nd = hit.nd, m = getRegionMetricsMap()[nd.key] || { count: 0, passPct: 0 }, isEn = getLang() === 'en';
-          hoverCardEl.style.left = Math.max(100, Math.min(st.W - 100, hit.x)) + 'px';
-          hoverCardEl.style.top = Math.max(74, hit.y - 6) + 'px';
-          hoverCardEl.innerHTML =
-            '<div class="font-mono text-[9.5px] text-amber-200">' + nd.id + ' • FIRESTORE LIVE</div>' +
-            '<div class="font-display text-xs text-white mt-0.5">' + (isEn ? nd.en : nd.th) + '</div>' +
-            '<div class="flex items-center justify-between gap-3 mt-1.5 pt-1.5 border-t border-white/15 font-mono text-[11px]">' +
-              '<span class="text-teal-300">' + m.count + (isEn ? ' learners' : ' คน') + '</span>' +
-              '<span class="text-amber-200">' + m.passPct + '% pass</span>' +
-            '</div>';
-          hoverCardEl.classList.add('is-show');
-        }
-
-        stageEl.addEventListener('pointermove', function (ev) {
-          var r = stageEl.getBoundingClientRect();
-          st.targetTiltX = (((ev.clientX - r.left) / Math.max(1, r.width)) - 0.5) * 1.3;
-          st.targetTiltY = (((ev.clientY - r.top) / Math.max(1, r.height)) - 0.5) * 1.3;
-          var hit = hitTest(ev.clientX, ev.clientY);
-          st.hoveredNode = hit ? hit.nd : null;
-          stageEl.style.cursor = hit ? 'pointer' : 'grab';
-          updateHover(hit);
-        });
-        stageEl.addEventListener('pointerleave', function () { st.targetTiltX = 0; st.targetTiltY = 0; st.hoveredNode = null; updateHover(null); });
-        stageEl.addEventListener('click', function (ev) {
-          var hit = hitTest(ev.clientX, ev.clientY);
-          if (hit && typeof onPickRegion === 'function') onPickRegion(hit.nd.key);
-        });
-
-        resize(); window.addEventListener('resize', resize);
-        tryInitWebGPU(); requestAnimationFrame(frame);
-        return {
-          setSelectedRegion: function (k) { st.selectedKey = k || ''; },
-          setMood: function (m) { st.moodTarget = m === 'night' ? 1 : 0; }
-        };
-      }
-
-      // ======================================================================
-      // C. LIVE FIRESTORE TELEMETRY & NORMALIZATION (ZERO MOCK DATA ON LIVE HOST)
-      // ======================================================================
-      var COPY = {
-        th: {
-          backWelcome: 'หน้า Welcome', backClass: 'ห้องเรียน', goAdmin: 'Admin Control',
-          aiBriefBtn: 'สรุปบทวิเคราะห์ผู้บริหาร (Gemini 4)', aiBriefTitle: 'บทวิเคราะห์เชิงยุทธศาสตร์สำหรับผู้บริหาร',
-          copyBrief: 'คัดลอก', exportCsv: 'ส่งออก CSV', printReport: 'พิมพ์รายงาน',
-          fltAll: '🌐 ทั้งหมด (13 เขต + สากล)', fltThai: '🇹🇭 บุคลากรไทย (13 เขตสุขภาพ)',
-          fltIntl: '🌍 ผู้เรียนนานาชาติ (INT-2027)', fltOnsite: '🎫 เทียบโอน Onsite / MDT',
-          mapTitle: 'แผนที่ประเทศไทย 3 มิติ (13 เขตสุขภาพ & สากล)', moodDawn: '🌅 อรุณรุ่ง', moodNight: '🌌 ยามค่ำคืน',
-          mapAtmosphereHint: 'เลื่อนเมาส์เอียงมุมมอง 3 มิติ • แตะจุดเขต 1–13 เพื่อเจาะลึก',
-          regTitle: 'การกระจายตัวผู้เรียนรายเขตสุขภาพ', roleTitle: 'สัดส่วนบุคลากรสหวิชาชีพ (MDT)',
-          trendTitle: 'แนวโน้มผู้สำเร็จหลักสูตร', radarTitle: 'ค่าเฉลี่ยสมรรถนะการสื่อสาร 5 แกน',
-          impactTitle: 'ประสิทธิผลทางคลินิก: ความมั่นใจก่อน–หลังฝึก & ผลตัดสินใจครอบครัว',
-          effTitle: 'คะแนนความมั่นใจเฉลี่ย (เต็ม 5.0)', outcomeTitle: 'ผลลัพธ์การสื่อสารเคสคุณฌิชา',
-          topHospTitle: 'โรงพยาบาลและสถาบันเครือข่ายที่ส่งบุคลากรสูงสุด',
-          colOrg: 'โรงพยาบาล / สถาบัน', colReg: 'เขต / ประเทศ', colLearners: 'ผู้เรียน', colPass: 'ผ่านเกณฑ์',
-          footerNote: '© 2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • Organ Cloud 2.0 DASHBOARD • Live Firestore Telemetry (PDPA Compliant)',
-          kpiTotal: 'ผู้เรียนในระบบทั้งหมด', kpiPass: 'อัตราผ่านเกณฑ์ (≥80%)', kpiSkillLab: 'คะแนนเฉลี่ย AI Skill Lab',
-          kpiGrowth: 'ความมั่นใจที่เพิ่มขึ้น', kpiOnsite: 'ลงทะเบียน Onsite & MDT',
-          unitPeople: 'คน', allRegions: 'ทุกเขตสุขภาพ',
-          toastCsv: 'ส่งออกรายงานสรุป (.CSV) เรียบร้อยค่ะ', toastCopy: 'คัดลอกบทวิเคราะห์ผู้บริหารเรียบร้อยค่ะ'
-        },
-        en: {
-          backWelcome: 'Welcome', backClass: 'Classroom', goAdmin: 'Admin Control',
-          aiBriefBtn: 'AI Executive Brief (Gemini 4)', aiBriefTitle: 'Strategic Executive Policy Briefing',
-          copyBrief: 'Copy', exportCsv: 'Export CSV', printReport: 'Print Report',
-          fltAll: '🌐 All Cohorts (13 Regions + Intl)', fltThai: '🇹🇭 Thai Clinicians (13 Regions)',
-          fltIntl: '🌍 International Track (INT-2027)', fltOnsite: '🎫 Onsite / MDT Exempt',
-          mapTitle: 'Living Thailand 3D Relief Map (13 Regions & Global)', moodDawn: '🌅 Dawn', moodNight: '🌌 Night',
-          mapAtmosphereHint: 'Move pointer for 3D tilt • Tap R1–R13 / IN to filter',
-          regTitle: 'Learner Coverage Across 13 Health Regions & Global', roleTitle: 'Multidisciplinary Role Mix (MDT)',
-          trendTitle: 'Monthly Velocity', radarTitle: '5-Axis OSCE Communication Competency',
-          impactTitle: 'Clinical Impact: Pre-to-Post Confidence & Family Outcomes',
-          effTitle: 'Mean Self-Efficacy Score (out of 5.0)', outcomeTitle: 'Nicha 3D Case Decision Distribution',
-          topHospTitle: 'Top Participating Hospitals & Institutions',
-          colOrg: 'Hospital / Institution', colReg: 'Region / Track', colLearners: 'Learners', colPass: 'Pass Rate',
-          footerNote: '© 2027 Center of Excellence in Organ Transplantation • Rajavithi Hospital • Organ Cloud 2.0 DASHBOARD • Live Firestore Telemetry',
-          kpiTotal: 'Total Enrolled Clinicians', kpiPass: 'Certification Pass Rate', kpiSkillLab: 'Avg AI Skill Lab OSCE',
-          kpiGrowth: 'Confidence Growth (Pre→Post)', kpiOnsite: 'Onsite & MDT Passes',
-          unitPeople: 'learners', allRegions: 'All Regions',
-          toastCsv: 'Executive summary (.CSV) exported!', toastCopy: 'Executive brief copied to clipboard!'
-        }
+      // Zero-PII Preview Fallback Snapshot (used only in non-host Preview sandbox)
+      var PREVIEW_SUMMARY = {
+        totalUsers: 248, passedUsers: 214, labUsers: 226,
+        csatSum: 1024, csatCount: 210,
+        skillScoreSum: 19888, skillScoreCount: 226,
+        motherMedSum: 17560, motherMedCount: 204,
+        kpiGainSum: 5120, kpiGainCount: 214,
+        preEffSum: 695, preEffCount: 226,
+        postEffSum: 1028, postEffCount: 226,
+        decision_CONSENT: 162, decision_THINKING: 52, decision_DECLINE: 12,
+        axis_empathy_sum: 20114, axis_empathy_count: 226,
+        axis_clarity_sum: 19436, axis_clarity_count: 226,
+        axis_decoupling_sum: 19662, axis_decoupling_count: 226,
+        axis_ethics_sum: 20566, axis_ethics_count: 226,
+        axis_autonomy_sum: 19888, axis_autonomy_count: 226,
+        region_BKK: 64, region_BKK_passed: 58,
+        region_R1: 24, region_R1_passed: 21,
+        region_R2: 14, region_R2_passed: 12,
+        region_R3: 12, region_R3_passed: 10,
+        region_R4: 18, region_R4_passed: 15,
+        region_R5: 15, region_R5_passed: 13,
+        region_R6: 21, region_R6_passed: 18,
+        region_R7: 19, region_R7_passed: 16,
+        region_R8: 14, region_R8_passed: 12,
+        region_R9: 16, region_R9_passed: 14,
+        region_R10: 11, region_R10_passed: 9,
+        region_R11: 10, region_R11_passed: 8,
+        region_R12: 8, region_R12_passed: 6,
+        region_OTHER: 2, region_OTHER_passed: 2,
+        skillLabVersion: 'v2027.262',
+        updatedAt: new Date().toISOString()
       };
 
-      var currentLang = window.__EXEC_INIT_LANG === 'en' ? 'en' : 'th';
-      var currentCohort = 'all';
-      var focusedRegion = '';
-      var allRecords = [];
-      var summaryDoc = null;
-      var onsiteTotalCount = 0;
-      var lastBriefPlainText = '';
-      var thailandMapEngine = null;
+      var state = {
+        lang: window.__RJ_INIT_LANG === 'en' ? 'en' : 'th',
+        isDark: (document.documentElement.getAttribute('data-theme') || 'light') === 'dark',
+        loading: true,
+        sourceMode: 'preview', // 'cloud_1read' | 'cloud_empty' | 'preview'
+        summary: null,
+        sortMode: 'learners' // 'learners' | 'passRate' | 'regionId'
+      };
 
-      var langSwitch = document.getElementById('langSwitch');
-      var themeBtn = document.getElementById('themeBtn');
-      var execToast = document.getElementById('execToast');
-      var execToastText = document.getElementById('execToastText');
+      var fbPromise = null;
+      var toastTimer = null;
+      var sfxCtx = null;
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
 
       function showToast(msg) {
-        if (!execToast || !execToastText) return;
-        execToastText.textContent = msg;
-        execToast.style.opacity = '1';
-        setTimeout(function () { if (execToast) execToast.style.opacity = '0'; }, 3000);
+        var el = document.getElementById('execToast');
+        var tx = document.getElementById('execToastText');
+        if (!el || !tx) return;
+        tx.textContent = String(msg || '');
+        el.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3000);
       }
 
-      function escapeHtml(s) {
-        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      function playTapSfx() {
+        try {
+          var fx = window.RJCLOUD_SOUND_FX || window.RJKeynoteSoundFX;
+          if (fx && typeof fx.playTap === 'function') { fx.playTap(); return; }
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!sfxCtx) sfxCtx = new AC();
+          if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(function () {});
+          var t0 = sfxCtx.currentTime + 0.004, osc = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(640, t0);
+          osc.frequency.exponentialRampToValueAtTime(790, t0 + 0.065);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.024, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+          osc.connect(g); g.connect(sfxCtx.destination);
+          osc.start(t0); osc.stop(t0 + 0.12);
+        } catch (_) {}
       }
 
-      function normalizeUserDoc(u) {
-        if (!u || typeof u !== 'object') return null;
-        var isIntl = Boolean(u.learnerTrack === 'international' || String(u.department || '').toLowerCase() === 'international' || String(u.license || '').toUpperCase().indexOf('INT-2027-') === 0);
-        var regionKey = isIntl ? 'International' : 'เขตสุขภาพที่ 13 (กรุงเทพฯ)';
-        if (!isIntl) {
-          var m = String(u.department || u.region || '').match(/เขตสุขภาพที่\s*(\d{1,2})/);
-          if (m) {
-            var n = parseInt(m[1], 10);
-            if (n >= 1 && n <= 12) regionKey = 'เขตสุขภาพที่ ' + n;
-          }
-        }
-        var roleRaw = String(u.professionGroup || u.position || '');
-        var role = /(แพทย์|นพ\.|พญ\.|doctor|physician)/i.test(roleRaw) && !/พยาบาล/i.test(roleRaw) ? 'แพทย์' : (/(พยาบาล|พว\.|nurse|tc)/i.test(roleRaw) ? 'พยาบาล' : 'บุคลากรสหวิชาชีพ');
-        var postPct = Number(u.posttestPercent || 0);
-        var passed = Boolean(u.passed === true || u.status === 'ผ่าน' || postPct >= 80 || u.certificateCode);
-        var exempt = Boolean(u.studyHoursExempt || u.isExemptHours || u.userType === 'เทียบโอน');
-        var sl = u.skillLabLastScore ?? u.skillLabBestScore ?? (u.skillLabLatest && u.skillLabLatest.score) ?? null;
-        var slScore = (sl !== null && sl !== undefined && sl !== '' && Number.isFinite(Number(sl))) ? Math.round(Number(sl)) : null;
-        var rawAxes = u.skillLabAxes || (u.skillLabLatest && u.skillLabLatest.axes) || null;
-        var slAxes = rawAxes ? {
-          empathy: Number(rawAxes.empathy || 0) || null,
-          clarity: Number(rawAxes.clarity || 0) || null,
-          decoupling: Number(rawAxes.decoupling || 0) || null,
-          ethics: Number(rawAxes.ethics || 0) || null,
-          autonomy: Number(rawAxes.autonomy || 0) || null
-        } : null;
-        var preEff = Number(u.preSelfEfficacyAvg || (u.skillLabLatest && u.skillLabLatest.preSelfEfficacyAvg) || 0) || null;
-        var postEff = Number(u.postSelfEfficacyAvg || (u.skillLabLatest && u.skillLabLatest.postSelfEfficacyAvg) || 0) || null;
-        var dec = String(u.skillLabDecisionCode || (u.skillLabLatest && u.skillLabLatest.decisionCode) || '').toUpperCase();
-        var ts = String(u.certificateIssuedAt || u.updatedAt || u.createdAt || '');
-        var month = ts.length >= 7 ? ts.slice(0, 7) : '';
-
-        return {
-          region: regionKey,
-          hospital: String(u.hospital || (isIntl ? (u.country || 'International') : 'หน่วยงานเครือข่าย')).trim(),
-          role: role,
-          track: isIntl ? 'intl' : 'thai',
-          exempt: exempt,
-          passed: passed,
-          slScore: slScore,
-          slAxes: slAxes,
-          preEff: preEff,
-          postEff: postEff,
-          decision: ['CONSENT', 'THINKING', 'DECLINE'].indexOf(dec) !== -1 ? dec : '',
-          month: month
-        };
+      function avgOf(sum, cnt, decimals) {
+        var c = Number(cnt || 0);
+        if (c <= 0) return null;
+        var v = Number(sum || 0) / c;
+        return decimals ? Number(v.toFixed(decimals)) : Math.round(v);
       }
 
-      async function attachLiveFirestoreListeners() {
-        var pill = document.getElementById('liveSyncPill');
-        var tag = document.getElementById('dataSourceTag');
-        if (!IS_REAL_HOST) {
-          if (pill) pill.textContent = '● PREVIEW STANDBY';
-          if (tag) tag.textContent = 'PREVIEW STANDBY';
+      function formatUpdated(isoStr, isEn) {
+        if (!isoStr) return '-';
+        var d = new Date(isoStr);
+        if (isNaN(d.getTime())) return '-';
+        try {
+          return isEn
+            ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : (d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.');
+        } catch (_) { return isoStr; }
+      }
+
+      // ======================================================================
+      // SAFE DYNAMIC FIREBASE COMPAT LOADER (ECO 1-READ QUERY)
+      // ======================================================================
+      function loadScriptOnce(url) {
+        return new Promise(function (resolve, reject) {
+          if (document.querySelector('script[data-ex-src="' + url + '"]')) { resolve(); return; }
+          var s = document.createElement('script');
+          s.src = url; s.async = false; s.setAttribute('data-ex-src', url);
+          s.onload = resolve; s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+
+      function ensureFirebase() {
+        if (!window.__RJ_IS_REAL_HOST) return Promise.resolve(null);
+        if (fbPromise) return fbPromise;
+        var base = 'https://www.gstatic.com/firebasejs/11.6.1/';
+        fbPromise = loadScriptOnce(base + 'firebase-app-compat.js')
+          .then(function () { return loadScriptOnce(base + 'firebase-auth-compat.js'); })
+          .then(function () { return loadScriptOnce(base + 'firebase-firestore-compat.js'); })
+          .then(function () {
+            var fb = window.firebase;
+            if (!fb) return null;
+            var app = fb.apps && fb.apps.length > 0 ? fb.app() : fb.initializeApp(FIRESTORE_CONFIG);
+            var auth = fb.auth(app);
+            var ready = auth.currentUser ? Promise.resolve() : auth.signInAnonymously().catch(function () {});
+            return ready.then(function () { return { db: fb.firestore(app) }; });
+          })
+          .catch(function () { fbPromise = null; return null; });
+        return fbPromise;
+      }
+
+      async function loadExecutiveSummary(manualRefresh) {
+        state.loading = true;
+        render();
+
+        if (!window.__RJ_IS_REAL_HOST) {
+          state.summary = PREVIEW_SUMMARY;
+          state.sourceMode = 'preview';
+          state.loading = false;
+          render();
+          if (manualRefresh) showToast(state.lang === 'en' ? 'Preview dataset refreshed.' : 'รีเฟรชข้อมูลตัวอย่างพรีวิวแล้วค่ะ');
           return;
         }
-        try {
-          var mods = await Promise.all([
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-          ]);
-          var app = mods[0].getApps().length === 0 ? mods[0].initializeApp(FB_CONFIG) : mods[0].getApp();
-          var auth = mods[1].getAuth(app);
-          if (!auth.currentUser) await mods[1].signInAnonymously(auth).catch(function () {});
-          var db = mods[2].getFirestore(app);
 
-          mods[2].onSnapshot(mods[2].collection(db, 'artifacts', APP_ID, 'public', 'data', 'elearning_users'), function (snap) {
-            var list = [];
-            snap.forEach(function (d) { var n = normalizeUserDoc(d.data()); if (n) list.push(n); });
-            allRecords = list;
-            if (pill) pill.textContent = '● FIRESTORE LIVE (' + list.length + ')';
-            if (tag) tag.textContent = 'FIRESTORE LIVE';
-            renderAll();
-          }, function () {});
-
-          mods[2].onSnapshot(mods[2].collection(db, 'artifacts', APP_ID, 'public', 'data', 'onsite_registrations'), function (snap) {
-            var c = 0;
-            snap.forEach(function (d) { var v = d.data(); if (v && !v.revoked && !v.cancelled) c += 1; });
-            onsiteTotalCount = c;
-            renderAll();
-          }, function () {});
-
-          mods[2].onSnapshot(mods[2].doc(db, 'artifacts', APP_ID, 'public', 'data', 'executive_summary', 'global'), function (snap) {
-            if (snap.exists()) {
-              summaryDoc = snap.data();
-              renderAll();
+        var fb = await ensureFirebase();
+        if (fb && fb.db) {
+          try {
+            var snap = await fb.db.doc('artifacts/' + FIRESTORE_APP_ID + '/public/data/executive_summary/global').get();
+            if (snap && snap.exists) {
+              state.summary = snap.data() || {};
+              state.sourceMode = 'cloud_1read';
+            } else {
+              state.summary = { totalUsers: 0, passedUsers: 0, labUsers: 0 };
+              state.sourceMode = 'cloud_empty';
             }
-          }, function () {});
-        } catch (_) {
-          if (pill) pill.textContent = '● STANDBY';
-        }
-      }
-
-      function getCohortRecords() {
-        return allRecords.filter(function (r) {
-          if (currentCohort === 'thai' && r.track !== 'thai') return false;
-          if (currentCohort === 'intl' && r.track !== 'intl') return false;
-          if (currentCohort === 'onsite' && !r.exempt) return false;
-          return true;
-        });
-      }
-
-      function getFilteredRecords() {
-        return getCohortRecords().filter(function (r) {
-          if (focusedRegion && r.region !== focusedRegion) return false;
-          return true;
-        });
-      }
-
-      function getRegionMetricsMap() {
-        var map = {};
-        var list = getCohortRecords();
-        if (list.length > 0) {
-          list.forEach(function (r) {
-            if (!map[r.region]) map[r.region] = { count: 0, passed: 0, passPct: 0 };
-            map[r.region].count += 1;
-            if (r.passed) map[r.region].passed += 1;
-          });
-        } else if (summaryDoc) {
-          REGION_GEO_NODES.forEach(function (nd) {
-            var cnt = Number(summaryDoc['region_' + nd.sumKey] || 0);
-            var pCnt = Number(summaryDoc['region_' + nd.sumKey + '_passed'] || 0);
-            if (cnt > 0) map[nd.key] = { count: cnt, passed: pCnt, passPct: Math.round((pCnt / cnt) * 100) };
-          });
-        }
-        Object.keys(map).forEach(function (k) {
-          map[k].passPct = map[k].count ? Math.round((map[k].passed / map[k].count) * 100) : 0;
-        });
-        return map;
-      }
-
-      function computeMetrics(list) {
-        var total = list.length;
-        var passedCnt = list.filter(function (r) { return r.passed; }).length;
-        var slSum = 0, slCnt = 0, preSum = 0, preCnt = 0, postSum = 0, postCnt = 0;
-        var axisAgg = { empathy: [0, 0], clarity: [0, 0], decoupling: [0, 0], ethics: [0, 0], autonomy: [0, 0] };
-        var roles = { 'พยาบาล': 0, 'แพทย์': 0, 'บุคลากรสหวิชาชีพ': 0 };
-        var decisions = { CONSENT: 0, THINKING: 0, DECLINE: 0 };
-        var hospitals = {};
-
-        list.forEach(function (r) {
-          if (r.slScore !== null) { slSum += r.slScore; slCnt += 1; }
-          if (r.preEff !== null) { preSum += r.preEff; preCnt += 1; }
-          if (r.postEff !== null) { postSum += r.postEff; postCnt += 1; }
-          if (r.slAxes) {
-            Object.keys(axisAgg).forEach(function (k) {
-              if (r.slAxes[k] !== null) { axisAgg[k][0] += r.slAxes[k]; axisAgg[k][1] += 1; }
-            });
+          } catch (_) {
+            state.summary = { totalUsers: 0, passedUsers: 0, labUsers: 0 };
+            state.sourceMode = 'cloud_empty';
           }
-          roles[r.role] = (roles[r.role] || 0) + 1;
-          if (r.decision && decisions[r.decision] !== undefined) decisions[r.decision] += 1;
-          if (!hospitals[r.hospital]) hospitals[r.hospital] = { hospital: r.hospital, region: r.region, total: 0, passed: 0 };
-          hospitals[r.hospital].total += 1;
-          if (r.passed) hospitals[r.hospital].passed += 1;
-        });
-
-        if (total === 0 && summaryDoc && !focusedRegion && currentCohort === 'all') {
-          total = Number(summaryDoc.totalUsers || 0);
-          passedCnt = Number(summaryDoc.passedUsers || 0);
-          if (Number(summaryDoc.skillScoreCount || 0) > 0) {
-            slSum = Number(summaryDoc.skillScoreSum || 0); slCnt = Number(summaryDoc.skillScoreCount || 0);
-          }
-          if (Number(summaryDoc.preEffCount || 0) > 0) { preSum = Number(summaryDoc.preEffSum || 0); preCnt = Number(summaryDoc.preEffCount || 0); }
-          if (Number(summaryDoc.postEffCount || 0) > 0) { postSum = Number(summaryDoc.postEffSum || 0); postCnt = Number(summaryDoc.postEffCount || 0); }
-          decisions.CONSENT = Number(summaryDoc.decision_CONSENT || 0);
-          decisions.THINKING = Number(summaryDoc.decision_THINKING || 0);
-          decisions.DECLINE = Number(summaryDoc.decision_DECLINE || 0);
-          Object.keys(axisAgg).forEach(function (k) {
-            axisAgg[k][0] = Number(summaryDoc['axis_' + k + '_sum'] || 0);
-            axisAgg[k][1] = Number(summaryDoc['axis_' + k + '_count'] || 0);
-          });
+        } else {
+          state.summary = PREVIEW_SUMMARY;
+          state.sourceMode = 'preview';
         }
 
-        var passRate = total > 0 ? Math.round((passedCnt / total) * 100) : 0;
-        var avgSl = slCnt > 0 ? Math.round(slSum / slCnt) : null;
-        var avgPre = preCnt > 0 ? (preSum / preCnt) : null;
-        var avgPost = postCnt > 0 ? (postSum / postCnt) : null;
-        var growth = (avgPre !== null && avgPost !== null) ? (avgPost - avgPre) : null;
-        var topHospitals = Object.keys(hospitals).map(function (k) { return hospitals[k]; })
-          .sort(function (a, b) { return b.total - a.total; }).slice(0, 6);
-        var axes = ['empathy', 'clarity', 'decoupling', 'ethics', 'autonomy'].map(function (k) {
-          var a = axisAgg[k];
-          return { key: k, en: k.charAt(0).toUpperCase() + k.slice(1), val: a[1] > 0 ? Math.round(a[0] / a[1]) : 0, hasData: a[1] > 0 };
-        });
+        state.loading = false;
+        render();
+        if (manualRefresh) showToast(state.lang === 'en' ? '✓ Eco 1-Read Executive Data synced!' : '✓ อัปเดตสถิติ Eco 1-Read จาก Cloud ล่าสุดแล้วค่ะ');
+      }
 
-        return {
-          total: total, passedCnt: passedCnt, passRate: passRate, avgSl: avgSl, slCount: slCnt,
-          avgPre: avgPre, avgPost: avgPost, growth: growth, onsiteCount: onsiteTotalCount,
-          roles: roles, decisions: decisions, topHospitals: topHospitals, axes: axes
-        };
+      function computeRegionRows(s) {
+        return REGIONS.map(function (rg) {
+          var total = Number(s['region_' + rg.id] || 0);
+          var passed = Number(s['region_' + rg.id + '_passed'] || 0);
+          var passRate = total > 0 ? Math.round((passed / total) * 100) : 0;
+          return { id: rg.id, th: rg.th, en: rg.en, total: total, passed: passed, passRate: passRate };
+        });
+      }
+
+      function exportExecutiveZeroPiiCsv() {
+        var s = state.summary || {};
+        var rows = computeRegionRows(s);
+        var escCsv = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+        var headers = ['Region_Code', 'Region_TH', 'Region_EN', 'Total_Learners', 'Passed_Posttest_80Pct', 'Pass_Rate_Pct'];
+        var body = rows.map(function (r) {
+          return [r.id, r.th, r.en, r.total, r.passed, r.passRate].map(escCsv).join(',');
+        });
+        var csv = '\ufeff' + [headers.map(escCsv).join(',')].concat(body).join('\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'Organ_Cloud_2_Executive_13Regions_ZeroPII_' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
+        showToast(state.lang === 'en' ? '📊 Exported Zero-PII 13-Region CSV!' : '📊 ส่งออกรายงาน Zero-PII 13 เขตสุขภาพ (.CSV) เรียบร้อยค่ะ');
+      }
+
+      function toggleTheme() {
+        state.isDark = !state.isDark;
+        var mode = state.isDark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', mode);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', state.isDark ? '#0c121a' : '#eef4fa');
+        try { localStorage.setItem('rjcloud_theme_v3', mode); localStorage.setItem('rjcloud_theme_v2', mode); } catch (_) {}
+        render();
+      }
+
+      function setLang(nextLang) {
+        var lang = nextLang === 'en' ? 'en' : 'th';
+        if (lang === state.lang) return;
+        state.lang = lang;
+        document.documentElement.setAttribute('lang', lang);
+        try { localStorage.setItem('rjcloud_lang_v2', lang); } catch (_) {}
+        render();
       }
 
       // ======================================================================
-      // D. RENDERERS (KPI, REGIONS, DONUT, TREND, OSCE RADAR, LEADERBOARD)
+      // MAIN RENDERER
       // ======================================================================
-      function renderKpis(m) {
-        var host = document.getElementById('kpiGrid');
-        if (!host) return;
-        var t = COPY[currentLang], isEn = currentLang === 'en';
-        var cards = [
-          { lbl: t.kpiTotal, val: m.total.toLocaleString('en-US'), sub: m.passedCnt.toLocaleString('en-US') + ' ' + (isEn ? 'certified' : 'รับประกาศฯ แล้ว'), color: 'var(--teal)', icon: '👥' },
-          { lbl: t.kpiPass, val: m.total > 0 ? (m.passRate + '%') : '-', sub: m.passedCnt + ' / ' + m.total + (isEn ? ' passed' : ' ผ่าน'), color: 'var(--sky)', icon: '🎯' },
-          { lbl: t.kpiSkillLab, val: m.avgSl !== null ? (m.avgSl + '/100') : '-', sub: m.slCount + (isEn ? ' OSCE logs' : ' รายที่ฝึกแล้ว'), color: 'var(--rose)', icon: '🎭' },
-          { lbl: t.kpiGrowth, val: m.growth !== null ? ((m.growth >= 0 ? '+' : '') + m.growth.toFixed(2)) : '-', sub: (m.avgPre !== null && m.avgPost !== null) ? (m.avgPre.toFixed(1) + ' → ' + m.avgPost.toFixed(1) + ' / 5.0') : 'Pre → Post / 5.0', color: 'var(--gold)', icon: '📈' },
-          { lbl: t.kpiOnsite, val: m.onsiteCount.toLocaleString('en-US'), sub: 'MDT 2027 & Workshop', color: 'var(--violet)', icon: '🎫' }
-        ];
-        host.innerHTML = cards.map(function (c) {
-          return (
-            '<div class="ceramic-card p-4 sm:p-5 space-y-1.5">' +
-              '<div class="flex items-center justify-between text-xs"><span class="font-display truncate" style="color: var(--sub);">' + escapeHtml(c.lbl) + '</span><span class="text-base shrink-0">' + c.icon + '</span></div>' +
-              '<div class="apple-thin-num text-2xl sm:text-3xl leading-tight" style="color: ' + c.color + ';">' + escapeHtml(c.val) + '</div>' +
-              '<div class="font-mono text-[10.5px] truncate" style="color: var(--muted);">' + escapeHtml(c.sub) + '</div>' +
-            '</div>'
-          );
-        }).join('');
-      }
+      function render() {
+        var root = document.getElementById('execRoot');
+        if (!root) return;
+        var isEn = state.lang === 'en';
+        var s = state.summary || {};
 
-      function renderRegionBars() {
-        var host = document.getElementById('regionBarsHost');
-        var badge = document.getElementById('regionFocusBadge');
-        if (!host) return;
-        var regMap = getRegionMetricsMap();
-        var ordered = REGION_GEO_NODES.map(function (n) { return n.key; }).sort(function (a, b) {
-          return (regMap[b] ? regMap[b].count : 0) - (regMap[a] ? regMap[a].count : 0);
+        var totalU = Number(s.totalUsers || 0);
+        var passedU = Number(s.passedUsers || 0);
+        var passRateAll = totalU > 0 ? Math.round((passedU / totalU) * 100) : 0;
+        var labU = Number(s.labUsers || 0);
+        var avgSkill = avgOf(s.skillScoreSum, s.skillScoreCount, 0);
+        var avgMomMed = avgOf(s.motherMedSum, s.motherMedCount, 0);
+        var avgKpiGain = avgOf(s.kpiGainSum, s.kpiGainCount, 1);
+        var avgCsat = avgOf(s.csatSum, s.csatCount, 2);
+        var avgPreEff = avgOf(s.preEffSum, s.preEffCount, 2);
+        var avgPostEff = avgOf(s.postEffSum, s.postEffCount, 2);
+
+        var decC = Number(s.decision_CONSENT || 0);
+        var decT = Number(s.decision_THINKING || 0);
+        var decD = Number(s.decision_DECLINE || 0);
+        var decSum = Math.max(1, decC + decT + decD);
+
+        var regionRows = computeRegionRows(s);
+        var maxRegionTotal = Math.max(1, Math.max.apply(null, regionRows.map(function (r) { return r.total; })));
+        var sortedRegions = regionRows.slice().sort(function (a, b) {
+          if (state.sortMode === 'passRate') return b.passRate - a.passRate || b.total - a.total;
+          if (state.sortMode === 'regionId') return 0;
+          return b.total - a.total;
         });
-        var maxVal = Math.max.apply(null, ordered.map(function (k) { return regMap[k] ? regMap[k].count : 0; }).concat([1]));
 
-        if (badge) {
-          badge.textContent = focusedRegion ? ('🔍 ' + focusedRegion + ' (คลิกดูทั้งหมด)') : ('✓ ' + COPY[currentLang].allRegions);
-          badge.style.cursor = focusedRegion ? 'pointer' : 'default';
-          badge.onclick = function () { if (!focusedRegion) return; focusedRegion = ''; renderAll(); };
-        }
+        var srcBadge = state.sourceMode === 'cloud_1read'
+          ? (isEn ? '✓ LIVE ECO 1-READ CLOUD (ZERO-PII)' : '✓ เชื่อมต่อ Cloud จริง • Eco 1-Read (Zero-PII)')
+          : (state.sourceMode === 'cloud_empty'
+              ? (isEn ? '⏳ Click "Rebuild 1-Read" in Admin → Cloud' : '⏳ กด "อัปเดตสรุป 1-Read" ในหน้า Admin → แท็บ Cloud เพื่อซิงก์ข้อมูลล่าสุด')
+              : (isEn ? '✨ SANDBOX PREVIEW DATASET (ZERO-PII)' : '✨ ข้อมูลตัวอย่างโหมดพรีวิว (บนโดเมนจริงดึงจาก Firestore 1-Read อัตโนมัติ)'));
 
-        host.innerHTML = ordered.map(function (regKey) {
-          var info = regMap[regKey] || { count: 0, passPct: 0 };
-          var wPct = info.count > 0 ? Math.max(4, Math.round((info.count / maxVal) * 100)) : 0;
-          var isIntl = regKey === 'International';
-          var disp = currentLang === 'en'
-            ? (isIntl ? '🌍 International Track (Global)' : regKey.replace('เขตสุขภาพที่ ', 'Health Region ').replace('(กรุงเทพฯ)', '(Bangkok)'))
-            : (isIntl ? '🌍 นานาชาติ (International Track)' : regKey);
-          var beamCls = isIntl ? 'beam-violet' : (regKey.indexOf('13') !== -1 ? 'beam-gold' : 'beam-jade');
-          return (
-            '<div data-reg-key="' + escapeHtml(regKey) + '" class="region-row px-2.5 py-2 ' + (focusedRegion === regKey ? 'is-focused' : '') + '">' +
-              '<div class="flex items-center justify-between gap-2 text-xs mb-1.5">' +
-                '<span class="font-display truncate">' + escapeHtml(disp) + '</span>' +
-                '<span class="font-mono text-[11px] shrink-0 tabular-nums"><b style="color: var(--teal);">' + info.count + '</b> ' + COPY[currentLang].unitPeople + ' <span style="color: var(--muted);">(' + info.passPct + '%)</span></span>' +
+        root.innerHTML =
+          '<header class="no-print sticky top-2.5 z-40 px-3 sm:px-6 pt-2">' +
+            '<nav class="glass-nav max-w-6xl mx-auto rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                '<a href="./index.html?lang=' + state.lang + '" class="neu-pill !min-h-[34px] !px-3 text-xs">← ' + (isEn ? 'Academy' : 'หน้าเรียน') + '</a>' +
+                '<a href="./admin.html" class="neu-pill !min-h-[34px] !px-3 text-xs hidden sm:inline-flex">🛡️ Admin</a>' +
+                '<span class="font-display font-semibold text-xs sm:text-sm truncate hidden md:inline" style="color:var(--ocean-primary);">organ cloud 2.0 • Executive 13 Regions</span>' +
               '</div>' +
-              '<div class="ambient-track"><div class="ambient-beam ' + beamCls + '" style="width:' + wPct + '%"></div></div>' +
-            '</div>'
-          );
-        }).join('');
+              '<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">' +
+                '<button id="btnExecRefresh" type="button" class="neu-pill !min-h-[34px] text-xs" style="color:var(--ocean-primary);">↻ ' + (isEn ? 'Sync' : 'รีเฟรช') + '</button>' +
+                '<div class="web-lang-switch" data-lang="' + state.lang + '"><span class="web-lang-thumb"></span>' +
+                  '<button type="button" data-set-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
+                  '<button type="button" data-set-lang="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
+                '</div>' +
+                '<button id="btnThemeSwitch" type="button" class="sparkle-switch" aria-label="Theme"><span class="sw-thumb"><span class="sw-icon-sun">☀</span><span class="sw-icon-moon">☾</span></span></button>' +
+              '</div>' +
+            '</nav>' +
+          '</header>' +
 
-        host.querySelectorAll('[data-reg-key]').forEach(function (row) {
-          row.addEventListener('click', function () {
-            var rk = row.getAttribute('data-reg-key');
-            focusedRegion = (focusedRegion === rk) ? '' : rk;
-            renderAll();
-          });
+          '<main class="screen-enter flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-5 pb-16">' +
+            // HERO HEADER
+            '<section class="flex flex-wrap items-end justify-between gap-4">' +
+              '<div class="space-y-1">' +
+                '<div class="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full" style="background:var(--well);color:var(--ocean-primary);">' + esc(srcBadge) + '</div>' +
+                '<h1 class="serif-emerald-gold text-3xl sm:text-5xl leading-tight m-0 pt-1">' + (isEn ? 'National Executive Dashboard' : 'Dashboard ผู้บริหาร 13 เขตสุขภาพ') + '</h1>' +
+                '<p class="text-xs sm:text-sm m-0" style="color:var(--sub);">' +
+                  (isEn
+                    ? ('Rajavithi Hospital COE • Zero-PII 1-Read Analytics • Last Sync: ' + esc(formatUpdated(s.updatedAt, true)))
+                    : ('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี • สถิติรวม Zero-PII • อัปเดตล่าสุด: ' + esc(formatUpdated(s.updatedAt, false)))) +
+                '</p>' +
+              '</div>' +
+              '<div class="no-print flex flex-wrap gap-2">' +
+                '<button id="btnExecCsv" type="button" class="neu-pill text-xs" style="color:var(--emerald);">📊 ' + (isEn ? 'Export Zero-PII CSV' : 'ส่งออก CSV 13 เขต') + '</button>' +
+                '<button id="btnExecPrint" type="button" class="ivory-cta text-xs">🖨️ ' + (isEn ? 'Print A4 Report' : 'พิมพ์รายงานผู้บริหาร A4') + '</button>' +
+              '</div>' +
+            '</section>' +
+
+            // ROW 1: 6 PRIMARY NATIONAL KPI CARDS
+            '<section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">' +
+              '<div class="liquid-card p-4 space-y-1"><div class="text-[11px] font-medium" style="color:var(--muted);">' + (isEn ? 'Total Clinicians' : 'บุคลากรผู้เรียนทั้งหมด') + '</div><div class="stat-num text-3xl" style="color:var(--ocean-primary);">' + totalU.toLocaleString() + '</div><div class="text-[10.5px]" style="color:var(--sub);">13 ' + (isEn ? 'Health Regions' : 'เขตสุขภาพ + กทม.') + '</div></div>' +
+              '<div class="liquid-card p-4 space-y-1"><div class="text-[11px] font-medium" style="color:var(--muted);">' + (isEn ? 'Pass Rate (≥80%)' : 'ผ่านเกณฑ์ (≥80%)') + '</div><div class="stat-num text-3xl" style="color:var(--emerald);">' + passRateAll + '%</div><div class="text-[10.5px] stat-num" style="color:var(--sub);">' + passedU + ' / ' + totalU + ' ' + (isEn ? 'certified' : 'ราย') + '</div></div>' +
+              '<div class="liquid-card p-4 space-y-1"><div class="text-[11px] font-medium" style="color:var(--muted);">' + (isEn ? '40-Q KPI Gain' : 'KPI Learning Gain (40 ข้อ)') + '</div><div class="stat-num text-3xl" style="color:var(--ocean-teal);">' + (avgKpiGain !== null ? ((avgKpiGain >= 0 ? '+' : '') + avgKpiGain + '%') : '—') + '</div><div class="text-[10.5px]" style="color:var(--sub);">Post − Pre ' + (isEn ? 'Avg' : 'เฉลี่ย') + '</div></div>' +
+              '<div class="liquid-card p-4 space-y-1"><div class="text-[11px] font-medium" style="color:var(--muted);">AI Skill Lab OSCE</div><div class="stat-num text-3xl" style="color:var(--ocean-primary);">' + (avgSkill !== null ? (avgSkill + '/100') : '—') + '</div><div class="text-[10.5px] stat-num" style="color:var(--sub);">' + labU + ' ' + (isEn ? 'completed' : 'รายผ่านฝึก 3 มิติ') + '</div></div>' +
+              '<div class="liquid-card p-4 space-y-1"><div class="text-[11px] font-medium" style="color:var(--muted);">📞 ' + (isEn ? 'Mother Mediation' : 'ไกล่เกลี่ยคุณแม่มาลี') + '</div><div class="stat-num text-3xl" style="color:var(--gold);">' + (avgMomMed !== null ? (avgMomMed + '%') : '—') + '</div><div class="text-[10.5px]" style="color:var(--sub);">3rd-Party OSCE</div></div>' +
+              '<div class="liquid-card p-4 space-y-1"><div class="text-[11px] font-medium" style="color:var(--muted);">CSAT &amp; Confidence</div><div class="stat-num text-2xl pt-0.5" style="color:var(--emerald);">★ ' + (avgCsat !== null ? avgCsat : '—') + '</div><div class="text-[10.5px] stat-num" style="color:var(--sub);">Eff: ' + (avgPreEff !== null ? avgPreEff : '-') + ' → ' + (avgPostEff !== null ? avgPostEff : '-') + '</div></div>' +
+            '</section>' +
+
+            // ROW 2: OSCE 5 AXES + 3RD-PARTY MOTHER MEDIATION & FAMILY DECISION MIX
+            '<section class="grid grid-cols-1 lg:grid-cols-12 gap-5">' +
+              '<div class="lg:col-span-7 liquid-card p-5 space-y-3.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<div>' +
+                    '<div class="font-mono text-[10px] font-bold uppercase" style="color:var(--ocean-primary);">AI INTELLIGENCE ULTRA • OSCE COMPETENCY BENCHMARK</div>' +
+                    '<h2 class="font-display text-base sm:text-lg font-semibold m-0 mt-0.5">' + (isEn ? '5 OSCE Axes &amp; 3rd-Party Mother Mediation' : 'ค่าเฉลี่ยสมรรถนะ 5 แกน OSCE &amp; การไกล่เกลี่ยคุณแม่มาลี') + '</h2>' +
+                  '</div>' +
+                  '<span class="stat-num text-xs font-bold px-2.5 py-1 rounded-full" style="background:var(--well);color:var(--ocean-primary);">N = ' + (s.skillScoreCount || labU) + '</span>' +
+                '</div>' +
+                '<div class="space-y-3">' +
+                  OSCE_AXES.map(function (ax) {
+                    var val = avgOf(s['axis_' + ax.key + '_sum'], s['axis_' + ax.key + '_count'], 0);
+                    var pct = val !== null ? Math.max(0, Math.min(100, val)) : 0;
+                    return '<div class="space-y-1"><div class="flex justify-between text-xs font-medium"><span>' + esc(isEn ? ax.en : ax.th) + '</span><strong class="stat-num" style="color:var(--ocean-primary);">' + (val !== null ? (pct + '%') : '—') + '</strong></div>' +
+                      '<div class="h-2.5 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full transition-all duration-500" style="width:' + pct + '%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div></div></div>';
+                  }).join('') +
+                  '<div class="pt-2.5 mt-1 border-t space-y-1" style="border-color:var(--hairline);">' +
+                    '<div class="flex justify-between text-xs font-semibold"><span>📞 ' + (isEn ? 'Special Axis: 3rd-Party Mother Mediation (Speakerphone)' : 'แกนพิเศษ: การไกล่เกลี่ยบุคคลที่ 3 (คุณแม่มาลีบนสาย)') + '</span><strong class="stat-num" style="color:var(--gold);">' + (avgMomMed !== null ? (avgMomMed + '%') : '—') + '</strong></div>' +
+                    '<div class="h-2.5 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full transition-all duration-500" style="width:' + (avgMomMed || 0) + '%;background:linear-gradient(90deg,#d97706,#10b981);"></div></div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="lg:col-span-5 liquid-card p-5 flex flex-col justify-between gap-4">' +
+                '<div class="space-y-3">' +
+                  '<div>' +
+                    '<div class="font-mono text-[10px] font-bold uppercase" style="color:var(--ocean-teal);">FAMILY SIMULATION OUTCOMES</div>' +
+                    '<h2 class="font-display text-base sm:text-lg font-semibold m-0 mt-0.5">' + (isEn ? 'Simulated Family Decision Mix' : 'สัดส่วนผลลัพธ์การสื่อสารกับครอบครัว (AI Skill Lab)') + '</h2>' +
+                  '</div>' +
+                  '<div class="h-4 rounded-full overflow-hidden flex" style="background:var(--well);">' +
+                    '<div style="width:' + Math.round((decC / decSum) * 100) + '%;background:#059669;" title="CONSENT"></div>' +
+                    '<div style="width:' + Math.round((decT / decSum) * 100) + '%;background:#0284c7;" title="THINKING"></div>' +
+                    '<div style="width:' + Math.round((decD / decSum) * 100) + '%;background:#be123c;" title="DECLINE"></div>' +
+                  '</div>' +
+                  '<div class="grid grid-cols-3 gap-2 text-center text-xs">' +
+                    '<div class="study-section-box !p-3"><div class="font-mono text-[10px] font-bold" style="color:var(--emerald);">CONSENT</div><div class="stat-num text-xl mt-0.5">' + Math.round((decC / decSum) * 100) + '%</div><div class="text-[10px]" style="color:var(--muted);">' + decC + ' cases</div></div>' +
+                    '<div class="study-section-box !p-3"><div class="font-mono text-[10px] font-bold" style="color:var(--ocean-primary);">THINKING</div><div class="stat-num text-xl mt-0.5">' + Math.round((decT / decSum) * 100) + '%</div><div class="text-[10px]" style="color:var(--muted);">' + decT + ' cases</div></div>' +
+                    '<div class="study-section-box !p-3"><div class="font-mono text-[10px] font-bold" style="color:var(--rose);">DECLINE</div><div class="stat-num text-xl mt-0.5">' + Math.round((decD / decSum) * 100) + '%</div><div class="text-[10px]" style="color:var(--muted);">' + decD + ' cases</div></div>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="study-section-box space-y-1.5 text-xs" style="color:var(--sub);">' +
+                  '<div class="font-semibold" style="color:var(--text);">🛡️ ' + (isEn ? 'Zero-PII PDPA &amp; Eco 1-Read Guarantee' : 'มาตรฐานความเป็นส่วนตัว Zero-PII PDPA &amp; Eco 1-Read') + '</div>' +
+                  '<p class="m-0 leading-relaxed">' + (isEn
+                    ? 'This dashboard reads exactly 1 aggregated summary document per visit with zero personal names, license numbers, or emails exposed.'
+                    : 'แดชบอร์ดนี้อ่านเอกสารสรุปรวมเพียง 1 ครั้งต่อการเปิดหน้า โดยไม่มีชื่อ–นามสกุล เลขใบอนุญาต หรืออีเมลผู้เรียนหลุดออกสู่สาธารณะ 100% ค่ะ') + '</p>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            // ROW 3: 13 HEALTH REGIONS + BKK/DMS DISTRIBUTION
+            '<section class="liquid-card p-5 space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div>' +
+                  '<div class="font-mono text-[10px] font-bold uppercase" style="color:var(--ocean-primary);">NATIONAL COVERAGE • 13 HEALTH REGIONS &amp; DMS</div>' +
+                  '<h2 class="font-display text-base sm:text-lg font-semibold m-0 mt-0.5">' + (isEn ? 'Regional Enrollment &amp; Certification Rate' : 'สถิติผู้เข้าอบรมและอัตราผ่านเกณฑ์แยกตาม 13 เขตสุขภาพ') + '</h2>' +
+                '</div>' +
+                '<div class="no-print flex flex-wrap gap-1.5">' +
+                  '<button type="button" data-sort="learners" class="neu-pill !min-h-[32px] text-[11px] ' + (state.sortMode === 'learners' ? 'is-active' : '') + '">' + (isEn ? 'By Volume' : 'เรียงตามจำนวนผู้เรียน') + '</button>' +
+                  '<button type="button" data-sort="passRate" class="neu-pill !min-h-[32px] text-[11px] ' + (state.sortMode === 'passRate' ? 'is-active' : '') + '">' + (isEn ? 'By Pass %' : 'เรียงตามอัตราผ่าน %') + '</button>' +
+                  '<button type="button" data-sort="regionId" class="neu-pill !min-h-[32px] text-[11px] ' + (state.sortMode === 'regionId' ? 'is-active' : '') + '">' + (isEn ? 'Region 1–13' : 'เรียงเขต 1–13') + '</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+                sortedRegions.map(function (rg) {
+                  var widthPct = Math.round((rg.total / maxRegionTotal) * 100);
+                  return '<div class="study-section-box !p-3.5 space-y-1.5">' +
+                    '<div class="flex items-center justify-between gap-2 text-xs">' +
+                      '<span class="font-semibold truncate">' + esc(isEn ? rg.en : rg.th) + '</span>' +
+                      '<span class="stat-num shrink-0"><strong style="color:var(--ocean-primary);">' + rg.total + '</strong> ' + (isEn ? 'enrolled' : 'ราย') + ' • <strong style="color:var(--emerald);">' + rg.passRate + '%</strong> ' + (isEn ? 'pass' : 'ผ่าน') + '</span>' +
+                    '</div>' +
+                    '<div class="h-2 rounded-full overflow-hidden" style="background:var(--well);">' +
+                      '<div class="h-full rounded-full transition-all duration-500" style="width:' + Math.max(rg.total > 0 ? 4 : 0, widthPct) + '%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div>' +
+                    '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</section>' +
+
+            '<footer class="no-print pt-4 border-t text-center text-[11px]" style="border-color:var(--hairline);color:var(--muted);">' +
+              (isEn
+                ? '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital • All Rights Reserved'
+                : '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ • สงวนลิขสิทธิ์') +
+            '</footer>' +
+          '</main>';
+
+        // Bind events
+        root.querySelectorAll('[data-set-lang]').forEach(function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-set-lang')); }); });
+        var thBtn = document.getElementById('btnThemeSwitch'); if (thBtn) thBtn.addEventListener('click', toggleTheme);
+        var refBtn = document.getElementById('btnExecRefresh'); if (refBtn) refBtn.addEventListener('click', function () { loadExecutiveSummary(true); });
+        var csvBtn = document.getElementById('btnExecCsv'); if (csvBtn) csvBtn.addEventListener('click', exportExecutiveZeroPiiCsv);
+        var prBtn = document.getElementById('btnExecPrint'); if (prBtn) prBtn.addEventListener('click', function () { window.print(); });
+        root.querySelectorAll('[data-sort]').forEach(function (b) {
+          b.addEventListener('click', function () { state.sortMode = b.getAttribute('data-sort'); render(); });
         });
       }
 
-      function renderRoleDonut(m) {
-        var donutHost = document.getElementById('roleDonutHost');
-        var legHost = document.getElementById('roleLegendHost');
-        if (!donutHost || !legHost) return;
-        var items = [
-          { th: 'พยาบาล / TC', en: 'Nurse / TC', val: m.roles['พยาบาล'] || 0, color: '#2dd4bf' },
-          { th: 'แพทย์', en: 'Physician', val: m.roles['แพทย์'] || 0, color: '#38bdf8' },
-          { th: 'สหวิชาชีพ', en: 'Allied', val: m.roles['บุคลากรสหวิชาชีพ'] || 0, color: '#fb7185' }
-        ];
-        var rawSum = items.reduce(function (a, b) { return a + b.val; }, 0);
-        var sum = Math.max(1, rawSum), r = 36, circ = 2 * Math.PI * r, offset = 0;
-        var segs = items.map(function (it) {
-          var len = (it.val / sum) * circ;
-          var svg = '<circle cx="48" cy="48" r="' + r + '" fill="none" stroke="' + it.color + '" stroke-width="10" stroke-dasharray="' + len.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" />';
-          offset += len; return svg;
-        }).join('');
-        donutHost.innerHTML =
-          '<div class="relative w-24 h-24 flex items-center justify-center">' +
-            '<svg viewBox="0 0 96 96" class="w-full h-full -rotate-90"><circle cx="48" cy="48" r="' + r + '" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="10" />' + segs + '</svg>' +
-            '<div class="absolute text-center"><div class="font-mono text-sm leading-none">' + rawSum + '</div><div class="font-mono text-[8.5px]" style="color: var(--muted);">MDT</div></div>' +
-          '</div>';
-        legHost.innerHTML = items.map(function (it) {
-          var pct = rawSum > 0 ? Math.round((it.val / rawSum) * 100) : 0;
-          return '<div class="flex items-center justify-between gap-1.5"><span class="flex items-center gap-1.5 truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + it.color + ';"></span><span class="truncate">' + escapeHtml(currentLang === 'en' ? it.en : it.th) + '</span></span><span class="font-mono shrink-0">' + pct + '%</span></div>';
-        }).join('');
+      function boot() {
+        loadExecutiveSummary(false);
+
+        document.addEventListener('pointerdown', function (ev) {
+          try {
+            var target = ev.target && ev.target.closest ? ev.target.closest('.ivory-cta, .neu-pill, .web-lang-opt, .sparkle-switch') : null;
+            if (!target || target.disabled) return;
+            playTapSfx();
+            if (target.classList.contains('web-lang-opt') || target.classList.contains('sparkle-switch')) return;
+            var rect = target.getBoundingClientRect(), rx = ev.clientX - rect.left, ry = ev.clientY - rect.top;
+            var core = document.createElement('span'); core.className = 'ocean-ripple-core';
+            var sz = Math.max(rect.width, rect.height) * 0.72;
+            core.style.width = sz + 'px'; core.style.height = sz + 'px'; core.style.left = rx + 'px'; core.style.top = ry + 'px';
+            target.appendChild(core);
+            setTimeout(function () { if (core.parentNode) core.parentNode.removeChild(core); }, 700);
+          } catch (_) {}
+        }, { passive: true });
       }
 
-      function renderMonthlyTrend(list) {
-        var host = document.getElementById('trendChartHost');
-        var pill = document.getElementById('trendDeltaPill');
-        if (!host) return;
-        var thM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-        var enM = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        var now = new Date(), months = [];
-        for (var i = 5; i >= 0; i--) {
-          var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-          months.push({ key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), lblTH: thM[d.getMonth()], lblEN: enM[d.getMonth()], v: 0 });
-        }
-        list.forEach(function (r) {
-          if (!r.passed || !r.month) return;
-          for (var j = 0; j < months.length; j++) { if (months[j].key === r.month) { months[j].v += 1; break; } }
-        });
-        var maxV = Math.max.apply(null, months.map(function (m) { return m.v; }).concat([4])) * 1.15;
-        var tot = months.reduce(function (a, b) { return a + b.v; }, 0);
-        if (pill) pill.textContent = tot + (currentLang === 'en' ? ' grad' : ' ราย');
-        var W = 260, H = 96, px = 16, py = 14;
-        var pts = months.map(function (m, idx) {
-          return { x: px + (idx / (months.length - 1)) * (W - px * 2), y: H - py - (m.v / maxV) * (H - py * 2), m: m };
-        });
-        var line = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
-        var area = line + ' L' + pts[pts.length - 1].x.toFixed(1) + ',' + (H - py) + ' L' + pts[0].x.toFixed(1) + ',' + (H - py) + ' Z';
-        var dots = pts.map(function (p) {
-          return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3" fill="#2dd4bf" /><text x="' + p.x.toFixed(1) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="8.5" fill="currentColor" opacity="0.68">' + (currentLang === 'en' ? p.m.lblEN : p.m.lblTH) + '</text>';
-        }).join('');
-        host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-auto block"><path d="' + area + '" fill="rgba(45,212,191,0.18)" /><path d="' + line + '" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />' + dots + '</svg>';
-      }
-
-      function renderOsceRadar(m) {
-        var host = document.getElementById('osceRadarHost');
-        var barsHost = document.getElementById('osceAxisBarsHost');
-        if (!host || !barsHost) return;
-        var cx = 140, cy = 128, rMax = 84;
-        var pt = function (i, ratio) {
-          var a = -Math.PI / 2 + (i * Math.PI * 2) / m.axes.length;
-          return [cx + Math.cos(a) * rMax * ratio, cy + Math.sin(a) * rMax * ratio];
-        };
-        var rings = [0.25, 0.5, 0.75, 1.0].map(function (lv) {
-          return '<polygon points="' + m.axes.map(function (_, i) { return pt(i, lv).join(','); }).join(' ') + '" fill="none" stroke="rgba(148,163,184,0.24)" stroke-width="1" />';
-        }).join('');
-        var spokes = m.axes.map(function (ax, i) {
-          var p = pt(i, 1.0), lp = pt(i, 1.24);
-          return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="rgba(148,163,184,0.22)" />' +
-            '<text x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" fill="currentColor" font-size="10">' + escapeHtml(ax.en) + '</text>';
-        }).join('');
-        var dataPts = m.axes.map(function (ax, i) { return pt(i, Math.max(0.08, (ax.val || 0) / 100)).join(','); }).join(' ');
-        host.innerHTML = '<svg viewBox="0 0 280 256" class="w-full max-w-[260px] mx-auto block">' + rings + spokes + '<polygon points="' + dataPts + '" fill="rgba(45,212,191,0.22)" stroke="#2dd4bf" stroke-width="2" /></svg>';
-        barsHost.innerHTML = m.axes.map(function (ax) {
-          var w = ax.hasData ? Math.max(0, Math.min(100, ax.val)) : 0;
-          return '<div class="space-y-1"><div class="flex justify-between"><span>' + escapeHtml(ax.en) + '</span><span class="font-mono" style="color: var(--teal);">' + (ax.hasData ? (w + '%') : '-') + '</span></div><div class="ambient-track"><div class="ambient-beam beam-sky" style="width:' + w + '%"></div></div></div>';
-        }).join('');
-      }
-
-      function renderImpactAndLeaderboard(m) {
-        var deltaBadge = document.getElementById('confidenceDeltaBadge');
-        var effHost = document.getElementById('efficacyBarsHost');
-        var outHost = document.getElementById('outcomeBarsHost');
-        var hospBody = document.getElementById('topHospBody');
-
-        if (deltaBadge) {
-          deltaBadge.textContent = m.growth !== null
-            ? ((currentLang === 'en' ? 'Confidence Lift: ' : 'ความมั่นใจเพิ่ม: ') + (m.growth >= 0 ? '+' : '') + m.growth.toFixed(2) + ' / 5.0')
-            : 'Pre → Post / 5.0';
-        }
-        if (effHost) {
-          var prePct = m.avgPre !== null ? Math.round((m.avgPre / 5) * 100) : 0;
-          var postPct = m.avgPost !== null ? Math.round((m.avgPost / 5) * 100) : 0;
-          effHost.innerHTML =
-            '<div><div class="flex justify-between text-xs mb-1.5"><span>' + (currentLang === 'en' ? 'Pre-Training' : 'ก่อนฝึก AI Skill Lab') + '</span><b class="font-mono">' + (m.avgPre !== null ? m.avgPre.toFixed(2) : '-') + '</b></div><div class="ambient-track"><div class="ambient-beam beam-silver" style="width:' + prePct + '%"></div></div></div>' +
-            '<div><div class="flex justify-between text-xs mb-1.5"><span>' + (currentLang === 'en' ? 'Post-Training' : 'หลังฝึก AI Skill Lab') + '</span><b class="font-mono" style="color: var(--teal);">' + (m.avgPost !== null ? m.avgPost.toFixed(2) : '-') + '</b></div><div class="ambient-track"><div class="ambient-beam beam-jade" style="width:' + postPct + '%"></div></div></div>';
-        }
-        if (outHost) {
-          var totDec = Math.max(1, m.decisions.CONSENT + m.decisions.THINKING + m.decisions.DECLINE);
-          var hasDec = (m.decisions.CONSENT + m.decisions.THINKING + m.decisions.DECLINE) > 0;
-          var rows = [
-            { lbl: currentLang === 'en' ? 'Peaceful Consent' : 'ยินยอมบริจาคด้วยความสงบ', v: m.decisions.CONSENT, cls: 'beam-jade' },
-            { lbl: currentLang === 'en' ? 'Consult Family' : 'ขอปรึกษาญาติผู้ใหญ่', v: m.decisions.THINKING, cls: 'beam-gold' },
-            { lbl: currentLang === 'en' ? 'Declined Respectfully' : 'ยังไม่พร้อมบริจาค', v: m.decisions.DECLINE, cls: 'beam-rose' }
-          ];
-          outHost.innerHTML = rows.map(function (r) {
-            var p = hasDec ? Math.round((r.v / totDec) * 100) : 0;
-            return '<div><div class="flex justify-between text-xs mb-1.5"><span>' + escapeHtml(r.lbl) + '</span><b class="font-mono">' + r.v + ' (' + p + '%)</b></div><div class="ambient-track"><div class="ambient-beam ' + r.cls + '" style="width:' + p + '%"></div></div></div>';
-          }).join('');
-        }
-        if (hospBody) {
-          if (m.topHospitals.length === 0) {
-            hospBody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-xs" style="color: var(--muted);">' + (currentLang === 'en' ? 'Waiting for live hospital telemetry from Firestore...' : 'กำลังรอข้อมูลรายชื่อโรงพยาบาลจริงจาก Firestore...') + '</td></tr>';
-          } else {
-            hospBody.innerHTML = m.topHospitals.map(function (h) {
-              var pRate = h.total ? Math.round((h.passed / h.total) * 100) : 0;
-              return '<tr><td class="py-2.5 pr-2 font-display">' + escapeHtml(h.hospital) + '</td><td class="py-2.5 px-2 text-[11px]" style="color: var(--sub);">' + escapeHtml(h.region) + '</td><td class="py-2.5 px-2 text-right font-mono">' + h.total + '</td><td class="py-2.5 pl-2 text-right font-mono" style="color: var(--teal);">' + pRate + '%</td></tr>';
-            }).join('');
-          }
-        }
-      }
-
-      function updateNavLinks() {
-        var curTheme = document.documentElement.getAttribute('data-theme') || 'light';
-        var q = '?lang=' + encodeURIComponent(currentLang) + '&theme=' + encodeURIComponent(curTheme);
-        var w = document.getElementById('backWelcomeLink');
-        var c = document.getElementById('backClassLink');
-        var a = document.getElementById('goAdminLink');
-        if (w) w.href = WELCOME_PORTAL_URL + '?view=cards&lang=' + encodeURIComponent(currentLang) + '&theme=' + encodeURIComponent(curTheme);
-        if (c) c.href = './index.html' + q;
-        if (a) a.href = './admin.html' + q;
-      }
-
-      function renderAll() {
-        var t = COPY[currentLang];
-        document.documentElement.setAttribute('lang', currentLang);
-        document.querySelectorAll('[data-i18n]').forEach(function (el) {
-          var k = el.getAttribute('data-i18n');
-          if (t[k]) el.textContent = t[k];
-        });
-        if (langSwitch) {
-          langSwitch.setAttribute('data-lang', currentLang);
-          langSwitch.querySelectorAll('[data-set-lang]').forEach(function (b) {
-            b.classList.toggle('is-active', b.getAttribute('data-set-lang') === currentLang);
-          });
-        }
-        var stamp = document.getElementById('lastUpdatedStamp');
-        if (stamp) {
-          stamp.textContent = (currentLang === 'en' ? 'Synced: ' : 'อัปเดตล่าสุด: ') + new Date().toLocaleTimeString(currentLang === 'en' ? 'en-US' : 'th-TH');
-        }
-        updateNavLinks();
-        if (thailandMapEngine) thailandMapEngine.setSelectedRegion(focusedRegion);
-
-        var filtered = getFilteredRecords();
-        var metrics = computeMetrics(filtered);
-        renderKpis(metrics);
-        renderRegionBars();
-        renderRoleDonut(metrics);
-        renderMonthlyTrend(filtered);
-        renderOsceRadar(metrics);
-        renderImpactAndLeaderboard(metrics);
-      }
-
-      // ======================================================================
-      // E. GEMINI 4 AI EXECUTIVE BRIEFING
-      // ======================================================================
-      async function generateExecutiveBrief() {
-        var card = document.getElementById('aiBriefCard');
-        var body = document.getElementById('aiBriefBody');
-        if (!card || !body) return;
-        card.classList.remove('hidden');
-        body.innerHTML = '<p class="m-0 animate-pulse" style="color: var(--teal);">⏳ ' + (currentLang === 'en' ? 'Analyzing live nationwide telemetry with Gemini 4...' : 'กำลังวิเคราะห์ข้อมูลจริง 13 เขตสุขภาพด้วย Gemini 4 Hydrogen...') + '</p>';
-
-        var m = computeMetrics(getFilteredRecords());
-        var fallbackLines = currentLang === 'en'
-          ? [
-              '• Nationwide Enrollment: ' + m.total + ' clinicians enrolled with ' + m.passedCnt + ' certified (' + m.passRate + '% pass rate) and ' + m.onsiteCount + ' Onsite/MDT passes.',
-              '• 3D AI Skill Lab Performance: Mean OSCE communication score is ' + (m.avgSl !== null ? (m.avgSl + '/100') : 'pending first sessions') + '.',
-              '• Recommendation: Continue expanding MDT 2027 hybrid workshops across all 13 health regions to sustain >90% clinical readiness.'
-            ]
-          : [
-              '• ภาพรวมการเรียนรู้: มีบุคลากรในระบบ ' + m.total + ' ราย สอบผ่านรับใบประกาศฯ QR แล้ว ' + m.passedCnt + ' ราย (' + m.passRate + '%) และลงทะเบียน Onsite/MDT ' + m.onsiteCount + ' ราย',
-              '• ประสิทธิผลห้องฝึก 3 มิติ AI Skill Lab คุณฌิชา: คะแนนเฉลี่ย OSCE 5 แกนอยู่ที่ ' + (m.avgSl !== null ? (m.avgSl + '/100') : 'รอข้อมูลผู้เข้าฝึกเพิ่มเติม'),
-              '• ข้อเสนอแนะเชิงยุทธศาสตร์: ขยายการจัดอบรมเชิงปฏิบัติการร่วมกับระบบเทียบโอนชั่วโมงออนไลน์ให้ครอบคลุมทั้ง 13 เขตสุขภาพค่ะ'
-            ];
-
-        try {
-          if (IS_REAL_HOST) {
-            var res = await fetch(WORKER_URL, {
-              method: 'POST', redirect: 'follow',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'callGemini',
-                prompt: 'Summarize these Organ Cloud 2.0 clinical training stats into 3 crisp executive bullet points in ' + (currentLang === 'en' ? 'English' : 'Thai') + ': Total=' + m.total + ', Passed=' + m.passedCnt + ' (' + m.passRate + '%), AvgOSCE=' + (m.avgSl ?? 'N/A') + ', Onsite=' + m.onsiteCount + '.'
-              })
-            });
-            var data = JSON.parse((await res.text()) || '{}');
-            var reply = String(data.reply || data.text || '').trim();
-            if (reply) {
-              lastBriefPlainText = reply;
-              body.innerHTML = reply.split('\n').filter(Boolean).map(function (ln) { return '<p class="m-0">' + escapeHtml(ln) + '</p>'; }).join('');
-              return;
-            }
-          }
-        } catch (_) {}
-
-        lastBriefPlainText = fallbackLines.join('\n');
-        body.innerHTML = fallbackLines.map(function (ln) { return '<p class="m-0">' + escapeHtml(ln) + '</p>'; }).join('');
-      }
-
-      // ======================================================================
-      // F. SCROLL-REACTIVE 3D AURORA PHYSICS, SPARKLE SWITCH & ARC DOCK
-      // ======================================================================
-      function initScrollAmbientLightingEngine() {
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        var orbJade = document.getElementById('scrollOrbJade');
-        var orbGold = document.getElementById('scrollOrbGold');
-        var orbSky = document.getElementById('scrollOrbSky');
-        var kineticWave = document.getElementById('scrollKineticWave');
-        var progressBeam = document.getElementById('scrollProgressBeam');
-        var rootStyle = document.documentElement.style;
-        var isTouch = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-
-        function bindPointers() {
-          if (isTouch) return;
-          document.querySelectorAll('.ceramic-card, .exec-hero-dark').forEach(function (card) {
-            if (card.dataset.glowBound === '1') return;
-            card.dataset.glowBound = '1';
-            card.addEventListener('pointermove', function (ev) {
-              var r = card.getBoundingClientRect();
-              if (!r.width || !r.height) return;
-              card.style.setProperty('--mx', (((ev.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
-              card.style.setProperty('--my', (((ev.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
-            }, { passive: true });
-          });
-        }
-
-        var lastY = window.scrollY || 0, smoothY = lastY, velocity = 0, smoothVel = 0, energy = 0, rafId = 0;
-
-        function tick() {
-          rafId = 0;
-          var curY = window.scrollY || 0;
-          var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-          var progress = Math.max(0, Math.min(1, curY / maxScroll));
-          var delta = curY - lastY; lastY = curY;
-          velocity = velocity * 0.78 + delta * 0.55;
-          smoothY += (curY - smoothY) * 0.14;
-          smoothVel += (velocity - smoothVel) * 0.18;
-
-          var normEnergy = Math.min(1, Math.min(60, Math.abs(smoothVel)) / 26);
-          energy += (normEnergy - energy) * 0.14;
-          var dir = smoothVel >= 0 ? 1 : -1;
-
-          rootStyle.setProperty('--scroll-p', progress.toFixed(4));
-          rootStyle.setProperty('--scroll-vel', smoothVel.toFixed(2));
-          rootStyle.setProperty('--scroll-energy', energy.toFixed(3));
-          rootStyle.setProperty('--scroll-dir', String(dir));
-
-          if (progressBeam) progressBeam.style.width = (progress * 100).toFixed(2) + '%';
-
-          var pShift = progress * 150;
-          if (orbJade) {
-            orbJade.style.transform = 'translate3d(' + (Math.sin(progress * Math.PI * 1.8) * 80 + smoothVel * 0.65).toFixed(1) + 'px,' + (pShift * 0.80 - smoothVel * 1.2).toFixed(1) + 'px,0) scale(' + (1 + energy * 0.12).toFixed(3) + ')';
-            orbJade.style.opacity = (0.60 + energy * 0.25).toFixed(2);
-          }
-          if (orbGold) {
-            orbGold.style.transform = 'translate3d(' + (-Math.sin(progress * Math.PI * 1.5) * 74 - smoothVel * 0.70).toFixed(1) + 'px,' + (-pShift * 0.60 + smoothVel * 1.3).toFixed(1) + 'px,0) scale(' + (1 + energy * 0.14).toFixed(3) + ')';
-            orbGold.style.opacity = (0.55 + energy * 0.25).toFixed(2);
-          }
-          if (orbSky) {
-            orbSky.style.transform = 'translate3d(' + (Math.cos(progress * Math.PI * 2.0) * 90 + smoothVel * 0.50).toFixed(1) + 'px,' + (-pShift * 0.50 - smoothVel * 1.0).toFixed(1) + 'px,0) scale(' + (1 + energy * 0.14).toFixed(3) + ')';
-          }
-          if (kineticWave) {
-            kineticWave.style.transform = 'translate3d(0,' + ((progress - 0.5) * 340 + smoothVel * 2.2).toFixed(1) + 'px,0) scaleY(' + (0.85 + energy * 0.60).toFixed(3) + ')';
-            kineticWave.style.opacity = (energy * 0.45).toFixed(3);
-          }
-
-          var vh = window.innerHeight || 800;
-          document.querySelectorAll('.ceramic-card, .exec-hero-dark').forEach(function (card) {
-            var rect = card.getBoundingClientRect();
-            if (rect.bottom < -120 || rect.top > vh + 120) return;
-            var ratio = (vh - rect.top) / (vh + rect.height);
-            var sheenPct = Math.max(0, Math.min(100, ratio * 110 - 5 + smoothVel * 0.35));
-            card.style.setProperty('--sheen-pos', sheenPct.toFixed(1) + '%');
-            card.style.setProperty('--sheen-o', (0.16 + energy * 0.44).toFixed(2));
-            card.style.setProperty('--rim-top', (dir > 0 ? (0.14 + energy * 0.40) : (0.07 + energy * 0.12)).toFixed(2));
-            card.style.setProperty('--rim-bot', (dir < 0 ? (0.14 + energy * 0.42) : (0.06 + energy * 0.12)).toFixed(2));
-          });
-
-          if (Math.abs(curY - smoothY) > 0.35 || Math.abs(smoothVel) > 0.12 || energy > 0.015) {
-            rafId = requestAnimationFrame(tick);
-          } else {
-            velocity = 0; smoothVel = 0; energy = 0;
-            rootStyle.setProperty('--scroll-energy', '0');
-            if (kineticWave) kineticWave.style.opacity = '0';
-          }
-        }
-
-        function wake() { if (!rafId) rafId = requestAnimationFrame(tick); }
-        bindPointers();
-        window.addEventListener('scroll', wake, { passive: true });
-        window.addEventListener('resize', wake, { passive: true });
-        wake();
-      }
-
-      function spawnThemeSparkleBurst(btnEl, toDark) {
-        if (!btnEl) return;
-        var layer = btnEl.querySelector('.sw-spark-layer');
-        if (!layer) return;
-        var rect = btnEl.getBoundingClientRect();
-        var originX = toDark ? (rect.height * 0.5) : (rect.width - rect.height * 0.5);
-        var originY = rect.height * 0.5;
-        var palette = toDark ? ['#e0e7ff', '#a5b4fc', '#7dd3fc', '#ffffff'] : ['#fef08a', '#fbbf24', '#fb923c', '#ffffff'];
-        for (var i = 0; i < 11; i++) {
-          var dot = document.createElement('span');
-          dot.className = 'sw-spark-dot';
-          var angle = (Math.PI * 2 * i) / 11 + (Math.random() - 0.5) * 0.45;
-          var dist = 22 + Math.random() * 22;
-          var size = 2.8 + Math.random() * 2.4;
-          var col = palette[i % palette.length];
-          dot.style.left = originX + 'px'; dot.style.top = originY + 'px';
-          dot.style.width = size.toFixed(1) + 'px'; dot.style.height = size.toFixed(1) + 'px';
-          dot.style.background = col; dot.style.boxShadow = '0 0 8px ' + col;
-          dot.style.setProperty('--tx', (Math.cos(angle) * dist).toFixed(1) + 'px');
-          dot.style.setProperty('--ty', (Math.sin(angle) * dist).toFixed(1) + 'px');
-          dot.style.setProperty('--dur', (0.46 + Math.random() * 0.30).toFixed(2) + 's');
-          layer.appendChild(dot);
-          (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 850); })(dot);
-        }
-      }
-
-      function initExecArcDock() {
-        var wrap = document.getElementById('execArcDockFloat');
-        var dock = document.getElementById('execArcDock');
-        var ringHolder = document.getElementById('execArcRingHolder');
-        var landRipple = document.getElementById('execArcLandRipple');
-        var orb = document.getElementById('execArcOrb');
-        var trailHalo = document.getElementById('execArcTrailHalo');
-        var trailCore = document.getElementById('execArcTrailCore');
-        if (!wrap || !dock || !ringHolder) return;
-
-        var ARC_META = [
-          { targetId: 'kpiGrid',         color: '#2dd4bf', coneTop: 'rgba(45, 212, 191, 0.50)', coneMid: 'rgba(45, 212, 191, 0.22)', ring: 'rgba(94, 234, 212, 0.80)' },
-          { targetId: 'execMapCard',     color: '#38bdf8', coneTop: 'rgba(56, 189, 248, 0.52)', coneMid: 'rgba(56, 189, 248, 0.22)', ring: 'rgba(125, 211, 252, 0.82)' },
-          { targetId: 'execRegionsCard', color: '#fbbf24', coneTop: 'rgba(251, 191, 36, 0.52)', coneMid: 'rgba(251, 191, 36, 0.22)', ring: 'rgba(253, 230, 138, 0.86)' },
-          { targetId: 'execOsceCard',    color: '#fb7185', coneTop: 'rgba(251, 113, 133, 0.52)', coneMid: 'rgba(251, 113, 133, 0.22)', ring: 'rgba(253, 164, 175, 0.84)' },
-          { targetId: 'execHospCard',    color: '#a78bfa', coneTop: 'rgba(167, 139, 250, 0.54)', coneMid: 'rgba(167, 139, 250, 0.22)', ring: 'rgba(196, 181, 253, 0.86)' }
-        ];
-
-        var tabs = Array.prototype.slice.call(dock.querySelectorAll('.exec-arc-btn'));
-        var SVG_TOP_OFFSET = 105, activeIdx = 0, currentX = 0, baseY = 26;
-        var isPointerDown = false, isDragging = false, pointerId = null, downClientX = 0, dragTargetX = 0, dragRaf = 0, flightRaf = 0, focusTimer = null;
-
-        function getIconCenter(idx) {
-          var btn = tabs[idx];
-          if (!btn) return { x: 40, y: 26 };
-          var dr = dock.getBoundingClientRect(), ico = btn.querySelector('.arc-ico') || btn, ir = ico.getBoundingClientRect();
-          return { x: ir.left - dr.left + ir.width * 0.5, y: ir.top - dr.top + ir.height * 0.5 };
-        }
-        function applyColors(idx) {
-          var it = ARC_META[idx] || ARC_META[0];
-          wrap.style.setProperty('--arc-color', it.color);
-          wrap.style.setProperty('--arc-cone-top', it.coneTop);
-          wrap.style.setProperty('--arc-cone-mid', it.coneMid);
-          wrap.style.setProperty('--arc-ring', it.ring);
-        }
-        function setActiveVisual(idx) {
-          activeIdx = Math.max(0, Math.min(ARC_META.length - 1, idx));
-          applyColors(activeIdx);
-          tabs.forEach(function (btn, i) {
-            var act = i === activeIdx;
-            btn.classList.toggle('is-active', act);
-            btn.setAttribute('aria-selected', act ? 'true' : 'false');
-          });
-        }
-        function placeRingAt(x, y) { currentX = x; baseY = y; ringHolder.style.transform = 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, 0)'; }
-        function triggerLandingRipple() { if (!landRipple) return; landRipple.classList.remove('is-pulsing'); void landRipple.offsetWidth; landRipple.classList.add('is-pulsing'); }
-        function clearFlight() {
-          if (flightRaf) { cancelAnimationFrame(flightRaf); flightRaf = 0; }
-          orb.style.opacity = '0'; trailHalo.setAttribute('opacity', '0'); trailCore.setAttribute('opacity', '0');
-          ringHolder.classList.remove('is-in-flight');
-        }
-        function scrollToTarget(idx) {
-          var meta = ARC_META[idx]; if (!meta) return;
-          var el = document.getElementById(meta.targetId); if (!el) return;
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          document.querySelectorAll('.ceramic-card.is-arc-focused').forEach(function (c) { c.classList.remove('is-arc-focused'); });
-          if (el.classList.contains('ceramic-card')) {
-            el.classList.add('is-arc-focused');
-            clearTimeout(focusTimer);
-            focusTimer = setTimeout(function () { el.classList.remove('is-arc-focused'); }, 1100);
-          }
-        }
-        function launchArcJump(fromIdx, toIdx) {
-          clearFlight();
-          var fromPt = getIconCenter(fromIdx), toPt = getIconCenter(toIdx), hops = Math.abs(toIdx - fromIdx);
-          if (hops === 0) { placeRingAt(toPt.x, toPt.y); triggerLandingRipple(); scrollToTarget(toIdx); return; }
-          applyColors(toIdx); ringHolder.classList.add('is-in-flight');
-          var sx = fromPt.x, ex = toPt.x, y0 = fromPt.y, mx = (sx + ex) * 0.5, cy = y0 - (34 + hops * 16) * 2;
-          var d = 'M ' + sx.toFixed(1) + ' ' + (y0 + SVG_TOP_OFFSET).toFixed(1) + ' Q ' + mx.toFixed(1) + ' ' + (cy + SVG_TOP_OFFSET).toFixed(1) + ' ' + ex.toFixed(1) + ' ' + (y0 + SVG_TOP_OFFSET).toFixed(1);
-          trailHalo.setAttribute('d', d); trailCore.setAttribute('d', d);
-          var totalLen = Math.abs(ex - sx) * 1.4;
-          try { totalLen = trailCore.getTotalLength(); } catch (_) {}
-          var tailLen = Math.max(32, totalLen * 0.44);
-          trailHalo.style.strokeDasharray = tailLen.toFixed(1) + ' ' + (totalLen + tailLen).toFixed(1);
-          trailCore.style.strokeDasharray = (tailLen * 0.82).toFixed(1) + ' ' + (totalLen + tailLen).toFixed(1);
-          var dur = 340 + hops * 50, t0 = performance.now(), swapped = false;
-          function step(now) {
-            var rawT = Math.min(1, (now - t0) / dur);
-            var t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
-            var inv = 1 - t;
-            var px = inv * inv * sx + 2 * inv * t * mx + t * t * ex;
-            var py = inv * inv * y0 + 2 * inv * t * cy + t * t * y0;
-            var dx = 2 * inv * (mx - sx) + 2 * t * (ex - mx), dy = 2 * inv * (cy - y0) + 2 * t * (y0 - cy);
-            var ang = Math.atan2(dy, dx) * (180 / Math.PI), st = 1 + Math.sin(rawT * Math.PI) * 0.40;
-            var al = rawT < 0.08 ? (rawT / 0.08) : (rawT > 0.88 ? (1 - rawT) / 0.12 : 1);
-            orb.style.opacity = al.toFixed(3);
-            orb.style.transform = 'translate3d(' + px.toFixed(2) + 'px, ' + py.toFixed(2) + 'px, 0) rotate(' + ang.toFixed(1) + 'deg) scale(' + st.toFixed(3) + ', ' + (1 / Math.sqrt(st)).toFixed(3) + ')';
-            var dashOff = tailLen - t * (totalLen + tailLen * 0.45), tOp = Math.sin(rawT * Math.PI);
-            trailHalo.style.strokeDashoffset = dashOff.toFixed(1); trailCore.style.strokeDashoffset = (dashOff - tailLen * 0.12).toFixed(1);
-            trailHalo.setAttribute('opacity', (tOp * 0.72).toFixed(3)); trailCore.setAttribute('opacity', (tOp * 0.92).toFixed(3));
-            if (!swapped && rawT >= 0.55) { swapped = true; placeRingAt(ex, y0); setActiveVisual(toIdx); }
-            if (rawT < 1) { flightRaf = requestAnimationFrame(step); }
-            else {
-              flightRaf = 0; orb.style.opacity = '0'; trailHalo.setAttribute('opacity', '0'); trailCore.setAttribute('opacity', '0');
-              placeRingAt(ex, y0); ringHolder.classList.remove('is-in-flight');
-              if (!swapped) setActiveVisual(toIdx);
-              triggerLandingRipple(); scrollToTarget(toIdx);
-            }
-          }
-          flightRaf = requestAnimationFrame(step);
-        }
-        function nearestTab(clientX) {
-          var dr = dock.getBoundingClientRect(), x = clientX - dr.left, best = 0, bestD = Infinity;
-          for (var i = 0; i < tabs.length; i++) { var d = Math.abs(x - getIconCenter(i).x); if (d < bestD) { bestD = d; best = i; } }
-          return best;
-        }
-        function dragTick() {
-          dragRaf = 0; currentX += (dragTargetX - currentX) * 0.34; placeRingAt(currentX, baseY);
-          orb.style.opacity = '0.92'; orb.style.transform = 'translate3d(' + currentX.toFixed(2) + 'px, ' + baseY.toFixed(2) + 'px, 0) scale(0.95)';
-          var near = nearestTab(dock.getBoundingClientRect().left + currentX);
-          if (near !== activeIdx) setActiveVisual(near);
-          if (isDragging || Math.abs(dragTargetX - currentX) > 0.4) dragRaf = requestAnimationFrame(dragTick);
-          else orb.style.opacity = '0';
-        }
-        dock.addEventListener('pointerdown', function (ev) { isPointerDown = true; isDragging = false; pointerId = ev.pointerId; downClientX = ev.clientX; try { dock.setPointerCapture(ev.pointerId); } catch (_) {} });
-        dock.addEventListener('pointermove', function (ev) {
-          if (!isPointerDown || ev.pointerId !== pointerId) return;
-          if (!isDragging && Math.abs(ev.clientX - downClientX) > 7) { isDragging = true; clearFlight(); dock.classList.add('is-dragging'); }
-          if (isDragging) {
-            var dr = dock.getBoundingClientRect();
-            dragTargetX = Math.max(getIconCenter(0).x, Math.min(getIconCenter(tabs.length - 1).x, ev.clientX - dr.left));
-            if (!dragRaf) dragRaf = requestAnimationFrame(dragTick);
-          }
-        });
-        function finishPointer(ev) {
-          if (!isPointerDown || (ev && ev.pointerId !== pointerId)) return;
-          var wasDrag = isDragging; isPointerDown = false; isDragging = false; pointerId = null; dock.classList.remove('is-dragging');
-          var target = nearestTab(ev.clientX);
-          if (wasDrag) { dragTargetX = getIconCenter(target).x; setActiveVisual(target); if (!dragRaf) dragRaf = requestAnimationFrame(dragTick); triggerLandingRipple(); scrollToTarget(target); }
-          else launchArcJump(activeIdx, target);
-        }
-        dock.addEventListener('pointerup', finishPointer); dock.addEventListener('pointercancel', finishPointer);
-        function syncLayout() { var c = getIconCenter(activeIdx); placeRingAt(c.x, c.y); }
-        window.addEventListener('resize', syncLayout, { passive: true });
-        setActiveVisual(0); requestAnimationFrame(syncLayout);
-      }
-
-      // ======================================================================
-      // G. BOOTSTRAP
-      // ======================================================================
-      function init() {
-        try {
-          if (themeBtn) {
-            var initDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            themeBtn.setAttribute('aria-pressed', initDark ? 'true' : 'false');
-            themeBtn.addEventListener('click', function () {
-              var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-              document.documentElement.setAttribute('data-theme', next);
-              var meta = document.querySelector('meta[name="theme-color"]');
-              if (meta) meta.setAttribute('content', next === 'dark' ? '#070b14' : '#e7edf4');
-              themeBtn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
-              spawnThemeSparkleBurst(themeBtn, next === 'dark');
-              try { localStorage.setItem('rjcloud_theme_v2', next); localStorage.setItem('rjcloud_theme_v3', next); } catch (_) {}
-              updateNavLinks();
-            });
-          }
-
-          if (langSwitch) {
-            langSwitch.querySelectorAll('[data-set-lang]').forEach(function (b) {
-              b.addEventListener('click', function () {
-                currentLang = b.getAttribute('data-set-lang') === 'en' ? 'en' : 'th';
-                try { localStorage.setItem('rjcloud_lang_v2', currentLang); } catch (_) {}
-                renderAll();
-              });
-            });
-          }
-
-          document.querySelectorAll('[data-cohort]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              currentCohort = btn.getAttribute('data-cohort') || 'all';
-              focusedRegion = '';
-              document.querySelectorAll('[data-cohort]').forEach(function (x) { x.classList.toggle('is-active', x === btn); });
-              renderAll();
-            });
-          });
-
-          thailandMapEngine = createLivingThailandMapEngine({
-            stageEl: document.getElementById('thGpuStage'),
-            terrainCv: document.getElementById('thTerrainCanvas'),
-            overlayCv: document.getElementById('thOverlayCanvas'),
-            badgeEl: document.getElementById('gpuBackendPill'),
-            hoverCardEl: document.getElementById('thHoverCard'),
-            getRegionMetricsMap: getRegionMetricsMap,
-            getLang: function () { return currentLang; },
-            onPickRegion: function (regKey) { focusedRegion = (focusedRegion === regKey) ? '' : regKey; renderAll(); }
-          });
-
-          document.querySelectorAll('[data-map-mood]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              document.querySelectorAll('[data-map-mood]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-              if (thailandMapEngine) thailandMapEngine.setMood(btn.getAttribute('data-map-mood') || 'dawn');
-            });
-          });
-
-          var btnBrief = document.getElementById('btnAiExecBrief');
-          if (btnBrief) btnBrief.addEventListener('click', generateExecutiveBrief);
-          var btnCloseBrief = document.getElementById('btnCloseBrief');
-          if (btnCloseBrief) btnCloseBrief.addEventListener('click', function () { document.getElementById('aiBriefCard').classList.add('hidden'); });
-          var btnCopy = document.getElementById('btnCopyBrief');
-          if (btnCopy) {
-            btnCopy.addEventListener('click', function () {
-              if (!lastBriefPlainText) return;
-              var ta = document.createElement('textarea');
-              ta.value = lastBriefPlainText; ta.style.position = 'fixed'; ta.style.opacity = '0';
-              document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-              showToast(COPY[currentLang].toastCopy);
-            });
-          }
-          var btnCsv = document.getElementById('btnExportExecCsv');
-          if (btnCsv) {
-            btnCsv.addEventListener('click', function () {
-              var csv = '\uFEFFRegion,Hospital,Role,Passed,SkillLab,PreEff,PostEff\r\n' +
-                getFilteredRecords().map(function (r) { return [r.region, r.hospital, r.role, r.passed, r.slScore ?? '', r.preEff ?? '', r.postEff ?? ''].join(','); }).join('\r\n');
-              var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-              var url = URL.createObjectURL(blob);
-              var a = document.createElement('a'); a.href = url; a.download = 'OrganCloud2027-Executive-Live.csv';
-              document.body.appendChild(a); a.click(); document.body.removeChild(a);
-              setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-              showToast(COPY[currentLang].toastCsv);
-            });
-          }
-          var btnPrint = document.getElementById('btnPrintExec');
-          if (btnPrint) btnPrint.addEventListener('click', function () { window.print(); });
-
-          initScrollAmbientLightingEngine();
-          initExecArcDock();
-          renderAll();
-          attachLiveFirestoreListeners();
-        } catch (err) {
-          console.error('Executive init error:', err);
-        }
-      }
-
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
-      else init();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+      else boot();
     })();
   </script>
 </body>
