@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.258-webgl-spiral-galaxy-restored';
+  var VERSION = '2027.259-webgl-spiral-galaxy-vivid';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
@@ -57,7 +57,7 @@
   };
 
   // ==========================================================================
-  // 1. 3D SPIRAL GALAXY ENGINE (WEBGL GPU 32K STARS + 2D SPIRAL FALLBACK)
+  // 1. 3D SPIRAL GALAXY ENGINE (WEBGL GPU 32K STARS + NEBULA ARMS + 2D FALLBACK)
   // ==========================================================================
   function createCosmicEngine(opts) {
     var o = opts || {};
@@ -66,9 +66,9 @@
 
     var isMobile = typeof global.innerWidth === 'number' && global.innerWidth < 768;
     var tiers = [
-      { id: 'auto',  glCount: isMobile ? 12000 : 20000, c2dCount: isMobile ? 750 : 1300, label: isMobile ? '✦ GALAXY 3D • 12K' : '✦ GALAXY 3D • 20K' },
-      { id: 'ultra', glCount: isMobile ? 20000 : 32000, c2dCount: isMobile ? 1100 : 2000, label: '✦ GALAXY 3D • 32K ULTRA' },
-      { id: 'eco',   glCount: 6000,                     c2dCount: 520,                    label: '✦ GALAXY 3D • 6K ECO' }
+      { id: 'auto',  glCount: isMobile ? 12000 : 22000, c2dCount: isMobile ? 900 : 1600, label: isMobile ? '✦ GALAXY 3D • 12K' : '✦ GALAXY 3D • 22K' },
+      { id: 'ultra', glCount: isMobile ? 20000 : 32000, c2dCount: isMobile ? 1300 : 2400, label: '✦ GALAXY 3D • 32K ULTRA' },
+      { id: 'eco',   glCount: 7000,                     c2dCount: 600,                    label: '✦ GALAXY 3D • 7K ECO' }
     ];
     var tierIdx = 0;
     var paused = false;
@@ -81,81 +81,90 @@
         : (document.documentElement.getAttribute('data-theme') === 'dark');
     }
 
-    // Gentle parallax tilt following pointer
     global.addEventListener('pointermove', function (ev) {
       if (paused) return;
       var w = Math.max(1, global.innerWidth || 1024);
       var h = Math.max(1, global.innerHeight || 768);
-      targetTiltX = ((ev.clientX / w) - 0.5) * 0.28;
-      targetTiltY = ((ev.clientY / h) - 0.5) * 0.22;
+      targetTiltX = ((ev.clientX / w) - 0.5) * 0.26;
+      targetTiltY = ((ev.clientY / h) - 0.5) * 0.20;
     }, { passive: true });
 
-    // Helper: generate realistic multi-arm 3D spiral galaxy geometry
+    // Generate authentic 3D logarithmic spiral galaxy: Glowing Bulge + 4 Nebula Arms + Crisp Stars
     function buildGalaxyData(count, darkMode) {
-      var pos = new Float32Array(count * 3);
-      var col = new Float32Array(count * 3);
-      var sz  = new Float32Array(count);
-      var sd  = new Float32Array(count);
+      var pos  = new Float32Array(count * 3);
+      var col  = new Float32Array(count * 3);
+      var sz   = new Float32Array(count);
+      var sd   = new Float32Array(count);
+      var kind = new Float32Array(count); // 0.0 = crisp star, 1.0 = soft nebula cloud
 
-      // Jewel-tone saturated galaxy palette for Light Mode vs Luminous Starlight for Dark Mode
+      // Deep jewel-tone pigments for Pearl-White Light Mode (high contrast, zero white wash-out)
       var palLight = [
-        [0.01, 0.52, 0.78], // Ocean Sky
-        [0.02, 0.71, 0.83], // Cyan
-        [0.05, 0.58, 0.53], // Emerald Teal
-        [0.31, 0.27, 0.90], // Indigo Sapphire
-        [0.49, 0.23, 0.93], // Amethyst Violet
-        [0.85, 0.47, 0.02], // Warm Gold Core
-        [0.86, 0.15, 0.47]  // Rose Nebula
+        [0.01, 0.36, 0.68], // Deep Ocean Sapphire
+        [0.02, 0.54, 0.66], // Vivid Teal Cyan
+        [0.24, 0.22, 0.78], // Royal Indigo
+        [0.44, 0.16, 0.76], // Nebula Amethyst
+        [0.74, 0.14, 0.46], // Galactic Rose
+        [0.80, 0.46, 0.04], // Golden Bulge
+        [0.04, 0.48, 0.52]  // Emerald Abyss
       ];
+      // Luminous starlight for Deep Space Dark Mode
       var palDark = [
-        [0.49, 0.83, 0.99], // Bright Sky
-        [0.13, 0.83, 0.93], // Electric Cyan
-        [0.37, 0.92, 0.83], // Mint Teal
-        [0.65, 0.71, 0.99], // Periwinkle
-        [0.75, 0.52, 0.99], // Lavender Glow
-        [0.99, 0.90, 0.54], // Gold Starlight
-        [1.00, 1.00, 1.00]  // Pure White Core
+        [0.42, 0.82, 1.00], // Bright Sky
+        [0.14, 0.86, 0.94], // Electric Cyan
+        [0.62, 0.68, 1.00], // Starlight Indigo
+        [0.78, 0.48, 1.00], // Nebula Violet
+        [0.98, 0.52, 0.74], // Nebula Rose
+        [1.00, 0.88, 0.52], // Warm Gold Core
+        [0.34, 0.94, 0.84]  // Bio Mint
       ];
       var pal = darkMode ? palDark : palLight;
       var arms = 4;
 
       for (var i = 0; i < count; i++) {
-        var isHalo = Math.random() < 0.18;
-        var isCore = !isHalo && Math.random() < 0.20;
-        var r, angle, y, x, z, cPick;
+        var isNebula = (i % 9 === 0);
+        var roll = Math.random();
+        var isCore = roll < 0.18;
+        var isHalo = !isCore && !isNebula && roll > 0.88;
+        var r, angle, x, y, z, cPick;
 
         if (isCore) {
-          // Dense glowing galactic bulge
-          r = Math.pow(Math.random(), 1.8) * 0.34;
+          // Dense swirling galactic core
+          r = Math.pow(Math.random(), 1.9) * 0.48;
           angle = Math.random() * Math.PI * 2;
           x = Math.cos(angle) * r;
           z = Math.sin(angle) * r;
-          y = (Math.random() - 0.5) * 0.16 * (1.0 - r * 1.6);
-          cPick = pal[Math.random() < 0.55 ? 5 : 0];
-          sz[i] = 1.8 + Math.random() * 4.2;
+          y = (Math.random() - 0.5) * 0.20 * (1.0 - r * 1.1);
+          cPick = pal[Math.random() < 0.52 ? 5 : 0];
+          kind[i] = isNebula ? 1.0 : 0.0;
+          sz[i] = isNebula ? (24.0 + Math.random() * 28.0) : (2.2 + Math.random() * 4.4);
         } else if (isHalo) {
-          // Deep outer starfield halo
-          var hr = 0.65 + Math.random() * 1.45;
+          // Outer deep-space background stars
+          var hr = 1.05 + Math.random() * 2.15;
           var theta = Math.random() * Math.PI * 2;
           var phi = Math.acos(2 * Math.random() - 1);
           x = hr * Math.sin(phi) * Math.cos(theta);
-          y = hr * Math.cos(phi) * 0.65;
+          y = hr * Math.cos(phi) * 0.62;
           z = hr * Math.sin(phi) * Math.sin(theta);
           cPick = pal[i % pal.length];
-          sz[i] = 1.2 + Math.random() * 2.6;
+          kind[i] = 0.0;
+          sz[i] = 1.6 + Math.random() * 2.8;
         } else {
-          // Logarithmic 4-arm swirling spiral disk
-          r = 0.12 + Math.pow(Math.random(), 0.78) * 1.42;
+          // Wide sweeping logarithmic 4-arm spiral disk
+          r = 0.16 + Math.pow(Math.random(), 0.74) * 2.15;
           var armIdx = i % arms;
           var armAngle = (armIdx / arms) * Math.PI * 2;
-          var spin = r * 3.15;
-          var scatter = (Math.random() - 0.5) * (0.28 + r * 0.28);
-          angle = armAngle + spin + scatter;
-          x = Math.cos(angle) * r + (Math.random() - 0.5) * 0.08 * r;
-          z = Math.sin(angle) * r + (Math.random() - 0.5) * 0.08 * r;
-          y = (Math.random() - 0.5) * (0.14 / (0.35 + r));
-          cPick = pal[(armIdx + (Math.random() < 0.25 ? 4 : 0)) % pal.length];
-          sz[i] = (1.5 + Math.random() * 3.8) * (1.18 - r * 0.28);
+          var spin = r * 2.85; // Tight unmistakable spiral curvature
+          var spread = (isNebula ? 0.22 : 0.34) * (0.55 + r * 0.36);
+          var gauss = ((Math.random() + Math.random() + Math.random()) / 3.0 - 0.5) * 2.2;
+          angle = armAngle + spin + gauss * spread;
+          x = Math.cos(angle) * r + (Math.random() - 0.5) * 0.08;
+          z = Math.sin(angle) * r + (Math.random() - 0.5) * 0.08;
+          y = (Math.random() - 0.5) * (0.16 / (0.35 + r * 0.65));
+          cPick = pal[(armIdx + (r > 1.25 && Math.random() < 0.45 ? 3 : 0)) % pal.length];
+          kind[i] = isNebula ? 1.0 : 0.0;
+          sz[i] = isNebula
+            ? ((20.0 + Math.random() * 30.0) * (1.15 - r * 0.22))
+            : ((1.8 + Math.random() * 4.2) * (1.18 - r * 0.22));
         }
 
         pos[i * 3]     = x;
@@ -166,14 +175,14 @@
         col[i * 3 + 2] = cPick[2];
         sd[i]          = Math.random() * 6.28318;
       }
-      return { pos: pos, col: col, sz: sz, sd: sd, count: count };
+      return { pos: pos, col: col, sz: sz, sd: sd, kind: kind, count: count };
     }
 
-    // Attempt GPU WebGL Spiral Galaxy first
+    // Attempt GPU WebGL Spiral Galaxy first (Explicit premultipliedAlpha: true)
     var gl = null;
     try {
-      gl = cv.getContext('webgl', { alpha: true, antialias: true, powerPreference: 'high-performance' })
-        || cv.getContext('experimental-webgl', { alpha: true, antialias: true });
+      gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' })
+        || cv.getContext('experimental-webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
     } catch (_) { gl = null; }
 
     if (gl) {
@@ -182,6 +191,7 @@
         'attribute vec3 aColor;',
         'attribute float aSize;',
         'attribute float aSeed;',
+        'attribute float aKind;',
         'uniform float uTime;',
         'uniform float uWarp;',
         'uniform float uAspect;',
@@ -189,44 +199,66 @@
         'uniform vec2 uTilt;',
         'varying vec3 vColor;',
         'varying float vAlpha;',
+        'varying float vKind;',
         'void main() {',
         '  float r = length(aPos.xz);',
-        '  float ang = uTime * (0.085 + 0.12 / (0.35 + r)) + uWarp * 1.45;',
+        '  float ang = uTime * (0.075 + 0.14 / (0.40 + r)) + uWarp * 1.55;',
         '  float cs = cos(ang), sn = sin(ang);',
         '  vec3 p = vec3(aPos.x * cs - aPos.z * sn, aPos.y, aPos.x * sn + aPos.z * cs);',
-        '  // Galactic inclination tilt (~34 deg) + subtle pointer parallax',
-        '  float tx = 0.56 + uTilt.y;',
+        '  // Galactic inclination (~42 deg) + diagonal roll (~14 deg) + subtle pointer tilt',
+        '  float tx = 0.72 + uTilt.y;',
         '  float ty = uTilt.x;',
+        '  float tz = -0.24;',
         '  float cx = cos(tx), sx = sin(tx);',
         '  p = vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);',
         '  float cy = cos(ty), sy = sin(ty);',
         '  p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);',
-        '  // Camera perspective projection',
-        '  float camZ = 2.45 - uWarp * 0.75;',
-        '  float dz = max(0.35, camZ - p.z);',
-        '  float scale = 1.38 / dz;',
-        '  gl_Position = vec4((p.x * scale) / uAspect, p.y * scale, (p.z * 0.25), 1.0);',
-        '  float twinkle = 0.74 + 0.26 * sin(uTime * 2.2 + aSeed);',
-        '  gl_PointSize = clamp(aSize * scale * uDpr * (1.0 + uWarp * 0.55), 1.2, 22.0);',
+        '  float cz = cos(tz), sz = sin(tz);',
+        '  p = vec3(p.x * cz - p.y * sz, p.x * sz + p.y * cz, p.z);',
+        '  float camZ = 2.75 - uWarp * 0.90;',
+        '  float dz = max(0.45, camZ - p.z);',
+        '  float scale = 1.95 / dz;',
+        '  float xScale = uAspect > 1.0 ? (1.0 / (uAspect * 0.76)) : (1.0 / max(0.62, uAspect));',
+        '  gl_Position = vec4(p.x * scale * xScale, p.y * scale, p.z * 0.20, 1.0);',
+        '  float twinkle = 0.76 + 0.24 * sin(uTime * 2.1 + aSeed);',
+        '  float maxPt = aKind > 0.5 ? 58.0 : 14.0;',
+        '  gl_PointSize = clamp(aSize * scale * uDpr * (1.0 + uWarp * 0.45), 1.5, maxPt);',
         '  vColor = aColor;',
-        '  vAlpha = clamp((1.35 - dz * 0.34) * twinkle, 0.14, 0.95);',
+        '  vKind = aKind;',
+        '  vAlpha = clamp((1.42 - dz * 0.28) * twinkle, 0.20, 1.0);',
         '}'
       ].join('\n');
 
+      // Premultiplied-alpha fragment shader: prevents white wash-out on Light Pearl background!
       var fsSrc = [
         'precision mediump float;',
         'uniform float uIsDark;',
         'varying vec3 vColor;',
         'varying float vAlpha;',
+        'varying float vKind;',
         'void main() {',
         '  vec2 uv = gl_PointCoord - vec2(0.5);',
         '  float d = length(uv);',
         '  if (d > 0.5) discard;',
-        '  float core = smoothstep(0.5, 0.04, d);',
-        '  float glow = pow(core, 1.85);',
-        '  vec3 finalCol = mix(vColor, vec3(1.0), pow(core, 4.0) * (uIsDark > 0.5 ? 0.65 : 0.35));',
-        '  float a = glow * vAlpha * (uIsDark > 0.5 ? 0.92 : 0.72);',
-        '  gl_FragColor = vec4(finalCol, a);',
+        '  float core = smoothstep(0.5, 0.03, d);',
+        '  float a = 0.0;',
+        '  vec3 col = vColor;',
+        '  if (vKind > 0.5) {',
+        '    // Soft swirling galactic nebula dust',
+        '    float neb = pow(core, 2.2);',
+        '    a = neb * vAlpha * (uIsDark > 0.5 ? 0.14 : 0.085);',
+        '  } else {',
+        '    // Crisp jewel-like spiral stars',
+        '    float star = pow(core, 1.55);',
+        '    if (uIsDark > 0.5) {',
+        '      col = mix(vColor, vec3(1.0), pow(core, 3.2) * 0.65);',
+        '      a = star * vAlpha * 0.92;',
+        '    } else {',
+        '      // Keep rich jewel saturation on Pearl-White (no white core bleaching)',
+        '      a = star * vAlpha * 0.76;',
+        '    }',
+        '  }',
+        '  gl_FragColor = vec4(col * a, a);',
         '}'
       ].join('\n');
 
@@ -250,10 +282,11 @@
 
       if (prog) {
         gl.useProgram(prog);
-        var aPos   = gl.getAttribLocation(prog, 'aPos');
-        var aColor = gl.getAttribLocation(prog, 'aColor');
-        var aSize  = gl.getAttribLocation(prog, 'aSize');
-        var aSeed  = gl.getAttribLocation(prog, 'aSeed');
+        var aPos    = gl.getAttribLocation(prog, 'aPos');
+        var aColor  = gl.getAttribLocation(prog, 'aColor');
+        var aSize   = gl.getAttribLocation(prog, 'aSize');
+        var aSeed   = gl.getAttribLocation(prog, 'aSeed');
+        var aKind   = gl.getAttribLocation(prog, 'aKind');
         var uTime   = gl.getUniformLocation(prog, 'uTime');
         var uWarp   = gl.getUniformLocation(prog, 'uWarp');
         var uAspect = gl.getUniformLocation(prog, 'uAspect');
@@ -261,20 +294,22 @@
         var uTilt   = gl.getUniformLocation(prog, 'uTilt');
         var uIsDark = gl.getUniformLocation(prog, 'uIsDark');
 
-        var bufPos = gl.createBuffer();
-        var bufCol = gl.createBuffer();
-        var bufSz  = gl.createBuffer();
-        var bufSd  = gl.createBuffer();
+        var bufPos  = gl.createBuffer();
+        var bufCol  = gl.createBuffer();
+        var bufSz   = gl.createBuffer();
+        var bufSd   = gl.createBuffer();
+        var bufKind = gl.createBuffer();
         var starCount = 0;
         var lastDarkState = getIsDark();
 
         function uploadTier(tIdx, darkFlag) {
           var gData = buildGalaxyData(tiers[tIdx].glCount, darkFlag);
           starCount = gData.count;
-          gl.bindBuffer(gl.ARRAY_BUFFER, bufPos); gl.bufferData(gl.ARRAY_BUFFER, gData.pos, gl.STATIC_DRAW);
-          gl.bindBuffer(gl.ARRAY_BUFFER, bufCol); gl.bufferData(gl.ARRAY_BUFFER, gData.col, gl.STATIC_DRAW);
-          gl.bindBuffer(gl.ARRAY_BUFFER, bufSz);  gl.bufferData(gl.ARRAY_BUFFER, gData.sz,  gl.STATIC_DRAW);
-          gl.bindBuffer(gl.ARRAY_BUFFER, bufSd);  gl.bufferData(gl.ARRAY_BUFFER, gData.sd,  gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);  gl.bufferData(gl.ARRAY_BUFFER, gData.pos,  gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufCol);  gl.bufferData(gl.ARRAY_BUFFER, gData.col,  gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufSz);   gl.bufferData(gl.ARRAY_BUFFER, gData.sz,   gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufSd);   gl.bufferData(gl.ARRAY_BUFFER, gData.sd,   gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufKind); gl.bufferData(gl.ARRAY_BUFFER, gData.kind, gl.STATIC_DRAW);
           if (typeof o.onTierLabel === 'function') o.onTierLabel(tiers[tIdx].label);
         }
 
@@ -298,8 +333,9 @@
           gl.clearColor(0, 0, 0, 0);
           gl.clear(gl.COLOR_BUFFER_BIT);
           gl.enable(gl.BLEND);
-          if (curDark) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-          else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          // Premultiplied blending: ONE, ONE for dark glowing stars | ONE, ONE_MINUS_SRC_ALPHA for crisp jewel stars on light pearl
+          if (curDark) gl.blendFunc(gl.ONE, gl.ONE);
+          else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
           tiltX += (targetTiltX - tiltX) * 0.05;
           tiltY += (targetTiltY - tiltY) * 0.05;
@@ -313,10 +349,11 @@
           gl.uniform2f(uTilt, tiltX, tiltY);
           gl.uniform1f(uIsDark, curDark ? 1.0 : 0.0);
 
-          gl.bindBuffer(gl.ARRAY_BUFFER, bufPos); gl.enableVertexAttribArray(aPos);   gl.vertexAttribPointer(aPos,   3, gl.FLOAT, false, 0, 0);
-          gl.bindBuffer(gl.ARRAY_BUFFER, bufCol); gl.enableVertexAttribArray(aColor); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
-          gl.bindBuffer(gl.ARRAY_BUFFER, bufSz);  gl.enableVertexAttribArray(aSize);  gl.vertexAttribPointer(aSize,  1, gl.FLOAT, false, 0, 0);
-          gl.bindBuffer(gl.ARRAY_BUFFER, bufSd);  gl.enableVertexAttribArray(aSeed);  gl.vertexAttribPointer(aSeed,  1, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);  gl.enableVertexAttribArray(aPos);   gl.vertexAttribPointer(aPos,   3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufCol);  gl.enableVertexAttribArray(aColor); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufSz);   gl.enableVertexAttribArray(aSize);  gl.vertexAttribPointer(aSize,  1, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufSd);   gl.enableVertexAttribArray(aSeed);  gl.vertexAttribPointer(aSeed,  1, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufKind); gl.enableVertexAttribArray(aKind);  gl.vertexAttribPointer(aKind,  1, gl.FLOAT, false, 0, 0);
 
           gl.drawArrays(gl.POINTS, 0, starCount);
         }
@@ -339,19 +376,19 @@
     var ctx = cv.getContext('2d');
     if (!ctx) return null;
     var stars2d = [];
-    var pal2dLight = ['#0284c7', '#06b6d4', '#0d9488', '#4f46e5', '#7c3aed', '#d97706', '#db2777'];
+    var pal2dLight = ['#0369a1', '#0891b2', '#0f766e', '#4338ca', '#7c3aed', '#b45309', '#be185d'];
     var pal2dDark  = ['#7dd3fc', '#22d3ee', '#5eead4', '#a5b4fc', '#c084fc', '#fde68a', '#ffffff'];
 
     function seed2d(cnt) {
       stars2d = [];
       for (var i = 0; i < cnt; i++) {
         var arm = i % 4;
-        var r = 0.06 + Math.pow(Math.random(), 0.82) * 1.15;
+        var r = 0.05 + Math.pow(Math.random(), 0.78) * 1.28;
         stars2d.push({
           r: r,
-          a: (arm / 4) * Math.PI * 2 + r * 3.1 + (Math.random() - 0.5) * (0.34 + r * 0.25),
+          a: (arm / 4) * Math.PI * 2 + r * 3.25 + (Math.random() - 0.5) * (0.30 + r * 0.24),
           y: (Math.random() - 0.5) * 0.14,
-          rad: 0.9 + Math.random() * 2.5,
+          rad: 1.0 + Math.random() * 2.8,
           cIdx: (arm + (Math.random() < 0.3 ? 4 : 0)) % pal2dLight.length,
           tw: Math.random() * Math.PI * 2
         });
@@ -375,29 +412,28 @@
       warpBoost *= 0.93;
       var isDark = getIsDark();
       var pal = isDark ? pal2dDark : pal2dLight;
-      var cx = w * 0.5, cy = h * 0.5, sc = Math.min(w, h) * 0.58;
+      var cx = w * 0.5, cy = h * 0.5, sc = Math.max(w, h) * 0.48;
 
-      // Soft Galactic Nebula Core Glow
-      var coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, sc * 0.72);
-      coreGrad.addColorStop(0, isDark ? 'rgba(56,189,248,0.22)' : 'rgba(6,182,212,0.14)');
-      coreGrad.addColorStop(0.45, isDark ? 'rgba(139,92,246,0.10)' : 'rgba(99,102,241,0.07)');
+      var coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, sc * 0.65);
+      coreGrad.addColorStop(0, isDark ? 'rgba(56,189,248,0.26)' : 'rgba(2,132,199,0.16)');
+      coreGrad.addColorStop(0.45, isDark ? 'rgba(139,92,246,0.12)' : 'rgba(99,102,241,0.08)');
       coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = coreGrad;
-      ctx.beginPath(); ctx.arc(cx, cy, sc * 0.72, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, sc * 0.65, 0, Math.PI * 2); ctx.fill();
 
       for (var i = 0; i < stars2d.length; i++) {
         var s = stars2d[i];
         var ang = s.a + t * (0.09 + 0.10 / (0.35 + s.r)) + warpBoost * 1.4;
         var gx = Math.cos(ang) * s.r;
         var gz = Math.sin(ang) * s.r;
-        var py = cy + (gz * 0.54 + s.y) * sc;
+        var py = cy + (gz * 0.52 + s.y) * sc;
         var px = cx + gx * sc;
         var persp = 1.0 + gz * 0.25;
-        var twinkle = 0.72 + 0.28 * Math.sin(t * 2.1 + s.tw);
+        var twinkle = 0.74 + 0.26 * Math.sin(t * 2.1 + s.tw);
         ctx.fillStyle = pal[s.cIdx];
-        ctx.globalAlpha = Math.max(0.12, Math.min(isDark ? 0.85 : 0.62, (0.78 - s.r * 0.32) * twinkle));
+        ctx.globalAlpha = Math.max(0.18, Math.min(isDark ? 0.88 : 0.72, (0.82 - s.r * 0.28) * twinkle));
         ctx.beginPath();
-        ctx.arc(px, py, Math.max(0.7, s.rad * persp), 0, Math.PI * 2);
+        ctx.arc(px, py, Math.max(0.8, s.rad * persp), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
