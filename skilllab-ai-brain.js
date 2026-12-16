@@ -29,7 +29,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.261-ai-intelligence-ultra-phase3-judge-r2r';
+  var VERSION = '2027.277-gen9-brain-cultural-acoustic-r2r';
 
   var COPYRIGHT_META = Object.freeze({
     ownerTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์',
@@ -340,6 +340,10 @@
       autonomy: { type: 'NUMBER' },
       motherMediation: { type: 'NUMBER' },
       motherMediationNote: { type: 'STRING' },
+      culturalCompetence: { type: 'NUMBER' },
+      culturalCompetenceNote: { type: 'STRING' },
+      acousticTone: { type: 'NUMBER' },
+      acousticToneNote: { type: 'STRING' },
       summary: { type: 'STRING' },
       goldenMoment: { type: 'STRING' },
       turningPoint: { type: 'STRING' },
@@ -358,7 +362,7 @@
         }
       }
     },
-    required: ['empathy', 'clarity', 'decoupling', 'ethics', 'autonomy', 'motherMediation', 'summary']
+    required: ['empathy', 'clarity', 'decoupling', 'ethics', 'autonomy', 'motherMediation', 'culturalCompetence', 'summary']
   };
 
   // ==========================================================================
@@ -803,24 +807,83 @@
       markInputStart: function () { if (!inputStartTs) inputStartTs = Date.now(); },
       startMicMeter: function () { micStartTs = Date.now(); if (!inputStartTs) inputStartTs = micStartTs; },
       markBargeIn: function () { bargeInPending = true; },
-      consumeTurnTelemetry: function (text, usedMic) {
+      consumeTurnTelemetry: function (text, usedMic, audioStats) {
         var now = Date.now();
-        var len = String(text || '').trim().length;
+        var clean = String(text || '').trim();
+        var len = clean.length;
         var pauseBeforeMs = lastNichaDoneTs > 0 ? Math.max(0, (inputStartTs || now) - lastNichaDoneTs) : 2400;
         var composeMs = inputStartTs > 0 ? Math.max(400, now - inputStartTs) : 2500;
-        var charsPerSec = Number((len / (composeMs / 1000)).toFixed(2));
+        var durationSec = (audioStats && Number(audioStats.durationSec) > 0.3)
+          ? Number(audioStats.durationSec)
+          : (composeMs / 1000);
+        var charsPerSec = Number((len / Math.max(0.5, durationSec)).toFixed(2));
+        // Estimate WPM for both Thai (approx 4.2 chars/word) and English whitespace tokens
+        var estWords = hasThaiScript(clean)
+          ? Math.max(1, Math.round(len / 4.2))
+          : Math.max(1, clean.split(/\s+/).filter(Boolean).length);
+        var wpm = Math.round((estWords / Math.max(0.6, durationSec)) * 60);
+        var rmsPeak = (audioStats && Number.isFinite(Number(audioStats.rmsPeak))) ? Number(Number(audioStats.rmsPeak).toFixed(3)) : 0;
+        var rmsAvg = (audioStats && Number.isFinite(Number(audioStats.rmsAvg))) ? Number(Number(audioStats.rmsAvg).toFixed(3)) : 0;
         var wasBargeIn = bargeInPending;
-        var rushedPace = Boolean((!usedMic && len > 240) || (usedMic && charsPerSec > 26));
+        var rushedPace = Boolean((!usedMic && len > 240) || (usedMic && (charsPerSec > 24 || wpm > 175)));
+        var loudVoice = Boolean(usedMic && rmsPeak >= 0.42);
+        var toneLabel = 'moderate';
+        if (wasBargeIn || loudVoice || rushedPace) {
+          toneLabel = 'rushed_loud';
+        } else if (usedMic && wpm <= 145 && rmsPeak > 0 && rmsPeak < 0.30 && pauseBeforeMs >= 1100) {
+          toneLabel = 'calm_gentle';
+        } else if (!usedMic && pauseBeforeMs >= 2000 && len <= 180) {
+          toneLabel = 'calm_gentle';
+        }
         inputStartTs = 0; micStartTs = 0; bargeInPending = false;
         return {
           usedMic: Boolean(usedMic),
           wasBargeIn: wasBargeIn,
           pauseBeforeMs: pauseBeforeMs,
           composeMs: composeMs,
+          durationSec: Number(durationSec.toFixed(2)),
           charsPerSec: charsPerSec,
-          rushedPace: rushedPace
+          wpm: wpm,
+          rmsPeak: rmsPeak,
+          rmsAvg: rmsAvg,
+          rushedPace: rushedPace,
+          toneLabel: toneLabel
         };
       }
+    };
+  }
+
+  function summarizeAcousticHistory(acousticHistory, bargeInCount) {
+    var list = Array.isArray(acousticHistory) ? acousticHistory : [];
+    var bargeIns = Number(bargeInCount || 0);
+    if (list.length === 0) {
+      var fallbackScore = Math.max(55, 86 - bargeIns * 10);
+      return {
+        score: fallbackScore,
+        calmTurns: 0,
+        rushedTurns: 0,
+        bargeIns: bargeIns,
+        avgWpm: 0,
+        label: bargeIns > 0 ? 'interrupted' : 'steady_text'
+      };
+    }
+    var calm = 0, rushed = 0, wpmSum = 0, wpmN = 0, bi = 0;
+    list.forEach(function (a) {
+      if (!a) return;
+      if (a.toneLabel === 'calm_gentle') calm += 1;
+      if (a.toneLabel === 'rushed_loud') rushed += 1;
+      if (a.wasBargeIn) bi += 1;
+      if (Number(a.wpm) > 0) { wpmSum += Number(a.wpm); wpmN += 1; }
+    });
+    var totalBi = Math.max(bargeIns, bi);
+    var score = Math.max(35, Math.min(100, Math.round(80 + (calm * 5) - (rushed * 9) - (totalBi * 12))));
+    return {
+      score: score,
+      calmTurns: calm,
+      rushedTurns: rushed,
+      bargeIns: totalBi,
+      avgWpm: wpmN ? Math.round(wpmSum / wpmN) : 0,
+      label: score >= 82 ? 'calm_compassionate' : (score >= 65 ? 'moderate' : 'rushed_or_interrupted')
     };
   }
 
@@ -1168,6 +1231,9 @@
     var isEnJudge = params.lang === 'en';
     var hasMotherTurns = (params.history || []).some(function (m) { return m && m.speaker === 'mother'; });
     var baseMotherScore = Math.max(35, Math.min(100, Math.round((Number(params.motherAlignment || 0.25) * 65) + 32)));
+    var cultureId = String(params.cultureId || 'buddhist');
+    var acousticSummary = summarizeAcousticHistory(params.acousticHistory, params.bargeInCount);
+    var baseCulturalScore = Math.max(45, Math.min(100, Math.round((baseMotherScore * 0.65) + 30)));
     var transcriptLines = (params.history || []).slice(-24).map(function (m, idx) {
       var line = (idx + 1) + '. [' + String(m.speakerLabel || (m.role === 'user' ? 'CLINICIAN' : 'FAMILY')).toUpperCase() + ']: ' + String(m.text || '').trim();
       var thoughts = [];
@@ -1180,11 +1246,15 @@
     if (!transcriptLines) return null;
 
     var judgeSys = isEnJudge
-      ? 'You are a senior OSCE Examiner (SPIKES, Decoupling & 3rd-Party Multi-Party Family Mediation). Evaluate fairly in 100% pure English JSON. Score all 5 OSCE axes (0-100) AND separately score `motherMediation` (0-100) with a concise `motherMediationNote` assessing how respectfully the clinician included Pat’s mother on speakerphone, eased body-dignity/afterlife fears, and respected family autonomy.'
-      : 'คุณคืออาจารย์ผู้ประเมินสอบ OSCE ด้านการสื่อสารขอรับบริจาคอวัยวะและการไกล่เกลี่ยครอบครัว 3 ฝ่าย ประเมินเป็นภาษาไทยล้วนตาม JSON Schema ให้คะแนนครบ 5 แกน OSCE (0-100) และประเมินแกน `motherMediation` (0-100) พร้อมคำแนะนำ `motherMediationNote` แยกชัดเจนว่าผู้เรียนให้เกียรติและสื่อสารไกล่เกลี่ยกับคุณแม่มาลีบนสายได้ดีเพียงใด';
+      ? 'You are a senior OSCE Examiner (SPIKES, Decoupling, 3rd-Party Multi-Party Family Mediation & Cultural Competence). Evaluate fairly in 100% pure English JSON. Score all 5 OSCE axes (0-100), `motherMediation` (0-100), `culturalCompetence` (0-100, evaluating respect for the family’s religious/cultural beliefs: ' + cultureId + '), and `acousticTone` (0-100, pacing, gentleness, avoiding barge-in interruptions) with concise feedback notes.'
+      : 'คุณคืออาจารย์ผู้ประเมินสอบ OSCE ด้านการสื่อสารขอรับบริจาคอวัยวะ การไกล่เกลี่ยครอบครัว 3 ฝ่าย และความอ่อนไหวทางวัฒนธรรม ประเมินเป็นภาษาไทยล้วนตาม JSON Schema ให้คะแนนครบ 5 แกน OSCE (0-100) พร้อม `motherMediation` (0-100), `culturalCompetence` (0-100 ประเมินการให้เกียรติความเชื่อศาสนา/วัฒนธรรมของครอบครัว: ' + cultureId + ') และ `acousticTone` (0-100 จังหวะน้ำเสียง ความนุ่มนวล และไม่พูดแทรก)';
     var judgePrompt = 'Mode: ' + (params.difficulty === 'hard' ? 'Hard OSCE' : 'Normal') +
       ' | Case: ' + (params.caseId || 'nicha_bd') +
+      ' | Cultural Profile: ' + cultureId +
       ' | Mother Speakerphone Active: ' + (hasMotherTurns ? 'YES' : 'NO') +
+      ' | Triadic Cross-Talks: ' + Number(params.crossTalkCount || 0) +
+      ' | Cognitive Tunneling Recoveries: ' + Number(params.tunnelingRecoveredCount || 0) +
+      ' | Acoustic Telemetry: score=' + acousticSummary.score + ', calmTurns=' + acousticSummary.calmTurns + ', rushedTurns=' + acousticSummary.rushedTurns + ', bargeIns=' + acousticSummary.bargeIns + ', avgWpm=' + acousticSummary.avgWpm +
       '\n=== TRANSCRIPT (WITH GLASS-BOX INNER THOUGHTS) ===\n' + transcriptLines;
 
     var eps = Array.isArray(endpoints) && endpoints.length ? endpoints : [DEFAULT_WORKER_URL, LEGACY_GAS_URL];
@@ -1219,19 +1289,31 @@
           { key: 'autonomy',   value: clampAxis(parsed.autonomy,   baseMap.autonomy   || 75) }
         ];
         var momScore = clampAxis(parsed.motherMediation, baseMotherScore);
+        var culturalScore = clampAxis(parsed.culturalCompetence, baseCulturalScore);
+        var acousticScore = clampAxis(parsed.acousticTone, acousticSummary.score);
         var defaultMomNote = hasMotherTurns
           ? (isEnJudge
               ? 'Addressed Pat’s mother with warmth and dignity; continue checking in with elders directly on speakerphone.'
-              : 'สื่อสารกับคุณแม่มาลีด้วยความอ่อนโยนและให้เกียรติ แนะนำทวนความเข้าใจและถามความรู้สึกคุณแม่โดยตรงอย่างสม่ำเสมอค่ะ')
+              : 'สื่อสารกับคุณแม่ด้วยความอ่อนโยนและให้เกียรติ แนะนำทวนความเข้าใจและถามความรู้สึกคุณแม่โดยตรงอย่างสม่ำเสมอค่ะ')
           : (isEnJudge
               ? 'Pat’s mother did not join this session—try triggering the speakerphone call to practice 3rd-party mediation.'
               : 'รอบนี้ยังไม่ได้รับสายคุณแม่พี่ภัทร ลองกดปุ่ม “📞 สายคุณแม่” ในห้อง 3 มิติเพื่อฝึกทักษะไกล่เกลี่ยบุคคลที่ 3 เพิ่มเติมค่ะ');
+        var defaultCulturalNote = isEnJudge
+          ? ('Respected the family’s ' + cultureId + ' religious and funeral values with compassion.')
+          : ('สื่อสารโดยคำนึงถึงหลักความเชื่อและพิธีกรรมของครอบครัว (' + cultureId + ') อย่างสุภาพและให้เกียรติค่ะ');
+        var defaultAcousticNote = acousticSummary.bargeIns > 0
+          ? (isEnJudge ? 'Watch out for speaking over the family; allow a brief pause after tears.' : 'พบจังหวะพูดแทรกกลางประโยค แนะนำเว้นช่วงเงียบ 2–3 วินาทีให้ญาติได้พักหายใจค่ะ')
+          : (isEnJudge ? 'Calm, unhurried vocal pacing that fostered emotional safety.' : 'จังหวะการสื่อสารนุ่มนวล ไม่เร่งรัด ช่วยให้ครอบครัวรู้สึกปลอดภัยทางใจค่ะ');
 
         return {
           score: Math.round(nextRadar.reduce(function (a, b) { return a + b.value; }, 0) / 5),
           radar: nextRadar,
           motherMediationScore: momScore,
           motherMediationNote: String(parsed.motherMediationNote || '').trim() || defaultMomNote,
+          culturalCompetenceScore: culturalScore,
+          culturalCompetenceNote: String(parsed.culturalCompetenceNote || '').trim() || defaultCulturalNote,
+          acousticToneScore: acousticScore,
+          acousticToneNote: String(parsed.acousticToneNote || '').trim() || defaultAcousticNote,
           summary: String(parsed.summary || '').trim(),
           goldenMoment: String(parsed.goldenMoment || '').trim(),
           turningPoint: String(parsed.turningPoint || '').trim(),
@@ -1437,6 +1519,11 @@
             skillLabBeliefGraph: payload.beliefGraph || null,
             skillLabMotherAlignment: typeof payload.motherAlignment === 'number' ? payload.motherAlignment : null,
             skillLabMotherMediationScore: typeof payload.motherMediationScore === 'number' ? Math.round(payload.motherMediationScore) : null,
+            skillLabCultureId: payload.cultureId || 'buddhist',
+            skillLabCulturalCompetenceScore: typeof payload.culturalCompetenceScore === 'number' ? Math.round(payload.culturalCompetenceScore) : null,
+            skillLabAcousticToneScore: typeof payload.acousticToneScore === 'number' ? Math.round(payload.acousticToneScore) : null,
+            skillLabCrossTalkCount: typeof payload.crossTalkCount === 'number' ? Math.round(payload.crossTalkCount) : 0,
+            skillLabUnlockedMemoriesCount: typeof payload.unlockedMemoriesCount === 'number' ? Math.round(payload.unlockedMemoriesCount) : 1,
             skillLabConsentProbability: typeof payload.consentProbability === 'number' ? payload.consentProbability : null,
             preSelfEfficacyAvg: typeof payload.preConfidenceAvg === 'number' ? payload.preConfidenceAvg : null,
             postSelfEfficacyAvg: typeof payload.postConfidenceAvg === 'number' ? payload.postConfidenceAvg : null,
@@ -1480,11 +1567,20 @@
       var momMedScore = (typeof o.motherMediationScore === 'number' && Number.isFinite(o.motherMediationScore))
         ? Math.round(o.motherMediationScore)
         : Math.round((o.motherAlignment || 0) * 100);
+      var culturalScore = (typeof o.culturalCompetenceScore === 'number' && Number.isFinite(o.culturalCompetenceScore))
+        ? Math.round(o.culturalCompetenceScore)
+        : momMedScore;
+      var acousticSum = summarizeAcousticHistory(o.acousticHistory, o.bargeInCount);
+      var acousticScore = (typeof o.acousticToneScore === 'number' && Number.isFinite(o.acousticToneScore))
+        ? Math.round(o.acousticToneScore)
+        : acousticSum.score;
 
       var headers = [
-        'Blind_Session_ID', 'Timestamp_ISO', 'Case_ID', 'Clinician_Role', 'Mode', 'Language',
+        'Blind_Session_ID', 'Timestamp_ISO', 'Case_ID', 'Cultural_Profile', 'Clinician_Role', 'Mode', 'Language',
         'AI_Overall_Score', 'AI_Empathy', 'AI_Clarity', 'AI_Decoupling', 'AI_Ethics', 'AI_Autonomy',
         'Mother_Mediation_Score', 'Mother_Mediation_Note',
+        'Cultural_Competence_Score', 'Acoustic_Tone_Score',
+        'BargeIn_Count', 'Tunneling_Recovered_Count', 'Triadic_CrossTalk_Count', 'Unlocked_Memories_Count',
         'Final_Decision', 'Mother_Alignment_Pct', 'Consent_Prob_Pct',
         'Belief_BD', 'Belief_Dignity', 'Belief_Fair', 'Belief_Family', 'Belief_Ready',
         'Pre_Confidence_Avg', 'Post_Confidence_Avg', 'Silence_Count', 'Trigger_Count',
@@ -1493,9 +1589,11 @@
         'Left_Right_Mother_Thoughts_ZeroPII', 'Blind_Transcript_ZeroPII'
       ];
       var row = [
-        sessionId, new Date().toISOString(), o.caseId || 'nicha_bd', o.roleLabel || 'MDT', o.difficulty || 'normal', o.lang || 'th',
+        sessionId, new Date().toISOString(), o.caseId || 'nicha_bd', o.cultureId || 'buddhist', o.roleLabel || 'MDT', o.difficulty || 'normal', o.lang || 'th',
         o.score || 0, axMap.empathy || 0, axMap.clarity || 0, axMap.decoupling || 0, axMap.ethics || 0, axMap.autonomy || 0,
         momMedScore, o.motherMediationNote || '',
+        culturalScore, acousticScore,
+        acousticSum.bargeIns, Number(o.tunnelingRecoveredCount || 0), Number(o.crossTalkCount || 0), Number(o.unlockedMemoriesCount || 1),
         o.decisionCode || 'THINKING', Math.round((o.motherAlignment || 0) * 100), Math.round((o.consentProbability || 0) * 100),
         Math.round((bg.bd || 0) * 100), Math.round((bg.dignity || 0) * 100), Math.round((bg.fair || 0) * 100), Math.round((bg.family || 0) * 100), Math.round((bg.ready || 0) * 100),
         o.preConfidenceAvg || 0, o.postConfidenceAvg || 0, o.silenceCount || 0, o.triggerTotal || 0,
@@ -1604,7 +1702,7 @@
 
   global.RJCLOUD_SKILLLAB_BRAIN = {
     version: VERSION,
-    brainGeneration: '8.0-deep-semantic-pragmatics',
+    brainGeneration: '9.0-cognitive-digital-human',
     COPYRIGHT_META: COPYRIGHT_META,
     DEFAULT_WORKER_URL: DEFAULT_WORKER_URL,
     LEGACY_GAS_URL: LEGACY_GAS_URL,
@@ -1632,6 +1730,7 @@
     createBrain7State: createBrain8State,
     createBrain8State: createBrain8State,
     createProsodyTracker: createProsodyTracker,
+    summarizeAcousticHistory: summarizeAcousticHistory,
     extractCommitments: extractCommitments,
     detectCommitmentContradiction: detectCommitmentContradiction,
     shouldTriggerMotherPhoneIn: shouldTriggerMotherPhoneIn,
