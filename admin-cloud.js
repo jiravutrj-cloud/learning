@@ -409,6 +409,7 @@
       var summary = {
         totalUsers: list.length, passedUsers: 0, labUsers: 0,
         csatSum: 0, csatCount: 0, skillScoreSum: 0, skillScoreCount: 0,
+        motherMedSum: 0, motherMedCount: 0,
         susSum: 0, susCount: 0, preEffSum: 0, preEffCount: 0, postEffSum: 0, postEffCount: 0,
         kpiGainSum: 0, kpiGainCount: 0,
         decision_CONSENT: 0, decision_THINKING: 0, decision_DECLINE: 0,
@@ -417,7 +418,7 @@
         axis_decoupling_sum: 0, axis_decoupling_count: 0,
         axis_ethics_sum: 0, axis_ethics_count: 0,
         axis_autonomy_sum: 0, axis_autonomy_count: 0,
-        skillLabVersion: 'v2027.243',
+        skillLabVersion: 'v2027.262',
         updatedAt: new Date().toISOString()
       };
 
@@ -437,6 +438,11 @@
         if (lab && lab.displayScore !== null && lab.displayScore !== undefined) {
           summary.skillScoreSum += lab.displayScore;
           summary.skillScoreCount += 1;
+        }
+        var momMedNum = Number(u.skillLabMotherMediationScore);
+        if (u.skillLabMotherMediationScore !== undefined && u.skillLabMotherMediationScore !== null && Number.isFinite(momMedNum) && momMedNum > 0) {
+          summary.motherMedSum += momMedNum;
+          summary.motherMedCount += 1;
         }
         if (lab && lab.decisionCode && summary['decision_' + lab.decisionCode] !== undefined) {
           summary['decision_' + lab.decisionCode] += 1;
