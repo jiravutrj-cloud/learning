@@ -269,14 +269,14 @@
         videoId: ov.videoId || '',
         videoUrl: ov.videoUrl || '',
         documentUrl: ov.documentUrl || ov.pdfUrl || '',
-        overviewTH: 'สรุปสาระสำคัญบทเรียนที่ ' + n + ': ' + pair[0] + ' (เมื่อรันบน learn.coerj.com ระบบจะโหลดวิดีโอ สไลด์ PDF และบทสรุปละเอียดครบทุกจุดจาก learning-curriculum-20.js อัตโนมัติ)',
-        overviewEN: 'Clinical overview for Module ' + n + ': ' + pair[1] + ' (Full video, PDF slides, and deep clinical study guides load automatically from learning-curriculum-20.js).',
-        keyPointsTH: ['ยึดมาตรฐานสากลและข้อบังคับแพทยสภาไทย', 'ประสานงานทีมสหวิชาชีพ (MDT) และพยาบาลผู้ประสานงาน (TC)', 'คุ้มครองข้อมูลผู้ป่วยตามมาตรฐาน Zero-PII PDPA'],
-        keyPointsEN: ['Follow international & Thai Medical Council clinical standards', 'Coordinate seamlessly across ER, ICU, OR, and TC teams', 'Enforce strict Zero-PII PDPA patient privacy'],
+        overviewTH: 'สรุปสาระสำคัญบทเรียนที่ ' + n + ': ' + pair[0] + ' ครอบคลุมหลักการทางคลินิก แนวทางปฏิบัติมาตรฐาน และการประสานงานสหวิชาชีพ',
+        overviewEN: 'Clinical overview for Module ' + n + ': ' + pair[1] + ', covering bedside guidelines and multidisciplinary coordination.',
+        keyPointsTH: ['ยึดมาตรฐานสากลและข้อบังคับแพทยสภาไทย', 'ประสานงานทีมสหวิชาชีพ (MDT) และพยาบาลผู้ประสานงาน (TC)', 'คุ้มครองข้อมูลส่วนบุคคลผู้ป่วยและครอบครัวอย่างเคร่งครัด'],
+        keyPointsEN: ['Follow international & Thai Medical Council clinical standards', 'Coordinate seamlessly across ER, ICU, OR, and TC teams', 'Uphold strict patient and donor-family confidentiality'],
         bedsideActionTH: 'ทบทวนแนวทางปฏิบัติและ Checklist ประจำหอผู้ป่วยร่วมกับทีมสหวิชาชีพ',
         bedsideActionEN: 'Review bedside checklists and execute structured SBAR handovers.',
-        examFocusTH: 'เชื่อมโยงตรงกับคลังข้อสอบมาตรฐานแพทย์–พยาบาล 40 ข้อ (learning-exam-bank.js)',
-        examFocusEN: 'Aligned directly with the 40-question clinical board exam bank.'
+        examFocusTH: '',
+        examFocusEN: ''
       };
     });
   }
