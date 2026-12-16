@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.240-learn-screens';
+  var VERSION = '2027.241-learn-screens-kpi40';
 
   function getAuth() { return global.RJCLOUD_LEARN_AUTH_CLOUD || null; }
   function getMedia() { return global.RJCLOUD_LEARN_COSMOS_AUDIO || null; }
@@ -550,6 +550,23 @@
   // ==========================================================================
   // 5. SCREENS 4 & 4B: 40-QUESTION EXAM ENGINE + CLINICAL RATIONALE REVIEW
   // ==========================================================================
+  function getExamJumpBtnStyle(isAns, isMis) {
+    if (isMis) {
+      return 'border:1.5px solid rgba(190,18,60,0.75);background:rgba(190,18,60,0.14);color:#be123c;';
+    }
+    if (isAns) {
+      return 'border:1.5px solid #0284c7;background:linear-gradient(135deg,#0284c7 0%,#06b6d4 100%);color:#ffffff;box-shadow:0 4px 12px -3px rgba(2,132,199,0.48);';
+    }
+    return 'border:1.25px solid rgba(15,23,42,0.14);';
+  }
+
+  function getExamOptionInlineStyle(isPicked) {
+    if (isPicked) {
+      return 'border:2px solid #0284c7;background:linear-gradient(135deg,rgba(14,165,233,0.16) 0%,rgba(20,184,166,0.16) 100%);box-shadow:0 8px 22px -6px rgba(2,132,199,0.34);';
+    }
+    return 'border:1.25px solid rgba(15,23,42,0.13);';
+  }
+
   function renderExamScreen(examType) {
     var isPost = examType === 'posttest';
     var isEn = state.lang === 'en';
@@ -566,36 +583,50 @@
       renderGlassHeader({ showBack: true }) +
       '<main class="screen-enter max-w-3xl w-full mx-auto px-4 py-6 space-y-5 pb-20">' +
         '<div class="text-center space-y-1">' +
-          '<div class="text-[10.5px] font-semibold uppercase tracking-widest" style="color:var(--ocean-primary);">' + (isPost ? ('STEP 4 • CERTIFICATION EXAM (≥ ' + passPct + '%) • ' + bank.length + ' QUESTIONS') : ('STEP 1 • DIAGNOSTIC PRE-TEST • ' + bank.length + ' QUESTIONS')) + '</div>' +
+          '<div class="text-[10.5px] font-semibold uppercase tracking-widest" style="color:var(--ocean-primary,#0284c7);">' +
+            (isPost
+              ? ('STEP 4 • POST-TEST KPI ASSESSMENT (≥ ' + passPct + '%) • ' + bank.length + ' QUESTIONS')
+              : ('STEP 1 • PRE-TEST KPI BASELINE • ' + bank.length + ' QUESTIONS')) +
+          '</div>' +
           '<h1 class="serif-emerald-gold text-3xl sm:text-5xl leading-tight m-0">' + (isPost ? (isEn ? 'Post-Test Assessment' : 'แบบทดสอบหลังเรียน (Post-test)') : (isEn ? 'Pre-Test Assessment' : 'แบบทดสอบก่อนเรียน (Pre-test)')) + '</h1>' +
-          '<p class="text-xs sm:text-sm m-0" style="color:var(--sub);">' + (isEn ? ('Answered <span class="stat-num">' + answeredCnt + ' / ' + bank.length + '</span> questions') : ('ตอบแล้ว <span class="stat-num">' + answeredCnt + ' / ' + bank.length + '</span> ข้อ')) + '</p>' +
+          '<p class="text-xs sm:text-sm m-0" style="color:var(--sub,#334155);">' +
+            (isEn
+              ? ('Answered <span id="examAnsweredCnt" class="stat-num">' + answeredCnt + '</span> / <span class="stat-num">' + bank.length + '</span> questions (Identical Pre &amp; Post KPI Set)')
+              : ('ตอบแล้ว <span id="examAnsweredCnt" class="stat-num">' + answeredCnt + '</span> / <span class="stat-num">' + bank.length + '</span> ข้อ (ข้อสอบชุดเดียวกันทั้งก่อนและหลังเรียนเพื่อวัด KPI)')) +
+          '</p>' +
         '</div>' +
 
         '<section class="liquid-card p-4 space-y-3">' +
-          '<div class="h-2 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full transition-all duration-300" style="width:' + pctDone + '%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div></div>' +
-          '<div class="flex flex-wrap gap-1.5 justify-center">' +
+          '<div class="h-2.5 rounded-full overflow-hidden" style="background:rgba(15,23,42,0.08);"><div id="examProgressBar" class="h-full rounded-full transition-all duration-300" style="width:' + pctDone + '%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div></div>' +
+          '<div id="examJumpGrid" class="flex flex-wrap gap-1.5 justify-center">' +
             bank.map(function (_, idx) {
               var isAns = state.examAnswers[idx] !== undefined;
               var isMis = missingArr.indexOf(idx) !== -1;
-              var st = isMis ? 'border-color:rgba(190,18,60,0.65);background:rgba(190,18,60,0.14);color:var(--rose);' : (isAns ? 'border-color:var(--ocean-border);background:var(--ocean-tint);color:var(--ocean-primary);' : '');
-              return '<button type="button" data-exam-jump="' + idx + '" class="neu-pill stat-num !min-h-[30px] !w-9 !p-0 text-[11px]" style="' + st + '">' + String(idx + 1).padStart(2, '0') + '</button>';
+              return '<button id="examJump_' + idx + '" type="button" data-exam-jump="' + idx + '" class="neu-pill stat-num !min-h-[30px] !w-9 !p-0 text-[11px]" style="' + getExamJumpBtnStyle(isAns, isMis) + '">' + String(idx + 1).padStart(2, '0') + '</button>';
             }).join('') +
           '</div>' +
         '</section>' +
 
-        '<div class="space-y-4">' +
+        '<div id="examQuestionsWrap" class="space-y-4">' +
           bank.map(function (item, idx) {
             var opts = isEn ? item.optionsEN : item.optionsTH;
             var picked = state.examAnswers[idx];
             var isMis = missingArr.indexOf(idx) !== -1;
-            return '<article id="examCard_' + idx + '" class="liquid-card p-5 space-y-3" style="' + (isMis ? 'border-color:rgba(190,18,60,0.65);' : '') + '">' +
-              '<div class="flex items-start justify-between gap-2">' +
-                '<div class="text-sm font-medium leading-relaxed"><strong class="stat-num mr-1.5" style="color:var(--ocean-primary);">' + (idx + 1) + '.</strong>' + esc(isEn ? item.qEN : item.qTH) + '</div>' +
-                '<span class="stat-num text-[10.5px] px-2.5 py-0.5 rounded-full shrink-0" style="background:var(--well);color:var(--ocean-primary);">MOD ' + String(item.moduleId).padStart(2, '0') + '</span>' +
+            return '<article id="examCard_' + idx + '" class="liquid-card p-5 space-y-3" style="' + (isMis ? 'border-color:rgba(190,18,60,0.72);' : '') + '">' +
+              '<div class="text-sm sm:text-[15px] font-medium leading-relaxed">' +
+                '<strong class="stat-num mr-1.5" style="color:var(--ocean-primary,#0284c7);">' + (idx + 1) + '.</strong>' +
+                esc(isEn ? item.qEN : item.qTH) +
               '</div>' +
-              '<div class="space-y-2">' +
+              '<div class="space-y-2.5">' +
                 opts.map(function (op, oi) {
-                  return '<button type="button" data-exam-pick="' + idx + ':' + oi + '" class="exam-opt-btn w-full text-left px-4 py-3 rounded-2xl text-xs sm:text-sm cursor-pointer ' + (picked === oi ? 'is-selected' : '') + '"><strong class="stat-num mr-2" style="color:var(--ocean-primary);">' + (letters[oi] || 'A') + '.</strong>' + esc(op) + '</button>';
+                  var isPicked = picked === oi;
+                  return '<button type="button" data-exam-pick="' + idx + ':' + oi + '" aria-pressed="' + (isPicked ? 'true' : 'false') + '" class="exam-opt-btn w-full text-left px-4 py-3 rounded-2xl text-xs sm:text-sm cursor-pointer flex items-start justify-between gap-2.5 ' + (isPicked ? 'is-selected' : '') + '" style="' + getExamOptionInlineStyle(isPicked) + '">' +
+                    '<span class="flex items-start gap-2 leading-relaxed">' +
+                      '<strong class="stat-num shrink-0" style="color:var(--ocean-primary,#0284c7);">' + (letters[oi] || 'A') + '.</strong>' +
+                      '<span>' + esc(op) + '</span>' +
+                    '</span>' +
+                    '<span data-pick-check="1" class="shrink-0 font-bold text-sm" style="color:#0284c7;">' + (isPicked ? '✓' : '') + '</span>' +
+                  '</button>';
                 }).join('') +
               '</div>' +
             '</article>';
@@ -604,11 +635,43 @@
 
         '<div class="pt-2">' +
           '<button id="btnSubmitExam" type="button" class="ivory-cta w-full py-4 text-sm sm:text-base">' +
-            '<span>✅</span><span>' + (isPost ? (isEn ? 'Submit Post-Test & Grade →' : 'ส่งคำตอบ Post-test และตรวจเฉลยคลินิก →') : (isEn ? 'Submit Pre-Test & Review →' : 'ส่งคำตอบ Pre-test และเข้าห้องเรียน →')) + '</span>' +
+            '<span>✅</span><span>' + (isPost ? (isEn ? 'Submit Post-Test & Measure KPI →' : 'ส่งคำตอบ Post-test และประเมินผล KPI →') : (isEn ? 'Submit Pre-Test & Open Classroom →' : 'ส่งคำตอบ Pre-test และเข้าห้องเรียน →')) + '</span>' +
           '</button>' +
         '</div>' +
       '</main>'
     );
+  }
+
+  function updateExamChoiceUi(root, qi, optIdx, totalCount) {
+    var card = root.querySelector('#examCard_' + qi);
+    if (card) {
+      card.style.borderColor = '';
+      card.querySelectorAll('[data-exam-pick]').forEach(function (btn) {
+        var parts = String(btn.getAttribute('data-exam-pick') || '').split(':');
+        var oi = parseInt(parts[1], 10);
+        var isPicked = oi === optIdx;
+        btn.classList.toggle('is-selected', isPicked);
+        btn.setAttribute('aria-pressed', isPicked ? 'true' : 'false');
+        btn.setAttribute('style', getExamOptionInlineStyle(isPicked));
+        var chk = btn.querySelector('[data-pick-check]');
+        if (chk) chk.textContent = isPicked ? '✓' : '';
+      });
+    }
+
+    var jumpBtn = root.querySelector('#examJump_' + qi);
+    if (jumpBtn) {
+      jumpBtn.setAttribute('style', getExamJumpBtnStyle(true, false));
+    }
+
+    var answeredCnt = 0;
+    for (var k = 0; k < totalCount; k++) {
+      if (state.examAnswers[k] !== undefined) answeredCnt += 1;
+    }
+    var pctDone = Math.round((answeredCnt / Math.max(1, totalCount)) * 100);
+    var cntEl = root.querySelector('#examAnsweredCnt');
+    if (cntEl) cntEl.textContent = String(answeredCnt);
+    var barEl = root.querySelector('#examProgressBar');
+    if (barEl) barEl.style.width = pctDone + '%';
   }
 
   function renderExamResultScreen() {
@@ -620,29 +683,37 @@
     var items = Array.isArray(res.itemResults) ? res.itemResults : [];
     var shown = state.examReviewFilter === 'wrong' ? items.filter(function (it) { return !it.isCorrect; }) : items;
     var domKeys = Object.keys(res.domainBreakdown || {});
+    var prePct = (state.user && Number.isFinite(Number(state.user.pretestPercent))) ? Number(state.user.pretestPercent) : null;
+    var kpiGain = (isPost && prePct !== null) ? (res.pct - prePct) : null;
 
     return (
       renderGlassHeader({ showBack: true }) +
       '<main class="screen-enter max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-24">' +
         '<section class="liquid-card p-6 text-center space-y-3">' +
-          '<div class="inline-flex px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:' + (isPost ? (res.passed ? 'rgba(5,150,105,0.14)' : 'rgba(190,18,60,0.14)') : 'var(--ocean-tint)') + ';color:' + (isPost ? (res.passed ? '#059669' : 'var(--rose)') : 'var(--ocean-primary)') + ';">' + (isPost ? (res.passed ? '✓ PASSED' : '↺ REVIEW & RETAKE') : '✓ PRE-TEST RECORDED') + '</div>' +
+          '<div class="inline-flex px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:' + (isPost ? (res.passed ? 'rgba(5,150,105,0.14)' : 'rgba(190,18,60,0.14)') : 'var(--ocean-tint)') + ';color:' + (isPost ? (res.passed ? '#059669' : 'var(--rose)') : 'var(--ocean-primary,#0284c7)') + ';">' + (isPost ? (res.passed ? '✓ PASSED' : '↺ REVIEW & RETAKE') : '✓ PRE-TEST KPI BASELINE RECORDED') + '</div>' +
           '<h1 class="serif-emerald-gold stat-num text-5xl sm:text-6xl leading-none m-0">' + res.pct + '%</h1>' +
           '<p class="text-sm m-0" style="color:var(--sub);">' + (isEn ? 'Score: ' : 'คะแนนที่ได้ ') + '<strong class="stat-num">' + esc(res.scoreStr) + '</strong> (เกณฑ์ผ่าน ≥ ' + res.passPercent + '%)</p>' +
+          (kpiGain !== null
+            ? '<div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold" style="background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.35);color:#0284c7;">' +
+                '<span>📈 KPI Learning Gain:</span>' +
+                '<span class="stat-num">Pre ' + prePct + '% → Post ' + res.pct + '% (' + (kpiGain >= 0 ? '+' : '') + kpiGain + '%)</span>' +
+              '</div>'
+            : '') +
           '<div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">' +
             (isPost && res.passed
               ? '<button id="btnResultNextStep" type="button" class="ai-prism-cta">🏆 ' + (isEn ? 'Claim QR Certificate & A4 Letter →' : 'รับใบประกาศนียบัตร QR และหนังสือรับรอง A4 →') + '</button>'
               : '<button id="btnResultNextStep" type="button" class="ivory-cta">📚 ' + (isEn ? 'Continue to Classroom →' : 'เข้าสู่ห้องเรียน 20 บทเรียน →') + '</button>') +
-            (isPost && !res.passed ? '<button id="btnRetakePosttest" type="button" class="neu-pill !min-h-[46px] px-5 text-xs" style="color:var(--ocean-primary);">↺ ' + (isEn ? 'Retake Post-Test' : 'สอบ Post-test ใหม่') + '</button>' : '') +
+            (isPost && !res.passed ? '<button id="btnRetakePosttest" type="button" class="neu-pill !min-h-[46px] px-5 text-xs" style="color:var(--ocean-primary,#0284c7);">↺ ' + (isEn ? 'Retake Post-Test' : 'สอบ Post-test ใหม่') + '</button>' : '') +
           '</div>' +
         '</section>' +
 
-        (domKeys.length ? '<section class="liquid-card p-5 space-y-3"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary);">📊 ' + (isEn ? 'COMPETENCY DOMAINS' : 'ผลคะแนนแยกตามโดเมนสมรรถนะ') + '</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' + domKeys.map(function (dom) { var d = res.domainBreakdown[dom], dp = Math.round((d.correct / Math.max(1, d.total)) * 100); return '<div class="study-section-box space-y-1"><div class="flex justify-between text-xs font-medium"><span class="truncate">' + esc(dom) + '</span><strong class="stat-num">' + dp + '%</strong></div><div class="h-1.5 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full" style="width:' + dp + '%;background:linear-gradient(90deg,#0284c7,#14b8a6);"></div></div></div>'; }).join('') + '</div></section>' : '') +
+        (domKeys.length ? '<section class="liquid-card p-5 space-y-3"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary,#0284c7);">📊 ' + (isEn ? 'COMPETENCY DOMAINS' : 'ผลคะแนนแยกตามโดเมนสมรรถนะ') + '</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' + domKeys.map(function (dom) { var d = res.domainBreakdown[dom], dp = Math.round((d.correct / Math.max(1, d.total)) * 100); return '<div class="study-section-box space-y-1"><div class="flex justify-between text-xs font-medium"><span class="truncate">' + esc(dom) + '</span><strong class="stat-num">' + dp + '%</strong></div><div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(15,23,42,0.08);"><div class="h-full rounded-full" style="width:' + dp + '%;background:linear-gradient(90deg,#0284c7,#14b8a6);"></div></div></div>'; }).join('') + '</div></section>' : '') +
 
         '<section class="liquid-card p-5 space-y-3">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary);">📖 ' + (isEn ? 'CLINICAL RATIONALES &amp; REFERENCES' : 'เฉลยเหตุผลทางคลินิกและแหล่งอ้างอิงสากล') + '</div><div class="flex gap-1.5"><button type="button" data-rev-filter="all" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'all' ? 'is-active' : '') + '">All (' + items.length + ')</button><button type="button" data-rev-filter="wrong" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'wrong' ? 'is-active' : '') + '">Missed (' + (items.length - res.correct) + ')</button></div></div>' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary,#0284c7);">📖 ' + (isEn ? 'CLINICAL RATIONALES &amp; REFERENCES' : 'เฉลยเหตุผลทางคลินิกและแหล่งอ้างอิงสากล') + '</div><div class="flex gap-1.5"><button type="button" data-rev-filter="all" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'all' ? 'is-active' : '') + '">All (' + items.length + ')</button><button type="button" data-rev-filter="wrong" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'wrong' ? 'is-active' : '') + '">Missed (' + (items.length - res.correct) + ')</button></div></div>' +
           shown.map(function (it) {
             var opts = isEn ? (it.optionsEN || []) : (it.optionsTH || []);
-            return '<article class="study-section-box space-y-1.5 text-xs"><div class="flex justify-between"><span class="stat-num font-bold" style="color:' + (it.isCorrect ? '#059669' : 'var(--rose)') + ';">' + (it.isCorrect ? '✓ ถูก' : '✕ ผิด') + ' • #' + (it.index + 1) + '</span><button type="button" data-review-mod="' + it.moduleId + '" class="neu-pill stat-num !min-h-[24px] !px-2 text-[10px]">MOD ' + String(it.moduleId).padStart(2, '0') + ' ↗</button></div><div class="font-medium">' + esc(isEn ? it.qEN : it.qTH) + '</div><div style="color:var(--ocean-primary);"><strong>' + (isEn ? 'Answer: ' : 'เฉลย: ') + '</strong>' + (letters[it.answer] || '') + '. ' + esc(opts[it.answer] || '') + '</div><div style="color:var(--sub);">💡 ' + esc(isEn ? (it.explainEN || it.explainTH) : (it.explainTH || it.explainEN)) + '</div>' + (it.reference ? '<div class="font-mono text-[10px]" style="color:var(--muted);">Ref: ' + esc(it.reference) + '</div>' : '') + '</article>';
+            return '<article class="study-section-box space-y-1.5 text-xs"><div class="flex justify-between"><span class="stat-num font-bold" style="color:' + (it.isCorrect ? '#059669' : 'var(--rose,#be123c)') + ';">' + (it.isCorrect ? '✓ ถูก' : '✕ ผิด') + ' • ข้อที่ ' + (it.index + 1) + '</span><button type="button" data-review-mod="' + it.moduleId + '" class="neu-pill !min-h-[26px] !px-2.5 text-[10.5px]">' + (isEn ? ('Review Lesson ' + it.moduleId + ' ↗') : ('ทบทวนบทที่ ' + it.moduleId + ' ↗')) + '</button></div><div class="font-medium">' + esc(isEn ? it.qEN : it.qTH) + '</div><div style="color:var(--ocean-primary,#0284c7);"><strong>' + (isEn ? 'Answer: ' : 'เฉลย: ') + '</strong>' + (letters[it.answer] || '') + '. ' + esc(opts[it.answer] || '') + '</div><div style="color:var(--sub);">💡 ' + esc(isEn ? (it.explainEN || it.explainTH) : (it.explainTH || it.explainEN)) + '</div>' + (it.reference ? '<div class="font-mono text-[10px]" style="color:var(--muted);">Ref: ' + esc(it.reference) + '</div>' : '') + '</article>';
           }).join('') +
         '</section>' +
       '</main>'
@@ -967,15 +1038,33 @@
       var isPost = state.screen === 'posttest';
       var bank = auth.getExamBank(state.screen, state.remoteExamConfig);
       var passPct = auth.getExamPassPercent(state.remoteExamConfig);
-      root.querySelectorAll('[data-exam-jump]').forEach(function (b) { b.addEventListener('click', function () { var c = document.getElementById('examCard_' + b.getAttribute('data-exam-jump')); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); });
-      root.querySelectorAll('[data-exam-pick]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          var p = b.getAttribute('data-exam-pick').split(':'), qi = parseInt(p[0], 10);
-          state.examAnswers[qi] = parseInt(p[1], 10);
-          state.examUnansweredAlert = (state.examUnansweredAlert || []).filter(function (n) { return n !== qi; });
-          renderApp();
+
+      var jumpGrid = root.querySelector('#examJumpGrid');
+      if (jumpGrid) {
+        jumpGrid.addEventListener('click', function (ev) {
+          var b = ev.target && ev.target.closest ? ev.target.closest('[data-exam-jump]') : null;
+          if (!b) return;
+          var c = document.getElementById('examCard_' + b.getAttribute('data-exam-jump'));
+          if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
-      });
+      }
+
+      // Reliable event delegation + instant in-place UI update (zero DOM wipe / zero scroll jump)
+      var qWrap = root.querySelector('#examQuestionsWrap');
+      if (qWrap) {
+        qWrap.addEventListener('click', function (ev) {
+          var b = ev.target && ev.target.closest ? ev.target.closest('[data-exam-pick]') : null;
+          if (!b) return;
+          var p = String(b.getAttribute('data-exam-pick') || '').split(':');
+          var qi = parseInt(p[0], 10);
+          var oi = parseInt(p[1], 10);
+          if (isNaN(qi) || isNaN(oi)) return;
+          state.examAnswers[qi] = oi;
+          state.examUnansweredAlert = (state.examUnansweredAlert || []).filter(function (n) { return n !== qi; });
+          updateExamChoiceUi(root, qi, oi, bank.length);
+        });
+      }
+
       var subBtn = root.querySelector('#btnSubmitExam');
       if (subBtn) subBtn.addEventListener('click', function () {
         var missing = []; for (var i = 0; i < bank.length; i++) if (state.examAnswers[i] === undefined) missing.push(i);
@@ -1002,8 +1091,17 @@
               return { correct: c, total: bank.length, pct: p, passPercent: passPct, passed: p >= passPct, scoreStr: c + '/' + bank.length, domainBreakdown: domBreak, itemResults: items };
             })();
         if (!state.user) state.user = auth.getSavedUser() || { name: 'ผู้เรียนคลินิก', license: 'GUEST', completedLessons: [] };
-        if (isPost) { state.user.posttest = graded.scoreStr; state.user.posttestPercent = graded.pct; if (graded.passed) { state.user.passed = true; state.user.status = 'ผ่าน'; } }
-        else { state.user.pretest = graded.scoreStr; state.user.pretestPercent = graded.pct; }
+        if (isPost) {
+          state.user.posttest = graded.scoreStr;
+          state.user.posttestPercent = graded.pct;
+          if (Number.isFinite(Number(state.user.pretestPercent))) {
+            state.user.kpiGainPercent = graded.pct - Number(state.user.pretestPercent);
+          }
+          if (graded.passed) { state.user.passed = true; state.user.status = 'ผ่าน'; }
+        } else {
+          state.user.pretest = graded.scoreStr;
+          state.user.pretestPercent = graded.pct;
+        }
         auth.saveUserLocalAndCloud(state.user, true);
         state.examResult = Object.assign({ examType: state.screen, passPercent: passPct }, graded);
         state.examReviewFilter = 'all'; state.screen = 'exam_result'; renderApp();
