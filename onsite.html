@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — Central Onsite Registration, Digital Pass & A4 Sign-In Studio
-  File   : onsite.html (Phase 1.2 • v2027.262 • Pearl White Crystal Liquid Glass)
+  File   : onsite.html (Phase 1.2 • v2027.272 • Frameless Water Slime AI Master 7.0)
   Modes  : 1) Default (`onsite.html`) — Clinician Onsite Registration & Digital QR Pass
            2) Organizer (`onsite.html?mode=organizer`) — Roster & A4 Printable Sign-In Sheet
   ============================================================================
@@ -25,7 +25,22 @@
   <!-- 1. Instant Theme, Language, Mode & Real-Host Sync -->
   <script>
     (function () {
-      window.__RJ_ONSITE_VER = '2027262';
+      window.__RJ_ONSITE_VER = '2027272';
+      window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
+        appName: 'organ cloud',
+        appId: 'rjcloud-organ-2027',
+        contactEmail: 'rjcloud.organ@gmail.com',
+        gatewayUrl: 'https://organ-cloud-api.jiravut-rj.workers.dev',
+        appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec',
+        firebaseConfig: {
+          apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
+          authDomain: 'rj-cloud-organ.firebaseapp.com',
+          projectId: 'rj-cloud-organ',
+          storageBucket: 'rj-cloud-organ.firebasestorage.app',
+          messagingSenderId: '1030088973707',
+          appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
+        }
+      };
       try {
         var qp = new URLSearchParams(window.location.search);
         var pTheme = qp.get('theme');
@@ -282,9 +297,16 @@
     .a4-signin-table th, .a4-signin-table td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: middle; }
     .a4-signin-table thead th { background-color: #f1f5f9; font-weight: 700; text-align: center; }
 
+    /* Guaranteed top stacking for Frameless Draggable Water Slime & Liquid Chat (AI Master Ultra 7.0) */
+    #rjmFab, .rjm-fab, #rjmLauncher, .rjm-launcher, #rjMentorFab, .rj-mentor-fab, #clinicalMentorFab, .clinical-mentor-fab { z-index: 148 !important; }
+    #rjmWhisper { z-index: 147 !important; }
+    #rjmEdgeAura { z-index: 190 !important; }
+    #rjmLiquidChat, #rjmModal, .rjm-modal, #rjmBackdrop, .rjm-backdrop, #rjMentorModal, .rj-mentor-modal { z-index: 196 !important; }
+    #rjmMiniToast { z-index: 210 !important; }
+
     @media print {
       @page { size: A4 portrait; margin: 12mm 10mm; }
-      .no-print, #onsiteToast { display: none !important; }
+      .no-print, #onsiteToast, #rjmFab, #rjmWhisper, #rjmLiquidChat, #rjmEdgeAura, #rjmMiniToast { display: none !important; }
       body { background: #ffffff !important; color: #0f172a !important; }
       .liquid-card { background: #ffffff !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
       .a4-signin-table thead { display: table-header-group; }
@@ -302,9 +324,10 @@
     </div>
   </div>
 
-  <!-- Tactile Sound FX & AI Master Ultra 7.0 -->
-  <script src="./keynote-sound-fx.js?v=2027262" defer></script>
-  <script src="./clinical-mentor-master.js?v=2027262" defer></script>
+  <!-- Ordered Synchronous Modules: Core -> Tactile Sound FX -> Frameless Water Slime AI Master Ultra 7.0 -->
+  <script src="./learning-core.js?v=2027272"></script>
+  <script src="./keynote-sound-fx.js?v=2027272"></script>
+  <script src="./clinical-mentor-master.js?v=2027272"></script>
 
   <script>
     (function () {
@@ -733,6 +756,7 @@
         state.lang = lang;
         document.documentElement.setAttribute('lang', lang);
         try { localStorage.setItem('rjcloud_lang_v2', lang); } catch (_) {}
+        try { window.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang } })); } catch (_) {}
         render();
       }
 
@@ -755,6 +779,7 @@
                 '<button id="btnModeOrg" type="button" class="neu-pill !min-h-[34px] !px-3 text-xs ' + (state.mode === 'organizer' ? 'is-active' : '') + '">📋 ' + (isEn ? 'A4 Sign-In Roster' : 'ใบเซ็นชื่อ A4') + '</button>' +
               '</div>' +
               '<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">' +
+                '<button id="btnOpenAiMasterOnsite" type="button" class="neu-pill !min-h-[34px] !px-3 text-xs hidden sm:inline-flex" style="color:var(--ocean-primary);">💧 AI Master</button>' +
                 '<div class="web-lang-switch" data-lang="' + state.lang + '"><span class="web-lang-thumb"></span>' +
                   '<button type="button" data-set-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
                   '<button type="button" data-set-lang="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
@@ -906,6 +931,14 @@
         // Bind events
         root.querySelectorAll('[data-set-lang]').forEach(function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-set-lang')); }); });
         var thBtn = document.getElementById('btnThemeSwitch'); if (thBtn) thBtn.addEventListener('click', toggleTheme);
+        var aiBtn = document.getElementById('btnOpenAiMasterOnsite');
+        if (aiBtn) aiBtn.addEventListener('click', function () {
+          var api = window.RJCLOUD_MENTOR_MASTER || window.RJMentorMaster || window.ClinicalMentorMaster;
+          if (api && typeof api.open === 'function') { api.open('mentor'); return; }
+          var fab = document.querySelector('#rjmFab, .rjm-fab');
+          if (fab) { fab.click(); return; }
+          showToast(isEn ? 'AI Master Ultra 7.0 is active on learn.coerj.com' : 'น้องน้ำ AI Master Ultra 7.0 พร้อมใช้งานอัตโนมัติบน learn.coerj.com ค่ะ');
+        });
         var mReg = document.getElementById('btnModeReg'); if (mReg) mReg.addEventListener('click', function () { state.mode = 'register'; render(); });
         var mOrg = document.getElementById('btnModeOrg'); if (mOrg) mOrg.addEventListener('click', function () { state.mode = 'organizer'; render(); });
 
