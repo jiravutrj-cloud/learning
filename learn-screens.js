@@ -420,6 +420,157 @@
   }
 
   // ==========================================================================
+  // 4. SCREEN 3: CALM PEARL CLASSROOM (20 MODULES + DETAILED GUIDE + 24kHz AUDIO)
+  // ==========================================================================
+  function renderClassroomScreen() {
+    var isEn = state.lang === 'en';
+    var auth = getAuth();
+    var u = state.user || (auth ? auth.getSavedUser() : null) || { name: 'ผู้เรียนคลินิก', license: 'GUEST', completedLessons: [] };
+    var meta = auth.getUserProgressMeta(u, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig });
+    var mods = auth.getMergedModules(state.remoteLessons);
+    var activeMod = mods.find(function (m) { return m.id === state.selectedLessonId; }) || mods[0];
+    var isModDone = meta.doneArr.indexOf(activeMod.id) !== -1;
+    var embedUrl = auth.resolveVideoEmbed(activeMod);
+    var passPct = auth.getExamPassPercent(state.remoteExamConfig);
+    var aState = audioEngine && typeof audioEngine.getState === 'function' ? audioEngine.getState() : {};
+    var isLessonPlaying = Boolean(aState.lessonVoicePlaying);
+    var chunkInfo = aState.lessonVoiceChunkInfo || '';
+
+    var overviewTxt = isEn ? (activeMod.overviewEN || activeMod.summaryEN || '') : (activeMod.overviewTH || activeMod.summaryTH || '');
+    var speakerTxt = isEn ? (activeMod.speakerEN || '') : (activeMod.speakerTH || '');
+    var keyPts = isEn ? (activeMod.keyPointsEN || []) : (activeMod.keyPointsTH || []);
+    var bedsideTxt = isEn ? (activeMod.bedsideActionEN || '') : (activeMod.bedsideActionTH || '');
+    var examTxt = isEn ? (activeMod.examFocusEN || '') : (activeMod.examFocusTH || '');
+
+    var steps = [
+      { n: 1, label: 'Pre-test', done: meta.preDone, locked: false, act: 'pretest' },
+      { n: 2, label: meta.isExempt ? (isEn ? 'Onsite 100%' : 'เทียบโอน 100%') : (isEn ? ('20 Mods ' + meta.studyPct + '%') : ('บทเรียน ' + meta.studyPct + '%')), done: meta.studyDone, locked: false, act: 'classroom' },
+      { n: 3, label: isEn ? '3D Skill Lab' : 'AI Skill Lab', done: meta.labDone, locked: false, act: 'skilllab' },
+      { n: 4, label: 'Post-test ≥' + passPct + '%', done: meta.postDone, locked: !meta.canPosttest, act: 'posttest' },
+      { n: 5, label: isEn ? 'Cert & Letter' : 'ใบประกาศฯ/รับรอง', done: meta.canCert, locked: !meta.canCert, act: 'certificate' }
+    ];
+
+    return (
+      renderGlassHeader({ showBack: false }) +
+      '<main class="screen-enter max-w-5xl w-full mx-auto px-4 py-5 space-y-5 pb-16">' +
+        (state.liveConfig && state.liveConfig.status === 'live'
+          ? '<div class="liquid-card p-4 flex flex-wrap items-center justify-between gap-3" style="border-color:rgba(190,18,60,0.4);">' +
+              '<div class="text-xs sm:text-sm"><strong style="color:var(--rose);">🔴 LIVE ON AIR:</strong> ' + esc(state.liveConfig.topic || 'การบรรยายพิเศษ organ cloud 2.0') + '</div>' +
+              (state.liveConfig.url ? '<a href="' + esc(state.liveConfig.url) + '" target="_blank" rel="noopener noreferrer" class="ivory-cta !min-h-[36px] !py-1.5 text-xs">รับชมถ่ายทอดสด ↗</a>' : '') +
+            '</div>'
+          : '') +
+
+        '<section class="liquid-card p-5 space-y-4">' +
+          '<div class="flex flex-wrap items-center justify-between gap-3">' +
+            '<div>' +
+              '<div class="text-[11px] font-semibold uppercase" style="color:var(--ocean-primary);">' + esc(u.professionGroup || 'MDT') + ' • <span class="stat-num">' + esc(u.license || 'GUEST') + '</span> • ' + esc(u.hospital || 'โรงพยาบาลราชวิถี') + '</div>' +
+              '<h1 class="font-display text-xl sm:text-2xl font-semibold m-0 mt-0.5">' + esc(u.name || 'ผู้เรียนคลินิก') + '</h1>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-2">' +
+              '<a href="./aiskilllab.html?lang=' + state.lang + '" class="ivory-cta !min-h-[40px] !py-1.5 text-xs">🎭 ' + (isEn ? '3D AI Skill Lab' : 'เข้าห้องฝึก 3 มิติ คุณฌิชา') + '</a>' +
+              '<button id="btnLogoutLearner" type="button" class="neu-pill !min-h-[40px] text-xs font-semibold" style="color:var(--rose);border-color:rgba(190,18,60,0.28);">🚪 ' + (isEn ? 'Sign Out' : 'ออกจากระบบ') + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">' +
+            steps.map(function (st) {
+              return '<button type="button" data-step-go="' + st.act + '" class="neu-pill !min-h-[44px] text-[11.5px] justify-between px-3 ' + (st.done ? 'is-active' : '') + '" style="' + (st.locked ? 'opacity:0.65;' : '') + '">' +
+                '<span><span class="stat-num">' + st.n + '.</span> ' + esc(st.label) + '</span><span>' + (st.done ? '✓' : (st.locked ? '🔒' : '→')) + '</span>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</section>' +
+
+        '<section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">' +
+          '<div id="classroomVideoAnchor" class="lg:col-span-7 liquid-card p-5 space-y-4">' +
+            '<div class="space-y-1.5">' +
+              '<div class="text-[11px] font-semibold uppercase" style="color:var(--ocean-primary);">' + esc(activeMod.unit || ('Module ' + activeMod.id)) + ' • <span class="stat-num">' + activeMod.min + '</span> MIN</div>' +
+              '<h2 class="font-display text-lg sm:text-xl font-semibold m-0 leading-snug"><span class="stat-num">' + activeMod.id + '.</span> ' + esc(isEn ? (activeMod.en || activeMod.th) : (activeMod.th || activeMod.en)) + '</h2>' +
+              (speakerTxt ? '<div class="text-xs font-medium" style="color:var(--muted);">🎙️ ' + esc(speakerTxt) + '</div>' : '') +
+            '</div>' +
+
+            '<div>' +
+              '<button id="btnLessonVoice" type="button" class="voice-pill !min-h-[42px] text-xs ' + (isLessonPlaying ? 'is-playing' : '') + '">' +
+                '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+                '<span data-lv-lbl="1">' +
+                  (isLessonPlaying
+                    ? (isEn ? ('Stop Detailed Audio ' + chunkInfo) : ('หยุดเสียงบรรยายละเอียด ' + chunkInfo))
+                    : (isEn ? 'Listen: Full Detailed Lesson Guide (AI 24kHz)' : 'ฟังเสียงบรรยายสรุปบทเรียนอย่างละเอียด (AI 24kHz)')) +
+                '</span>' +
+              '</button>' +
+            '</div>' +
+
+            (embedUrl
+              ? '<div class="w-full aspect-video rounded-2xl overflow-hidden bg-slate-950">' +
+                  '<iframe src="' + esc(embedUrl) + '" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen title="Module Video"></iframe>' +
+                '</div>'
+              : '') +
+
+            '<div class="space-y-3 pt-1">' +
+              (overviewTxt
+                ? '<div class="study-section-box space-y-1.5">' +
+                    '<div class="text-[10.5px] uppercase font-semibold tracking-wider" style="color:var(--ocean-primary);">📖 ' + (isEn ? 'COMPREHENSIVE LESSON OVERVIEW' : 'สรุปภาพรวมและสาระสำคัญจากวิดีโอบทเรียน') + '</div>' +
+                    '<p class="text-xs sm:text-sm leading-relaxed m-0" style="color:var(--text);">' + esc(overviewTxt) + '</p>' +
+                  '</div>'
+                : '') +
+              (keyPts.length > 0
+                ? '<div class="study-section-box space-y-2">' +
+                    '<div class="text-[10.5px] uppercase font-semibold tracking-wider" style="color:var(--ocean-primary);">✦ ' + (isEn ? 'KEY CLINICAL LEARNING POINTS' : 'ประเด็นความรู้เจาะลึกที่ต้องเข้าใจ') + '</div>' +
+                    '<ul class="m-0 pl-5 space-y-1.5 text-xs sm:text-sm leading-relaxed" style="color:var(--sub);">' +
+                      keyPts.map(function (pt) { return '<li>' + esc(pt) + '</li>'; }).join('') +
+                    '</ul>' +
+                  '</div>'
+                : '') +
+              (bedsideTxt
+                ? '<div class="study-section-box space-y-1">' +
+                    '<div class="text-[10.5px] uppercase font-semibold tracking-wider" style="color:var(--ocean-teal);">🩺 ' + (isEn ? 'BEDSIDE &amp; CLINICAL APPLICATION' : 'แนวทางนำไปประยุกต์ใช้ปฏิบัติงานจริงหน้างาน') + '</div>' +
+                    '<p class="text-xs sm:text-sm leading-relaxed m-0" style="color:var(--sub);">' + esc(bedsideTxt) + '</p>' +
+                  '</div>'
+                : '') +
+              (examTxt
+                ? '<div class="study-section-box space-y-1" style="border-color:rgba(161,98,7,0.30);">' +
+                    '<div class="text-[10.5px] uppercase font-semibold tracking-wider" style="color:var(--gold);">🎯 ' + (isEn ? 'POST-TEST &amp; OSCE FOCUS' : 'จุดเน้นสำคัญออกข้อสอบ Post-test &amp; OSCE') + '</div>' +
+                    '<p class="text-xs sm:text-sm leading-relaxed m-0 font-medium" style="color:var(--text);">' + esc(examTxt) + '</p>' +
+                  '</div>'
+                : '') +
+            '</div>' +
+
+            '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style="border-color:var(--hairline);">' +
+              '<div class="flex flex-wrap gap-2">' +
+                (activeMod.documentUrl
+                  ? '<a href="' + esc(activeMod.documentUrl) + '" target="_blank" rel="noopener noreferrer" class="neu-pill text-xs">📄 ' + (isEn ? 'Open PDF' : 'เปิดสไลด์ PDF') + ' ↗</a>'
+                  : '') +
+                '<button id="btnToggleModDone" type="button" class="ivory-cta !min-h-[44px] !py-1.5 text-xs">' +
+                  (isModDone ? (isEn ? '✓ Completed (Undo)' : '✓ เรียนจบบทนี้แล้ว') : (isEn ? 'Mark Module Complete ✓' : 'บันทึกว่าเรียนจบบทนี้ ✓')) +
+                '</button>' +
+              '</div>' +
+              '<div class="flex gap-1.5">' +
+                '<button id="btnPrevMod" type="button" class="neu-pill !min-h-[40px] text-xs" ' + (activeMod.id <= 1 ? 'disabled' : '') + '>«</button>' +
+                '<button id="btnNextMod" type="button" class="neu-pill !min-h-[40px] text-xs" ' + (activeMod.id >= mods.length ? 'disabled' : '') + '>»</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div id="classroomModulesAnchor" class="lg:col-span-5 liquid-card p-4 space-y-2 max-h-[680px] overflow-y-auto">' +
+            '<div class="flex items-center justify-between px-1 pb-1">' +
+              '<span class="text-[11px] font-semibold uppercase" style="color:var(--ocean-primary);">20 CLINICAL MODULES</span>' +
+              '<span class="stat-num text-[12px]" style="color:var(--ocean-primary);">' + meta.doneArr.length + '/20 (' + meta.studyPct + '%)</span>' +
+            '</div>' +
+            mods.map(function (m) {
+              var done = meta.doneArr.indexOf(m.id) !== -1;
+              var isSel = m.id === activeMod.id;
+              return '<button type="button" data-pick-mod="' + m.id + '" class="mod-list-btn w-full text-left px-3.5 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-2 cursor-pointer ' + (isSel ? 'is-selected' : '') + '">' +
+                '<span class="truncate"><strong class="stat-num mr-2" style="color:var(--ocean-primary);">' + String(m.id).padStart(2, '0') + '</strong>' + esc(isEn ? (m.en || m.th) : (m.th || m.en)) + '</span>' +
+                '<span class="stat-num text-[11px] shrink-0" style="color:' + (done ? 'var(--ocean-primary)' : 'var(--muted)') + ';">' + (done ? '✓' : (m.min + 'm')) + '</span>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</section>' +
+        renderCopyrightAndAdminFooter() +
+      '</main>'
+    );
+  }
+
+  // ==========================================================================
   // 5. SCREEN 4: UNIFIED 40-QUESTION KPI EXAM & CLINICAL RATIONALE RESULT
   // ==========================================================================
   function getExamOptionInlineStyle(isPicked) {
