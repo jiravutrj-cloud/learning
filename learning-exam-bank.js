@@ -24,10 +24,10 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.229-international-board-40-universal';
+  var VERSION = '2027.241-international-board-40-kpi-unified';
   var DEFAULT_APP_ID = 'rjcloud-organ-2027';
   var DEFAULT_PASS_PERCENT = 80;
-  var STORAGE_CACHE_KEY = 'rjcloud_exam_bank_cache_v2027_229';
+  var STORAGE_CACHE_KEY = 'rjcloud_exam_bank_cache_v2027_241';
 
   var DEFAULT_EXAM_BANK = [
     // ======================= PRE-TEST (Q01–Q20 • MODULES 01–20) =======================
@@ -976,7 +976,8 @@
       ? base
       : (Array.isArray(base.questions) && base.questions.length ? base.questions : DEFAULT_EXAM_BANK);
     var questions = rawQs.map(normalizeQuestion);
-    var mode = (cfgObj.mode === 'all_40') ? 'all_40' : 'split_20_20';
+    // Unified 40-question KPI mode: identical 40 items for both Pre-test and Post-test
+    var mode = 'all_40';
     var passPercent = Math.max(50, Math.min(100, Number(cfgObj.passPercent || base.passPercent || DEFAULT_PASS_PERCENT)));
     var shuffleQuestions = Boolean(cfgObj.shuffleQuestions);
 
@@ -987,8 +988,8 @@
       shuffleQuestions: shuffleQuestions,
       config: { mode: mode, passPercent: passPercent, shuffleQuestions: shuffleQuestions },
       totalCount: questions.length,
-      preCount: questions.filter(function (q) { return q.active && (q.set === 'pre' || q.set === 'both'); }).length,
-      postCount: questions.filter(function (q) { return q.active && (q.set === 'post' || q.set === 'both'); }).length,
+      preCount: questions.filter(function (q) { return q.active !== false; }).length,
+      postCount: questions.filter(function (q) { return q.active !== false; }).length,
       updatedAt: String(base.updatedAt || ''),
       updatedBy: String(base.updatedBy || ''),
       source: String(base.source || 'default_40'),
@@ -998,7 +999,7 @@
 
   var _cachedBank = normalizeBankConfig({
     version: VERSION,
-    mode: 'split_20_20',
+    mode: 'all_40',
     passPercent: DEFAULT_PASS_PERCENT,
     source: 'default_40',
     questions: deepClone(DEFAULT_EXAM_BANK)
@@ -1009,7 +1010,7 @@
     if (savedCache) {
       var parsedCache = JSON.parse(savedCache);
       if (parsedCache && Array.isArray(parsedCache.questions) && parsedCache.questions.length > 0) {
-        _cachedBank = normalizeBankConfig(Object.assign({}, parsedCache, { source: 'local_cache' }));
+        _cachedBank = normalizeBankConfig(Object.assign({}, parsedCache, { mode: 'all_40', source: 'local_cache' }));
       }
     }
   } catch (_) {}
@@ -1017,7 +1018,7 @@
   function getDefaultBank() {
     return normalizeBankConfig({
       version: VERSION,
-      mode: 'split_20_20',
+      mode: 'all_40',
       passPercent: DEFAULT_PASS_PERCENT,
       source: 'default_40',
       questions: deepClone(DEFAULT_EXAM_BANK)
@@ -1032,15 +1033,8 @@
   function getQuestionsForPhase(phase, bank) {
     var cfg = bank ? normalizeBankConfig(bank) : _cachedBank;
     var activeList = cfg.questions.filter(function (q) { return q.active !== false; });
-    var p = String(phase || 'pre').toLowerCase();
-    var out;
-    if (cfg.mode === 'all_40' || p === 'all') {
-      out = deepClone(activeList);
-    } else {
-      var target = p.indexOf('post') !== -1 ? 'post' : 'pre';
-      var subset = activeList.filter(function (q) { return q.set === target || q.set === 'both'; });
-      out = deepClone(subset.length > 0 ? subset : activeList);
-    }
+    // Always return the exact same 40-question set for both Pre-test and Post-test to measure KPI accurately
+    var out = deepClone(activeList);
     if (cfg.shuffleQuestions) {
       for (var i = out.length - 1; i > 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
@@ -1365,7 +1359,7 @@
     version: VERSION,
     VERSION: VERSION,
     DEFAULT_PASS_PERCENT: DEFAULT_PASS_PERCENT,
-    DEFAULT_CONFIG: { mode: 'split_20_20', passPercent: DEFAULT_PASS_PERCENT, shuffleQuestions: false },
+    DEFAULT_CONFIG: { mode: 'all_40', passPercent: DEFAULT_PASS_PERCENT, shuffleQuestions: false },
     DEFAULT_EXAM_BANK: deepClone(DEFAULT_EXAM_BANK).map(normalizeQuestion),
     DEFAULT_EXAM_BANK_40: deepClone(DEFAULT_EXAM_BANK).map(normalizeQuestion),
     DEFAULT_QUESTIONS: deepClone(DEFAULT_EXAM_BANK).map(normalizeQuestion),
