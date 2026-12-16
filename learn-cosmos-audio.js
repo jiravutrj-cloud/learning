@@ -18,40 +18,44 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.259-webgl-spiral-galaxy-vivid';
+  var VERSION = '2027.274-webgl-spiral-galaxy-vivid';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-  // Updated Welcome AI Skill Lab / e-Learning Scripts (No CNEU credit mention)
-  // Uses `keynote-1-v2.wav` so stale GitHub `audio/keynote-1.wav` is bypassed automatically.
+  // Updated Welcome e-Learning Scripts (Adds Nong Nam AI Assistant + Rajavithi COE Copyright)
   var FALLBACK_KEYNOTE_SCRIPTS = {
     th: [
       {
         file: 'keynote-1-v2.wav',
         bypassCache: true,
-        text: 'ยินดีต้อนรับบุคลากรทางการแพทย์ทุกท่าน สู่สถาบันเรียนรู้ออนไลน์ ออร์แกน คลาวด์ สองจุดศูนย์ โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ค่ะ... พื้นที่เรียนรู้มาตรฐานปี 2027 ครบห้าขั้นตอน ตั้งแต่แบบทดสอบก่อนเรียน ยี่สิบบทเรียนคลินิกพร้อมวิดีโอและบทสรุปอย่างละเอียดสองภาษา ระบบเทียบโอนชั่วโมงอบรมออนไซต์ จนถึงแบบทดสอบหลังเรียน ใบประกาศนียบัตรดิจิทัลพร้อมคิวอาร์โค้ดสองภาษา และหนังสือรับรองการผ่านการอบรมค่ะ'
+        text: 'ยินดีต้อนรับบุคลากรทางการแพทย์ทุกท่าน สู่สถาบันเรียนรู้ออนไลน์ ออร์แกน คลาวด์ สองจุดศูนย์ โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ... พื้นที่เรียนรู้มาตรฐานปี 2027 ครบห้าขั้นตอน ตั้งแต่แบบทดสอบก่อนเรียน ยี่สิบบทเรียนคลินิกพร้อมวิดีโอและบทสรุปอย่างละเอียดสองภาษา ระบบเทียบโอนชั่วโมงอบรมออนไซต์ จนถึงแบบทดสอบหลังเรียน ใบประกาศนียบัตรดิจิทัลพร้อมคิวอาร์โค้ดสองภาษา และหนังสือรับรองการผ่านการอบรมค่ะ'
       },
       {
         file: 'keynote-2.wav',
-        text: 'ในรุ่นอัปเดตล่าสุด ท่านจะได้พบกับสองนวัตกรรมปัญญาประดิษฐ์ที่เชื่อมโยงกันอย่างสมบูรณ์ค่ะ... หนึ่งคือ พี่เลี้ยง เอไอ มาสเตอร์ อัลตรา เจ็ดจุดศูนย์ ที่มุมล่างซ้าย พร้อมคู่มือหน้างานอีอาร์และไอซียู นาฬิกานับถอยหลังซีไอที เครื่องคิดเลขสัญญาณชีพ และโหมดซ้อมโทรส่งเวรเอสบาร์สามเทิร์นค่ะ... และสองคือ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชาสิบสเต็ป พร้อมสายโทรเข้าเปิดลำโพงจากคุณแม่พี่ภัทร เพื่อฝึกทักษะสไปค์และดีคัปปลิ้งเสมือนจริงที่สุดค่ะ'
+        bypassCache: true,
+        text: 'ในรุ่นอัปเดตล่าสุด ท่านจะได้พบกับสองนวัตกรรมปัญญาประดิษฐ์ที่เชื่อมโยงกันอย่างสมบูรณ์ค่ะ... หนึ่งคือ ผู้ช่วยเอไอ น้องน้ำ ที่ลอยอยู่มุมล่างซ้ายและลากย้ายไปวางตรงไหนของหน้าจอก็ได้ รวมคู่มือนำทางผู้เรียนครบสิบขั้นตอน พร้อมตอบคำถามคลินิก คู่มือหน้างานอีอาร์และไอซียู นาฬิกานับถอยหลังซีไอที และโหมดส่งเวรเอสบาร์ค่ะ... และสองคือ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชาสิบสเต็ป พร้อมสายโทรเข้าเปิดลำโพงจากคุณแม่มาลี เพื่อฝึกทักษะสไปค์และดีคัปปลิ้งเสมือนจริงที่สุดค่ะ'
       },
       {
         file: 'keynote-3.wav',
-        text: 'ทั้งนี้ หลักสูตรออนไลน์ ห้องฝึกสามมิติ เอไอ สกิล แล็บ ตัวละครคุณฌิชา ระบบเอไอ มาสเตอร์ อัลตรา และสื่อการสอนทั้งหมด เป็นลิขสิทธิ์ของศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ เพื่อการศึกษา พัฒนาสมรรถนะบุคลากร และงานวิจัยอาร์ทูอาร์เท่านั้น ขอสงวนสิทธิ์ห้ามคัดลอก ดัดแปลง หรือนำไปใช้เชิงพาณิชย์โดยไม่ได้รับอนุญาต... เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญแตะปุ่มเข้าสู่ระบบเพื่อเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ'
+        bypassCache: true,
+        text: 'ทั้งนี้ หลักสูตรออนไลน์ ห้องฝึกสามมิติ เอไอ สกิล แล็บ ตัวละครคุณฌิชา ผู้ช่วยเอไอ น้องน้ำ และสื่อการสอนทั้งหมด เป็นลิขสิทธิ์ของศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี จัดทำเพื่อการศึกษา พัฒนาสมรรถนะบุคลากร และงานวิจัยเท่านั้น ขอสงวนสิทธิ์ห้ามคัดลอก ดัดแปลง หรือนำไปใช้เชิงพาณิชย์โดยไม่ได้รับอนุญาต... เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ'
       }
     ],
     en: [
       {
         file: 'keynote-4-en.wav',
-        text: 'Welcome, healthcare professionals, to the Organ Cloud 2.0 e-Learning Academy by the Center of Excellence in Organ Transplantation at Rajavithi Hospital, Thailand. Our 2027 clinical pathway guides you through five seamless steps—from baseline Pre-test, twenty video modules with comprehensive bilingual clinical study guides, and Onsite credit transfer, to your Post-test, QR-verified digital certificate, and official confirmation letter.'
+        bypassCache: true,
+        text: 'Welcome, healthcare professionals, to the Organ Cloud 2.0 e-Learning Academy by the Center of Excellence in Organ Transplantation, Rajavithi Hospital. Our 2027 clinical pathway guides you seamlessly through five steps—from baseline Pre-test, twenty video modules with detailed bilingual study guides, and Onsite credit transfer, to your final Post-test, QR-verified digital certificate, and official confirmation letter.'
       },
       {
         file: 'keynote-5-en.wav',
-        text: 'This update unites two clinical AI breakthroughs. Tap AI Master Ultra 7.0 at the bottom left for your twenty-module clinical tutor, ER and ICU bedside calculators, CIT countdowns, and three-turn SBAR referral drills. Then step into the 3D AI Skill Lab—featuring the ten-step Khun Nicha SPIKES and Decoupling case along with a live speakerphone call from Pat’s mother for realistic family mediation.'
+        bypassCache: true,
+        text: 'This latest update brings two integrated AI breakthroughs. First, meet Nong Nam, your draggable floating AI Assistant—featuring a complete ten-step learner navigation guide, clinical Q&A, ER and ICU calculators, live CIT countdowns, and Zero-PII SBAR handovers. Second, step into the 3D AI Skill Lab—featuring the ten-step Khun Nicha SPIKES and Decoupling case along with a live speakerphone call from Mother Malee for realistic family mediation.'
       },
       {
         file: 'keynote-6-en.wav',
-        text: 'Please note that this e-Learning curriculum, the 3D AI Skill Lab, Khun Nicha character assets, and AI Master Ultra 7.0 are copyrighted intellectual property of the Center of Excellence in Organ Transplantation, Rajavithi Hospital, authorized strictly for medical education and research. Because one donor can save up to eight lives, please tap Sign In to begin. Thank you.'
+        bypassCache: true,
+        text: 'Please note that this e-Learning curriculum, the 3D AI Skill Lab, Khun Nicha character assets, and Nong Nam AI Assistant are copyrighted intellectual property of the Center of Excellence in Organ Transplantation, Rajavithi Hospital, authorized strictly for medical education and clinical research. Unauthorized copying, extraction, or commercial use is prohibited. Because one donor can save up to eight lives, welcome aboard. Thank you.'
       }
     ]
   };
@@ -490,7 +494,7 @@
   function createAudioEngine(opts) {
     var o = opts || {};
     var workerUrl = o.workerUrl || DEFAULT_WORKER_URL;
-    var audioVer = global.__RJ_KEYNOTE_AUDIO_VER || '2027256';
+    var audioVer = global.__RJ_KEYNOTE_AUDIO_VER || '2027274';
     var audioEl = null;
     try { audioEl = new Audio(); audioEl.playsInline = true; } catch (_) {}
 
