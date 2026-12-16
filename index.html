@@ -566,6 +566,31 @@
   <!-- Layer D: Tactile Sound FX & AI Master Ultra 7.0 Co-Pilot (Ordered sync load) -->
   <script src="./keynote-sound-fx.js?v=2027267"></script>
   <script src="./clinical-mentor-master.js?v=2027267"></script>
+
+  <!-- Smart AI Master Ultra 7.0 Watchdog & Built-in Crystal Co-Pilot (Zero duplicate FAB) -->
+  <script>
+    (function () {
+      'use strict';
+
+      var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+      var mentorHistory = [];
+      var mentorBusy = false;
+
+      function getLang() {
+        return document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'th';
+      }
+
+      function escHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function findVisibleNativeFab() {
+        try {
+          var sels = ['#rjmFab', '.rjm-fab', '#rjmLauncher', '.rjm-launcher', '#rjMentorFab', '.rj-mentor-fab', '#clinicalMentorFab', '.clinical-mentor-fab'];
+          for (var i = 0; i < sels.length; i++) {
+            var el = document.querySelector(sels[i]);
+            if (el && el.offsetParent !== null) {
               return el;
             }
           }
