@@ -467,6 +467,7 @@
               '<h1 class="font-display text-xl sm:text-2xl font-semibold m-0 mt-0.5">' + esc(u.name || 'ผู้เรียนคลินิก') + '</h1>' +
             '</div>' +
             '<div class="flex flex-wrap gap-2">' +
+              '<button id="btnOpenAiMaster" type="button" class="neu-pill !min-h-[40px] text-xs font-semibold" style="color:var(--ocean-primary);">✦ ' + (isEn ? 'AI Master' : 'พี่เลี้ยง AI Master') + '</button>' +
               '<a href="./aiskilllab.html?lang=' + state.lang + '" class="ivory-cta !min-h-[40px] !py-1.5 text-xs">🎭 ' + (isEn ? '3D AI Skill Lab' : 'เข้าห้องฝึก 3 มิติ คุณฌิชา') + '</a>' +
               '<button id="btnLogoutLearner" type="button" class="neu-pill !min-h-[40px] text-xs font-semibold" style="color:var(--rose);border-color:rgba(190,18,60,0.28);">🚪 ' + (isEn ? 'Sign Out' : 'ออกจากระบบ') + '</button>' +
             '</div>' +
@@ -835,17 +836,17 @@
       state.otpResendSec = Math.max(0, state.otpResendSec - 1);
       var btn = document.getElementById('btnResendOtp');
       if (btn) {
-        btn.disabled = state.otpResendSec > 0 || state.otpBusy;
-        btn.textContent = state.otpResendSec > 0
-          ? (state.lang === 'en' ? ('Resend (' + state.otpResendSec + 's)') : ('ส่งรหัสใหม่ (' + state.otpResendSec + ' วิ)'))
-          : (state.lang === 'en' ? 'Resend OTP' : 'ส่งรหัส OTP ใหม่');
-      }
-      if (state.otpResendSec <= 0) clearInterval(otpResendTimer);
-    }, 1000);
-  }
+  var lastRenderedScreen = '';
 
   function renderApp() {
     syncBackdropMode();
+    if (lastRenderedScreen && lastRenderedScreen !== state.screen) {
+      var media = getMedia();
+      if (media && typeof media.playPageTransitionSound === 'function') {
+        media.playPageTransitionSound();
+      }
+    }
+    lastRenderedScreen = state.screen;
     var root = document.getElementById('appRoot');
     if (!root) return;
 
@@ -1040,6 +1041,14 @@
       });
       var bP = root.querySelector('#btnPrevMod'); if (bP) bP.addEventListener('click', function () { stopVoices(); state.selectedLessonId = Math.max(1, activeMod.id - 1); renderApp(); });
       var bN = root.querySelector('#btnNextMod'); if (bN) bN.addEventListener('click', function () { stopVoices(); state.selectedLessonId = Math.min(mods.length, activeMod.id + 1); renderApp(); });
+      var bAi = root.querySelector('#btnOpenAiMaster');
+      if (bAi) bAi.addEventListener('click', function () {
+        if (global.RJCLOUD_MENTOR_MASTER && typeof global.RJCLOUD_MENTOR_MASTER.open === 'function') {
+          global.RJCLOUD_MENTOR_MASTER.open('mentor');
+        } else {
+          showToast(isEn ? 'Loading AI Master Ultra 7.0...' : 'กำลังเปิดพี่เลี้ยง AI Master Ultra 7.0 ค่ะ');
+        }
+      });
       var logoutFn = function () { stopVoices(); clearInterval(otpResendTimer); state.user = null; state.loginInput = ''; state.otpSent = false; auth.clearSavedUser(); state.screen = 'welcome'; showToast(isEn ? 'Signed out.' : 'ออกจากระบบเรียบร้อยแล้วค่ะ'); renderApp(); };
       var bL = root.querySelector('#btnLogoutLearner'); if (bL) bL.addEventListener('click', logoutFn);
       return;
