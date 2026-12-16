@@ -6,9 +6,9 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — AI Skill Lab 8.0 (Khun Nicha 3D OSCE & AI Brain 8.0)
-  Version: v2027.259 (AI Intelligence Ultra Phase 2/3 — Unified Cognitive Bus
+  Version: v2027.261 (AI Intelligence Ultra Complete — Phase 1-3: Unified Cognitive Bus
                       + Dynamic 24kHz Voice Style Director + Mother Information Asymmetry
-                      + Glass-Box Mind Replay in OSCE Debrief)
+                      + Glass-Box Mind Replay + 3rd-Party Mother Mediation OSCE & R2R CSV)
   License: Educational & Clinical Training Use Only. Unauthorized copying,
            reverse engineering, model extraction, or commercial redistribution is prohibited.
   ============================================================================
@@ -37,8 +37,8 @@
   <!-- 1. Instant Theme & Language Sync + Safe Real-Host Module Loader -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '2027259';
-      window.__RJ_UI_VER = '2027259';
+      window.__RJ_MODULE_VER = '2027261';
+      window.__RJ_UI_VER = '2027261';
       try {
         var params = new URLSearchParams(window.location.search);
         var pTheme = params.get('theme');
@@ -68,9 +68,9 @@
         window.__RJ_IS_REAL_HOST = isRealHost;
         if (isRealHost) {
           [
-            './skilllab-ai-brain.js?v=2027259',
+            './skilllab-ai-brain.js?v=2027261',
             './skilllab-cognitive-core.js?v=2027258',
-            './skilllab-fx-engine.js?v=2027259'
+            './skilllab-fx-engine.js?v=2027261'
           ].forEach(function (src) {
             var s = document.createElement('script');
             s.src = src;
@@ -1670,9 +1670,21 @@
         var baseScore = Math.round(baseRadar.reduce(function (a, b) { return a + b.value; }, 0) / 5);
         var decisionCode = state.trust >= 74 && state.triggerTotal === 0 ? 'CONSENT' : (state.trust >= 46 ? 'THINKING' : 'DECLINE');
         var isEn = state.lang === 'en';
+        var momAlignVal = state.brainState ? Number(state.brainState.motherAlignment || 0.22) : 0.22;
+        var hasMotherInLog = state.history.some(function (m) { return m && m.speaker === 'mother'; });
+        var baseMotherMedScore = Math.max(40, Math.min(98, Math.round(momAlignVal * 62 + 34)));
 
         state.resultData = {
           score: baseScore, radar: baseRadar, decisionCode: decisionCode,
+          motherMediationScore: baseMotherMedScore,
+          motherMediationNote: hasMotherInLog
+            ? (isEn
+                ? 'Evaluated 3rd-party mediation with Pat’s mother on speakerphone across dignity, cost, and family autonomy.'
+                : 'ประเมินทักษะการไกล่เกลี่ยบุคคลที่ 3 กับคุณแม่มาลีบนสาย ทั้งด้านความสมเกียรติ ความโปร่งใส และสิทธิ์ของครอบครัวค่ะ')
+            : (isEn
+                ? 'Pat’s mother did not join this session—try tapping “📞 Mom Call” in the 3D room to practice 3rd-party mediation.'
+                : 'รอบนี้ยังไม่ได้รับสายคุณแม่พี่ภัทร ลองกดปุ่ม “📞 สายคุณแม่” ในห้อง 3 มิติเพื่อฝึกทักษะไกล่เกลี่ยบุคคลที่ 3 ค่ะ'),
+          hasMotherTurns: hasMotherInLog,
           summary: isEn
             ? 'You completed the 3D Khun Nicha SPIKES & Decoupling consultation with compassionate structure.'
             : 'ท่านเสร็จสิ้นการฝึกสื่อสารคลินิก 3 มิติกรณีศึกษาคุณฌิชา (SPIKES & Decoupling) เรียบร้อยแล้วค่ะ',
@@ -1688,11 +1700,11 @@
         var u = readSavedUser() || {};
         var preAvg = Number(((state.preConf[0] + state.preConf[1] + state.preConf[2]) / 3).toFixed(2));
         var postAvg = Number(((state.postConf[0] + state.postConf[1] + state.postConf[2]) / 3).toFixed(2));
-        var saveRecord = function (finalScore, finalRadar) {
+        var saveRecord = function (finalScore, finalRadar, finalMomScore) {
           try {
             var hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
             if (!Array.isArray(hist)) hist = [];
-            hist.unshift({ score: finalScore, decisionCode: decisionCode, ts: new Date().toISOString(), roleId: state.roleId, difficulty: state.difficulty });
+            hist.unshift({ score: finalScore, motherMediationScore: finalMomScore, decisionCode: decisionCode, ts: new Date().toISOString(), roleId: state.roleId, difficulty: state.difficulty });
             localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 20)));
             if (u && (u.license || u.name)) {
               u.skillLabPassed = true; u.skillLabLastScore = finalScore;
@@ -1705,24 +1717,27 @@
             (finalRadar || []).forEach(function (r) { axesObj[r.key] = r.value; });
             br.syncSkillLabResultToFirestore({
               license: u.license || 'GUEST', score: finalScore, decision: decisionCode, axes: axesObj,
-              beliefGraph: bg, motherAlignment: state.brainState ? state.brainState.motherAlignment : 0.22,
+              beliefGraph: bg, motherAlignment: momAlignVal, motherMediationScore: finalMomScore,
               consentProbability: state.brainState ? state.brainState.consentProbability : 0.5,
               preConfidenceAvg: preAvg, postConfidenceAvg: postAvg
             }).catch(function () {});
           }
         };
-        saveRecord(baseScore, baseRadar);
+        saveRecord(baseScore, baseRadar, baseMotherMedScore);
 
         if (br && typeof br.runAiClinicalJudge === 'function' && state.history.length >= 2) {
           var judged = await br.runAiClinicalJudge([WORKER_URL, GAS_FALLBACK_URL], {
-            lang: state.lang, difficulty: state.difficulty, caseId: 'nicha_bd', history: state.history, baseRadar: baseRadar
+            lang: state.lang, difficulty: state.difficulty, caseId: 'nicha_bd',
+            history: state.history, baseRadar: baseRadar, motherAlignment: momAlignVal
           });
           if (judged) {
             state.resultData.score = judged.score;
             state.resultData.radar = judged.radar;
+            if (typeof judged.motherMediationScore === 'number') state.resultData.motherMediationScore = judged.motherMediationScore;
+            if (judged.motherMediationNote) state.resultData.motherMediationNote = judged.motherMediationNote;
             if (judged.summary) state.resultData.summary = judged.summary;
             if (judged.turnReviews) state.resultData.turnReviews = judged.turnReviews;
-            saveRecord(judged.score, judged.radar);
+            saveRecord(judged.score, judged.radar, state.resultData.motherMediationScore);
           }
         }
         state.resultData.judgeLoading = false;
@@ -2191,6 +2206,11 @@
               var ax = axes.find(function (a) { return a.key === r.key; }) || { th: r.key, en: r.key };
               return '<div class="space-y-1.5"><div class="flex justify-between text-xs font-medium"><span>' + escapeHtml(isEn ? ax.en : ax.th) + '</span><strong class="stat-num" style="color:var(--ocean-primary);">' + r.value + '%</strong></div><div class="h-2.5 rounded-full overflow-hidden" style="background:var(--well);border:1px solid var(--border-soft);"><div class="h-full rounded-full" style="width:' + r.value + '%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div></div></div>';
             }).join('') +
+            '<div class="pt-3 mt-2 border-t space-y-1.5" style="border-color:var(--hairline);">' +
+              '<div class="flex justify-between items-center text-xs font-semibold"><span>📞 ' + (isEn ? '3rd-Party Family Mediation (Mother Malee)' : 'แกนพิเศษ: การไกล่เกลี่ยบุคคลที่ 3 (คุณแม่มาลีบนสาย)') + '</span><strong class="stat-num" style="color:var(--gold);">' + (typeof res.motherMediationScore === 'number' ? res.motherMediationScore : 0) + '%</strong></div>' +
+              '<div class="h-2.5 rounded-full overflow-hidden" style="background:var(--well);border:1px solid var(--border-soft);"><div class="h-full rounded-full" style="width:' + (typeof res.motherMediationScore === 'number' ? res.motherMediationScore : 0) + '%;background:linear-gradient(90deg,#d97706,#10b981);"></div></div>' +
+              (res.motherMediationNote ? '<p class="text-[11.5px] leading-relaxed m-0 pt-0.5" style="color:var(--text-sub);">' + escapeHtml(res.motherMediationNote) + '</p>' : '') +
+            '</div>' +
           '</section>' +
           (function () {
             var mindTurns = [];
@@ -2244,8 +2264,17 @@
         });
         document.getElementById('btnExportR2rCsv').addEventListener('click', function () {
           if (br && typeof br.exportPsychometricCalibrationCsv === 'function') {
-            br.exportPsychometricCalibrationCsv({ caseId: 'nicha_bd', roleLabel: isEn ? roleObj.en : roleObj.th, difficulty: state.difficulty, lang: state.lang, score: res.score, radar: res.radar, decisionCode: res.decisionCode, beliefGraph: state.brainState ? state.brainState.beliefGraph : {}, motherAlignment: state.brainState ? state.brainState.motherAlignment : 0.22, consentProbability: state.brainState ? state.brainState.consentProbability : 0.5, preConfidenceAvg: Number(preAvg), postConfidenceAvg: Number(postAvg), silenceCount: state.silenceCount, triggerTotal: state.triggerTotal, history: state.history });
-            showToast('📊 ส่งออกตารางวิจัย R2R (Zero-PII CSV) แล้วค่ะ');
+            br.exportPsychometricCalibrationCsv({
+              caseId: 'nicha_bd', roleLabel: isEn ? roleObj.en : roleObj.th, difficulty: state.difficulty, lang: state.lang,
+              score: res.score, radar: res.radar, decisionCode: res.decisionCode,
+              motherMediationScore: res.motherMediationScore, motherMediationNote: res.motherMediationNote,
+              beliefGraph: state.brainState ? state.brainState.beliefGraph : {},
+              motherAlignment: state.brainState ? state.brainState.motherAlignment : 0.22,
+              consentProbability: state.brainState ? state.brainState.consentProbability : 0.5,
+              preConfidenceAvg: Number(preAvg), postConfidenceAvg: Number(postAvg),
+              silenceCount: state.silenceCount, triggerTotal: state.triggerTotal, history: state.history
+            });
+            showToast('📊 ส่งออกตารางวิจัย R2R (Zero-PII CSV + Mind Replay + Mother Mediation) แล้วค่ะ');
           } else showToast('📊 พร้อมส่งออก R2R CSV บนโดเมนจริง learn.coerj.com ค่ะ');
         });
         host.querySelectorAll('[data-post-conf]').forEach(function (b) { b.addEventListener('click', function () { var p = b.getAttribute('data-post-conf').split(':'); state.postConf[parseInt(p[0], 10)] = parseInt(p[1], 10); renderResult(); }); });
