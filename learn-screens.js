@@ -1,0 +1,1108 @@
+/**
+ * ============================================================================
+ * © 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์
+ * Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
+ * All Rights Reserved.
+ *
+ * Project: organ cloud 2.0 — e-Learning Academy & AI Skill Lab (learn.coerj.com)
+ * File   : learn-screens.js (Modular Set A — File 4/5 • v2027.240)
+ * Export : window.RJCLOUD_LEARN_APP
+ * Role   : Faithfully preserves 100% of original index.html (v2027.219) visual layout
+ *          and wires all new modules:
+ *          - learn-cosmos-audio.js  (WebGPU 32K Cosmos + 24kHz Voice + Ocean Tap Ripple)
+ *          - learn-auth-cloud.js    (Firebase Compat, OTP 6-digit, Cloud Config & 5-Step Gate)
+ *          - learning-exam-bank.js  (40-Question Board Bank + Rationale Review)
+ *          - cert-letter-suite.js   (CSAT 5-Star + Bilingual QR Cert + Official A4 Letter)
+ * ============================================================================
+ */
+(function (global) {
+  'use strict';
+
+  var VERSION = '2027.240-learn-screens';
+
+  function getAuth() { return global.RJCLOUD_LEARN_AUTH_CLOUD || null; }
+  function getMedia() { return global.RJCLOUD_LEARN_COSMOS_AUDIO || null; }
+  function getCertSuite() { return global.RJCLOUD_CERT_LETTER_SUITE || null; }
+
+  var state = {
+    screen: 'gate', // 'gate' | 'welcome' | 'login' | 'register' | 'classroom' | 'pretest' | 'posttest' | 'exam_result' | 'certificate'
+    lang: global.__RJ_INIT_LANG === 'en' ? 'en' : 'th',
+    isDark: (document.documentElement.getAttribute('data-theme') || 'light') === 'dark',
+    user: null,
+    selectedLessonId: 1,
+    remoteLessons: null,
+    liveConfig: null,
+    certTemplate: null,
+    cneuConfig: null,
+    remoteExamConfig: null,
+    certDocTab: 'cert', // 'cert' | 'letter'
+    loginInput: '',
+    loginBusy: false,
+    regMode: 'thai',
+    regForm: {
+      name: '',
+      hospital: 'โรงพยาบาลราชวิถี',
+      professionGroup: 'พยาบาล',
+      workAreaSelect: 'พยาบาลผู้ประสานงานรับบริจาคอวัยวะ (TC)',
+      workAreaCustom: '',
+      license: '',
+      phone: '',
+      email: ''
+    },
+    otpSent: false,
+    otpCodeInput: '',
+    otpBusy: false,
+    otpVerifyBusy: false,
+    otpExpectedCode: '',
+    otpExpiresAt: 0,
+    otpResendSec: 0,
+    otpStatusMsg: '',
+    otpStatusError: false,
+    conn: { checking: false, checked: false, workerOk: null, workerMs: 0, firestoreOk: null, detail: '' },
+    examAnswers: {},
+    examResult: null,
+    examReviewFilter: 'all',
+    examUnansweredAlert: [],
+    gpuActiveLabel: '⚡ Auto Cosmos'
+  };
+
+  var cosmosEngine = null;
+  var audioEngine = null;
+  var otpResendTimer = null;
+  var toastTimer = null;
+  var booted = false;
+
+  // ==========================================================================
+  // 1. UI HELPERS, THEME, LANGUAGE & COPYRIGHT MODAL
+  // ==========================================================================
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    try {
+      var el = document.getElementById('appToast');
+      var tx = document.getElementById('appToastText');
+      if (!el || !tx) return;
+      tx.textContent = String(msg || '');
+      el.classList.add('is-show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3200);
+    } catch (_) {}
+  }
+
+  function getAdminHref() {
+    return './admin.html?lang=' + encodeURIComponent(state.lang) + '&theme=' + encodeURIComponent(state.isDark ? 'dark' : 'light');
+  }
+
+  function syncBackdropMode() {
+    var isLanding = (state.screen === 'gate' || state.screen === 'welcome');
+    document.body.classList.toggle('is-calm-mode', !isLanding);
+    if (cosmosEngine && typeof cosmosEngine.setPaused === 'function') {
+      cosmosEngine.setPaused(!isLanding);
+    }
+  }
+
+  function stopVoices() {
+    if (audioEngine && typeof audioEngine.stopAllVoices === 'function') audioEngine.stopAllVoices();
+  }
+
+  function toggleTheme() {
+    state.isDark = !state.isDark;
+    var mode = state.isDark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', mode);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', state.isDark ? '#0c121a' : '#f2f6fa');
+    try { localStorage.setItem('rjcloud_theme_v3', mode); localStorage.setItem('rjcloud_theme_v2', mode); } catch (_) {}
+    renderApp();
+  }
+
+  function setLanguage(nextLang) {
+    var lang = nextLang === 'en' ? 'en' : 'th';
+    if (lang === state.lang) return;
+    stopVoices();
+    state.lang = lang;
+    document.documentElement.setAttribute('lang', lang);
+    try { localStorage.setItem('rjcloud_lang_v2', lang); } catch (_) {}
+    try { global.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang } })); } catch (_) {}
+    renderApp();
+  }
+
+  function openLearnIpModal() {
+    var modal = document.getElementById('learnIpModal');
+    if (!modal) return;
+    var isEn = state.lang === 'en';
+    modal.classList.remove('hidden');
+    modal.innerHTML =
+      '<div class="learn-ip-card space-y-4">' +
+        '<div class="flex items-start justify-between gap-3">' +
+          '<div>' +
+            '<div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--teal);">INTELLECTUAL PROPERTY &amp; COPYRIGHT NOTICE</div>' +
+            '<h2 class="serif-emerald-gold text-3xl leading-tight m-0 mt-0.5">' + (isEn ? 'Copyright &amp; Usage Terms' : 'ลิขสิทธิ์และข้อกำหนดการใช้งาน') + '</h2>' +
+          '</div>' +
+          '<button id="btnCloseLearnIp" type="button" class="neu-pill !min-h-[34px] !w-9 !p-0 text-sm" aria-label="Close">✕</button>' +
+        '</div>' +
+        '<div class="editorial-block space-y-2 text-xs sm:text-sm leading-relaxed" style="border-left-color:var(--teal);color:var(--sub);">' +
+          '<p class="m-0 font-semibold" style="color:var(--text);">' +
+            (isEn
+              ? '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital • All Rights Reserved'
+              : '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ • สงวนลิขสิทธิ์') +
+          '</p>' +
+          '<p class="m-0">' +
+            (isEn
+              ? 'This e-Learning Academy (20 clinical modules, bilingual study guides, 40-question exam bank, QR certificate & A4 confirmation letter), AI Master Ultra 7.0, and 3D AI Skill Lab are the exclusive intellectual property of the Center of Excellence in Organ Transplantation, Rajavithi Hospital.'
+              : 'หลักสูตรเรียนรู้ออนไลน์ (20 บทเรียนคลินิก บทสรุปละเอียดสองภาษา คลังข้อสอบ 40 ข้อ ใบประกาศนียบัตร QR และหนังสือรับรอง A4), ระบบ AI Master Ultra 7.0 และห้องฝึก 3 มิติ AI Skill Lab เป็นทรัพย์สินทางปัญญาของศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์') +
+          '</p>' +
+        '</div>' +
+        '<div class="pt-1 text-right">' +
+          '<button id="btnOkLearnIp" type="button" class="ivory-cta !min-h-[40px] !py-1.5 text-xs">' + (isEn ? 'Understood' : 'รับทราบและปิดหน้าต่าง') + '</button>' +
+        '</div>' +
+      '</div>';
+    var closeFn = function () { modal.classList.add('hidden'); };
+    document.getElementById('btnCloseLearnIp').addEventListener('click', closeFn);
+    document.getElementById('btnOkLearnIp').addEventListener('click', closeFn);
+    modal.onclick = function (ev) { if (ev.target === modal) closeFn(); };
+  }
+
+  // ==========================================================================
+  // 2. SHARED CHROME (EXACT v2027.219 ORBITAL SVG, HEADER & FOOTER)
+  // ==========================================================================
+  function renderOrbitalRingsSvg() {
+    var strokeCol = state.isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(15, 118, 110, 0.24)';
+    var strokeGold = state.isDark ? 'rgba(253, 230, 138, 0.26)' : 'rgba(180, 138, 62, 0.28)';
+    return (
+      '<svg class="ai-orbit-svg" viewBox="0 0 560 320" fill="none" aria-hidden="true">' +
+        '<g class="ai-orbit-ring-1"><ellipse cx="280" cy="160" rx="236" ry="74" transform="rotate(-18 280 160)" stroke="' + strokeGold + '" stroke-width="1.15" /><circle cx="496" cy="96" r="4.2" fill="#d97706" /></g>' +
+        '<g class="ai-orbit-ring-2"><ellipse cx="280" cy="160" rx="224" ry="72" transform="rotate(24 280 160)" stroke="' + strokeCol + '" stroke-width="1.15" /><circle cx="348" cy="128" r="3.8" fill="#0284c7" /></g>' +
+        '<g class="ai-orbit-ring-3"><ellipse cx="280" cy="160" rx="186" ry="64" transform="rotate(84 280 160)" stroke="' + strokeCol + '" stroke-width="1.0" /><circle cx="280" cy="34" r="3.2" fill="#a855f7" /></g>' +
+      '</svg>'
+    );
+  }
+
+  function renderCopyrightAndAdminFooter() {
+    var isEn = state.lang === 'en';
+    var showAdminLink = state.screen === 'welcome';
+    return (
+      '<footer class="w-full pt-4 mt-2 border-t text-center space-y-2.5 no-print" style="border-color:var(--hairline);">' +
+        '<div class="text-[11px] font-medium" style="color:var(--sub);">' +
+          (isEn
+            ? '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital • All Rights Reserved'
+            : '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ • สงวนลิขสิทธิ์') +
+        '</div>' +
+        '<div>' +
+          '<button id="btnLearnIpNotice" type="button" class="bg-transparent border-0 text-[11px] font-medium underline cursor-pointer" style="color:var(--teal);">' +
+            (isEn ? '© Intellectual Property &amp; Terms of Use' : '© รายละเอียดลิขสิทธิ์และข้อกำหนดการใช้งาน') +
+          '</button>' +
+        '</div>' +
+        (showAdminLink
+          ? '<div class="pt-0.5">' +
+              '<a href="' + esc(getAdminHref()) + '" class="admin-footer-link">' +
+                '<span>🛡️</span>' +
+                '<span>' + (isEn ? 'For Administrators (Admin): Open Admin Portal ↗' : 'สำหรับผู้ดูแลระบบ (Admin): เข้าสู่หน้าจัดการระบบ Admin Portal ↗') + '</span>' +
+              '</a>' +
+            '</div>'
+          : '') +
+      '</footer>'
+    );
+  }
+
+  function renderGlassHeader(opts) {
+    var o = opts || {};
+    var isEn = state.lang === 'en';
+    var showGpuBadge = (state.screen === 'welcome');
+    var voiceActive = audioEngine ? audioEngine.isAnyVoiceActive() : false;
+    return (
+      '<header class="no-print sticky top-2.5 z-40 px-3 sm:px-6 pt-2">' +
+        '<nav class="glass-nav max-w-5xl mx-auto rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+            (o.showBack
+              ? '<button id="btnNavBack" type="button" class="neu-pill !min-h-[34px] !px-3 text-xs">← ' + (isEn ? 'Back' : 'ย้อนกลับ') + '</button>'
+              : '<a href="https://www.coerj.com/website.html?lang=' + state.lang + '" class="neu-pill !min-h-[34px] !px-3 text-xs">🌐 coerj.com</a>') +
+            (showGpuBadge
+              ? '<button id="btnGpuTier" type="button" class="neu-pill !min-h-[32px] !px-2.5 font-mono text-[10px] hidden md:inline-flex" title="คลิกสลับระดับกราฟิกจักรวาล"><span id="gpuTierLabel">' + esc(state.gpuActiveLabel) + '</span></button>'
+              : '') +
+          '</div>' +
+          '<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">' +
+            '<button id="btnHeaderKeynoteVoice" type="button" class="voice-pill ' + (voiceActive ? 'is-playing' : '') + '">' +
+              '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+              '<span data-hv-lbl="1" class="hidden sm:inline">' + (voiceActive ? (isEn ? 'Stop AI Voice' : 'หยุดเสียง AI') : (isEn ? 'Welcome AI' : 'เสียงแนะนำ AI')) + '</span>' +
+            '</button>' +
+            '<div class="web-lang-switch" data-lang="' + state.lang + '">' +
+              '<span class="web-lang-thumb" aria-hidden="true"></span>' +
+              '<button type="button" data-set-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
+              '<button type="button" data-set-lang="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
+            '</div>' +
+            '<button id="btnThemeSwitch" type="button" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด">' +
+              '<span class="sw-thumb" aria-hidden="true"><span class="sw-icon-sun">☀</span><span class="sw-icon-moon">☾</span></span>' +
+            '</button>' +
+          '</div>' +
+        '</nav>' +
+      '</header>'
+    );
+  }
+
+  function renderConnectionStatusBar() {
+    var isEn = state.lang === 'en';
+    var c = state.conn;
+    var dotColor = c.checking ? '#d97706' : (c.workerOk ? '#059669' : (c.workerOk === false ? '#e11d48' : '#64748b'));
+    var statusTxt = c.checking
+      ? (isEn ? 'Checking OTP & Cloud connectivity...' : 'กำลังตรวจสอบการเชื่อมต่อ Worker / OTP / Cloud...')
+      : (c.workerOk
+          ? (isEn ? ('Online • Worker & OTP Ready (' + c.workerMs + 'ms)') : ('เชื่อมต่อปกติ • Worker & OTP พร้อมส่ง (' + c.workerMs + 'ms)'))
+          : (c.checked
+              ? (isEn ? ('Failover Ready (' + c.detail + ')') : ('พบปัญหา Worker (' + c.detail + ') • ใช้โหมดสำรอง GAS'))
+              : (isEn ? 'Tap to test OTP & Cloud connection' : 'แตะเพื่อตรวจสอบการเชื่อมต่อระบบ OTP')));
+    return (
+      '<div class="w-full flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl text-[11px]" style="background:var(--well);border:1px solid var(--border-soft);">' +
+        '<div class="flex items-center gap-2 min-w-0">' +
+          '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + dotColor + ';"></span>' +
+          '<span class="font-mono truncate" style="color:var(--sub);">' + esc(statusTxt) + '</span>' +
+        '</div>' +
+        '<button id="btnCheckConn" type="button" class="bg-transparent border-0 text-[11px] font-semibold underline cursor-pointer shrink-0" style="color:var(--teal);" ' + (c.checking ? 'disabled' : '') + '>' +
+          '🔄 ' + (isEn ? 'Test Connection' : 'ตรวจสอบการเชื่อมต่อ') +
+        '</button>' +
+      '</div>'
+    );
+  }
+
+  // ==========================================================================
+  // 3. SCREENS 0–2: GATE, WELCOME LANDING, LOGIN & REGISTER + 6-DIGIT OTP
+  // ==========================================================================
+  function renderWelcomeGateScreen() {
+    var isEn = state.lang === 'en';
+    return (
+      '<section class="screen-enter flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10 text-center">' +
+        '<div class="w-full max-w-xl flex flex-col items-center gap-5">' +
+          '<div class="w-full flex items-center justify-between gap-2 px-1">' +
+            '<button id="btnGpuTier" type="button" class="neu-pill !min-h-[32px] !px-3 font-mono text-[10px]"><span id="gpuTierLabel">' + esc(state.gpuActiveLabel) + '</span></button>' +
+            '<div class="flex items-center gap-2">' +
+              '<div class="web-lang-switch" data-lang="' + state.lang + '"><span class="web-lang-thumb" aria-hidden="true"></span>' +
+                '<button type="button" data-set-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
+                '<button type="button" data-set-lang="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
+              '</div>' +
+              '<button id="btnThemeSwitch" type="button" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด"><span class="sw-thumb" aria-hidden="true"><span class="sw-icon-sun">☀</span><span class="sw-icon-moon">☾</span></span></button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="w-full liquid-card px-6 py-8 sm:px-9 sm:py-10 space-y-6 text-center overflow-hidden">' +
+            '<div class="ai-hero-stage !py-4">' +
+              renderOrbitalRingsSvg() +
+              '<div class="relative z-10 font-mono text-[10.5px] sm:text-[11px] tracking-[0.26em] uppercase mb-2" style="color:var(--teal);">ORGAN CLOUD 2.0</div>' +
+              '<h1 class="ai-intel-title text-4xl sm:text-6xl leading-none m-0">WELCOME</h1>' +
+              '<p class="relative z-10 text-xs sm:text-sm font-medium mt-3 mb-4 max-w-md" style="color:var(--sub);">' +
+                (isEn ? 'Center of Excellence in Organ Transplantation • Rajavithi Hospital' : 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์') +
+              '</p>' +
+              '<div class="ai-ambient-bar"></div>' +
+            '</div>' +
+            '<div class="space-y-3 pt-1">' +
+              '<button id="btnGateEnterVoice" type="button" class="ai-prism-cta w-full">' +
+                '<span>✦</span>' +
+                '<span>' + (isEn ? 'Enter with Automatic AI Welcome Voice (24kHz) →' : 'แตะเข้าสู่ระบบพร้อมเสียง AI ต้อนรับอัตโนมัติ (24kHz) →') + '</span>' +
+              '</button>' +
+              '<button id="btnGateEnterSilent" type="button" class="bg-transparent border-0 text-xs font-medium underline cursor-pointer" style="color:var(--muted);">' +
+                (isEn ? 'Enter without audio' : 'เข้าสู่ระบบแบบปิดเสียง') +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+          renderCopyrightAndAdminFooter() +
+        '</div>' +
+      '</section>'
+    );
+  }
+
+  function renderWelcomeScreen() {
+    var isEn = state.lang === 'en';
+    var stepLabels = isEn
+      ? ['1. Pre-test', '2. 20 Modules', '3. Khun Nicha 3D', '4. Post-test', '5. Cert & Letter']
+      : ['1. Pre-test', '2. 20 บทเรียน', '3. คุณฌิชา 3D', '4. Post-test', '5. ใบประกาศฯ/รับรอง'];
+    return (
+      renderGlassHeader({ showBack: false }) +
+      '<section class="screen-enter flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-8 text-center">' +
+        '<div class="w-full max-w-2xl flex flex-col items-center gap-5">' +
+          '<div class="ai-hero-stage w-full">' +
+            renderOrbitalRingsSvg() +
+            '<div class="relative z-10 font-mono text-[10px] sm:text-[11px] tracking-[0.24em] uppercase mb-2" style="color:var(--teal);">INTERACTIVE CLINICAL SIMULATION • LEARN.COERJ.COM</div>' +
+            '<h1 class="ai-intel-title text-4xl sm:text-6xl leading-none m-0">AI SKILL LAB</h1>' +
+            '<p class="relative z-10 text-xs sm:text-sm font-medium mt-3 mb-4 max-w-xl" style="color:var(--sub);">' +
+              (isEn
+                ? '20 Clinical Modules • 3D Khun Nicha 10-Step Simulation • Bilingual QR Certificate & A4 Letter'
+                : '20 บทเรียนคลินิก • ห้องฝึก 3 มิติคุณฌิชา 10 สเต็ป • ใบประกาศฯ QR & หนังสือรับรอง A4') +
+            '</p>' +
+            '<div class="ai-ambient-bar"></div>' +
+          '</div>' +
+          '<div class="flex flex-wrap items-center justify-center gap-2">' +
+            stepLabels.map(function (lbl) { return '<span class="liquid-step-pill">' + esc(lbl) + '</span>'; }).join('') +
+          '</div>' +
+          '<div class="w-full max-w-md liquid-card p-5 sm:p-6 text-center">' +
+            '<button id="btnGoLoginCheck" type="button" class="ivory-cta w-full py-4 text-base font-semibold tracking-wide">' +
+              (isEn ? 'Sign In →' : 'เข้าสู่ระบบ →') +
+            '</button>' +
+          '</div>' +
+          '<div class="font-mono text-[9.5px] tracking-[0.16em] uppercase pt-1" style="color:var(--muted);">1 DONOR SAVES UP TO 8 LIVES • RAJAVITHI HOSPITAL • STANDARD 2027</div>' +
+          renderCopyrightAndAdminFooter() +
+        '</div>' +
+      '</section>'
+    );
+  }
+
+  function renderLoginCheckScreen() {
+    var isEn = state.lang === 'en';
+    var auth = getAuth();
+    var savedU = auth ? auth.getSavedUser() : null;
+    return (
+      renderGlassHeader({ showBack: true }) +
+      '<main class="screen-enter flex-1 flex flex-col items-center justify-center max-w-lg w-full mx-auto px-4 py-8 space-y-6">' +
+        '<div class="text-center space-y-1.5">' +
+          '<div class="font-mono text-[10px] uppercase tracking-[0.18em]" style="color:var(--teal);">' +
+            (isEn ? 'CLINICIAN ELIGIBILITY VERIFICATION • INTERNATIONAL (EN)' : 'ตรวจสอบสิทธิ์บุคลากรทางการแพทย์ • ภาษาไทย (TH)') +
+          '</div>' +
+          '<h1 class="serif-emerald-gold text-4xl sm:text-5xl leading-none m-0">' + (isEn ? 'Sign In' : 'เข้าสู่ระบบ') + '</h1>' +
+          '<p class="text-xs sm:text-sm m-0" style="color:var(--sub);">' +
+            (isEn
+              ? 'Enter your clinician email address to verify your enrollment or create a Zero-Passport account.'
+              : 'กรอกเลขที่ใบอนุญาตประกอบวิชาชีพเพื่อตรวจสอบสิทธิ์เข้าห้องเรียน หรือลงทะเบียนผู้เรียนใหม่ค่ะ') +
+          '</p>' +
+        '</div>' +
+        '<form id="loginCheckForm" class="w-full liquid-card p-6 sm:p-7 space-y-4">' +
+          renderConnectionStatusBar() +
+          '<div class="space-y-1.5">' +
+            '<label for="inpLoginCred" class="block text-xs font-semibold" style="color:var(--sub);">' +
+              (isEn ? 'Clinician Email Address *' : 'เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *') +
+            '</label>' +
+            '<input id="inpLoginCred" required type="' + (isEn ? 'email' : 'text') + '" class="well-input text-sm ' + (isEn ? '' : 'font-mono') + '" ' +
+              'value="' + esc(state.loginInput) + '" placeholder="' + (isEn ? 'clinician@hospital.org' : 'เช่น 4511128901 หรือ รหัสบุคลากร') + '" autocomplete="off" />' +
+          '</div>' +
+          '<button id="btnSubmitLoginCheck" type="submit" class="ivory-cta w-full py-3.5 text-sm" ' + (state.loginBusy ? 'disabled' : '') + '>' +
+            (state.loginBusy ? (isEn ? '⏳ Checking eligibility...' : '⏳ กำลังตรวจสอบสิทธิ์ในระบบ...') : (isEn ? 'Verify Email & Sign In →' : 'ตรวจสอบสิทธิ์และเข้าสู่ระบบ →')) +
+          '</button>' +
+          (savedU
+            ? '<div class="pt-2 border-t text-center space-y-2" style="border-color:var(--hairline);">' +
+                '<div class="text-[11px]" style="color:var(--muted);">' + (isEn ? 'Recent session on this device:' : 'บัญชีที่เคยเข้าสู่ระบบบนอุปกรณ์นี้:') + '</div>' +
+                '<button id="btnResumeLocalSaved" type="button" class="neu-pill w-full !min-h-[42px] text-xs" style="color:var(--teal);">🎓 ' + esc(savedU.name) + ' (' + esc(savedU.license || savedU.email || '') + ') →</button>' +
+              '</div>'
+            : '') +
+          '<div class="pt-1 flex items-center justify-between text-xs" style="color:var(--muted);">' +
+            '<button id="btnGoNewRegister" type="button" class="bg-transparent border-0 underline cursor-pointer text-xs font-medium" style="color:var(--teal);">' + (isEn ? 'New clinician? Register here' : 'ยังไม่เคยลงทะเบียน? สมัครเรียนใหม่') + '</button>' +
+            '<button id="btnSwapLoginLang" type="button" class="bg-transparent border-0 underline cursor-pointer text-xs" style="color:var(--muted);">' + (isEn ? 'ใช้เลขใบอนุญาต (TH)' : 'Use Email (EN)') + '</button>' +
+          '</div>' +
+        '</form>' +
+        renderCopyrightAndAdminFooter() +
+      '</main>'
+    );
+  }
+
+  function renderRegisterScreen() {
+    var isEn = state.lang === 'en';
+    var isIntl = state.regMode === 'intl' || isEn;
+    var f = state.regForm;
+    var workAreas = (getAuth() && getAuth().WORK_AREAS) || ['พยาบาลผู้ประสานงานรับบริจาคอวัยวะ (TC)', 'หอผู้ป่วยวิกฤต (ICU / CCU / NICU)', 'งานอุบัติเหตุและฉุกเฉิน (ER)', 'อื่นๆ (ระบุเอง)'];
+
+    return (
+      renderGlassHeader({ showBack: true }) +
+      '<main class="screen-enter max-w-2xl w-full mx-auto px-4 py-6 space-y-5 pb-16">' +
+        '<div class="text-center space-y-1">' +
+          '<div class="font-mono text-[10px] uppercase tracking-widest" style="color:var(--teal);">CLINICIAN REGISTRATION • 6-DIGIT OTP VERIFICATION</div>' +
+          '<h1 class="serif-emerald-gold text-4xl sm:text-5xl leading-none m-0">' + (isEn ? 'Create Clinician Profile' : 'ลงทะเบียนบุคลากรทางการแพทย์') + '</h1>' +
+        '</div>' +
+        '<form id="regFormEl" class="liquid-card p-5 sm:p-7 space-y-4">' +
+          renderConnectionStatusBar() +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">' +
+            '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Full Name (with Title) *' : 'คำนำหน้า ชื่อ–นามสกุล *') + '</label><input id="inpName" required type="text" class="well-input text-sm" value="' + esc(f.name) + '" placeholder="' + (isEn ? 'e.g., Dr. Sarah Lin / Ms. Jane Doe, RN' : 'เช่น พว.สมหญิง ใจดี หรือ นพ.สมชาย รักไทย') + '" /></div>' +
+            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Profession Group *' : 'กลุ่มวิชาชีพ *') + '</label><select id="inpProf" class="well-input text-sm"><option value="พยาบาล" ' + (f.professionGroup === 'พยาบาล' ? 'selected' : '') + '>' + (isEn ? 'Registered Nurse / TC (CNEU)' : 'พยาบาลวิชาชีพ / TC (ได้รับหน่วยคะแนน CNEU)') + '</option><option value="แพทย์" ' + (f.professionGroup === 'แพทย์' ? 'selected' : '') + '>' + (isEn ? 'Physician (8 Clinical Hours)' : 'แพทย์ (รับรอง 8 ชม. วิชาการ)') + '</option><option value="บุคลากรสหวิชาชีพ" ' + (f.professionGroup === 'บุคลากรสหวิชาชีพ' ? 'selected' : '') + '>' + (isEn ? 'Multidisciplinary Team (MDT)' : 'สหวิชาชีพ (รับรอง 8 ชม. สมรรถนะ)') + '</option></select></div>' +
+            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isIntl ? 'Clinician Email (Zero-Passport ID) *' : 'เลขที่ใบอนุญาตประกอบวิชาชีพ *') + '</label>' + (isIntl ? '<input id="inpEmailIntl" required type="email" class="well-input text-sm" value="' + esc(f.email) + '" placeholder="clinician@hospital.org" />' : '<input id="inpLicense" required type="text" class="well-input text-sm font-mono" value="' + esc(f.license) + '" placeholder="เช่น 4511128901" />') + '</div>' +
+            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Hospital / Institution *' : 'โรงพยาบาล / หน่วยงาน *') + '</label><input id="inpHospital" required type="text" class="well-input text-sm" value="' + esc(f.hospital) + '" /></div>' +
+            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Clinical Department *' : 'ปฏิบัติงานด้าน / หอผู้ป่วย *') + '</label><select id="inpWorkArea" class="well-input text-sm">' + workAreas.map(function (w) { return '<option value="' + esc(w) + '" ' + (f.workAreaSelect === w ? 'selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></div>' +
+            (f.workAreaSelect === 'อื่นๆ (ระบุเอง)' ? '<div class="sm:col-span-2"><input id="inpWorkCustom" required type="text" class="well-input text-sm" value="' + esc(f.workAreaCustom) + '" placeholder="ระบุหน่วยงานหรือแผนกที่ปฏิบัติงาน" /></div>' : '') +
+            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Phone Number *' : 'เบอร์โทรศัพท์ *') + '</label><input id="inpPhone" required type="tel" class="well-input text-sm font-mono" value="' + esc(f.phone) + '" placeholder="08X-XXX-XXXX" /></div>' +
+            (!isIntl ? '<div><label class="block font-medium mb-1" style="color:var(--sub);">อีเมลสำหรับรับรหัส OTP 6 หลัก *</label><input id="inpEmail" required type="email" class="well-input text-sm" value="' + esc(f.email) + '" placeholder="name@hospital.go.th" /></div>' : '') +
+          '</div>' +
+          (state.otpStatusMsg ? '<div class="text-xs font-medium px-3.5 py-2.5 rounded-2xl" style="background:' + (state.otpStatusError ? 'rgba(190,18,60,0.10)' : 'rgba(15,118,110,0.10)') + ';color:' + (state.otpStatusError ? 'var(--rose)' : 'var(--teal)') + ';">' + esc(state.otpStatusMsg) + '</div>' : '') +
+          (state.otpSent
+            ? '<div class="editorial-block space-y-2.5 pt-1" style="border-left-color:var(--teal);">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2 text-xs font-medium" style="color:var(--teal);">' +
+                  '<span>' + (isEn ? ('Enter 6-digit OTP sent to ' + esc(f.email)) : ('กรอกรหัส OTP 6 หลักที่ส่งไปยัง ' + esc(f.email))) + '</span>' +
+                  '<button id="btnResendOtp" type="button" class="bg-transparent border-0 text-[11px] underline cursor-pointer font-semibold" style="color:var(--sky);" ' + (state.otpResendSec > 0 || state.otpBusy ? 'disabled' : '') + '>' + (state.otpResendSec > 0 ? (isEn ? ('Resend (' + state.otpResendSec + 's)') : ('ส่งรหัสใหม่ (' + state.otpResendSec + ' วิ)')) : (isEn ? 'Resend OTP' : 'ส่งรหัส OTP ใหม่')) + '</button>' +
+                '</div>' +
+                '<div class="flex gap-2">' +
+                  '<input id="inpOtpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="well-input font-mono text-center tracking-[0.35em] text-base" value="' + esc(state.otpCodeInput) + '" placeholder="000000" autocomplete="one-time-code" />' +
+                  '<button id="btnVerifyOtp" type="button" class="ivory-cta shrink-0 text-xs sm:text-sm" ' + (state.otpVerifyBusy ? 'disabled' : '') + '>' + (state.otpVerifyBusy ? (isEn ? '⏳ Verifying...' : '⏳ กำลังตรวจ...') : (isEn ? 'Verify 6-Digit OTP →' : 'ยืนยัน OTP 6 หลัก →')) + '</button>' +
+                '</div>' +
+              '</div>'
+            : '<div class="flex flex-wrap gap-2.5 pt-2"><button type="submit" id="btnSendOtp" class="ivory-cta flex-1 text-xs sm:text-sm" ' + (state.otpBusy ? 'disabled' : '') + '>' + (state.otpBusy ? (isEn ? '⏳ Sending 6-Digit OTP...' : '⏳ กำลังส่งรหัส OTP 6 หลัก...') : (isEn ? 'Send 6-Digit OTP to Email →' : 'ส่งรหัส OTP 6 หลักทางอีเมล →')) + '</button></div>') +
+        '</form>' +
+        renderCopyrightAndAdminFooter() +
+      '</main>'
+    );
+  }
+
+  // ==========================================================================
+  // 4. SCREEN 3: CALM CLASSROOM (20 MODULES + STRICT 5-STEP GATE)
+  // ==========================================================================
+  function renderClassroomScreen() {
+    var isEn = state.lang === 'en';
+    var auth = getAuth();
+    var u = state.user || (auth ? auth.getSavedUser() : null) || { name: 'ผู้เรียนคลินิก', license: 'GUEST', completedLessons: [] };
+    var meta = auth.getUserProgressMeta(u, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig });
+    var mods = auth.getMergedModules(state.remoteLessons);
+    var activeMod = mods.find(function (m) { return m.id === state.selectedLessonId; }) || mods[0];
+    var isModDone = meta.doneArr.indexOf(activeMod.id) !== -1;
+    var embedUrl = auth.resolveVideoEmbed(activeMod);
+    var passPct = auth.getExamPassPercent(state.remoteExamConfig);
+    var vState = audioEngine ? audioEngine.getState() : { lessonVoicePlaying: false, lessonVoiceChunkInfo: '' };
+
+    var overviewTxt = isEn ? (activeMod.overviewEN || activeMod.summaryEN || '') : (activeMod.overviewTH || activeMod.summaryTH || '');
+    var speakerTxt = isEn ? (activeMod.speakerEN || '') : (activeMod.speakerTH || '');
+    var keyPts = isEn ? (activeMod.keyPointsEN || []) : (activeMod.keyPointsTH || []);
+    var bedsideTxt = isEn ? (activeMod.bedsideActionEN || '') : (activeMod.bedsideActionTH || '');
+    var examTxt = isEn ? (activeMod.examFocusEN || '') : (activeMod.examFocusTH || '');
+
+    var steps = [
+      { n: 1, label: 'Pre-test', done: meta.preDone, locked: false, act: 'pretest' },
+      { n: 2, label: meta.isExempt ? (isEn ? 'Onsite 100%' : 'เทียบโอน 100%') : (isEn ? ('20 Mods ' + meta.studyPct + '%') : ('บทเรียน ' + meta.studyPct + '%')), done: meta.studyDone, locked: false, act: 'classroom' },
+      { n: 3, label: isEn ? '3D Skill Lab' : 'AI Skill Lab', done: meta.labDone, locked: false, act: 'skilllab' },
+      { n: 4, label: 'Post-test ≥' + passPct + '%', done: meta.postDone, locked: !meta.canPosttest, act: 'posttest' },
+      { n: 5, label: isEn ? 'Cert & Letter' : 'ใบประกาศฯ/รับรอง', done: meta.canCert, locked: !meta.canCert, act: 'certificate' }
+    ];
+
+    return (
+      renderGlassHeader({ showBack: false }) +
+      '<main class="screen-enter max-w-5xl w-full mx-auto px-4 py-5 space-y-5 pb-28 lg:pb-20">' +
+        (state.liveConfig && state.liveConfig.status === 'live'
+          ? '<div class="liquid-card p-4 flex flex-wrap items-center justify-between gap-3" style="border-color:rgba(190,18,60,0.4);">' +
+              '<div class="text-xs sm:text-sm"><strong style="color:var(--rose);">🔴 LIVE ON AIR:</strong> ' + esc(state.liveConfig.topic || 'การบรรยายพิเศษ organ cloud 2.0') + '</div>' +
+              (state.liveConfig.url ? '<a href="' + esc(state.liveConfig.url) + '" target="_blank" rel="noopener noreferrer" class="ivory-cta !min-h-[36px] !py-1.5 text-xs">รับชมถ่ายทอดสด ↗</a>' : '') +
+            '</div>'
+          : '') +
+
+        '<section class="liquid-card p-5 space-y-4">' +
+          '<div class="flex flex-wrap items-center justify-between gap-3">' +
+            '<div>' +
+              '<div class="text-[11px] font-semibold uppercase" style="color:var(--ocean-primary);">' + esc(u.professionGroup || 'MDT') + ' • <span class="stat-num">' + esc(u.license || 'GUEST') + '</span> • ' + esc(u.hospital || 'โรงพยาบาลราชวิถี') + '</div>' +
+              '<h1 class="font-display text-xl sm:text-2xl font-semibold m-0 mt-0.5">' + esc(u.name || 'ผู้เรียนคลินิก') + '</h1>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-2">' +
+              '<a href="./aiskilllab.html?lang=' + state.lang + '" class="ivory-cta !min-h-[40px] !py-1.5 text-xs">🎭 ' + (isEn ? '3D AI Skill Lab' : 'เข้าห้องฝึก 3 มิติ คุณฌิชา') + '</a>' +
+              '<button id="btnLogoutLearner" type="button" class="neu-pill !min-h-[40px] text-xs font-semibold" style="color:var(--rose);border-color:rgba(190,18,60,0.28);">🚪 ' + (isEn ? 'Sign Out' : 'ออกจากระบบ') + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">' +
+            steps.map(function (st) {
+              return '<button type="button" data-step-go="' + st.act + '" class="neu-pill !min-h-[44px] text-[11.5px] justify-between px-3 ' + (st.done ? 'is-active' : '') + '" style="' + (st.locked ? 'opacity:0.68;' : '') + '">' +
+                '<span><span class="stat-num">' + st.n + '.</span> ' + esc(st.label) + '</span><span>' + (st.done ? '✓' : (st.locked ? '🔒' : '→')) + '</span>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</section>' +
+
+        '<section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">' +
+          '<div id="classroomVideoAnchor" class="lg:col-span-7 liquid-card p-5 space-y-4">' +
+            '<div class="space-y-1.5">' +
+              '<div class="text-[11px] font-semibold uppercase" style="color:var(--ocean-primary);">' + esc(activeMod.unit || ('Module ' + activeMod.id)) + ' • <span class="stat-num">' + activeMod.min + '</span> MIN</div>' +
+              '<h2 class="font-display text-lg sm:text-xl font-semibold m-0 leading-snug"><span class="stat-num">' + activeMod.id + '.</span> ' + esc(isEn ? (activeMod.en || activeMod.th) : (activeMod.th || activeMod.en)) + '</h2>' +
+              (speakerTxt ? '<div class="text-xs font-medium" style="color:var(--muted);">🎙️ ' + esc(speakerTxt) + '</div>' : '') +
+            '</div>' +
+            '<div>' +
+              '<button id="btnLessonVoice" type="button" class="voice-pill !min-h-[42px] text-xs ' + (vState.lessonVoicePlaying ? 'is-playing' : '') + '">' +
+                '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+                '<span data-lv-lbl="1">' + (vState.lessonVoicePlaying ? (isEn ? ('Stop Detailed Audio ' + vState.lessonVoiceChunkInfo) : ('หยุดเสียงบรรยายละเอียด ' + vState.lessonVoiceChunkInfo)) : (isEn ? 'Listen: Full Detailed Lesson Guide (AI 24kHz)' : 'ฟังเสียงบรรยายสรุปบทเรียนอย่างละเอียด (AI 24kHz)')) + '</span>' +
+              '</button>' +
+            '</div>' +
+            (embedUrl ? '<div class="w-full aspect-video rounded-2xl overflow-hidden bg-slate-950"><iframe src="' + esc(embedUrl) + '" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen title="Module Video"></iframe></div>' : '') +
+            '<div class="space-y-3 pt-1">' +
+              (overviewTxt ? '<div class="study-section-box space-y-1.5"><div class="text-[10.5px] uppercase font-semibold tracking-wider" style="color:var(--ocean-primary);">📖 ' + (isEn ? 'COMPREHENSIVE LESSON OVERVIEW' : 'สรุปภาพรวมและสาระสำคัญจากวิดีโอบทเรียน') + '</div><p class="text-xs sm:text-sm leading-relaxed m-0" style="color:var(--text);">' + esc(overviewTxt) + '</p></div>' : '') +
+              (keyPts.length > 0 ? '<div class="study-section-box space-y-2"><div class="text-[10.5px] uppercase font-semibold tracking-wider" style="color:var(--ocean-primary);">✦ ' + (isEn ? 'KEY CLINICAL LEARNING POINTS' : 'ประเด็นความรู้เจาะลึกที่ต้องเข้าใจ') + '</div><ul class="m-0 pl-5 space-y-1.5 text-xs sm:text-sm leading-relaxed" style="color:var(--sub);">' + keyPts.map(function (pt) { return '<li>' + esc(pt) + '</li>'; }).join('') + '</ul></div>' : '') +
+              (bedsideTxt ? '<div class="study-section-box space-y-1"><div class="text-[10.5px] uppercase font-semibold tracking-wider" style="color:var(--ocean-teal);">🩺 ' + (isEn ? 'BEDSIDE &amp; CLINICAL APPLICATION' : 'แนวทางนำไปประยุกต์ใช้ปฏิบัติงานจริงหน้างาน') + '</div><p class="text-xs sm:text-sm leading-relaxed m-0" style="color:var(--sub);">' + esc(bedsideTxt) + '</p></div>' : '') +
+              (examTxt ? '<div class="study-section-box space-y-1" style="border-color:rgba(161,98,7,0.30);"><div class="text-[10.5px] uppercase font-semibold tracking-wider" style="color:var(--gold);">🎯 ' + (isEn ? 'POST-TEST &amp; OSCE FOCUS' : 'จุดเน้นสำคัญออกข้อสอบ Post-test &amp; OSCE') + '</div><p class="text-xs sm:text-sm leading-relaxed m-0 font-medium" style="color:var(--text);">' + esc(examTxt) + '</p></div>' : '') +
+            '</div>' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style="border-color:var(--hairline);">' +
+              '<div class="flex flex-wrap gap-2">' +
+                (activeMod.documentUrl ? '<a href="' + esc(activeMod.documentUrl) + '" target="_blank" rel="noopener noreferrer" class="neu-pill text-xs">📄 ' + (isEn ? 'Open PDF' : 'เปิดสไลด์ PDF') + ' ↗</a>' : '') +
+                '<button id="btnToggleModDone" type="button" class="ivory-cta !min-h-[44px] !py-1.5 text-xs">' + (isModDone ? (isEn ? '✓ Completed (Undo)' : '✓ เรียนจบบทนี้แล้ว') : (isEn ? 'Mark Module Complete ✓' : 'บันทึกว่าเรียนจบบทนี้ ✓')) + '</button>' +
+              '</div>' +
+              '<div class="flex gap-1.5"><button id="btnPrevMod" type="button" class="neu-pill !min-h-[40px] text-xs" ' + (activeMod.id <= 1 ? 'disabled' : '') + '>«</button><button id="btnNextMod" type="button" class="neu-pill !min-h-[40px] text-xs" ' + (activeMod.id >= mods.length ? 'disabled' : '') + '>»</button></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div id="classroomModulesAnchor" class="lg:col-span-5 liquid-card p-4 space-y-2 max-h-[680px] overflow-y-auto">' +
+            '<div class="flex items-center justify-between px-1 pb-1"><span class="text-[11px] font-semibold uppercase" style="color:var(--ocean-primary);">20 CLINICAL MODULES</span><span class="stat-num text-[12px]" style="color:var(--ocean-primary);">' + meta.doneArr.length + '/20 (' + meta.studyPct + '%)</span></div>' +
+            mods.map(function (m) {
+              var done = meta.doneArr.indexOf(m.id) !== -1;
+              var isSel = m.id === activeMod.id;
+              return '<button type="button" data-pick-mod="' + m.id + '" class="mod-list-btn w-full text-left px-3.5 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-2 cursor-pointer ' + (isSel ? 'is-selected' : '') + '">' +
+                '<span class="truncate"><strong class="stat-num mr-2" style="color:var(--ocean-primary);">' + String(m.id).padStart(2, '0') + '</strong>' + esc(isEn ? (m.en || m.th) : (m.th || m.en)) + '</span>' +
+                '<span class="stat-num text-[11px] shrink-0" style="color:' + (done ? 'var(--ocean-primary)' : 'var(--muted)') + ';">' + (done ? '✓' : (m.min + 'm')) + '</span>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</section>' +
+        renderCopyrightAndAdminFooter() +
+      '</main>' +
+
+      '<nav class="mobile-thumb-dock no-print" aria-label="One-Handed Classroom Dock">' +
+        '<button id="mobDockStudy" type="button" class="mobile-dock-btn is-active"><span>🎬</span><span>' + (isEn ? 'Lesson' : 'บทเรียน') + '</span></button>' +
+        '<button id="mobDockMods" type="button" class="mobile-dock-btn"><span>📚</span><span>' + (isEn ? '20 Mods' : '20 บท') + '</span></button>' +
+        '<button id="mobDockExam" type="button" class="mobile-dock-btn"><span>✅</span><span>' + (isEn ? 'Post-test' : 'แบบทดสอบ') + '</span></button>' +
+        '<button id="mobDockLogout" type="button" class="mobile-dock-btn" style="color:var(--rose);"><span>🚪</span><span>' + (isEn ? 'Sign Out' : 'ออกระบบ') + '</span></button>' +
+      '</nav>'
+    );
+  }
+
+  // ==========================================================================
+  // 5. SCREENS 4 & 4B: 40-QUESTION EXAM ENGINE + CLINICAL RATIONALE REVIEW
+  // ==========================================================================
+  function renderExamScreen(examType) {
+    var isPost = examType === 'posttest';
+    var isEn = state.lang === 'en';
+    var auth = getAuth();
+    var bank = auth.getExamBank(examType, state.remoteExamConfig);
+    var passPct = auth.getExamPassPercent(state.remoteExamConfig);
+    var answeredCnt = 0;
+    for (var k = 0; k < bank.length; k++) if (state.examAnswers[k] !== undefined) answeredCnt += 1;
+    var pctDone = Math.round((answeredCnt / Math.max(1, bank.length)) * 100);
+    var letters = isEn ? ['A', 'B', 'C', 'D'] : ['ก', 'ข', 'ค', 'ง'];
+    var missingArr = Array.isArray(state.examUnansweredAlert) ? state.examUnansweredAlert : [];
+
+    return (
+      renderGlassHeader({ showBack: true }) +
+      '<main class="screen-enter max-w-3xl w-full mx-auto px-4 py-6 space-y-5 pb-20">' +
+        '<div class="text-center space-y-1">' +
+          '<div class="text-[10.5px] font-semibold uppercase tracking-widest" style="color:var(--ocean-primary);">' + (isPost ? ('STEP 4 • CERTIFICATION EXAM (≥ ' + passPct + '%) • ' + bank.length + ' QUESTIONS') : ('STEP 1 • DIAGNOSTIC PRE-TEST • ' + bank.length + ' QUESTIONS')) + '</div>' +
+          '<h1 class="serif-emerald-gold text-3xl sm:text-5xl leading-tight m-0">' + (isPost ? (isEn ? 'Post-Test Assessment' : 'แบบทดสอบหลังเรียน (Post-test)') : (isEn ? 'Pre-Test Assessment' : 'แบบทดสอบก่อนเรียน (Pre-test)')) + '</h1>' +
+          '<p class="text-xs sm:text-sm m-0" style="color:var(--sub);">' + (isEn ? ('Answered <span class="stat-num">' + answeredCnt + ' / ' + bank.length + '</span> questions') : ('ตอบแล้ว <span class="stat-num">' + answeredCnt + ' / ' + bank.length + '</span> ข้อ')) + '</p>' +
+        '</div>' +
+
+        '<section class="liquid-card p-4 space-y-3">' +
+          '<div class="h-2 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full transition-all duration-300" style="width:' + pctDone + '%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div></div>' +
+          '<div class="flex flex-wrap gap-1.5 justify-center">' +
+            bank.map(function (_, idx) {
+              var isAns = state.examAnswers[idx] !== undefined;
+              var isMis = missingArr.indexOf(idx) !== -1;
+              var st = isMis ? 'border-color:rgba(190,18,60,0.65);background:rgba(190,18,60,0.14);color:var(--rose);' : (isAns ? 'border-color:var(--ocean-border);background:var(--ocean-tint);color:var(--ocean-primary);' : '');
+              return '<button type="button" data-exam-jump="' + idx + '" class="neu-pill stat-num !min-h-[30px] !w-9 !p-0 text-[11px]" style="' + st + '">' + String(idx + 1).padStart(2, '0') + '</button>';
+            }).join('') +
+          '</div>' +
+        '</section>' +
+
+        '<div class="space-y-4">' +
+          bank.map(function (item, idx) {
+            var opts = isEn ? item.optionsEN : item.optionsTH;
+            var picked = state.examAnswers[idx];
+            var isMis = missingArr.indexOf(idx) !== -1;
+            return '<article id="examCard_' + idx + '" class="liquid-card p-5 space-y-3" style="' + (isMis ? 'border-color:rgba(190,18,60,0.65);' : '') + '">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="text-sm font-medium leading-relaxed"><strong class="stat-num mr-1.5" style="color:var(--ocean-primary);">' + (idx + 1) + '.</strong>' + esc(isEn ? item.qEN : item.qTH) + '</div>' +
+                '<span class="stat-num text-[10.5px] px-2.5 py-0.5 rounded-full shrink-0" style="background:var(--well);color:var(--ocean-primary);">MOD ' + String(item.moduleId).padStart(2, '0') + '</span>' +
+              '</div>' +
+              '<div class="space-y-2">' +
+                opts.map(function (op, oi) {
+                  return '<button type="button" data-exam-pick="' + idx + ':' + oi + '" class="exam-opt-btn w-full text-left px-4 py-3 rounded-2xl text-xs sm:text-sm cursor-pointer ' + (picked === oi ? 'is-selected' : '') + '"><strong class="stat-num mr-2" style="color:var(--ocean-primary);">' + (letters[oi] || 'A') + '.</strong>' + esc(op) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</article>';
+          }).join('') +
+        '</div>' +
+
+        '<div class="pt-2">' +
+          '<button id="btnSubmitExam" type="button" class="ivory-cta w-full py-4 text-sm sm:text-base">' +
+            '<span>✅</span><span>' + (isPost ? (isEn ? 'Submit Post-Test & Grade →' : 'ส่งคำตอบ Post-test และตรวจเฉลยคลินิก →') : (isEn ? 'Submit Pre-Test & Review →' : 'ส่งคำตอบ Pre-test และเข้าห้องเรียน →')) + '</span>' +
+          '</button>' +
+        '</div>' +
+      '</main>'
+    );
+  }
+
+  function renderExamResultScreen() {
+    var res = state.examResult;
+    if (!res) return renderClassroomScreen();
+    var isEn = state.lang === 'en';
+    var isPost = res.examType === 'posttest';
+    var letters = isEn ? ['A', 'B', 'C', 'D'] : ['ก', 'ข', 'ค', 'ง'];
+    var items = Array.isArray(res.itemResults) ? res.itemResults : [];
+    var shown = state.examReviewFilter === 'wrong' ? items.filter(function (it) { return !it.isCorrect; }) : items;
+    var domKeys = Object.keys(res.domainBreakdown || {});
+
+    return (
+      renderGlassHeader({ showBack: true }) +
+      '<main class="screen-enter max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-24">' +
+        '<section class="liquid-card p-6 text-center space-y-3">' +
+          '<div class="inline-flex px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:' + (isPost ? (res.passed ? 'rgba(5,150,105,0.14)' : 'rgba(190,18,60,0.14)') : 'var(--ocean-tint)') + ';color:' + (isPost ? (res.passed ? '#059669' : 'var(--rose)') : 'var(--ocean-primary)') + ';">' + (isPost ? (res.passed ? '✓ PASSED' : '↺ REVIEW & RETAKE') : '✓ PRE-TEST RECORDED') + '</div>' +
+          '<h1 class="serif-emerald-gold stat-num text-5xl sm:text-6xl leading-none m-0">' + res.pct + '%</h1>' +
+          '<p class="text-sm m-0" style="color:var(--sub);">' + (isEn ? 'Score: ' : 'คะแนนที่ได้ ') + '<strong class="stat-num">' + esc(res.scoreStr) + '</strong> (เกณฑ์ผ่าน ≥ ' + res.passPercent + '%)</p>' +
+          '<div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">' +
+            (isPost && res.passed
+              ? '<button id="btnResultNextStep" type="button" class="ai-prism-cta">🏆 ' + (isEn ? 'Claim QR Certificate & A4 Letter →' : 'รับใบประกาศนียบัตร QR และหนังสือรับรอง A4 →') + '</button>'
+              : '<button id="btnResultNextStep" type="button" class="ivory-cta">📚 ' + (isEn ? 'Continue to Classroom →' : 'เข้าสู่ห้องเรียน 20 บทเรียน →') + '</button>') +
+            (isPost && !res.passed ? '<button id="btnRetakePosttest" type="button" class="neu-pill !min-h-[46px] px-5 text-xs" style="color:var(--ocean-primary);">↺ ' + (isEn ? 'Retake Post-Test' : 'สอบ Post-test ใหม่') + '</button>' : '') +
+          '</div>' +
+        '</section>' +
+
+        (domKeys.length ? '<section class="liquid-card p-5 space-y-3"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary);">📊 ' + (isEn ? 'COMPETENCY DOMAINS' : 'ผลคะแนนแยกตามโดเมนสมรรถนะ') + '</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' + domKeys.map(function (dom) { var d = res.domainBreakdown[dom], dp = Math.round((d.correct / Math.max(1, d.total)) * 100); return '<div class="study-section-box space-y-1"><div class="flex justify-between text-xs font-medium"><span class="truncate">' + esc(dom) + '</span><strong class="stat-num">' + dp + '%</strong></div><div class="h-1.5 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full" style="width:' + dp + '%;background:linear-gradient(90deg,#0284c7,#14b8a6);"></div></div></div>'; }).join('') + '</div></section>' : '') +
+
+        '<section class="liquid-card p-5 space-y-3">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary);">📖 ' + (isEn ? 'CLINICAL RATIONALES &amp; REFERENCES' : 'เฉลยเหตุผลทางคลินิกและแหล่งอ้างอิงสากล') + '</div><div class="flex gap-1.5"><button type="button" data-rev-filter="all" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'all' ? 'is-active' : '') + '">All (' + items.length + ')</button><button type="button" data-rev-filter="wrong" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'wrong' ? 'is-active' : '') + '">Missed (' + (items.length - res.correct) + ')</button></div></div>' +
+          shown.map(function (it) {
+            var opts = isEn ? (it.optionsEN || []) : (it.optionsTH || []);
+            return '<article class="study-section-box space-y-1.5 text-xs"><div class="flex justify-between"><span class="stat-num font-bold" style="color:' + (it.isCorrect ? '#059669' : 'var(--rose)') + ';">' + (it.isCorrect ? '✓ ถูก' : '✕ ผิด') + ' • #' + (it.index + 1) + '</span><button type="button" data-review-mod="' + it.moduleId + '" class="neu-pill stat-num !min-h-[24px] !px-2 text-[10px]">MOD ' + String(it.moduleId).padStart(2, '0') + ' ↗</button></div><div class="font-medium">' + esc(isEn ? it.qEN : it.qTH) + '</div><div style="color:var(--ocean-primary);"><strong>' + (isEn ? 'Answer: ' : 'เฉลย: ') + '</strong>' + (letters[it.answer] || '') + '. ' + esc(opts[it.answer] || '') + '</div><div style="color:var(--sub);">💡 ' + esc(isEn ? (it.explainEN || it.explainTH) : (it.explainTH || it.explainEN)) + '</div>' + (it.reference ? '<div class="font-mono text-[10px]" style="color:var(--muted);">Ref: ' + esc(it.reference) + '</div>' : '') + '</article>';
+          }).join('') +
+        '</section>' +
+      '</main>'
+    );
+  }
+
+  // ==========================================================================
+  // 6. SCREEN 5: CSAT 5-STAR + QR DIGITAL CERTIFICATE & OFFICIAL A4 LETTER
+  // ==========================================================================
+  function drawCertificateNow() {
+    var cv = document.getElementById('certCanvasEl');
+    if (!cv || !state.user) return;
+    var suite = getCertSuite();
+    if (suite && typeof suite.drawCertificateCanvas === 'function') {
+      suite.drawCertificateCanvas(cv, state.user, { lang: state.lang, certTemplate: state.certTemplate, cneuConfig: state.cneuConfig });
+      return;
+    }
+    cv.width = 1400; cv.height = 990;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#f8fafd'; ctx.fillRect(0, 0, 1400, 990);
+    ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 5; ctx.strokeRect(36, 36, 1328, 918);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a'; ctx.font = '600 50px sans-serif';
+    ctx.fillText(state.user.name || 'Clinician', 700, 380);
+  }
+
+  function renderCertificateScreen() {
+    var isEn = state.lang === 'en';
+    var auth = getAuth();
+    var suite = getCertSuite();
+    var u = state.user || (auth ? auth.getSavedUser() : null) || { name: 'ผู้เรียนคลินิก', license: 'GUEST', professionGroup: 'พยาบาล' };
+    state.user = u;
+    if (suite && typeof suite.ensureCertificateRecord === 'function') suite.ensureCertificateRecord(u);
+    else if (!u.certificateCode) { u.certificateCode = 'RJC-2027-' + Date.now().toString(36).slice(-5).toUpperCase(); u.certificateClaimed = true; u.certificateIssuedAt = new Date().toISOString(); }
+
+    var csatDone = Number(u.satisfactionScore || 0) >= 1;
+    var csatHtml = (suite && typeof suite.renderCsatSurveyHtml === 'function')
+      ? suite.renderCsatSurveyHtml(u, state.lang)
+      : ('<section class="liquid-card p-5 space-y-3 no-print"><div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs sm:text-sm font-semibold">' + (isEn ? 'Rate 1–5 to unlock documents' : 'ประเมินความพึงพอใจ (1–5 ดาว) เพื่อปลดล็อกเอกสาร') + '</div><div class="flex gap-1.5">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-csat-star="' + n + '" class="neu-pill stat-num !min-h-[38px] !w-10 !p-0 ' + (Number(u.satisfactionScore || 0) >= n ? 'is-active' : '') + '">' + (Number(u.satisfactionScore || 0) >= n ? '★' : '☆') + '</button>'; }).join('') + '</div></div><div class="flex gap-2"><input id="inpCsatComment" type="text" class="well-input !min-h-[42px] text-xs flex-1" value="' + esc(u.csatComment || '') + '" placeholder="' + (isEn ? 'Optional feedback...' : 'ข้อเสนอแนะเพิ่มเติม...') + '" /><button id="btnSaveCsat" type="button" class="ivory-cta !min-h-[42px] !py-1.5 text-xs shrink-0">' + (isEn ? 'Save & Unlock ✓' : 'บันทึกและปลดล็อก ✓') + '</button></div></section>');
+
+    var letterHtml = (suite && typeof suite.renderOfficialLetterHtml === 'function')
+      ? suite.renderOfficialLetterHtml(u, { lang: state.lang, certTemplate: state.certTemplate, cneuConfig: state.cneuConfig })
+      : ('<article class="bg-white text-slate-900 rounded-2xl p-8 max-w-[794px] mx-auto space-y-4 border border-slate-200"><h2 class="text-xl font-bold text-teal-800 m-0">' + (isEn ? 'Official Confirmation Letter (A4)' : 'หนังสือรับรองการผ่านการอบรม (A4)') + '</h2><p class="text-sm">ขอรับรองว่า <strong>' + esc(u.name) + '</strong> (' + esc(u.license || '') + ') ได้ผ่านการอบรมครบ 5 ขั้นตอน • รหัสตรวจสอบ: <strong class="stat-num">' + esc(u.certificateCode) + '</strong></p></article>');
+
+    return (
+      renderGlassHeader({ showBack: true }) +
+      '<main class="screen-enter max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-20">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 no-print">' +
+          '<div>' +
+            '<div class="font-mono text-[10px] uppercase" style="color:var(--teal);">STEP 5 • BILINGUAL QR CERTIFICATE &amp; OFFICIAL A4 LETTER</div>' +
+            '<h1 class="serif-emerald-gold text-3xl sm:text-4xl leading-none m-0">' + (isEn ? 'Certificate &amp; Confirmation Letter' : 'ใบประกาศนียบัตร &amp; หนังสือรับรอง A4') + '</h1>' +
+          '</div>' +
+          '<div class="flex flex-wrap gap-2">' +
+            '<button id="btnTabCert" type="button" class="neu-pill text-xs ' + (state.certDocTab === 'cert' ? 'is-active' : '') + '">🏆 ' + (isEn ? '1. QR Certificate' : '1. ใบประกาศนียบัตร') + '</button>' +
+            '<button id="btnTabLetter" type="button" class="neu-pill text-xs ' + (state.certDocTab === 'letter' ? 'is-active' : '') + '">📄 ' + (isEn ? '2. A4 Letter' : '2. หนังสือรับรอง A4') + '</button>' +
+          '</div>' +
+        '</div>' +
+        (!csatDone ? csatHtml : '') +
+        '<div class="flex flex-wrap items-center justify-end gap-2 no-print">' +
+          (state.certDocTab === 'cert' ? '<button id="btnDownloadCertPng" type="button" class="ivory-cta !min-h-[40px] !py-1.5 text-xs" ' + (!csatDone ? 'disabled' : '') + '>⬇ ' + (isEn ? 'Download PNG' : 'ดาวน์โหลดไฟล์ PNG') + '</button>' : '') +
+          '<button id="btnPrintCert" type="button" class="neu-pill text-xs font-semibold" style="color:var(--ocean-primary);" ' + (!csatDone ? 'disabled' : '') + '>🖨️ ' + (isEn ? 'Print / Save PDF' : 'พิมพ์ / บันทึก PDF') + '</button>' +
+        '</div>' +
+        (state.certDocTab === 'cert'
+          ? '<div class="liquid-card p-3 sm:p-4"><canvas id="certCanvasEl" class="w-full h-auto rounded-2xl block"></canvas></div>'
+          : '<div class="liquid-card p-3 sm:p-5">' + letterHtml + '</div>') +
+      '</main>'
+    );
+  }
+
+  // ==========================================================================
+  // 7. ASYNC ACTIONS (CLOUD SYNC, LOGIN CHECK, OTP & RENDER LOOP)
+  // ==========================================================================
+  async function syncCloudNow() {
+    var auth = getAuth();
+    if (!auth) return;
+    var res = await auth.pullCloudConfigAndUser(state.user);
+    if (res.remoteLessons) state.remoteLessons = res.remoteLessons;
+    if (res.liveConfig) state.liveConfig = res.liveConfig;
+    if (res.certTemplate) state.certTemplate = res.certTemplate;
+    if (res.cneuConfig) state.cneuConfig = res.cneuConfig;
+    if (res.remoteExamConfig) state.remoteExamConfig = res.remoteExamConfig;
+    if (res.mergedUser) state.user = res.mergedUser;
+    if (['classroom', 'pretest', 'posttest', 'certificate'].indexOf(state.screen) !== -1) renderApp();
+  }
+
+  async function runConnectionCheck(showFeedback) {
+    var auth = getAuth();
+    if (!auth || state.conn.checking) return;
+    state.conn.checking = true;
+    if (state.screen === 'login' || state.screen === 'register') renderApp();
+    state.conn = await auth.checkSystemConnections();
+    if (showFeedback) {
+      showToast(state.conn.workerOk
+        ? (state.lang === 'en' ? ('Connection OK (' + state.conn.workerMs + 'ms)') : ('เชื่อมต่อระบบ OTP & Cloud ปกติ (' + state.conn.workerMs + 'ms)'))
+        : (state.lang === 'en' ? 'Connection issue — failover ready.' : 'พบปัญหา Worker ระบบจะสลับใช้ Apps Script สำรองอัตโนมัติค่ะ'));
+    }
+    if (state.screen === 'login' || state.screen === 'register') renderApp();
+  }
+
+  function startOtpResendCountdown() {
+    clearInterval(otpResendTimer);
+    state.otpResendSec = 60;
+    otpResendTimer = setInterval(function () {
+      state.otpResendSec = Math.max(0, state.otpResendSec - 1);
+      var btn = document.getElementById('btnResendOtp');
+      if (btn) {
+        btn.disabled = state.otpResendSec > 0 || state.otpBusy;
+        btn.textContent = state.otpResendSec > 0
+          ? (state.lang === 'en' ? ('Resend (' + state.otpResendSec + 's)') : ('ส่งรหัสใหม่ (' + state.otpResendSec + ' วิ)'))
+          : (state.lang === 'en' ? 'Resend OTP' : 'ส่งรหัส OTP ใหม่');
+      }
+      if (state.otpResendSec <= 0) clearInterval(otpResendTimer);
+    }, 1000);
+  }
+
+  function renderApp() {
+    syncBackdropMode();
+    var root = document.getElementById('appRoot');
+    if (!root) return;
+
+    if (state.screen === 'gate') root.innerHTML = renderWelcomeGateScreen();
+    else if (state.screen === 'welcome') root.innerHTML = renderWelcomeScreen();
+    else if (state.screen === 'login') root.innerHTML = renderLoginCheckScreen();
+    else if (state.screen === 'register') root.innerHTML = renderRegisterScreen();
+    else if (state.screen === 'classroom') root.innerHTML = renderClassroomScreen();
+    else if (state.screen === 'pretest') root.innerHTML = renderExamScreen('pretest');
+    else if (state.screen === 'posttest') root.innerHTML = renderExamScreen('posttest');
+    else if (state.screen === 'exam_result') root.innerHTML = renderExamResultScreen();
+    else if (state.screen === 'certificate') root.innerHTML = renderCertificateScreen();
+
+    bindEvents(root);
+    if (audioEngine) audioEngine.syncHeaderVoiceUi();
+
+    if (state.screen === 'certificate') {
+      drawCertificateNow();
+      var auth = getAuth();
+      if (auth) {
+        auth.ensureQrGenerator().then(function (ok) {
+          if (ok && state.screen === 'certificate') {
+            if (state.certDocTab === 'cert') drawCertificateNow();
+            else renderApp();
+          }
+        });
+      }
+    }
+    if ((state.screen === 'login' || state.screen === 'register') && !state.conn.checked && !state.conn.checking) {
+      runConnectionCheck(false);
+    }
+  }
+
+  // ==========================================================================
+  // 8. EVENT BINDINGS
+  // ==========================================================================
+  function bindEvents(root) {
+    var isEn = state.lang === 'en';
+    var auth = getAuth();
+
+    root.querySelectorAll('[data-set-lang]').forEach(function (b) { b.addEventListener('click', function () { setLanguage(b.getAttribute('data-set-lang')); }); });
+    var tBtn = root.querySelector('#btnThemeSwitch'); if (tBtn) tBtn.addEventListener('click', toggleTheme);
+    var gpuBtn = root.querySelector('#btnGpuTier'); if (gpuBtn) gpuBtn.addEventListener('click', function () { if (cosmosEngine) cosmosEngine.cycleTier(); });
+    var hvBtn = root.querySelector('#btnHeaderKeynoteVoice'); if (hvBtn) hvBtn.addEventListener('click', function () { if (audioEngine) audioEngine.triggerKeynoteVoiceSync(state.lang, false); });
+    var ipBtn = root.querySelector('#btnLearnIpNotice'); if (ipBtn) ipBtn.addEventListener('click', openLearnIpModal);
+    var connBtn = root.querySelector('#btnCheckConn'); if (connBtn) connBtn.addEventListener('click', function () { runConnectionCheck(true); });
+    var backBtn = root.querySelector('#btnNavBack');
+    if (backBtn) backBtn.addEventListener('click', function () {
+      if (state.screen === 'register') state.screen = 'login';
+      else if (state.screen === 'login') state.screen = 'welcome';
+      else state.screen = state.user ? 'classroom' : 'welcome';
+      renderApp();
+    });
+
+    if (state.screen === 'gate') {
+      var ev = root.querySelector('#btnGateEnterVoice');
+      if (ev) ev.addEventListener('click', function () { if (cosmosEngine) cosmosEngine.triggerWarp(); state.screen = 'welcome'; renderApp(); if (audioEngine) audioEngine.triggerKeynoteVoiceSync(state.lang, true); });
+      var es = root.querySelector('#btnGateEnterSilent');
+      if (es) es.addEventListener('click', function () { if (cosmosEngine) cosmosEngine.triggerWarp(); state.screen = 'welcome'; renderApp(); });
+      return;
+    }
+
+    if (state.screen === 'welcome') {
+      var lb = root.querySelector('#btnGoLoginCheck');
+      if (lb) lb.addEventListener('click', function () { stopVoices(); state.screen = 'login'; renderApp(); });
+      return;
+    }
+
+    if (state.screen === 'login') {
+      var ci = root.querySelector('#inpLoginCred'); if (ci) ci.addEventListener('input', function () { state.loginInput = ci.value; });
+      var lf = root.querySelector('#loginCheckForm');
+      if (lf) lf.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var val = String(state.loginInput || '').trim();
+        if (!val) { showToast(isEn ? 'Please enter your email.' : 'กรุณากรอกเลขที่ใบอนุญาตค่ะ'); return; }
+        state.loginBusy = true; renderApp();
+        var res = await auth.lookupEligibleUser({ rawCredential: val, lang: state.lang });
+        state.loginBusy = false;
+        if (res.foundUser) {
+          state.user = res.foundUser;
+          auth.saveUserLocalAndCloud(res.foundUser, false);
+          syncCloudNow();
+          var m = auth.getUserProgressMeta(res.foundUser, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig });
+          state.screen = m.preDone ? 'classroom' : 'pretest';
+          state.examAnswers = {};
+          showToast(isEn ? ('Welcome back, ' + res.foundUser.name) : ('ตรวจสอบสิทธิ์ผ่าน ยินดีต้อนรับค่ะ ' + res.foundUser.name));
+        } else {
+          state.regMode = isEn ? 'intl' : 'thai';
+          if (isEn) state.regForm.email = val; else state.regForm.license = res.lookupId;
+          state.otpSent = false; state.otpStatusMsg = ''; state.screen = 'register';
+          showToast(isEn ? 'New clinician — please complete registration.' : 'ยังไม่พบเลขที่ใบอนุญาตนี้ในระบบ กรุณาลงทะเบียนครั้งแรกค่ะ');
+        }
+        renderApp();
+      });
+      var rl = root.querySelector('#btnResumeLocalSaved');
+      if (rl) rl.addEventListener('click', function () { var u = auth.getSavedUser(); if (u) { state.user = u; state.screen = 'classroom'; syncCloudNow(); renderApp(); } });
+      var gn = root.querySelector('#btnGoNewRegister');
+      if (gn) gn.addEventListener('click', function () { state.regMode = isEn ? 'intl' : 'thai'; state.otpSent = false; state.screen = 'register'; renderApp(); });
+      var sw = root.querySelector('#btnSwapLoginLang');
+      if (sw) sw.addEventListener('click', function () { state.loginInput = ''; setLanguage(isEn ? 'th' : 'en'); });
+      return;
+    }
+
+    if (state.screen === 'register') {
+      var bv = function (id, k) { var el = root.querySelector('#' + id); if (el) el.addEventListener('input', function () { state.regForm[k] = el.value; }); };
+      bv('inpName', 'name'); bv('inpLicense', 'license'); bv('inpHospital', 'hospital'); bv('inpWorkCustom', 'workAreaCustom'); bv('inpPhone', 'phone'); bv('inpEmail', 'email'); bv('inpEmailIntl', 'email');
+      var pe = root.querySelector('#inpProf'); if (pe) pe.addEventListener('change', function () { state.regForm.professionGroup = pe.value; });
+      var we = root.querySelector('#inpWorkArea'); if (we) we.addEventListener('change', function () { state.regForm.workAreaSelect = we.value; renderApp(); });
+
+      var sendOtpFlow = async function () {
+        var f = state.regForm, email = String(f.email || '').trim().toLowerCase(), name = String(f.name || '').trim();
+        if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast(isEn ? 'Please enter name and valid email.' : 'กรุณากรอกชื่อและอีเมลให้ถูกต้องค่ะ'); return; }
+        state.otpBusy = true; state.otpStatusMsg = ''; state.otpStatusError = false; renderApp();
+        var r = await auth.sendOtpEmail({ email: email, name: name, license: f.license, lang: state.lang });
+        state.otpBusy = false;
+        if (r.ok) {
+          state.otpSent = true; state.otpExpectedCode = r.expectedCode; state.otpExpiresAt = r.expiresAt; state.otpCodeInput = '';
+          state.otpStatusError = false;
+          state.otpStatusMsg = r.demoMode
+            ? (isEn ? 'Preview Demo OTP: 202788' : 'โหมดพรีวิวทดสอบ: ใช้รหัส OTP 202788 ค่ะ')
+            : (isEn ? ('✓ 6-digit OTP sent to ' + email + ' via ' + r.channel) : ('✓ ส่งรหัส OTP 6 หลักไปยัง ' + email + ' ผ่าน ' + r.channel + ' แล้วค่ะ (อายุ 5 นาที)'));
+          startOtpResendCountdown();
+          showToast(isEn ? '✓ 6-digit OTP sent.' : '✓ ส่งรหัส OTP 6 หลักแล้วค่ะ');
+        } else {
+          state.otpSent = false; state.otpStatusError = true;
+          state.otpStatusMsg = isEn ? ('⚠️ Failed: ' + r.error) : ('⚠️ ส่ง OTP ไม่สำเร็จ (' + r.error + ')');
+        }
+        renderApp();
+      };
+
+      var fe = root.querySelector('#regFormEl'); if (fe) fe.addEventListener('submit', function (ev) { ev.preventDefault(); sendOtpFlow(); });
+      var rb = root.querySelector('#btnResendOtp'); if (rb) rb.addEventListener('click', function () { if (state.otpResendSec <= 0 && !state.otpBusy) sendOtpFlow(); });
+      var oi = root.querySelector('#inpOtpCode'); if (oi) oi.addEventListener('input', function () { oi.value = oi.value.replace(/\D/g, '').slice(0, 6); state.otpCodeInput = oi.value; });
+      var vb = root.querySelector('#btnVerifyOtp');
+      if (vb) vb.addEventListener('click', async function () {
+        state.otpVerifyBusy = true; renderApp();
+        var vr = await auth.verifyOtpCode({ email: state.regForm.email, entered: state.otpCodeInput, expectedCode: state.otpExpectedCode, expiresAt: state.otpExpiresAt });
+        state.otpVerifyBusy = false;
+        if (!vr.ok) {
+          state.otpStatusError = true;
+          state.otpStatusMsg = vr.reason === 'expired' ? (isEn ? '⚠️ OTP expired. Please resend.' : '⚠️ รหัส OTP หมดอายุ กรุณากดส่งใหม่ค่ะ') : (isEn ? '✕ Incorrect 6-digit OTP.' : '✕ รหัส OTP 6 หลักไม่ถูกต้องค่ะ');
+          renderApp(); return;
+        }
+        clearInterval(otpResendTimer);
+        var f = state.regForm, isIntl = state.regMode === 'intl' || isEn;
+        var cleanLic = isIntl ? auth.deriveIntlIdFromEmail(f.email) : (String(f.license || '').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || ('RJ-' + Date.now().toString(36).slice(-5).toUpperCase()));
+        var u = {
+          id: cleanLic, license: cleanLic, name: String(f.name || '').trim() || 'ผู้เรียนคลินิก',
+          professionGroup: f.professionGroup || 'พยาบาล', cneuEligible: (f.professionGroup || 'พยาบาล') === 'พยาบาล',
+          hospital: String(f.hospital || '').trim() || 'โรงพยาบาลราชวิถี',
+          workArea: f.workAreaSelect === 'อื่นๆ (ระบุเอง)' ? (f.workAreaCustom.trim() || 'บุคลากรคลินิก') : f.workAreaSelect,
+          phone: String(f.phone || '').trim(), email: String(f.email || '').trim().toLowerCase(),
+          completedLessons: [], pretest: '-', posttest: '-', status: 'กำลังเรียน', createdAt: new Date().toISOString()
+        };
+        state.user = u; auth.saveUserLocalAndCloud(u, true); syncCloudNow();
+        state.screen = 'pretest'; state.examAnswers = {};
+        showToast(isEn ? ('Welcome, ' + u.name) : ('ยินดีต้อนรับค่ะ ' + u.name));
+        renderApp();
+      });
+      return;
+    }
+
+    if (state.screen === 'classroom') {
+      var mods = auth.getMergedModules(state.remoteLessons);
+      var activeMod = mods.find(function (m) { return m.id === state.selectedLessonId; }) || mods[0];
+      root.querySelectorAll('[data-step-go]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var act = b.getAttribute('data-step-go');
+          var m = auth.getUserProgressMeta(state.user, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig });
+          if (act === 'skilllab') { global.location.href = './aiskilllab.html?lang=' + state.lang; return; }
+          if (act === 'pretest') { state.examAnswers = {}; state.examUnansweredAlert = []; state.screen = 'pretest'; renderApp(); return; }
+          if (act === 'posttest') {
+            if (!m.canPosttest) { showToast(isEn ? ('Complete first: ' + m.missingForPost.join(', ')) : ('กรุณาทำขั้นตอนก่อนหน้าให้ครบก่อนสอบ Post-test: ' + m.missingForPost.join(' + '))); return; }
+            state.examAnswers = {}; state.examUnansweredAlert = []; state.screen = 'posttest'; renderApp(); return;
+          }
+          if (act === 'certificate') {
+            if (!m.canCert) { showToast(isEn ? ('Pass Post-test ≥ ' + m.passThreshold + '% first.') : ('กรุณาสอบ Post-test ให้ผ่าน ≥ ' + m.passThreshold + '% ก่อนรับเอกสารค่ะ')); return; }
+            state.screen = 'certificate'; renderApp();
+          }
+        });
+      });
+      root.querySelectorAll('[data-pick-mod]').forEach(function (b) { b.addEventListener('click', function () { stopVoices(); state.selectedLessonId = parseInt(b.getAttribute('data-pick-mod'), 10) || 1; renderApp(); }); });
+      var bV = root.querySelector('#btnLessonVoice'); if (bV) bV.addEventListener('click', function () { if (audioEngine) audioEngine.playDetailedLessonVoice(activeMod, state.lang); });
+      var bD = root.querySelector('#btnToggleModDone');
+      if (bD && state.user) bD.addEventListener('click', function () {
+        var arr = Array.isArray(state.user.completedLessons) ? state.user.completedLessons.slice() : [];
+        var idx = arr.indexOf(activeMod.id); if (idx === -1) arr.push(activeMod.id); else arr.splice(idx, 1);
+        state.user.completedLessons = arr; state.user.progress = Math.min(100, Math.round((arr.length / 20) * 100));
+        auth.saveUserLocalAndCloud(state.user, true);
+        showToast(idx === -1 ? ('✓ บันทึกจบบทที่ ' + activeMod.id + ' แล้วค่ะ') : ('ยกเลิกสถานะบทที่ ' + activeMod.id));
+        renderApp();
+      });
+      var bP = root.querySelector('#btnPrevMod'); if (bP) bP.addEventListener('click', function () { stopVoices(); state.selectedLessonId = Math.max(1, activeMod.id - 1); renderApp(); });
+      var bN = root.querySelector('#btnNextMod'); if (bN) bN.addEventListener('click', function () { stopVoices(); state.selectedLessonId = Math.min(mods.length, activeMod.id + 1); renderApp(); });
+      var logoutFn = function () { stopVoices(); clearInterval(otpResendTimer); state.user = null; state.loginInput = ''; state.otpSent = false; auth.clearSavedUser(); state.screen = 'welcome'; showToast(isEn ? 'Signed out.' : 'ออกจากระบบเรียบร้อยแล้วค่ะ'); renderApp(); };
+      var bL = root.querySelector('#btnLogoutLearner'); if (bL) bL.addEventListener('click', logoutFn);
+      var mS = root.querySelector('#mobDockStudy'); if (mS) mS.addEventListener('click', function () { var el = document.getElementById('classroomVideoAnchor'); if (el) el.scrollIntoView({ behavior: 'smooth' }); });
+      var mM = root.querySelector('#mobDockMods'); if (mM) mM.addEventListener('click', function () { var el = document.getElementById('classroomModulesAnchor'); if (el) el.scrollIntoView({ behavior: 'smooth' }); });
+      var mE = root.querySelector('#mobDockExam'); if (mE) mE.addEventListener('click', function () { var m = auth.getUserProgressMeta(state.user, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig }); if (!m.canPosttest) { showToast('กรุณาทำ ' + m.missingForPost.join(' + ') + ' ให้ครบก่อนค่ะ'); return; } state.examAnswers = {}; state.screen = 'posttest'; renderApp(); });
+      var mO = root.querySelector('#mobDockLogout'); if (mO) mO.addEventListener('click', logoutFn);
+      return;
+    }
+
+    if (state.screen === 'pretest' || state.screen === 'posttest') {
+      var isPost = state.screen === 'posttest';
+      var bank = auth.getExamBank(state.screen, state.remoteExamConfig);
+      var passPct = auth.getExamPassPercent(state.remoteExamConfig);
+      root.querySelectorAll('[data-exam-jump]').forEach(function (b) { b.addEventListener('click', function () { var c = document.getElementById('examCard_' + b.getAttribute('data-exam-jump')); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); });
+      root.querySelectorAll('[data-exam-pick]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var p = b.getAttribute('data-exam-pick').split(':'), qi = parseInt(p[0], 10);
+          state.examAnswers[qi] = parseInt(p[1], 10);
+          state.examUnansweredAlert = (state.examUnansweredAlert || []).filter(function (n) { return n !== qi; });
+          renderApp();
+        });
+      });
+      var subBtn = root.querySelector('#btnSubmitExam');
+      if (subBtn) subBtn.addEventListener('click', function () {
+        var missing = []; for (var i = 0; i < bank.length; i++) if (state.examAnswers[i] === undefined) missing.push(i);
+        if (missing.length > 0) {
+          state.examUnansweredAlert = missing;
+          showToast(isEn ? ('Please answer all ' + missing.length + ' remaining questions.') : ('กรุณาตอบให้ครบทุกข้อ (เหลือ ' + missing.length + ' ข้อ) ค่ะ'));
+          renderApp();
+          setTimeout(function () { var fc = document.getElementById('examCard_' + missing[0]); if (fc) fc.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+          return;
+        }
+        var graded = (global.RJCLOUD_EXAM_BANK && typeof global.RJCLOUD_EXAM_BANK.gradeSubmission === 'function')
+          ? global.RJCLOUD_EXAM_BANK.gradeSubmission(bank, state.examAnswers, passPct)
+          : (function () {
+              var c = 0, domBreak = {};
+              var items = bank.map(function (q, idx) {
+                var picked = Number(state.examAnswers[idx]), ok = picked === q.answer;
+                if (ok) c += 1;
+                var dom = q.competencyDomain || 'Clinical Transplantation';
+                if (!domBreak[dom]) domBreak[dom] = { correct: 0, total: 0 };
+                domBreak[dom].total += 1; if (ok) domBreak[dom].correct += 1;
+                return Object.assign({}, q, { index: idx, chosen: picked, isCorrect: ok });
+              });
+              var p = Math.round((c / Math.max(1, bank.length)) * 100);
+              return { correct: c, total: bank.length, pct: p, passPercent: passPct, passed: p >= passPct, scoreStr: c + '/' + bank.length, domainBreakdown: domBreak, itemResults: items };
+            })();
+        if (!state.user) state.user = auth.getSavedUser() || { name: 'ผู้เรียนคลินิก', license: 'GUEST', completedLessons: [] };
+        if (isPost) { state.user.posttest = graded.scoreStr; state.user.posttestPercent = graded.pct; if (graded.passed) { state.user.passed = true; state.user.status = 'ผ่าน'; } }
+        else { state.user.pretest = graded.scoreStr; state.user.pretestPercent = graded.pct; }
+        auth.saveUserLocalAndCloud(state.user, true);
+        state.examResult = Object.assign({ examType: state.screen, passPercent: passPct }, graded);
+        state.examReviewFilter = 'all'; state.screen = 'exam_result'; renderApp();
+      });
+      return;
+    }
+
+    if (state.screen === 'exam_result') {
+      var ro = state.examResult;
+      root.querySelectorAll('[data-rev-filter]').forEach(function (b) { b.addEventListener('click', function () { state.examReviewFilter = b.getAttribute('data-rev-filter'); renderApp(); }); });
+      root.querySelectorAll('[data-review-mod]').forEach(function (b) { b.addEventListener('click', function () { state.selectedLessonId = parseInt(b.getAttribute('data-review-mod'), 10) || 1; state.screen = 'classroom'; renderApp(); }); });
+      var nb = root.querySelector('#btnResultNextStep'); if (nb) nb.addEventListener('click', function () { state.screen = (ro && ro.examType === 'posttest' && ro.passed) ? 'certificate' : 'classroom'; renderApp(); });
+      var rt = root.querySelector('#btnRetakePosttest'); if (rt) rt.addEventListener('click', function () { state.examAnswers = {}; state.screen = 'posttest'; renderApp(); });
+      return;
+    }
+
+    if (state.screen === 'certificate') {
+      var tc = root.querySelector('#btnTabCert'); if (tc) tc.addEventListener('click', function () { state.certDocTab = 'cert'; renderApp(); });
+      var tl = root.querySelector('#btnTabLetter'); if (tl) tl.addEventListener('click', function () { state.certDocTab = 'letter'; renderApp(); });
+      root.querySelectorAll('[data-csat-star]').forEach(function (b) {
+        b.addEventListener('click', function () { if (state.user) { state.user.satisfactionScore = parseInt(b.getAttribute('data-csat-star'), 10) || 5; renderApp(); } });
+      });
+      var sc = root.querySelector('#btnSaveCsat');
+      if (sc && state.user) sc.addEventListener('click', function () {
+        if (!state.user.satisfactionScore) state.user.satisfactionScore = 5;
+        var cm = root.querySelector('#inpCsatComment');
+        state.user.csatComment = cm ? cm.value.trim() : '';
+        auth.publishCertificateAndCsat(state.user, state.cneuConfig);
+        showToast(isEn ? '✓ Evaluation saved! Documents unlocked.' : '✓ บันทึกประเมินและปลดล็อกเอกสารทั้ง 2 ฉบับเรียบร้อยค่ะ');
+        renderApp();
+      });
+      var dl = root.querySelector('#btnDownloadCertPng');
+      if (dl) dl.addEventListener('click', function () {
+        var cv = document.getElementById('certCanvasEl'); if (!cv) return;
+        var a = document.createElement('a'); a.download = 'Certificate-Rajavithi-' + ((state.user && state.user.certificateCode) || '2027') + '.png'; a.href = cv.toDataURL('image/png'); a.click();
+        showToast('⬇ ดาวน์โหลดใบประกาศนียบัตร PNG เรียบร้อยค่ะ');
+      });
+      var pr = root.querySelector('#btnPrintCert'); if (pr) pr.addEventListener('click', function () { global.print(); });
+    }
+  }
+
+  // ==========================================================================
+  // 9. BOOTSTRAP
+  // ==========================================================================
+  function boot() {
+    if (booted) return;
+    booted = true;
+    var auth = getAuth();
+    var media = getMedia();
+
+    if (media) {
+      audioEngine = media.createAudioEngine({
+        workerUrl: auth ? auth.WORKER_URL : undefined,
+        getLang: function () { return state.lang; },
+        showToast: showToast
+      });
+      media.installOceanTapRipple();
+    }
+
+    try {
+      var qp = new URLSearchParams(global.location.search);
+      var ret = String(qp.get('return') || '').toLowerCase();
+      var saved = auth ? auth.getSavedUser() : null;
+      if (saved) {
+        state.user = saved;
+        if (ret === 'dashboard' || ret === 'classroom') state.screen = 'classroom';
+        else if (ret === 'posttest') { state.examAnswers = {}; state.screen = 'posttest'; }
+        else if (ret === 'certificate') state.screen = 'certificate';
+        syncCloudNow();
+      }
+    } catch (_) {}
+
+    global.addEventListener('rjcloud:mentor-navigate', function (ev) {
+      var d = (ev && ev.detail) || {};
+      if (!state.user && auth) state.user = auth.getSavedUser();
+      if (d.action === 'lesson') { state.selectedLessonId = Math.max(1, Math.min(20, parseInt(d.lessonId, 10) || 1)); state.screen = 'classroom'; renderApp(); }
+      else if (d.action === 'pretest' || d.action === 'posttest') { state.examAnswers = {}; state.screen = d.action; renderApp(); }
+      else if (d.action === 'certificate') { state.screen = 'certificate'; renderApp(); }
+    });
+
+    try { renderApp(); }
+    catch (err) {
+      var root = document.getElementById('appRoot');
+      if (root) root.innerHTML = '<div class="p-8 text-center text-sm text-rose-700">ไม่สามารถเริ่มระบบได้: ' + esc(err && err.message) + '</div>';
+    }
+
+    if (media && typeof media.createCosmicEngine === 'function') {
+      try {
+        cosmosEngine = media.createCosmicEngine({
+          getIsDark: function () { return state.isDark; },
+          onTierLabel: function (lbl) { state.gpuActiveLabel = lbl; }
+        });
+        syncBackdropMode();
+      } catch (_) {}
+    }
+  }
+
+  global.RJCLOUD_LEARN_APP = { version: VERSION, boot: boot, renderApp: renderApp, getState: function () { return state; } };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})(typeof window !== 'undefined' ? window : globalThis);
