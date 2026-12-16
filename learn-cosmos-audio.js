@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.256-welcome-audio-no-cneu-full';
+  var VERSION = '2027.258-webgl-spiral-galaxy-restored';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
@@ -57,96 +57,359 @@
   };
 
   // ==========================================================================
-  // 1. COSMOS BACKDROP ENGINE (LANDING / WELCOME SCREENS)
+  // 1. 3D SPIRAL GALAXY ENGINE (WEBGL GPU 32K STARS + 2D SPIRAL FALLBACK)
   // ==========================================================================
   function createCosmicEngine(opts) {
     var o = opts || {};
     var cv = document.getElementById('cosmosCanvas');
     if (!cv) return null;
-    var ctx = cv.getContext('2d');
-    if (!ctx) return null;
 
+    var isMobile = typeof global.innerWidth === 'number' && global.innerWidth < 768;
     var tiers = [
-      { id: 'auto', count: 480, label: 'ORGAN CLOUD 2.0 • 32K' },
-      { id: 'ultra', count: 760, label: 'ORGAN CLOUD 2.0 • ULTRA' },
-      { id: 'eco', count: 200, label: 'ORGAN CLOUD 2.0 • ECO' }
+      { id: 'auto',  glCount: isMobile ? 12000 : 20000, c2dCount: isMobile ? 750 : 1300, label: isMobile ? '✦ GALAXY 3D • 12K' : '✦ GALAXY 3D • 20K' },
+      { id: 'ultra', glCount: isMobile ? 20000 : 32000, c2dCount: isMobile ? 1100 : 2000, label: '✦ GALAXY 3D • 32K ULTRA' },
+      { id: 'eco',   glCount: 6000,                     c2dCount: 520,                    label: '✦ GALAXY 3D • 6K ECO' }
     ];
     var tierIdx = 0;
     var paused = false;
     var warpBoost = 0;
-    var stars = [];
-    var paletteLight = ['#0284c7', '#06b6d4', '#14b8a6', '#38bdf8', '#818cf8', '#2dd4bf', '#60a5fa'];
-    var paletteDark = ['#38bdf8', '#22d3ee', '#5eead4', '#818cf8', '#a78bfa', '#7dd3fc', '#e0f2fe'];
+    var targetTiltX = 0, targetTiltY = 0, tiltX = 0, tiltY = 0;
 
-    function seed(cnt) {
-      stars = [];
+    function getIsDark() {
+      return typeof o.getIsDark === 'function'
+        ? Boolean(o.getIsDark())
+        : (document.documentElement.getAttribute('data-theme') === 'dark');
+    }
+
+    // Gentle parallax tilt following pointer
+    global.addEventListener('pointermove', function (ev) {
+      if (paused) return;
+      var w = Math.max(1, global.innerWidth || 1024);
+      var h = Math.max(1, global.innerHeight || 768);
+      targetTiltX = ((ev.clientX / w) - 0.5) * 0.28;
+      targetTiltY = ((ev.clientY / h) - 0.5) * 0.22;
+    }, { passive: true });
+
+    // Helper: generate realistic multi-arm 3D spiral galaxy geometry
+    function buildGalaxyData(count, darkMode) {
+      var pos = new Float32Array(count * 3);
+      var col = new Float32Array(count * 3);
+      var sz  = new Float32Array(count);
+      var sd  = new Float32Array(count);
+
+      // Jewel-tone saturated galaxy palette for Light Mode vs Luminous Starlight for Dark Mode
+      var palLight = [
+        [0.01, 0.52, 0.78], // Ocean Sky
+        [0.02, 0.71, 0.83], // Cyan
+        [0.05, 0.58, 0.53], // Emerald Teal
+        [0.31, 0.27, 0.90], // Indigo Sapphire
+        [0.49, 0.23, 0.93], // Amethyst Violet
+        [0.85, 0.47, 0.02], // Warm Gold Core
+        [0.86, 0.15, 0.47]  // Rose Nebula
+      ];
+      var palDark = [
+        [0.49, 0.83, 0.99], // Bright Sky
+        [0.13, 0.83, 0.93], // Electric Cyan
+        [0.37, 0.92, 0.83], // Mint Teal
+        [0.65, 0.71, 0.99], // Periwinkle
+        [0.75, 0.52, 0.99], // Lavender Glow
+        [0.99, 0.90, 0.54], // Gold Starlight
+        [1.00, 1.00, 1.00]  // Pure White Core
+      ];
+      var pal = darkMode ? palDark : palLight;
+      var arms = 4;
+
+      for (var i = 0; i < count; i++) {
+        var isHalo = Math.random() < 0.18;
+        var isCore = !isHalo && Math.random() < 0.20;
+        var r, angle, y, x, z, cPick;
+
+        if (isCore) {
+          // Dense glowing galactic bulge
+          r = Math.pow(Math.random(), 1.8) * 0.34;
+          angle = Math.random() * Math.PI * 2;
+          x = Math.cos(angle) * r;
+          z = Math.sin(angle) * r;
+          y = (Math.random() - 0.5) * 0.16 * (1.0 - r * 1.6);
+          cPick = pal[Math.random() < 0.55 ? 5 : 0];
+          sz[i] = 1.8 + Math.random() * 4.2;
+        } else if (isHalo) {
+          // Deep outer starfield halo
+          var hr = 0.65 + Math.random() * 1.45;
+          var theta = Math.random() * Math.PI * 2;
+          var phi = Math.acos(2 * Math.random() - 1);
+          x = hr * Math.sin(phi) * Math.cos(theta);
+          y = hr * Math.cos(phi) * 0.65;
+          z = hr * Math.sin(phi) * Math.sin(theta);
+          cPick = pal[i % pal.length];
+          sz[i] = 1.2 + Math.random() * 2.6;
+        } else {
+          // Logarithmic 4-arm swirling spiral disk
+          r = 0.12 + Math.pow(Math.random(), 0.78) * 1.42;
+          var armIdx = i % arms;
+          var armAngle = (armIdx / arms) * Math.PI * 2;
+          var spin = r * 3.15;
+          var scatter = (Math.random() - 0.5) * (0.28 + r * 0.28);
+          angle = armAngle + spin + scatter;
+          x = Math.cos(angle) * r + (Math.random() - 0.5) * 0.08 * r;
+          z = Math.sin(angle) * r + (Math.random() - 0.5) * 0.08 * r;
+          y = (Math.random() - 0.5) * (0.14 / (0.35 + r));
+          cPick = pal[(armIdx + (Math.random() < 0.25 ? 4 : 0)) % pal.length];
+          sz[i] = (1.5 + Math.random() * 3.8) * (1.18 - r * 0.28);
+        }
+
+        pos[i * 3]     = x;
+        pos[i * 3 + 1] = y;
+        pos[i * 3 + 2] = z;
+        col[i * 3]     = cPick[0];
+        col[i * 3 + 1] = cPick[1];
+        col[i * 3 + 2] = cPick[2];
+        sd[i]          = Math.random() * 6.28318;
+      }
+      return { pos: pos, col: col, sz: sz, sd: sd, count: count };
+    }
+
+    // Attempt GPU WebGL Spiral Galaxy first
+    var gl = null;
+    try {
+      gl = cv.getContext('webgl', { alpha: true, antialias: true, powerPreference: 'high-performance' })
+        || cv.getContext('experimental-webgl', { alpha: true, antialias: true });
+    } catch (_) { gl = null; }
+
+    if (gl) {
+      var vsSrc = [
+        'attribute vec3 aPos;',
+        'attribute vec3 aColor;',
+        'attribute float aSize;',
+        'attribute float aSeed;',
+        'uniform float uTime;',
+        'uniform float uWarp;',
+        'uniform float uAspect;',
+        'uniform float uDpr;',
+        'uniform vec2 uTilt;',
+        'varying vec3 vColor;',
+        'varying float vAlpha;',
+        'void main() {',
+        '  float r = length(aPos.xz);',
+        '  float ang = uTime * (0.085 + 0.12 / (0.35 + r)) + uWarp * 1.45;',
+        '  float cs = cos(ang), sn = sin(ang);',
+        '  vec3 p = vec3(aPos.x * cs - aPos.z * sn, aPos.y, aPos.x * sn + aPos.z * cs);',
+        '  // Galactic inclination tilt (~34 deg) + subtle pointer parallax',
+        '  float tx = 0.56 + uTilt.y;',
+        '  float ty = uTilt.x;',
+        '  float cx = cos(tx), sx = sin(tx);',
+        '  p = vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);',
+        '  float cy = cos(ty), sy = sin(ty);',
+        '  p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);',
+        '  // Camera perspective projection',
+        '  float camZ = 2.45 - uWarp * 0.75;',
+        '  float dz = max(0.35, camZ - p.z);',
+        '  float scale = 1.38 / dz;',
+        '  gl_Position = vec4((p.x * scale) / uAspect, p.y * scale, (p.z * 0.25), 1.0);',
+        '  float twinkle = 0.74 + 0.26 * sin(uTime * 2.2 + aSeed);',
+        '  gl_PointSize = clamp(aSize * scale * uDpr * (1.0 + uWarp * 0.55), 1.2, 22.0);',
+        '  vColor = aColor;',
+        '  vAlpha = clamp((1.35 - dz * 0.34) * twinkle, 0.14, 0.95);',
+        '}'
+      ].join('\n');
+
+      var fsSrc = [
+        'precision mediump float;',
+        'uniform float uIsDark;',
+        'varying vec3 vColor;',
+        'varying float vAlpha;',
+        'void main() {',
+        '  vec2 uv = gl_PointCoord - vec2(0.5);',
+        '  float d = length(uv);',
+        '  if (d > 0.5) discard;',
+        '  float core = smoothstep(0.5, 0.04, d);',
+        '  float glow = pow(core, 1.85);',
+        '  vec3 finalCol = mix(vColor, vec3(1.0), pow(core, 4.0) * (uIsDark > 0.5 ? 0.65 : 0.35));',
+        '  float a = glow * vAlpha * (uIsDark > 0.5 ? 0.92 : 0.72);',
+        '  gl_FragColor = vec4(finalCol, a);',
+        '}'
+      ].join('\n');
+
+      function compileShader(type, src) {
+        var sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+      }
+
+      var vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+      var fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+      var prog = null;
+      if (vs && fs) {
+        prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) prog = null;
+      }
+
+      if (prog) {
+        gl.useProgram(prog);
+        var aPos   = gl.getAttribLocation(prog, 'aPos');
+        var aColor = gl.getAttribLocation(prog, 'aColor');
+        var aSize  = gl.getAttribLocation(prog, 'aSize');
+        var aSeed  = gl.getAttribLocation(prog, 'aSeed');
+        var uTime   = gl.getUniformLocation(prog, 'uTime');
+        var uWarp   = gl.getUniformLocation(prog, 'uWarp');
+        var uAspect = gl.getUniformLocation(prog, 'uAspect');
+        var uDpr    = gl.getUniformLocation(prog, 'uDpr');
+        var uTilt   = gl.getUniformLocation(prog, 'uTilt');
+        var uIsDark = gl.getUniformLocation(prog, 'uIsDark');
+
+        var bufPos = gl.createBuffer();
+        var bufCol = gl.createBuffer();
+        var bufSz  = gl.createBuffer();
+        var bufSd  = gl.createBuffer();
+        var starCount = 0;
+        var lastDarkState = getIsDark();
+
+        function uploadTier(tIdx, darkFlag) {
+          var gData = buildGalaxyData(tiers[tIdx].glCount, darkFlag);
+          starCount = gData.count;
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufPos); gl.bufferData(gl.ARRAY_BUFFER, gData.pos, gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufCol); gl.bufferData(gl.ARRAY_BUFFER, gData.col, gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufSz);  gl.bufferData(gl.ARRAY_BUFFER, gData.sz,  gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufSd);  gl.bufferData(gl.ARRAY_BUFFER, gData.sd,  gl.STATIC_DRAW);
+          if (typeof o.onTierLabel === 'function') o.onTierLabel(tiers[tIdx].label);
+        }
+
+        uploadTier(tierIdx, lastDarkState);
+
+        function drawGL(now) {
+          requestAnimationFrame(drawGL);
+          if (paused || document.hidden) return;
+          var curDark = getIsDark();
+          if (curDark !== lastDarkState) {
+            lastDarkState = curDark;
+            uploadTier(tierIdx, curDark);
+          }
+
+          var dpr = Math.min(global.devicePixelRatio || 1, 2);
+          var w = global.innerWidth || 1024;
+          var h = global.innerHeight || 768;
+          var rw = Math.round(w * dpr), rh = Math.round(h * dpr);
+          if (cv.width !== rw || cv.height !== rh) { cv.width = rw; cv.height = rh; }
+          gl.viewport(0, 0, rw, rh);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.enable(gl.BLEND);
+          if (curDark) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+          tiltX += (targetTiltX - tiltX) * 0.05;
+          tiltY += (targetTiltY - tiltY) * 0.05;
+          warpBoost *= 0.93;
+
+          gl.useProgram(prog);
+          gl.uniform1f(uTime, (now || 0) * 0.001);
+          gl.uniform1f(uWarp, warpBoost);
+          gl.uniform1f(uAspect, w / Math.max(1, h));
+          gl.uniform1f(uDpr, dpr);
+          gl.uniform2f(uTilt, tiltX, tiltY);
+          gl.uniform1f(uIsDark, curDark ? 1.0 : 0.0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufPos); gl.enableVertexAttribArray(aPos);   gl.vertexAttribPointer(aPos,   3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufCol); gl.enableVertexAttribArray(aColor); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufSz);  gl.enableVertexAttribArray(aSize);  gl.vertexAttribPointer(aSize,  1, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufSd);  gl.enableVertexAttribArray(aSeed);  gl.vertexAttribPointer(aSeed,  1, gl.FLOAT, false, 0, 0);
+
+          gl.drawArrays(gl.POINTS, 0, starCount);
+        }
+        requestAnimationFrame(drawGL);
+
+        return {
+          setPaused: function (p) { paused = Boolean(p); },
+          triggerWarp: function () { warpBoost = 1.0; },
+          cycleTier: function () {
+            tierIdx = (tierIdx + 1) % tiers.length;
+            uploadTier(tierIdx, getIsDark());
+            var lbl = document.getElementById('gpuTierLabel');
+            if (lbl) lbl.textContent = tiers[tierIdx].label;
+          }
+        };
+      }
+    }
+
+    // Graceful 2D Spiral Galaxy Fallback (if WebGL is unavailable)
+    var ctx = cv.getContext('2d');
+    if (!ctx) return null;
+    var stars2d = [];
+    var pal2dLight = ['#0284c7', '#06b6d4', '#0d9488', '#4f46e5', '#7c3aed', '#d97706', '#db2777'];
+    var pal2dDark  = ['#7dd3fc', '#22d3ee', '#5eead4', '#a5b4fc', '#c084fc', '#fde68a', '#ffffff'];
+
+    function seed2d(cnt) {
+      stars2d = [];
       for (var i = 0; i < cnt; i++) {
-        stars.push({
-          x: (Math.random() - 0.5) * 2.2,
-          y: (Math.random() - 0.5) * 2.2,
-          z: 0.12 + Math.random() * 0.88,
-          r: 1.0 + Math.random() * 3.1,
-          soft: Math.random() < 0.34,
-          cIdx: i % paletteLight.length,
+        var arm = i % 4;
+        var r = 0.06 + Math.pow(Math.random(), 0.82) * 1.15;
+        stars2d.push({
+          r: r,
+          a: (arm / 4) * Math.PI * 2 + r * 3.1 + (Math.random() - 0.5) * (0.34 + r * 0.25),
+          y: (Math.random() - 0.5) * 0.14,
+          rad: 0.9 + Math.random() * 2.5,
+          cIdx: (arm + (Math.random() < 0.3 ? 4 : 0)) % pal2dLight.length,
           tw: Math.random() * Math.PI * 2
         });
       }
     }
-    seed(tiers[0].count);
+    seed2d(tiers[0].c2dCount);
     if (typeof o.onTierLabel === 'function') o.onTierLabel(tiers[0].label);
 
-    function draw(now) {
-      requestAnimationFrame(draw);
+    function draw2d(now) {
+      requestAnimationFrame(draw2d);
       if (paused || document.hidden) return;
       var dpr = Math.min(global.devicePixelRatio || 1, 2);
-      var w = global.innerWidth || 1024;
-      var h = global.innerHeight || 768;
+      var w = global.innerWidth || 1024, h = global.innerHeight || 768;
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-        cv.width = Math.round(w * dpr);
-        cv.height = Math.round(h * dpr);
+        cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
       var t = (now || 0) * 0.001;
-      var sp = 0.00036 + warpBoost * 0.014;
-      warpBoost *= 0.92;
-      var cx = w * 0.5;
-      var cy = h * 0.5;
-      var sc = Math.max(w, h) * 0.56;
-      var isDark = typeof o.getIsDark === 'function' ? Boolean(o.getIsDark()) : (document.documentElement.getAttribute('data-theme') === 'dark');
-      var pal = isDark ? paletteDark : paletteLight;
+      warpBoost *= 0.93;
+      var isDark = getIsDark();
+      var pal = isDark ? pal2dDark : pal2dLight;
+      var cx = w * 0.5, cy = h * 0.5, sc = Math.min(w, h) * 0.58;
 
-      for (var i = 0; i < stars.length; i++) {
-        var s = stars[i];
-        s.z -= sp;
-        if (s.z <= 0.06) {
-          s.z = 1.0;
-          s.x = (Math.random() - 0.5) * 2.2;
-          s.y = (Math.random() - 0.5) * 2.2;
-        }
-        var px = cx + (s.x / s.z) * sc;
-        var py = cy + (s.y / s.z) * sc;
-        if (px < -24 || px > w + 24 || py < -24 || py > h + 24) continue;
-        var rad = Math.max(0.8, (s.r / s.z) * 0.56);
-        var twinkle = 0.72 + 0.28 * Math.sin(t * 1.8 + s.tw);
-        var alpha = Math.min(isDark ? 0.66 : 0.42, (1.0 - s.z * 0.82) * twinkle * (s.soft ? 0.48 : 0.76));
+      // Soft Galactic Nebula Core Glow
+      var coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, sc * 0.72);
+      coreGrad.addColorStop(0, isDark ? 'rgba(56,189,248,0.22)' : 'rgba(6,182,212,0.14)');
+      coreGrad.addColorStop(0.45, isDark ? 'rgba(139,92,246,0.10)' : 'rgba(99,102,241,0.07)');
+      coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath(); ctx.arc(cx, cy, sc * 0.72, 0, Math.PI * 2); ctx.fill();
+
+      for (var i = 0; i < stars2d.length; i++) {
+        var s = stars2d[i];
+        var ang = s.a + t * (0.09 + 0.10 / (0.35 + s.r)) + warpBoost * 1.4;
+        var gx = Math.cos(ang) * s.r;
+        var gz = Math.sin(ang) * s.r;
+        var py = cy + (gz * 0.54 + s.y) * sc;
+        var px = cx + gx * sc;
+        var persp = 1.0 + gz * 0.25;
+        var twinkle = 0.72 + 0.28 * Math.sin(t * 2.1 + s.tw);
         ctx.fillStyle = pal[s.cIdx];
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = Math.max(0.12, Math.min(isDark ? 0.85 : 0.62, (0.78 - s.r * 0.32) * twinkle));
         ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.arc(px, py, Math.max(0.7, s.rad * persp), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
-    requestAnimationFrame(draw);
+    requestAnimationFrame(draw2d);
 
     return {
       setPaused: function (p) { paused = Boolean(p); },
-      triggerWarp: function () { warpBoost = 1; },
+      triggerWarp: function () { warpBoost = 1.0; },
       cycleTier: function () {
         tierIdx = (tierIdx + 1) % tiers.length;
-        seed(tiers[tierIdx].count);
+        seed2d(tiers[tierIdx].c2dCount);
         if (typeof o.onTierLabel === 'function') o.onTierLabel(tiers[tierIdx].label);
         var lbl = document.getElementById('gpuTierLabel');
         if (lbl) lbl.textContent = tiers[tierIdx].label;
