@@ -8,22 +8,22 @@
   Project: organ cloud 2.0 — Admin Mission Control (learn.coerj.com/admin.html)
   File   : admin.html (Modular Set Admin — Embedded Pearl White & Ultra-Clear
            Crystal Liquid Glass CSS • v2027.252 Zero-Babel ES Module)
-  Modules:
-    1. Embedded CSS      (Pearl White + Crystal Liquid Glass + ARC Dock Styles)
-    2. admin-helpers.js  (CNEU, 5-Step Telemetry, QR PNG, CSV/R2R, 404-Free Links)
-    3. admin-cloud.js    (Firebase Admin Auth, 6-Channel Firestore, Worker & 1-Read)
-    4. admin-tabs.js     (UI Primitives, ARC Dock, Cert/CNEU, Live, Cloud, Inspector)
-    5. admin.html        (Shell, Login Gate, Users/Heatmap, Onsite, Courses/40-Q KPI)
-  ============================================================================
--->
-<html lang="th" data-theme="light">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#eef4fa" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Admin Mission Control — organ cloud 2.0 (v2027.252 • Pearl White Crystal Glass)</title>
+  <title>Admin Mission Control — organ cloud 2.0 (v2027.254 • Pearl White Crystal Glass)</title>
+
+  <!-- 0. ESM Import Map (Required for Pure ES Module React, Lucide & Firebase 11) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "https://esm.sh/react@18.2.0",
+      "react-dom": "https://esm.sh/react-dom@18.2.0",
+      "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+      "lucide-react": "https://esm.sh/lucide-react@0.344.0?external=react",
+      "firebase/app": "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js",
+      "firebase/auth": "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js",
+      "firebase/firestore": "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+    }
+  }
+  </script>
 
   <!-- 1. Instant Theme Sync (Zero-Flash Boot) -->
   <script>
@@ -442,21 +442,78 @@
     @keyframes ocScreenSilkyIn { 0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.994); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
     @keyframes ocStepSilkyIn { 0% { opacity: 0; transform: translate3d(0, 8px, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
     @keyframes adminSpin { to { transform: rotate(360deg); } }
+    #rjmFab, .rjm-fab { z-index: 125 !important; }
+    #rjmModal, .rjm-modal { z-index: 185 !important; }
     @media (prefers-reduced-motion: reduce) { .oc-screen-enter, .oc-step-enter, .scroll-orb, .admin-arc-land-ripple.is-pulsing, .sw-spark-dot { animation: none !important; } }
   </style>
+  <!-- 4. Ordered Modular Scripts (Data -> Helpers -> Cloud -> UI/Tabs -> Sound FX & AI Master) -->
+  <script src="./data.js?v=2027253"></script>
+  <script src="./learning-curriculum-20.js?v=2027253"></script>
+  <script src="./learning-exam-bank.js?v=2027253"></script>
+  <script src="./admin-helpers.js?v=2027253"></script>
+  <script src="./admin-cloud.js?v=2027253"></script>
+  <script src="./admin-tabs.js?v=2027253"></script>
+  <script src="./keynote-sound-fx.js?v=2027253" defer></script>
+  <script src="./clinical-mentor-master.js?v=2027253" defer></script>
 
-  <!-- 3. ESM Import Map (React 18, Lucide Icons, Firebase 11 • Zero-Babel Native ES Module) -->
-  <script type="importmap">
-  {
-    "imports": {
-      "react": "https://esm.sh/react@18.2.0",
-      "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
-      "lucide-react": "https://esm.sh/lucide-react@0.344.0?external=react",
-      "firebase/app": "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js",
-      "firebase/auth": "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js",
-      "firebase/firestore": "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
-    }
-  }
+  <!-- Global Tactile Press Feedback, Button Click & Tab Transition Sound FX -->
+  <script>
+    (function () {
+      var sfxCtx = null;
+      function playTap(freq) {
+        try {
+          var fx = window.RJCLOUD_SOUND_FX || window.RJKeynoteSoundFX;
+          if (fx && typeof fx.playTap === 'function') { fx.playTap(); return; }
+          if (fx && typeof fx.playClick === 'function') { fx.playClick(); return; }
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!sfxCtx) sfxCtx = new AC();
+          if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(function () {});
+          var t0 = sfxCtx.currentTime + 0.004, osc = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+          var f0 = Number(freq) || 640;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f0, t0);
+          osc.frequency.exponentialRampToValueAtTime(f0 * 1.24, t0 + 0.065);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.026, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+          osc.connect(g); g.connect(sfxCtx.destination);
+          osc.start(t0); osc.stop(t0 + 0.12);
+        } catch (_) {}
+      }
+      function playTabSwitch() {
+        try {
+          var fx = window.RJCLOUD_SOUND_FX || window.RJKeynoteSoundFX;
+          if (fx && typeof fx.playTransition === 'function') { fx.playTransition(); return; }
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!sfxCtx) sfxCtx = new AC();
+          if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(function () {});
+          var baseT = sfxCtx.currentTime + 0.005;
+          [523.25, 783.99].forEach(function (hz, idx) {
+            var osc = sfxCtx.createOscillator(), g = sfxCtx.createGain(), st = baseT + idx * 0.055;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(hz, st);
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.linearRampToValueAtTime(0.02, st + 0.014);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + 0.20);
+            osc.connect(g); g.connect(sfxCtx.destination);
+            osc.start(st); osc.stop(st + 0.22);
+          });
+        } catch (_) {}
+      }
+      window.__RJ_ADMIN_PLAY_TAB_SFX = playTabSwitch;
+
+      document.addEventListener('pointerdown', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('.neu-btn, .rjc2-pill-btn, .btn-peach-ambient, button.spatial-soft, a.spatial-soft, .sparkle-switch, .admin-arc-btn') : null;
+        if (!el || el.disabled) return;
+        playTap(el.classList.contains('rjc2-pill-btn') ? 720 : 620);
+        el.classList.add('is-tapping');
+        var rel = function () { setTimeout(function () { el.classList.remove('is-tapping'); }, 110); };
+        window.addEventListener('pointerup', rel, { once: true });
+        window.addEventListener('pointercancel', rel, { once: true });
+      }, { passive: true });
+    })();
   </script>
 </head>
 <body>
@@ -472,29 +529,9 @@
     <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eef4fa;color:#0f172a;font-family:-apple-system,'SF Pro Text','Inter','Anuphan',sans-serif;gap:14px;padding:24px;text-align:center;">
       <div style="width:46px;height:46px;border:3px solid rgba(2,132,199,0.20);border-top-color:#0284c7;border-right-color:#14b8a6;border-radius:9999px;animation:adminSpin 0.85s linear infinite;"></div>
       <div style="font-weight:600;font-size:17px;">กำลังเปิดศูนย์ควบคุม Admin Mission Control (organ cloud 2.0)...</div>
-      <div style="font-size:12px;color:#52647a;">Pearl White &amp; Ultra-Clear Crystal Liquid Glass • v2027.252</div>
+      <div style="font-size:12px;color:#52647a;">Pearl White &amp; Ultra-Clear Crystal Liquid Glass • v2027.254</div>
     </div>
   </div>
-
-  <!-- 4. Ordered Modular Scripts (Data -> Helpers -> Cloud -> UI/Tabs) -->
-  <script src="./data.js?v=2027243"></script>
-  <script src="./learning-curriculum-20.js?v=2027243"></script>
-  <script src="./learning-exam-bank.js?v=2027243"></script>
-  <script src="./admin-helpers.js?v=2027243"></script>
-  <script src="./admin-cloud.js?v=2027243"></script>
-  <script src="./admin-tabs.js?v=2027243"></script>
-
-  <!-- Global Tactile Press Feedback & Error Guard -->
-  <script>
-    document.addEventListener('pointerdown', function (e) {
-      var el = e.target && e.target.closest ? e.target.closest('.neu-btn, .rjc2-pill-btn, .btn-peach-ambient, button.spatial-soft, a.spatial-soft') : null;
-      if (!el || el.disabled) return;
-      el.classList.add('is-tapping');
-      var rel = function () { setTimeout(function () { el.classList.remove('is-tapping'); }, 110); };
-      window.addEventListener('pointerup', rel, { once: true });
-      window.addEventListener('pointercancel', rel, { once: true });
-    });
-  </script>
 
   <!-- 5. Main Admin Application (Pure ES Module React • No Babel Required) -->
   <script type="module">
@@ -512,10 +549,10 @@
 
     if (!H || !CLOUD || !TABS) {
       document.getElementById('admin-root').innerHTML =
-        '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:sans-serif;text-align:center;">' +
-        '<div style="max-width:480px;background:#fff;padding:24px;border-radius:24px;box-shadow:0 16px 36px rgba(0,0,0,0.1);">' +
-        '<h2 style="margin:0 0 8px;color:#0f766e;">Modular Admin Ready (v2027.243)</h2>' +
-        '<p style="font-size:13px;color:#475569;margin:0;">กรุณาวางไฟล์ทั้ง 5 ไฟล์คู่กันบน <b>learn.coerj.com</b>: admin.html, admin-theme.css, admin-helpers.js, admin-cloud.js, admin-tabs.js</p></div></div>';
+        '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:center;">' +
+        '<div style="max-width:480px;background:rgba(255,255,255,0.82);border:1.25px solid rgba(14,116,144,0.18);padding:26px;border-radius:26px;box-shadow:0 16px 36px rgba(14,52,88,0.14);">' +
+        '<h2 style="margin:0 0 8px;color:#0284c7;font-weight:600;">Modular Admin Ready (v2027.254)</h2>' +
+        '<p style="font-size:13px;color:#334155;line-height:1.6;margin:0;">อัปโหลดไฟล์ <b>admin.html</b> คู่กับ <code>admin-helpers.js</code>, <code>admin-cloud.js</code> และ <code>admin-tabs.js</code> บน <b>learn.coerj.com</b> เพื่อเปิดใช้งานครบทั้ง 7 แท็บค่ะ</p></div></div>';
     } else {
       CLOUD.bindFirebase({ initializeApp, getApps, getApp, getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, getFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot });
       const UI = TABS.createComponents(React, LucideIcons);
@@ -539,7 +576,11 @@
         const [loginBusy, setLoginBusy] = useState(false);
 
         const [activeTab, setActiveTab] = useState('users');
-        const goTab = useCallback((t) => { setActiveTab(t); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {} }, []);
+        const goTab = useCallback((t) => {
+          setActiveTab(t);
+          if (typeof window.__RJ_ADMIN_PLAY_TAB_SFX === 'function') window.__RJ_ADMIN_PLAY_TAB_SFX();
+          try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
+        }, []);
         const [certSubTab, setCertSubTab] = useState('cneu');
         const [certPreviewProf, setCertPreviewProf] = useState('พยาบาล');
         const [reportMode, setReportMode] = useState('nurse_cneu');
@@ -812,6 +853,14 @@
                 navItems.map(item => h('button', { key: item.id, type: 'button', onClick: () => goTab(item.id), className: 'neu-btn px-3.5 py-2 text-xs font-display font-bold ' + (activeTab === item.id ? 'is-pressed' : '') }, h(Icon, { name: item.icon, size: 14 }), ' ', item.label))
               ),
               h('div', { className: 'flex items-center gap-2 shrink-0' },
+                h('button', {
+                  type: 'button',
+                  onClick: () => {
+                    if (window.RJCLOUD_MENTOR_MASTER && typeof window.RJCLOUD_MENTOR_MASTER.open === 'function') window.RJCLOUD_MENTOR_MASTER.open('mentor');
+                    else showToast('กำลังเปิดพี่เลี้ยง AI Master Ultra 7.0 ค่ะ', 'info');
+                  },
+                  className: 'neu-btn px-3 py-2 text-xs font-bold text-accent-adaptive hidden sm:inline-flex'
+                }, '✦ AI Master'),
                 h(ThemeToggleButton, { theme, onToggle: toggleTheme }),
                 h('button', { type: 'button', onClick: handleLogout, className: 'neu-btn px-3.5 py-2 text-xs font-bold text-rose-adaptive' }, h(Icon, { name: 'LogOut', size: 14 }), h('span', { className: 'hidden sm:inline' }, ' ออก'))
               )
