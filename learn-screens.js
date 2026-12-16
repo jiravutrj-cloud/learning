@@ -836,6 +836,15 @@
       state.otpResendSec = Math.max(0, state.otpResendSec - 1);
       var btn = document.getElementById('btnResendOtp');
       if (btn) {
+        btn.disabled = state.otpResendSec > 0 || state.otpBusy;
+        btn.textContent = state.otpResendSec > 0
+          ? (state.lang === 'en' ? ('Resend (' + state.otpResendSec + 's)') : ('ส่งรหัสใหม่ (' + state.otpResendSec + ' วิ)'))
+          : (state.lang === 'en' ? 'Resend OTP' : 'ส่งรหัส OTP ใหม่');
+      }
+      if (state.otpResendSec <= 0) clearInterval(otpResendTimer);
+    }, 1000);
+  }
+
   var lastRenderedScreen = '';
 
   function renderApp() {
