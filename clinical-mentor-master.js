@@ -5,25 +5,18 @@
  * All Rights Reserved.
  *
  * Project: organ cloud 2.0 — AI Master Ultra 7.0 (Frameless Living Water Slime)
- * File   : clinical-mentor-master.js (Production Unified Edition • v2027.273)
+ * File   : clinical-mentor-master.js (Production Unified Edition • v2027.275)
  * Export : window.RJCLOUD_MENTOR_MASTER (aliases: RJMentorMaster, ClinicalMentorMaster)
  *
- * Production Upgrades (v2027.273):
- *   1. Unified Single Assistant + Legacy Mentor Auto-Suppressor:
- *      - Automatically hides the legacy blue "พี่เลี้ยง & ถาม AI" button/panel
- *        from learning-core.js so only the frameless draggable Water Slime exists.
- *   2. Built-in 10-Step Learner Navigation Guide Tab (`🧭 นำทาง`):
- *      - Auto-detects live learner progress (Steps 1–10) from saved session,
- *        shows what to do + quick tips, plays 24kHz Sulafat audio per step,
- *        and provides 1-tap navigation to Pre-test, 20 Modules, 3D AI Skill Lab,
- *        Post-test, and QR Certificate/A4 Letter.
- *   3. Pure Crystal Water Slime (Frameless & Free 2D Draggable):
- *      - Zero rainbow ribbon & zero mouth oval; expressive Rimuru eyes,
- *        internal rising bubbles, Great Sage mandala, puddle sleep melt,
- *        petting hearts & double-tap 5-orb Liquid Mitosis.
- *   4. Frameless Liquid-Bubble Chat & Complete 5-Tab Ultra 7.0 Co-Pilot:
- *      - `🧭 นำทาง`, `💧 Mentor` (24kHz + Mic + Auto-Navigate), `🩺 ER/ICU`,
- *        `⏱️ CIT`, and `📞 SBAR` (Zero-PII).
+ * Production Upgrades (v2027.275):
+ *   1. True Frameless Liquid-Mist Chat UI:
+ *      - Zero hard borders on all chat bubbles, tabs, input bars & cards;
+ *        uses soft ambient luminous water-mist backdrop with crisp text contrast.
+ *   2. Ambient Light SVG Microphone Icon:
+ *      - Replaces legacy mic emoji with a sleek minimalist SVG microphone
+ *        wrapped in a breathing multi-hue ambient aura & live listening ripples.
+ *   3. Unified "ผู้ช่วย AI น้องน้ำ" Identity + 10-Step Learner Navigation Guide:
+ *      - Automatically suppresses the legacy blue widget from learning-core.js.
  * ============================================================================
  */
 (function (global) {
@@ -33,7 +26,7 @@
   global.__RJ_AI_MASTER_SLIME_V273 = true;
   global.__RJ_AI_MASTER_SLIME_V272 = true; // Compatible with index.html watchdog
 
-  var VERSION = '2027.273-water-slime-unified-10step-guide';
+  var VERSION = '2027.275-water-slime-frameless-ambient-mic';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var POS_STORAGE_KEY = 'rjcloud_slime_pos_v1';
   var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -116,16 +109,16 @@
     },
     {
       n: 6,
-      shortTH: 'พี่เลี้ยง AI & เอกสาร PDF',
-      shortEN: 'AI Mentor & PDF',
-      titleTH: 'ใช้พี่เลี้ยงน้องน้ำ AI, คู่มือ ICU & สไลด์ PDF',
-      titleEN: 'Use AI Master Water Co-Pilot & PDF Slides',
-      doTH: 'ระหว่างเรียนสามารถสลับมาแท็บ “💧 Mentor” ถามข้อสงสัยคลินิก, เปิดสไลด์ PDF ประกอบบทเรียน หรือใช้เครื่องคำนวณ “🩺 ER/ICU”, “⏱️ CIT” และ “📞 SBAR” ได้ทันทีค่ะ',
-      doEN: 'Switch to the “💧 Mentor” tab for clinical Q&A, open lesson PDF slides, or use the “🩺 ER/ICU”, “⏱️ CIT”, and “📞 SBAR” bedside tools.',
+      shortTH: 'ผู้ช่วย AI & เอกสาร PDF',
+      shortEN: 'AI Assistant & PDF',
+      titleTH: 'ใช้ผู้ช่วย AI น้องน้ำ, คู่มือ ICU & สไลด์ PDF',
+      titleEN: 'Use Nong Nam AI Assistant & PDF Slides',
+      doTH: 'ระหว่างเรียนสามารถสลับมาแท็บ “💧 ถาม AI” ถามข้อสงสัยคลินิก, เปิดสไลด์ PDF ประกอบบทเรียน หรือใช้เครื่องคำนวณ “🩺 ER/ICU”, “⏱️ CIT” และ “📞 SBAR” ได้ทันทีค่ะ',
+      doEN: 'Switch to the “💧 Ask AI” tab for clinical Q&A, open lesson PDF slides, or use the “🩺 ER/ICU”, “⏱️ CIT”, and “📞 SBAR” bedside tools.',
       tipTH: 'ลากย้ายตัวน้องน้ำไปวางมุมไหนของจอก็ได้เพื่อไม่ให้บังวิดีโอ และกดดับเบิลคลิกที่น้องเพื่อดูท่าแตกตัวเป็นหยดน้ำ 5 ลูกค่ะ',
       tipEN: 'Drag the water slime anywhere on screen so it never covers your video, and double-tap it for a playful 5-orb liquid split!',
-      actionLabelTH: 'เปิดแท็บถาม AI Master →',
-      actionLabelEN: 'Open AI Mentor Tab →',
+      actionLabelTH: 'เปิดแท็บถามผู้ช่วย AI →',
+      actionLabelEN: 'Open AI Assistant Tab →',
       navAction: 'tab_mentor'
     },
     {
@@ -203,381 +196,7 @@
   ];
 
   // ==========================================================================
-  // 2. UNIFIED STATE & SOFT-BODY FLUID PHYSICS
-  // ==========================================================================
-  var nodes = [];
-  for (var n = 0; n < NODE_COUNT; n++) nodes.push({ rOff: 0, rVel: 0 });
-
-  var internalBubbles = [];
-  for (var ib = 0; ib < 8; ib++) {
-    internalBubbles.push({
-      ox: (Math.random() - 0.5) * 1.1,
-      oy: (Math.random() - 0.5) * 1.1,
-      r: 1.2 + Math.random() * 2.2,
-      spd: 0.24 + Math.random() * 0.34,
-      wob: Math.random() * Math.PI * 2
-    });
-  }
-
-  var sparkles = [];
-  for (var sp = 0; sp < 6; sp++) {
-    sparkles.push({
-      angle: (sp / 6) * Math.PI * 2,
-      dist: 0.34 + (sp % 3) * 0.045,
-      size: 3.6 + (sp % 3) * 1.9,
-      speed: (0.44 + sp * 0.08) * (sp % 2 === 0 ? 1 : -1),
-      phase: sp * 1.18
-    });
-  }
-
-  var waterBeads = [];
-  var floorRipples = [];
-  var dripPhase = 0;
-
-  function detectDefaultTab() {
-    try {
-      var p = String((global.location && global.location.pathname) || '').toLowerCase();
-      var h = String((global.location && global.location.hostname) || '').toLowerCase();
-      if (p.indexOf('website') !== -1 || p.indexOf('aiskilllab') !== -1 || p.indexOf('admin') !== -1 || p.indexOf('verify') !== -1 || p.indexOf('executive') !== -1) {
-        return 'mentor';
-      }
-      if (h.indexOf('learn.') !== -1 || p.indexOf('index') !== -1 || p === '/' || p === '') {
-        return 'guide';
-      }
-    } catch (_) {}
-    return 'guide';
-  }
-
-  var state = {
-    open: false,
-    tab: detectDefaultTab(), // 'guide' | 'mentor' | 'tools' | 'cit' | 'sbar'
-    guideStepView: 1,        // Currently viewed step in 10-step guide (1..10)
-    lang: 'th',
-    busy: false,
-    speaking: false,
-    listening: false,
-    soundOn: true,
-    history: [],
-    anatomyCtx: null,
-    skillLabCtx: null,
-    // Position on viewport (draggable anywhere!)
-    posX: 10,
-    posY: 10,
-    // Living Water Slime Physics & Autonomous Emotion
-    mood: 'happy',
-    aiOverrideMood: null,
-    nextAutoMoodAt: 5.5,
-    squish: 0, squishVel: 0,
-    hopY: 0, hopVel: 0,
-    meltAmount: 0,
-    spinAngle: 0, spinVel: 0,
-    blush: 0,
-    mitosisActive: false,
-    mitosisPhase: 0,
-    mitosisProgress: 0,
-    // Drag-to-move fluid inertia
-    dragging: false,
-    dragMoved: 0,
-    dragOffsetX: 0,
-    dragOffsetY: 0,
-    dragStartX: 0,
-    dragStartY: 0,
-    moveVelX: 0,
-    moveVelY: 0,
-    petScore: 0,
-    lastPetX: 0,
-    lastTapTs: 0,
-    lookX: 0, lookY: 0,
-    targetLookX: 0, targetLookY: 0,
-    hovering: false,
-    blinkTimer: 0,
-    blinking: false,
-    sleepBubblePhase: 0,
-    // ER/ICU Calculator State
-    calcSex: 'male',
-    calcHeight: 168,
-    calcUrine: 180,
-    calcNa: 144,
-    bdChecks: {},
-    // CIT Timer State
-    citStartTs: 0,
-    citRunning: false,
-    // SBAR Zero-PII State
-    sbar: {
-      ageSex: 'ชาย 32 ปี',
-      dx: 'Severe TBI (SAH)',
-      gcs: 'GCS E1V1M1 (3T), Pupils 5mm fixed',
-      abo: 'O+',
-      vitals: 'BP 110/68 (MAP 82), NE 0.08, Temp 36.6°C',
-      labs: 'Cr 0.9, Na 146, UO 150 mL/hr, Serology pending'
-    }
-  };
-
-  var voiceAudio = null;
-  var voiceToken = 0;
-  var speechRec = null;
-  var citInterval = null;
-  var sfxCtx = null;
-  var toastTimer = null;
-  var whisperTimer = null;
-
-  try { voiceAudio = new Audio(); voiceAudio.playsInline = true; } catch (_) {}
-
-  function getWorkerUrl() {
-    var cfg = global.RJCLOUD_CONFIG || {};
-    return String(cfg.gatewayUrl || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-  }
-
-  function isDarkTheme() {
-    try { return document.documentElement.getAttribute('data-theme') === 'dark'; }
-    catch (_) { return false; }
-  }
-
-  function detectLang() {
-    try {
-      var dl = String(document.documentElement.getAttribute('lang') || '').toLowerCase();
-      if (dl === 'en' || dl === 'th') return dl;
-      var sv = String(localStorage.getItem('rjcloud_lang_v2') || '').toLowerCase();
-      if (sv === 'en' || sv === 'th') return sv;
-    } catch (_) {}
-    return 'th';
-  }
-
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  function copyTextSafe(text) {
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = String(text || '');
-      ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;opacity:0;';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  // ==========================================================================
-  // 3. LIVE LEARNER PROGRESS DETECTOR (AUTO-COMPUTES STEP 1..10)
-  // ==========================================================================
-  function getLearnerSnapshot() {
-    var u = null;
-    try {
-      var raw = localStorage.getItem('rjcloud_user_v2');
-      if (raw) u = JSON.parse(raw);
-      if (!u) {
-        var leg = localStorage.getItem('rjcloud_organ_state_v2027');
-        if (leg) {
-          var p = JSON.parse(leg);
-          u = (p && p.user) ? p.user : p;
-        }
-      }
-    } catch (_) {}
-
-    if (!u || (!u.license && !u.name && !u.id)) {
-      return { signedIn: false, currentStep: 1, license: '', name: '', studyPct: 0, user: null };
-    }
-
-    var doneArr = Array.isArray(u.completedLessons) ? u.completedLessons : [];
-    var isExempt = Boolean(u.studyHoursExempt || u.isExemptHours || u.onsiteExempt || u.userType === 'เทียบโอน');
-    var studyPct = isExempt ? 100 : Math.min(100, Math.round((doneArr.length / 20) * 100));
-    var preDone = Boolean(u.pretest && u.pretest !== '-');
-    var studyDone = Boolean(isExempt || studyPct >= 80);
-    var labDone = Boolean(u.skillLabPassed);
-    var postPct = Number(u.posttestPercent || 0);
-    if (!postPct && typeof u.posttest === 'string' && u.posttest.indexOf('/') !== -1) {
-      var pts = u.posttest.split('/');
-      if (parseFloat(pts[1]) > 0) postPct = Math.round((parseFloat(pts[0]) / parseFloat(pts[1])) * 100);
-    }
-    var postDone = Boolean(u.passed || postPct >= 80);
-    var csatDone = Boolean(Number(u.satisfactionScore || 0) >= 1);
-    var certDone = Boolean(u.certificateClaimed || u.certificateCode);
-
-    var curStep = 3;
-    if (!preDone) curStep = 3;
-    else if (!studyDone) curStep = (doneArr.length === 0 ? 4 : 5);
-    else if (!labDone) curStep = 7;
-    else if (!postDone) curStep = 8;
-    else if (!csatDone) curStep = 9;
-    else curStep = 10;
-
-    return {
-      signedIn: true,
-      currentStep: curStep,
-      license: String(u.license || u.id || ''),
-      name: String(u.name || ''),
-      studyPct: studyPct,
-      preDone: preDone,
-      studyDone: studyDone,
-      labDone: labDone,
-      postDone: postDone,
-      csatDone: csatDone,
-      certDone: certDone,
-      user: u
-    };
-  }
-
-  function executeGuideNavigation(actionKey) {
-    var lang = state.lang;
-    var locPath = String((global.location && global.location.pathname) || '').toLowerCase();
-    var onAcademyIndex = locPath === '/' || locPath === '' || locPath.indexOf('index.html') !== -1;
-
-    if (actionKey === 'tab_mentor') {
-      state.tab = 'mentor';
-      playWaterBloop(1.1);
-      renderLiquidChat();
-      return;
-    }
-    if (actionKey === 'skilllab') {
-      global.location.href = './aiskilllab.html?lang=' + encodeURIComponent(lang);
-      return;
-    }
-    if (actionKey === 'home') {
-      if (!onAcademyIndex) { global.location.href = './index.html?lang=' + encodeURIComponent(lang); return; }
-      var loginBtn = document.querySelector('#btnGoLoginCheck, #btnGateEnterSilent, #btnGateEnterVoice');
-      if (loginBtn) { loginBtn.click(); return; }
-    }
-    if (actionKey === 'classroom' || actionKey === 'lesson1') {
-      if (!onAcademyIndex) { global.location.href = './index.html?return=classroom&lang=' + encodeURIComponent(lang); return; }
-      global.dispatchEvent(new CustomEvent('rjcloud:mentor-navigate', { detail: { action: 'lesson', lessonId: 1 } }));
-      showMiniToast(lang === 'en' ? 'Opening 20-Module Classroom...' : 'กำลังเปิดหน้าห้องเรียน 20 บทเรียนค่ะ');
-      return;
-    }
-    if (actionKey === 'pretest' || actionKey === 'posttest' || actionKey === 'certificate') {
-      if (!onAcademyIndex) { global.location.href = './index.html?return=' + encodeURIComponent(actionKey) + '&lang=' + encodeURIComponent(lang); return; }
-      global.dispatchEvent(new CustomEvent('rjcloud:mentor-navigate', { detail: { action: actionKey } }));
-      showMiniToast(lang === 'en' ? ('Navigating to ' + actionKey + '...') : 'กำลังพาไปยังขั้นตอนที่เลือกค่ะ');
-    }
-  }
-
-  // ==========================================================================
-  // 4. LEGACY MENTOR AUTO-SUPPRESSOR (ENSURES ONLY WATER SLIME IS VISIBLE)
-  // ==========================================================================
-  function suppressLegacyMentorWidgets() {
-    try {
-      var legacySelectors = [
-        '#rjAiMasterOrb', '#rjAiMasterBackdrop',
-        '#rjGuideFab', '#rjGuidePanel', '#rjGuideModal', '#rjGuideWidget',
-        '#rjOnboardingFab', '#rjOnboardingPanel', '#rjLearnerGuideFab', '#rjLearnerGuidePanel',
-        '#rjMentorGuideFab', '#rjMentorGuidePanel', '#rjCoreGuideFab', '#rjCoreGuidePanel',
-        '.rj-guide-fab', '.rj-guide-panel', '.rj-onboarding-fab', '.rj-onboarding-panel',
-        '[data-rj-legacy-mentor]'
-      ];
-      for (var i = 0; i < legacySelectors.length; i++) {
-        document.querySelectorAll(legacySelectors[i]).forEach(function (el) {
-          if (el && el.id !== 'rjmFab' && el.id !== 'rjmLiquidChat' && el.id !== 'rjmWhisper') {
-            el.style.setProperty('display', 'none', 'important');
-            el.style.setProperty('visibility', 'hidden', 'important');
-            el.style.setProperty('pointer-events', 'none', 'important');
-          }
-        });
-      }
-
-      // Surgical check for any fixed legacy guide widget injected by learning-core.js
-      var appRoot = document.getElementById('appRoot');
-      var myFab = document.getElementById('rjmFab');
-      var myChat = document.getElementById('rjmLiquidChat');
-      var children = document.body ? document.body.children : [];
-      for (var j = 0; j < children.length; j++) {
-        var node = children[j];
-        if (!node || node === appRoot || node === myFab || node === myChat) continue;
-        var nid = String(node.id || '');
-        if (nid.indexOf('rjm') === 0 || nid === 'cosmosCanvas' || nid === 'appToast' || nid === 'learnIpModal') continue;
-        if (appRoot && node.contains && node.contains(appRoot)) continue;
-
-        var txt = String(node.textContent || '');
-        if (
-          txt.indexOf('พี่เลี้ยงนำทาง & ถาม AI') !== -1 ||
-          txt.indexOf('พี่เลี้ยง & ถาม AI') !== -1 ||
-          txt.indexOf('ระบบจำง่ายไม่ต้องกรอก') !== -1 ||
-          txt.indexOf('ขั้นปัจจุบันของฉัน') !== -1
-        ) {
-          node.style.setProperty('display', 'none', 'important');
-          node.style.setProperty('visibility', 'hidden', 'important');
-          node.style.setProperty('pointer-events', 'none', 'important');
-        }
-      }
-    } catch (_) {}
-  }
-
-  // ==========================================================================
-  // 5. CRYSTAL WATER SOUND FX (BLOOP, VORTEX SPLIT & SAGE CHIME)
-  // ==========================================================================
-  function getSfxCtx() {
-    var AC = global.AudioContext || global.webkitAudioContext;
-    if (!AC) return null;
-    if (!sfxCtx) sfxCtx = new AC();
-    if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(function () {});
-    return sfxCtx;
-  }
-
-  function playWaterBloop(pitch) {
-    if (!state.soundOn) return;
-    try {
-      var ctx = getSfxCtx(); if (!ctx) return;
-      var t0 = ctx.currentTime + 0.004;
-      var m = Number(pitch) || 1.0;
-      var osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(320 * m, t0);
-      osc.frequency.exponentialRampToValueAtTime(840 * m, t0 + 0.08);
-      osc.frequency.exponentialRampToValueAtTime(560 * m, t0 + 0.14);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.032, t0 + 0.014);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.155);
-      osc.connect(g); g.connect(ctx.destination);
-      osc.start(t0); osc.stop(t0 + 0.165);
-    } catch (_) {}
-  }
-
-  function playVortexSfx() {
-    if (!state.soundOn) return;
-    try {
-      var ctx = getSfxCtx(); if (!ctx) return;
-      var t0 = ctx.currentTime + 0.005;
-      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (hz, idx) {
-        var osc = ctx.createOscillator(), g = ctx.createGain();
-        var st = t0 + idx * 0.045;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(hz, st);
-        osc.frequency.exponentialRampToValueAtTime(hz * 1.1, st + 0.13);
-        g.gain.setValueAtTime(0.0001, st);
-        g.gain.linearRampToValueAtTime(0.022, st + 0.014);
-        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.17);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(st); osc.stop(st + 0.19);
-      });
-    } catch (_) {}
-  }
-
-  function playSageChimeSfx() {
-    if (!state.soundOn) return;
-    try {
-      var ctx = getSfxCtx(); if (!ctx) return;
-      var t0 = ctx.currentTime + 0.005;
-      [880, 1318.5].forEach(function (hz, idx) {
-        var osc = ctx.createOscillator(), g = ctx.createGain();
-        var st = t0 + idx * 0.055;
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(hz, st);
-        g.gain.setValueAtTime(0.0001, st);
-        g.gain.linearRampToValueAtTime(0.018, st + 0.018);
-        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.30);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(st); osc.stop(st + 0.32);
-      });
-    } catch (_) {}
-  }
-
-  // ==========================================================================
-  // 6. FRAMELESS LIQUID-BUBBLE & SLIME CSS (ZERO BOXES, CRYSTAL-CLEAR TEXT)
+  // 6. TRUE FRAMELESS LIQUID-MIST & AMBIENT MIC CSS (ZERO HARD BORDERS)
   // ==========================================================================
   function injectStyles() {
     if (document.getElementById('rjmSlimeUltraStyles')) return;
@@ -585,7 +204,10 @@
     st.id = 'rjmSlimeUltraStyles';
     st.textContent = [
       '@keyframes rjmWaterAuraFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }',
-      '@keyframes rjmDropRise { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.94); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }',
+      '@keyframes rjmDropRise { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.95); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }',
+      '@keyframes rjmAmbientBreathe { 0%, 100% { transform: scale(0.94); opacity: 0.62; } 50% { transform: scale(1.14); opacity: 0.95; } }',
+      '@keyframes rjmAmbientSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }',
+      '@keyframes rjmMicRipple { 0% { transform: scale(0.9); opacity: 0.85; } 100% { transform: scale(1.85); opacity: 0; } }',
 
       '#rjmEdgeAura {',
       '  position: fixed; inset: 0; z-index: 190; pointer-events: none; opacity: 0; padding: 4px;',
@@ -609,21 +231,20 @@
       '#rjmFab:active { cursor: grabbing; }',
       '#rjmSlimeCanvas { width: 100%; height: 100%; display: block; background: transparent; pointer-events: none; }',
 
+      /* Frameless Ethereal Water Whisper */
       '#rjmWhisper {',
-      '  position: fixed; z-index: 147; max-width: min(64vw, 250px); padding: 7px 14px;',
-      '  border-radius: 20px 20px 20px 6px; pointer-events: none; opacity: 0;',
-      '  background: linear-gradient(145deg, rgba(240, 251, 255, 0.88) 0%, rgba(214, 241, 255, 0.74) 100%);',
-      '  backdrop-filter: blur(22px) saturate(210%); -webkit-backdrop-filter: blur(22px) saturate(210%);',
-      '  border: 1.25px solid rgba(255, 255, 255, 0.94);',
-      '  box-shadow: 0 12px 28px -8px rgba(2, 132, 199, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.98);',
-      '  color: #082f49; font-size: 11.5px; font-weight: 600; line-height: 1.4;',
+      '  position: fixed; z-index: 147; max-width: min(64vw, 250px); padding: 8px 14px;',
+      '  border-radius: 22px 22px 22px 6px; border: none; pointer-events: none; opacity: 0;',
+      '  background: radial-gradient(ellipse at 24% 18%, rgba(255, 255, 255, 0.84) 0%, rgba(224, 245, 255, 0.62) 100%);',
+      '  backdrop-filter: blur(22px) saturate(200%); -webkit-backdrop-filter: blur(22px) saturate(200%);',
+      '  box-shadow: 0 12px 30px -10px rgba(2, 132, 199, 0.22);',
+      '  color: #082f49; font-size: 11.5px; font-weight: 600; line-height: 1.42;',
       '  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Thonburi", "Inter", "Anuphan", sans-serif;',
       '  transform: translateY(6px) scale(0.95); transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22,1,0.36,1);',
       '}',
       'html[data-theme="dark"] #rjmWhisper {',
-      '  background: linear-gradient(145deg, rgba(14, 42, 74, 0.86) 0%, rgba(7, 26, 48, 0.78) 100%);',
-      '  border-color: rgba(125, 211, 252, 0.36); color: #f0f9ff;',
-      '  box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(186, 230, 253, 0.28);',
+      '  background: radial-gradient(ellipse at 24% 18%, rgba(16, 48, 84, 0.72) 0%, rgba(7, 24, 46, 0.56) 100%);',
+      '  color: #f0f9ff; box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.68), 0 0 24px -8px rgba(56, 189, 248, 0.28);',
       '}',
       '#rjmWhisper.is-show { opacity: 1; transform: translateY(0) scale(1); }',
 
@@ -636,78 +257,72 @@
       '#rjmLiquidChat.hidden { display: none !important; }',
 
       '.rjm-float-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; pointer-events: auto; }',
+
+      /* Frameless Floating Water Chips (Zero Border) */
       '.rjm-water-chip {',
       '  display: inline-flex; align-items: center; justify-content: center; gap: 4px;',
-      '  min-height: 30px; padding: 4px 10px; border-radius: 9999px; cursor: pointer;',
-      '  background: linear-gradient(145deg, rgba(245, 252, 255, 0.88) 0%, rgba(214, 242, 255, 0.74) 100%);',
-      '  backdrop-filter: blur(22px) saturate(210%); -webkit-backdrop-filter: blur(22px) saturate(210%);',
-      '  border: 1.25px solid rgba(255, 255, 255, 0.94);',
-      '  box-shadow: 0 8px 20px -6px rgba(2, 132, 199, 0.26), inset 0 1.5px 0 rgba(255, 255, 255, 0.98);',
+      '  min-height: 30px; padding: 4px 11px; border-radius: 9999px; border: none; cursor: pointer;',
+      '  background: rgba(240, 250, 255, 0.64);',
+      '  backdrop-filter: blur(20px) saturate(200%); -webkit-backdrop-filter: blur(20px) saturate(200%);',
+      '  box-shadow: 0 6px 18px -8px rgba(2, 132, 199, 0.22);',
       '  color: #0c4a6e; font-size: 10.5px; font-weight: 700; white-space: nowrap;',
-      '  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;',
+      '  transition: transform 0.16s ease, background 0.2s ease, box-shadow 0.2s ease;',
       '}',
       'html[data-theme="dark"] .rjm-water-chip {',
-      '  background: linear-gradient(145deg, rgba(16, 46, 80, 0.84) 0%, rgba(8, 28, 52, 0.74) 100%);',
-      '  border-color: rgba(125, 211, 252, 0.34); color: #e0f2fe;',
-      '  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(186, 230, 253, 0.26);',
+      '  background: rgba(14, 42, 74, 0.56); color: #e0f2fe;',
+      '  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.55);',
       '}',
-      '.rjm-water-chip:hover { transform: translateY(-1.5px); border-color: #38bdf8; }',
+      '.rjm-water-chip:hover { transform: translateY(-1.5px); background: rgba(224, 244, 255, 0.82); box-shadow: 0 8px 22px -6px rgba(14, 165, 233, 0.34); }',
+      'html[data-theme="dark"] .rjm-water-chip:hover { background: rgba(20, 56, 96, 0.72); }',
       '.rjm-water-chip.is-active {',
-      '  background: linear-gradient(135deg, rgba(2, 132, 199, 0.94) 0%, rgba(6, 182, 212, 0.92) 100%);',
-      '  border-color: rgba(224, 242, 254, 0.94); color: #ffffff !important;',
-      '  box-shadow: 0 10px 22px -6px rgba(2, 132, 199, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);',
+      '  background: linear-gradient(135deg, rgba(2, 132, 199, 0.88) 0%, rgba(6, 182, 212, 0.86) 100%);',
+      '  color: #ffffff !important;',
+      '  box-shadow: 0 10px 24px -6px rgba(2, 132, 199, 0.52), 0 0 16px -4px rgba(56, 189, 248, 0.45);',
       '}',
 
       '.rjm-stream {',
       '  flex: 1; min-height: 110px; max-height: min(52dvh, 410px); overflow-y: auto; overflow-x: hidden;',
-      '  display: flex; flex-direction: column; gap: 8px; padding: 3px 2px;',
+      '  display: flex; flex-direction: column; gap: 8px; padding: 4px 2px;',
       '  pointer-events: auto; scrollbar-width: none;',
       '}',
       '.rjm-stream::-webkit-scrollbar { display: none; }',
 
+      /* Frameless Ethereal Water-Drop Message Bubbles (Zero Border, High-Contrast Text) */
       '.rjm-water-msg {',
       '  position: relative; max-width: 92%; padding: 11px 15px; font-size: 13px; line-height: 1.58;',
-      '  font-weight: 500; white-space: pre-wrap; word-break: break-word;',
-      '  backdrop-filter: blur(24px) saturate(215%); -webkit-backdrop-filter: blur(24px) saturate(215%);',
+      '  font-weight: 500; white-space: pre-wrap; word-break: break-word; border: none;',
+      '  backdrop-filter: blur(22px) saturate(210%); -webkit-backdrop-filter: blur(22px) saturate(210%);',
       '  animation: rjmDropRise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;',
-      '}',
-      '.rjm-water-msg::after {',
-      '  content: ""; position: absolute; top: 3px; left: 16px; right: 24px; height: 2px; border-radius: 999px;',
-      '  background: linear-gradient(90deg, rgba(255,255,255,0.82), rgba(255,255,255,0.12)); pointer-events: none;',
       '}',
       '.rjm-msg-ai {',
       '  align-self: flex-start; border-radius: 22px 22px 22px 6px;',
-      '  background: linear-gradient(150deg, rgba(245, 252, 255, 0.90) 0%, rgba(212, 240, 255, 0.78) 100%);',
-      '  border: 1.25px solid rgba(255, 255, 255, 0.96);',
-      '  box-shadow: 0 12px 28px -10px rgba(2, 132, 199, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 -2px 8px rgba(14, 165, 233, 0.14);',
-      '  color: #082f49; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);',
+      '  background: radial-gradient(ellipse at 18% 12%, rgba(255, 255, 255, 0.82) 0%, rgba(218, 243, 255, 0.58) 100%);',
+      '  box-shadow: 0 12px 30px -12px rgba(2, 132, 199, 0.22);',
+      '  color: #082f49; text-shadow: 0 1px 10px rgba(255, 255, 255, 0.85);',
       '}',
       'html[data-theme="dark"] .rjm-msg-ai {',
-      '  background: linear-gradient(150deg, rgba(14, 44, 78, 0.86) 0%, rgba(7, 26, 48, 0.78) 100%);',
-      '  border-color: rgba(125, 211, 252, 0.38);',
-      '  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(186, 230, 253, 0.30), inset 0 -3px 10px rgba(56, 189, 248, 0.14);',
-      '  color: #f0f9ff; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.55);',
+      '  background: radial-gradient(ellipse at 18% 12%, rgba(18, 52, 92, 0.70) 0%, rgba(8, 26, 48, 0.54) 100%);',
+      '  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.68), 0 0 24px -10px rgba(56, 189, 248, 0.25);',
+      '  color: #f0f9ff; text-shadow: 0 1px 4px rgba(2, 6, 23, 0.65);',
       '}',
       '.rjm-msg-user {',
       '  align-self: flex-end; border-radius: 22px 22px 6px 22px;',
-      '  background: linear-gradient(135deg, rgba(2, 132, 199, 0.92) 0%, rgba(13, 148, 136, 0.90) 100%);',
-      '  border: 1.25px solid rgba(224, 242, 254, 0.75);',
-      '  box-shadow: 0 12px 26px -8px rgba(2, 132, 199, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);',
+      '  background: linear-gradient(135deg, rgba(2, 132, 199, 0.86) 0%, rgba(13, 148, 136, 0.84) 100%);',
+      '  box-shadow: 0 10px 26px -8px rgba(2, 132, 199, 0.42);',
       '  color: #ffffff; text-shadow: 0 1px 2px rgba(2, 44, 72, 0.35);',
       '}',
 
+      /* Frameless Floating Input Pill (Zero Border) */
       '.rjm-water-input-bar {',
-      '  pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px;',
-      '  border-radius: 9999px;',
-      '  background: linear-gradient(145deg, rgba(248, 253, 255, 0.92) 0%, rgba(224, 245, 255, 0.80) 100%);',
-      '  backdrop-filter: blur(24px) saturate(215%); -webkit-backdrop-filter: blur(24px) saturate(215%);',
-      '  border: 1.35px solid rgba(255, 255, 255, 0.96);',
-      '  box-shadow: 0 14px 32px -8px rgba(2, 132, 199, 0.30), inset 0 1.5px 0 rgba(255, 255, 255, 0.98);',
+      '  pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 5px 6px 5px 7px;',
+      '  border-radius: 9999px; border: none;',
+      '  background: radial-gradient(ellipse at 25% 15%, rgba(255, 255, 255, 0.84) 0%, rgba(224, 245, 255, 0.62) 100%);',
+      '  backdrop-filter: blur(24px) saturate(210%); -webkit-backdrop-filter: blur(24px) saturate(210%);',
+      '  box-shadow: 0 12px 32px -10px rgba(2, 132, 199, 0.24);',
       '}',
       'html[data-theme="dark"] .rjm-water-input-bar {',
-      '  background: linear-gradient(145deg, rgba(16, 44, 76, 0.90) 0%, rgba(8, 26, 48, 0.82) 100%);',
-      '  border-color: rgba(125, 211, 252, 0.40);',
-      '  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(186, 230, 253, 0.28);',
+      '  background: radial-gradient(ellipse at 25% 15%, rgba(18, 48, 84, 0.74) 0%, rgba(8, 26, 48, 0.58) 100%);',
+      '  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.70), 0 0 24px -10px rgba(56, 189, 248, 0.24);',
       '}',
       '.rjm-water-inp {',
       '  flex: 1; min-width: 0; border: none; background: transparent; outline: none;',
@@ -717,30 +332,72 @@
       '.rjm-water-inp::placeholder { color: #475569; }',
       'html[data-theme="dark"] .rjm-water-inp::placeholder { color: #94a3b8; }',
 
+      /* Ambient Light SVG Microphone Button (Soft Breathing Glow -> Aurora Pulse when Listening) */
+      '.rjm-ambient-mic {',
+      '  position: relative; width: 36px; height: 36px; border-radius: 9999px; border: none;',
+      '  background: transparent; color: #0284c7; cursor: pointer; flex-shrink: 0;',
+      '  display: inline-flex; align-items: center; justify-content: center; isolation: isolate;',
+      '  transition: transform 0.18s ease, color 0.2s ease;',
+      '}',
+      'html[data-theme="dark"] .rjm-ambient-mic { color: #7dd3fc; }',
+      '.rjm-ambient-mic::before {',
+      '  content: ""; position: absolute; inset: -3px; border-radius: 9999px; z-index: -2;',
+      '  background: conic-gradient(from 0deg, rgba(56,189,248,0.68), rgba(45,212,191,0.62), rgba(129,140,248,0.58), rgba(56,189,248,0.68));',
+      '  filter: blur(7px); opacity: 0.72;',
+      '  animation: rjmAmbientSpin 5.5s linear infinite, rjmAmbientBreathe 2.8s ease-in-out infinite;',
+      '}',
+      '.rjm-ambient-mic::after {',
+      '  content: ""; position: absolute; inset: 1px; border-radius: 9999px; z-index: -1;',
+      '  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.92), rgba(224,245,255,0.68));',
+      '  box-shadow: 0 0 12px rgba(56, 189, 248, 0.32);',
+      '}',
+      'html[data-theme="dark"] .rjm-ambient-mic::after {',
+      '  background: radial-gradient(circle at 35% 30%, rgba(24,62,108,0.88), rgba(10,30,56,0.72));',
+      '  box-shadow: 0 0 14px rgba(56, 189, 248, 0.42);',
+      '}',
+      '.rjm-ambient-mic:hover { transform: scale(1.08); }',
+      '.rjm-ambient-mic svg { position: relative; z-index: 2; filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.55)); }',
+
+      /* Active Listening State: Intense Multi-Hue Ambient Aura + Expanding Wave Ring */
+      '.rjm-ambient-mic.is-listening { color: #ffffff !important; transform: scale(1.06); }',
+      '.rjm-ambient-mic.is-listening::before {',
+      '  inset: -6px; filter: blur(9px); opacity: 1;',
+      '  background: conic-gradient(from 0deg, #38bdf8, #a855f7, #f43f5e, #2dd4bf, #38bdf8);',
+      '  animation: rjmAmbientSpin 1.4s linear infinite;',
+      '}',
+      '.rjm-ambient-mic.is-listening::after {',
+      '  background: linear-gradient(135deg, rgba(14,165,233,0.92), rgba(168,85,247,0.90), rgba(244,63,94,0.88));',
+      '  box-shadow: 0 0 18px rgba(168, 85, 247, 0.65);',
+      '}',
+      '.rjm-ambient-mic .rjm-mic-ring {',
+      '  position: absolute; inset: 0; border-radius: 9999px; pointer-events: none; opacity: 0;',
+      '  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.72);',
+      '}',
+      '.rjm-ambient-mic.is-listening .rjm-mic-ring { animation: rjmMicRipple 1.25s cubic-bezier(0.16, 1, 0.3, 1) infinite; }',
+
       '.rjm-water-send {',
-      '  width: 36px; height: 36px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.65);',
+      '  width: 36px; height: 36px; border-radius: 9999px; border: none;',
       '  background: linear-gradient(135deg, #0284c7, #06b6d4, #14b8a6); color: #ffffff;',
       '  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;',
-      '  box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.55); transition: transform 0.15s ease;',
+      '  box-shadow: 0 6px 18px -4px rgba(2, 132, 199, 0.52); transition: transform 0.15s ease;',
       '}',
       '.rjm-water-send:hover:not(:disabled) { transform: scale(1.06); }',
       '.rjm-water-send:disabled { opacity: 0.45; cursor: not-allowed; }',
 
+      /* Frameless Floating Liquid Mist Cards (Zero Border) */
       '.rjm-water-card {',
-      '  pointer-events: auto; border-radius: 22px; padding: 12px 14px;',
-      '  background: linear-gradient(150deg, rgba(246, 252, 255, 0.90) 0%, rgba(218, 243, 255, 0.78) 100%);',
-      '  backdrop-filter: blur(24px) saturate(215%); -webkit-backdrop-filter: blur(24px) saturate(215%);',
-      '  border: 1.25px solid rgba(255, 255, 255, 0.96); color: #082f49;',
-      '  box-shadow: 0 14px 32px -10px rgba(2, 132, 199, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.98);',
+      '  pointer-events: auto; border-radius: 22px; padding: 12px 14px; border: none;',
+      '  background: radial-gradient(ellipse at 18% 12%, rgba(255, 255, 255, 0.80) 0%, rgba(220, 244, 255, 0.56) 100%);',
+      '  backdrop-filter: blur(22px) saturate(210%); -webkit-backdrop-filter: blur(22px) saturate(210%);',
+      '  color: #082f49; box-shadow: 0 12px 30px -12px rgba(2, 132, 199, 0.22);',
       '  animation: rjmDropRise 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;',
       '}',
       'html[data-theme="dark"] .rjm-water-card {',
-      '  background: linear-gradient(150deg, rgba(14, 42, 74, 0.88) 0%, rgba(7, 25, 48, 0.80) 100%);',
-      '  border-color: rgba(125, 211, 252, 0.36); color: #f0f9ff;',
-      '  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(186, 230, 253, 0.26);',
+      '  background: radial-gradient(ellipse at 18% 12%, rgba(16, 46, 82, 0.72) 0%, rgba(7, 25, 48, 0.56) 100%);',
+      '  color: #f0f9ff; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.70), 0 0 24px -10px rgba(56, 189, 248, 0.22);',
       '}',
 
-      /* 10-Step Progress Bar & Step Pills */
+      /* 10-Step Progress Bar & Frameless Step Pills */
       '.rjm-step-seg-row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 6px; }',
       '.rjm-step-seg { height: 5px; border-radius: 999px; background: rgba(2, 132, 199, 0.16); transition: background 0.25s ease; }',
       '.rjm-step-seg.is-done { background: #14b8a6; }',
@@ -749,24 +406,26 @@
       '.rjm-step-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }',
       '.rjm-step-pill {',
       '  display: flex; align-items: center; gap: 5px; width: 100%; text-align: left;',
-      '  padding: 6px 9px; border-radius: 13px; cursor: pointer; font-size: 11px; font-weight: 600;',
-      '  background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(2, 132, 199, 0.18); color: #0c4a6e;',
+      '  padding: 6px 10px; border-radius: 14px; border: none; cursor: pointer; font-size: 11px; font-weight: 600;',
+      '  background: rgba(255, 255, 255, 0.54); color: #0c4a6e;',
       '  transition: all 0.16s ease; overflow: hidden;',
       '}',
-      'html[data-theme="dark"] .rjm-step-pill { background: rgba(10, 28, 52, 0.68); border-color: rgba(125, 211, 252, 0.22); color: #cbd5e1; }',
-      '.rjm-step-pill:hover { border-color: #38bdf8; }',
-      '.rjm-step-pill.is-view { background: linear-gradient(135deg, rgba(2, 132, 199, 0.92), rgba(6, 182, 212, 0.90)); border-color: rgba(224,242,254,0.9); color: #ffffff !important; box-shadow: 0 6px 16px -4px rgba(2,132,199,0.45); }',
+      'html[data-theme="dark"] .rjm-step-pill { background: rgba(10, 28, 52, 0.48); color: #cbd5e1; }',
+      '.rjm-step-pill:hover { background: rgba(224, 244, 255, 0.80); }',
+      'html[data-theme="dark"] .rjm-step-pill:hover { background: rgba(20, 56, 96, 0.68); }',
+      '.rjm-step-pill.is-view { background: linear-gradient(135deg, rgba(2, 132, 199, 0.88), rgba(6, 182, 212, 0.86)); color: #ffffff !important; box-shadow: 0 6px 16px -4px rgba(2,132,199,0.45); }',
 
       '.rjm-mini-field {',
-      '  width: 100%; border-radius: 12px; padding: 7px 10px; font-size: 12px; outline: none;',
-      '  background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(2, 132, 199, 0.28); color: #082f49;',
+      '  width: 100%; border-radius: 12px; padding: 7px 10px; font-size: 12px; outline: none; border: none;',
+      '  background: rgba(255, 255, 255, 0.66); color: #082f49;',
+      '  box-shadow: inset 0 1px 3px rgba(2, 132, 199, 0.14);',
       '}',
-      'html[data-theme="dark"] .rjm-mini-field { background: rgba(8, 22, 42, 0.76); border-color: rgba(125, 211, 252, 0.28); color: #f0f9ff; }',
+      'html[data-theme="dark"] .rjm-mini-field { background: rgba(8, 22, 42, 0.62); color: #f0f9ff; box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45); }',
 
       '#rjmMiniToast {',
       '  position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 14px); z-index: 210;',
-      '  padding: 8px 16px; border-radius: 9999px; font-size: 11.5px; font-weight: 700;',
-      '  background: linear-gradient(135deg, rgba(2, 132, 199, 0.94), rgba(13, 148, 136, 0.92)); color: #ffffff;',
+      '  padding: 8px 16px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; border: none;',
+      '  background: linear-gradient(135deg, rgba(2, 132, 199, 0.90), rgba(13, 148, 136, 0.88)); color: #ffffff;',
       '  box-shadow: 0 10px 24px -6px rgba(2, 132, 199, 0.50); opacity: 0; pointer-events: none; transition: all 0.22s ease;',
       '}',
       '#rjmMiniToast.is-show { opacity: 1; transform: translate(-50%, 0); }',
@@ -1536,8 +1195,8 @@
     var reply = '';
     try {
       var sysPrompt = isEn
-        ? 'You are AI Master Ultra 7.0 — both Learner Navigation Guide (10 steps) and Clinical Tutor at Rajavithi Hospital Organ Transplantation COE, Thailand. Reply concisely (3–4 bullet points), evidence-based (Thai Medical Council, KDIGO, UNOS DMGs, Cold Chain 2–4°C, SPIKES & Decoupling), strictly Zero-PII.' + ctxNote
-        : 'คุณคือน้องน้ำ AI Master Ultra 7.0 พี่เลี้ยงนำทางผู้เรียน (ครบ 10 ขั้นตอน) และพี่เลี้ยงคลินิกประจำศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี ตอบภาษาไทยสุภาพ กระชับ ชัดเจนเป็นข้อๆ อ้างอิงมาตรฐานแพทยสภา สภากาชาดไทย ICU DMGs, Cold Chain 2–4°C และหลัก SPIKES & Decoupling (Zero-PII)' + ctxNote;
+        ? 'You are Nong Nam — the AI Assistant (10-Step Learner Guide & Clinical Co-Pilot) at Rajavithi Hospital Organ Transplantation COE, Thailand. Reply concisely (3–4 bullet points), evidence-based (Thai Medical Council, KDIGO, UNOS DMGs, Cold Chain 2–4°C, SPIKES & Decoupling), strictly Zero-PII.' + ctxNote
+        : 'คุณคือผู้ช่วย AI น้องน้ำ (คู่มือนำทางผู้เรียนครบ 10 ขั้นตอน และผู้ช่วยคลินิก) ประจำศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี ตอบภาษาไทยสุภาพ กระชับ ชัดเจนเป็นข้อๆ อ้างอิงมาตรฐานแพทยสภา สภากาชาดไทย ICU DMGs, Cold Chain 2–4°C และหลัก SPIKES & Decoupling (Zero-PII)' + ctxNote;
 
       var res = await fetch(getWorkerUrl(), {
         method: 'POST', redirect: 'follow',
@@ -1590,8 +1249,25 @@
   }
 
   // ==========================================================================
-  // 10. FRAMELESS LIQUID-BUBBLE UI RENDERER (5 UNIFIED TABS)
+  // 10. FRAMELESS LIQUID-MIST UI RENDERER (5 UNIFIED TABS + AMBIENT MIC)
   // ==========================================================================
+  function renderAmbientMicBtnHtml(isEn) {
+    var titleTxt = state.listening
+      ? (isEn ? 'Listening... tap to stop' : 'กำลังรับฟังเสียง... แตะเพื่อหยุด')
+      : (isEn ? 'Speak with Ambient Mic' : 'พูดคุยด้วยไมค์แสงแอมเบียน');
+    return (
+      '<button id="rjmMicBtn" type="button" class="rjm-ambient-mic' + (state.listening ? ' is-listening' : '') + '" aria-label="' + esc(titleTxt) + '" title="' + esc(titleTxt) + '">' +
+        '<span class="rjm-mic-ring" aria-hidden="true"></span>' +
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<rect x="9" y="2.5" width="6" height="11.5" rx="3"></rect>' +
+          '<path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"></path>' +
+          '<line x1="12" y1="17" x2="12" y2="21.5"></line>' +
+          '<line x1="9" y1="21.5" x2="15" y2="21.5"></line>' +
+        '</svg>' +
+      '</button>'
+    );
+  }
+
   function renderLiquidChat() {
     var host = document.getElementById('rjmLiquidChat');
     if (!host || !state.open) return;
@@ -1626,7 +1302,7 @@
         '<div class="rjm-stream">' +
           '<div class="rjm-water-card" style="display:flex;flex-direction:column;gap:8px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-              '<div style="font-size:11.5px;font-weight:700;">🧭 ' + (isEn ? 'Learner Navigation Mentor (10 Steps)' : 'น้องน้ำพี่เลี้ยงนำทางผู้เรียน (10 ขั้นตอน)') + '</div>' +
+              '<div style="font-size:11.5px;font-weight:700;">🧭 ' + (isEn ? 'Nong Nam AI Assistant (10 Steps)' : 'ผู้ช่วย AI น้องน้ำ นำทางผู้เรียน (10 ขั้นตอน)') + '</div>' +
               '<span style="font-family:monospace;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(2,132,199,0.14);">' +
                 (isEn ? ('Step ' + snap.currentStep + '/10') : ('ขั้นปัจจุบัน ' + snap.currentStep + '/10')) +
                 (snap.license ? (' • ' + esc(snap.license.slice(-8))) : '') +
@@ -1676,20 +1352,20 @@
           '</div>' +
         '</div>' +
         '<form id="rjmGuideQuickForm" class="rjm-water-input-bar">' +
-          '<button id="rjmMicBtn" type="button" class="rjm-water-chip" style="min-height:32px;width:32px;padding:0;' + (state.listening ? 'background:#e11d48;color:#fff;border-color:#fda4af;' : '') + '" title="พูดด้วยเสียง">🎙️</button>' +
-          '<input id="rjmGuideQuickInp" type="text" class="rjm-water-inp" placeholder="' + (isEn ? 'Ask AI or say “Open Module 12 / AI Skill Lab”...' : 'ถาม AI หรือสั่งวาร์ป เช่น “เปิดบท 12” / “เข้า AI Skill Lab”...') + '" autocomplete="off" />' +
+          renderAmbientMicBtnHtml(isEn) +
+          '<input id="rjmGuideQuickInp" type="text" class="rjm-water-inp" placeholder="' + (isEn ? 'Ask AI or say “Open Module 12 / AI Skill Lab”...' : 'ถามผู้ช่วย AI หรือสั่งวาร์ป เช่น “เปิดบท 12” / “เข้า AI Skill Lab”...') + '" autocomplete="off" />' +
           '<button type="submit" class="rjm-water-send">➤</button>' +
         '</form>';
     }
 
-    // TAB 2: AI MENTOR CHAT (24kHz + MIC + AUTO-NAVIGATE)
+    // TAB 2: AI ASSISTANT CHAT (24kHz + AMBIENT MIC + AUTO-NAVIGATE)
     else if (state.tab === 'mentor') {
       if (state.history.length === 0) {
         state.history.push({
           role: 'ai',
           text: isEn
-            ? 'Hi! I’m Nong Nam AI Master Ultra 7.0 💧 Ask me anything about Brain Death, ICU DMGs, Cold Chain CIT, or SPIKES — or tap “🧭 10 Steps” for your full learner guide!'
-            : 'สวัสดีค่ะ น้องน้ำ AI Master Ultra 7.0 พร้อมดูแลแล้วนะคะ 💧 ถามเรื่องสมองตาย ICU DMGs เวลาทอง CIT หรือสั่งเปลี่ยนบทเรียนได้เลย และกดแท็บ “🧭 นำทาง” เพื่อดูคู่มือเรียน 10 ขั้นตอนได้ค่ะ'
+            ? 'Hi! I’m Nong Nam, your AI Assistant 💧 Ask me anything about Brain Death, ICU DMGs, Cold Chain CIT, or SPIKES — or tap “🧭 10 Steps” for your full learner guide!'
+            : 'สวัสดีค่ะ ผู้ช่วย AI น้องน้ำ พร้อมดูแลแล้วนะคะ 💧 ถามเรื่องสมองตาย ICU DMGs เวลาทอง CIT หรือสั่งเปลี่ยนบทเรียนได้เลย และกดแท็บ “🧭 นำทาง” เพื่อดูคู่มือเรียน 10 ขั้นตอนได้ค่ะ'
         });
       }
       var chips = isEn
@@ -1707,7 +1383,7 @@
                 : '') +
             '</div>';
           }).join('') +
-          (state.busy ? '<div class="rjm-water-msg rjm-msg-ai" style="font-size:12px;">🔮 ' + (isEn ? 'Great Sage analyzing...' : 'กำลังวิเคราะห์ข้อมูลคลินิก...') + '</div>' : '') +
+          (state.busy ? '<div class="rjm-water-msg rjm-msg-ai" style="font-size:12px;">🔮 ' + (isEn ? 'Analyzing clinical context...' : 'กำลังวิเคราะห์ข้อมูลคลินิก...') + '</div>' : '') +
         '</div>' +
         '<div class="rjm-float-row" style="overflow-x:auto;flex-wrap:nowrap;">' +
           chips.map(function (c) {
@@ -1715,8 +1391,8 @@
           }).join('') +
         '</div>' +
         '<form id="rjmLiquidForm" class="rjm-water-input-bar">' +
-          '<button id="rjmMicBtn" type="button" class="rjm-water-chip" style="min-height:32px;width:32px;padding:0;' + (state.listening ? 'background:#e11d48;color:#fff;border-color:#fda4af;' : '') + '" title="พูดด้วยเสียง">🎙️</button>' +
-          '<input id="rjmLiquidInp" type="text" class="rjm-water-inp" placeholder="' + (isEn ? 'Ask AI Master Ultra 7.0...' : 'พิมพ์ถามน้องน้ำ AI Master...') + '" autocomplete="off" />' +
+          renderAmbientMicBtnHtml(isEn) +
+          '<input id="rjmLiquidInp" type="text" class="rjm-water-inp" placeholder="' + (isEn ? 'Ask Nong Nam AI Assistant...' : 'พิมพ์ถามผู้ช่วย AI น้องน้ำ...') + '" autocomplete="off" />' +
           '<button type="submit" class="rjm-water-send" ' + (state.busy ? 'disabled' : '') + '>➤</button>' +
         '</form>';
     }
@@ -1947,7 +1623,7 @@
     if (!document.getElementById('rjmLiquidChat')) {
       var chat = document.createElement('section');
       chat.id = 'rjmLiquidChat'; chat.className = 'hidden';
-      chat.setAttribute('role', 'dialog'); chat.setAttribute('aria-label', 'น้องน้ำ AI Master Ultra 7.0');
+      chat.setAttribute('role', 'dialog'); chat.setAttribute('aria-label', 'ผู้ช่วย AI น้องน้ำ');
       document.body.appendChild(chat);
     }
 
@@ -1960,7 +1636,7 @@
     if (!document.getElementById('rjmFab')) {
       var fab = document.createElement('button');
       fab.id = 'rjmFab'; fab.type = 'button';
-      fab.setAttribute('aria-label', 'เปิดน้องน้ำพี่เลี้ยงนำทาง 10 ขั้น & AI Master Ultra 7.0 (ลากย้ายได้ทั่วหน้าจอ)');
+      fab.setAttribute('aria-label', 'เปิดผู้ช่วย AI น้องน้ำ นำทาง 10 ขั้น (ลากย้ายได้ทั่วหน้าจอ)');
       fab.innerHTML = '<canvas id="rjmSlimeCanvas" width="248" height="248"></canvas>';
       document.body.appendChild(fab);
       wireSlimeInteractions(fab);
@@ -2223,8 +1899,8 @@
       emitFloorRipple(0.75);
       showWhisper(
         state.lang === 'en'
-          ? ('Hi! Step ' + snap.currentStep + '/10 guide & AI Mentor ready — tap or drag me 💧')
-          : ('สวัสดีค่ะ! น้องน้ำพี่เลี้ยงนำทาง (ขั้น ' + snap.currentStep + '/10) แตะคุยหรือลากย้ายได้เลยนะคะ 💧'),
+          ? ('Hi! Step ' + snap.currentStep + '/10 guide & Nong Nam AI ready — tap or drag me 💧')
+          : ('สวัสดีค่ะ! ผู้ช่วย AI น้องน้ำ (ขั้น ' + snap.currentStep + '/10) แตะคุยหรือลากย้ายได้เลยนะคะ 💧'),
         3600
       );
     }, 1100);
