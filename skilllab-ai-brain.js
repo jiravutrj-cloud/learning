@@ -29,7 +29,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.207-brain-8.0-deep-semantic-natural-dialogue';
+  var VERSION = '2027.261-ai-intelligence-ultra-phase3-judge-r2r';
 
   var COPYRIGHT_META = Object.freeze({
     ownerTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์',
@@ -338,6 +338,8 @@
       decoupling: { type: 'NUMBER' },
       ethics: { type: 'NUMBER' },
       autonomy: { type: 'NUMBER' },
+      motherMediation: { type: 'NUMBER' },
+      motherMediationNote: { type: 'STRING' },
       summary: { type: 'STRING' },
       goldenMoment: { type: 'STRING' },
       turningPoint: { type: 'STRING' },
@@ -356,7 +358,7 @@
         }
       }
     },
-    required: ['empathy', 'clarity', 'decoupling', 'ethics', 'autonomy', 'summary']
+    required: ['empathy', 'clarity', 'decoupling', 'ethics', 'autonomy', 'motherMediation', 'summary']
   };
 
   // ==========================================================================
@@ -1164,15 +1166,26 @@
 
   async function runAiClinicalJudge(endpoints, params) {
     var isEnJudge = params.lang === 'en';
+    var hasMotherTurns = (params.history || []).some(function (m) { return m && m.speaker === 'mother'; });
+    var baseMotherScore = Math.max(35, Math.min(100, Math.round((Number(params.motherAlignment || 0.25) * 65) + 32)));
     var transcriptLines = (params.history || []).slice(-24).map(function (m, idx) {
-      return (idx + 1) + '. [' + String(m.speakerLabel || (m.role === 'user' ? 'CLINICIAN' : 'FAMILY')).toUpperCase() + ']: ' + String(m.text || '').trim();
+      var line = (idx + 1) + '. [' + String(m.speakerLabel || (m.role === 'user' ? 'CLINICIAN' : 'FAMILY')).toUpperCase() + ']: ' + String(m.text || '').trim();
+      var thoughts = [];
+      if (m.leftThought) thoughts.push('L:' + String(m.leftThought).trim());
+      if (m.rightThought) thoughts.push('R:' + String(m.rightThought).trim());
+      if (m.motherThought) thoughts.push('MomMind:' + String(m.motherThought).trim());
+      if (thoughts.length) line += ' {' + thoughts.join(' | ') + '}';
+      return line;
     }).join('\n');
     if (!transcriptLines) return null;
 
     var judgeSys = isEnJudge
-      ? 'You are a senior OSCE Examiner (SPIKES, Decoupling & Multi-Party Family Mediation). Evaluate fairly in 100% pure English JSON.'
-      : 'คุณคืออาจารย์ผู้ประเมินสอบ OSCE ด้านการสื่อสารขอรับบริจาคอวัยวะและการไกล่เกลี่ยครอบครัว ประเมินเป็นภาษาไทยล้วนตาม JSON Schema';
-    var judgePrompt = 'Mode: ' + (params.difficulty === 'hard' ? 'Hard OSCE' : 'Normal') + ' | Case: ' + (params.caseId || 'nicha_bd') + '\n=== TRANSCRIPT ===\n' + transcriptLines;
+      ? 'You are a senior OSCE Examiner (SPIKES, Decoupling & 3rd-Party Multi-Party Family Mediation). Evaluate fairly in 100% pure English JSON. Score all 5 OSCE axes (0-100) AND separately score `motherMediation` (0-100) with a concise `motherMediationNote` assessing how respectfully the clinician included Pat’s mother on speakerphone, eased body-dignity/afterlife fears, and respected family autonomy.'
+      : 'คุณคืออาจารย์ผู้ประเมินสอบ OSCE ด้านการสื่อสารขอรับบริจาคอวัยวะและการไกล่เกลี่ยครอบครัว 3 ฝ่าย ประเมินเป็นภาษาไทยล้วนตาม JSON Schema ให้คะแนนครบ 5 แกน OSCE (0-100) และประเมินแกน `motherMediation` (0-100) พร้อมคำแนะนำ `motherMediationNote` แยกชัดเจนว่าผู้เรียนให้เกียรติและสื่อสารไกล่เกลี่ยกับคุณแม่มาลีบนสายได้ดีเพียงใด';
+    var judgePrompt = 'Mode: ' + (params.difficulty === 'hard' ? 'Hard OSCE' : 'Normal') +
+      ' | Case: ' + (params.caseId || 'nicha_bd') +
+      ' | Mother Speakerphone Active: ' + (hasMotherTurns ? 'YES' : 'NO') +
+      '\n=== TRANSCRIPT (WITH GLASS-BOX INNER THOUGHTS) ===\n' + transcriptLines;
 
     var eps = Array.isArray(endpoints) && endpoints.length ? endpoints : [DEFAULT_WORKER_URL, LEGACY_GAS_URL];
     for (var i = 0; i < eps.length; i++) {
@@ -1205,9 +1218,20 @@
           { key: 'ethics',     value: clampAxis(parsed.ethics,     baseMap.ethics     || 75) },
           { key: 'autonomy',   value: clampAxis(parsed.autonomy,   baseMap.autonomy   || 75) }
         ];
+        var momScore = clampAxis(parsed.motherMediation, baseMotherScore);
+        var defaultMomNote = hasMotherTurns
+          ? (isEnJudge
+              ? 'Addressed Pat’s mother with warmth and dignity; continue checking in with elders directly on speakerphone.'
+              : 'สื่อสารกับคุณแม่มาลีด้วยความอ่อนโยนและให้เกียรติ แนะนำทวนความเข้าใจและถามความรู้สึกคุณแม่โดยตรงอย่างสม่ำเสมอค่ะ')
+          : (isEnJudge
+              ? 'Pat’s mother did not join this session—try triggering the speakerphone call to practice 3rd-party mediation.'
+              : 'รอบนี้ยังไม่ได้รับสายคุณแม่พี่ภัทร ลองกดปุ่ม “📞 สายคุณแม่” ในห้อง 3 มิติเพื่อฝึกทักษะไกล่เกลี่ยบุคคลที่ 3 เพิ่มเติมค่ะ');
+
         return {
           score: Math.round(nextRadar.reduce(function (a, b) { return a + b.value; }, 0) / 5),
           radar: nextRadar,
+          motherMediationScore: momScore,
+          motherMediationNote: String(parsed.motherMediationNote || '').trim() || defaultMomNote,
           summary: String(parsed.summary || '').trim(),
           goldenMoment: String(parsed.goldenMoment || '').trim(),
           turningPoint: String(parsed.turningPoint || '').trim(),
@@ -1412,6 +1436,7 @@
             skillLabAxes: payload.axes || null,
             skillLabBeliefGraph: payload.beliefGraph || null,
             skillLabMotherAlignment: typeof payload.motherAlignment === 'number' ? payload.motherAlignment : null,
+            skillLabMotherMediationScore: typeof payload.motherMediationScore === 'number' ? Math.round(payload.motherMediationScore) : null,
             skillLabConsentProbability: typeof payload.consentProbability === 'number' ? payload.consentProbability : null,
             preSelfEfficacyAvg: typeof payload.preConfidenceAvg === 'number' ? payload.preConfidenceAvg : null,
             postSelfEfficacyAvg: typeof payload.postConfidenceAvg === 'number' ? payload.postConfidenceAvg : null,
@@ -1443,30 +1468,47 @@
         return '[T' + (i + 1) + ' ' + (m.speakerLabel || (m.role === 'user' ? 'Clinician' : 'Family')) + ']: ' + String(m.text || '').replace(/[\r\n]+/g, ' ');
       }).join(' | ');
 
+      var mindReplayThoughts = (o.history || []).reduce(function (acc, m, i) {
+        var parts = [];
+        if (m && m.leftThought) parts.push('Left=' + String(m.leftThought).replace(/[\r\n]+/g, ' '));
+        if (m && m.rightThought) parts.push('Right=' + String(m.rightThought).replace(/[\r\n]+/g, ' '));
+        if (m && m.motherThought) parts.push('Mother=' + String(m.motherThought).replace(/[\r\n]+/g, ' '));
+        if (parts.length) acc.push('[T' + (i + 1) + ' ' + parts.join(' ; ') + ']');
+        return acc;
+      }, []).join(' | ');
+
+      var momMedScore = (typeof o.motherMediationScore === 'number' && Number.isFinite(o.motherMediationScore))
+        ? Math.round(o.motherMediationScore)
+        : Math.round((o.motherAlignment || 0) * 100);
+
       var headers = [
         'Blind_Session_ID', 'Timestamp_ISO', 'Case_ID', 'Clinician_Role', 'Mode', 'Language',
         'AI_Overall_Score', 'AI_Empathy', 'AI_Clarity', 'AI_Decoupling', 'AI_Ethics', 'AI_Autonomy',
+        'Mother_Mediation_Score', 'Mother_Mediation_Note',
         'Final_Decision', 'Mother_Alignment_Pct', 'Consent_Prob_Pct',
         'Belief_BD', 'Belief_Dignity', 'Belief_Fair', 'Belief_Family', 'Belief_Ready',
         'Pre_Confidence_Avg', 'Post_Confidence_Avg', 'Silence_Count', 'Trigger_Count',
         'Human_Rater_1_Overall', 'Human_Rater_2_Overall', 'ICC_Calibration_Notes',
-        'IP_Owner_Institution', 'Copyright_Notice', 'Blind_Transcript_ZeroPII'
+        'IP_Owner_Institution', 'Copyright_Notice',
+        'Left_Right_Mother_Thoughts_ZeroPII', 'Blind_Transcript_ZeroPII'
       ];
       var row = [
         sessionId, new Date().toISOString(), o.caseId || 'nicha_bd', o.roleLabel || 'MDT', o.difficulty || 'normal', o.lang || 'th',
         o.score || 0, axMap.empathy || 0, axMap.clarity || 0, axMap.decoupling || 0, axMap.ethics || 0, axMap.autonomy || 0,
+        momMedScore, o.motherMediationNote || '',
         o.decisionCode || 'THINKING', Math.round((o.motherAlignment || 0) * 100), Math.round((o.consentProbability || 0) * 100),
         Math.round((bg.bd || 0) * 100), Math.round((bg.dignity || 0) * 100), Math.round((bg.fair || 0) * 100), Math.round((bg.family || 0) * 100), Math.round((bg.ready || 0) * 100),
         o.preConfidenceAvg || 0, o.postConfidenceAvg || 0, o.silenceCount || 0, o.triggerTotal || 0,
         '', '', '',
-        COPYRIGHT_META.ownerEN, COPYRIGHT_META.shortEN, transcript
+        COPYRIGHT_META.ownerEN, COPYRIGHT_META.shortEN,
+        mindReplayThoughts, transcript
       ];
       var csv = '\uFEFF' + headers.map(esc).join(',') + '\r\n' + row.map(esc).join(',') + '\r\n';
       var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'AI-Skill-Lab-8.0-Rajavithi-R2R-' + sessionId + '.csv';
+      a.download = 'AI-Skill-Lab-Ultra-Rajavithi-R2R-' + sessionId + '.csv';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
