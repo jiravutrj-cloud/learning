@@ -29,7 +29,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.277-gen9-brain-cultural-acoustic-r2r';
+  var VERSION = '2027.278-gen9-blind-mother-recap-flow';
 
   var COPYRIGHT_META = Object.freeze({
     ownerTH: 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์',
@@ -134,14 +134,14 @@
         id: 'mother_greet_th_1',
         speaker: 'mother',
         audioUrl: './audio/mother-call-1-mother.wav',
-        text: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่กำลังรีบมาโรงพยาบาล... ตาภัทรเป็นยังไงบ้างลูก แล้วตอนนี้หนูนั่งคุยอยู่กับใครเหรอ?'
+        text: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุอยู่ห้อง ICU แม่กำลังรีบเดินทางไปโรงพยาบาล... ตอนนี้ลูกแม่เป็นยังไงบ้างลูก ปลอดภัยแล้วใช่ไหม?'
       },
       {
         id: 'mother_greet_th_2',
         speaker: 'nicha',
         audioUrl: './audio/mother-call-2-nicha.wav',
         cue: 'คุณฌิชาปาดน้ำตา กดรับสายเปิดลำโพงเพื่อให้คุณแม่ได้ยินพร้อมกับผู้เรียน',
-        text: 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมแพทย์พยาบาลของโรงพยาบาลราชวิถีค่ะ เดี๋ยวฌิชาเล่าให้แม่ฟังก่อนนะคะ...'
+        text: 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมแพทย์พยาบาลของโรงพยาบาลราชวิถีค่ะ เดี๋ยวฌิชาสรุปเรื่องที่เพิ่งคุยกันให้แม่ฟังก่อนนะคะ...'
       }
     ],
     en: [
@@ -149,14 +149,14 @@
         id: 'mother_greet_en_1',
         speaker: 'mother',
         audioUrl: './audio/mother-call-1-mother-en.wav',
-        text: 'Hello Nicha, it’s Mom! I’m rushing to the hospital right now... How is Pat doing, and who are you sitting with?'
+        text: 'Hello Nicha, it’s Mom! I just heard Pat was in an accident and is in the ICU—I’m rushing to the hospital right now. How is my son? Is he going to be okay?'
       },
       {
         id: 'mother_greet_en_2',
         speaker: 'nicha',
         audioUrl: './audio/mother-call-2-nicha-en.wav',
         cue: 'Nicha wipes her tears and puts the phone on speakerphone so you and Pat’s mother can hear each other',
-        text: 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now. Let me tell you what we just talked about...'
+        text: 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now. Let me summarize what we’ve talked about so far...'
       }
     ]
   });
@@ -177,8 +177,8 @@
           speaker: 'mother',
           audioUrlTH: './audio/mother-call-1-mother.wav',
           audioUrlEN: './audio/mother-call-1-mother-en.wav',
-          th: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่กำลังรีบมาโรงพยาบาล... ตาภัทรเป็นยังไงบ้างลูก แล้วตอนนี้หนูนั่งคุยอยู่กับใครเหรอ?',
-          en: 'Hello Nicha, it’s Mom! I’m rushing to the hospital right now... How is Pat doing, and who are you sitting with?'
+          th: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุอยู่ห้อง ICU แม่กำลังรีบเดินทางไปโรงพยาบาล... ตอนนี้ลูกแม่เป็นยังไงบ้างลูก ปลอดภัยแล้วใช่ไหม?',
+          en: 'Hello Nicha, it’s Mom! I just heard Pat was in an accident and is in the ICU—I’m rushing to the hospital right now. How is my son? Is he going to be okay?'
         },
         {
           speaker: 'nicha',
@@ -186,8 +186,8 @@
           audioUrlEN: './audio/mother-call-2-nicha-en.wav',
           cueTH: 'คุณฌิชาปาดน้ำตา กดรับสายเปิดลำโพงเพื่อให้คุณแม่ได้ยินพร้อมกับผู้เรียน',
           cueEN: 'Nicha wipes her tears and puts the phone on speakerphone so you and Pat’s mother can hear each other',
-          th: 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมแพทย์พยาบาลของโรงพยาบาลราชวิถีค่ะ เดี๋ยวฌิชาเล่าให้แม่ฟังก่อนนะคะ...',
-          en: 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now. Let me tell you what we just talked about...'
+          th: 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมแพทย์พยาบาลของโรงพยาบาลราชวิถีค่ะ เดี๋ยวฌิชาสรุปเรื่องที่เพิ่งคุยกันให้แม่ฟังก่อนนะคะ...',
+          en: 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now. Let me summarize what we’ve talked about so far...'
         }
       ],
       resolvedMotherReplyTH: 'ฟังคุณอธิบายอย่างชัดเจนและให้เกียรติลูกชายแม่ขนาดนี้... แม่โล่งใจขึ้นมากเลยค่ะ ขอบคุณที่ไม่เร่งรัดพวกเรานะคะ เดี๋ยวแม่คุยกับฌิชาดูอีกทีนะลูก...',
@@ -325,7 +325,12 @@
     properties: {
       nichaRecap: { type: 'STRING' },
       nichaCue: { type: 'STRING' },
-      motherFollowUp: { type: 'STRING' }
+      motherFollowUp: { type: 'STRING' },
+      motherThought: { type: 'STRING' },
+      learnedTopics: {
+        type: 'ARRAY',
+        items: { type: 'STRING' }
+      }
     },
     required: ['nichaRecap', 'motherFollowUp']
   };
@@ -1389,35 +1394,55 @@
     var isEn = p.lang === 'en';
     var history = Array.isArray(p.history) ? p.history : [];
     var latestLearnerText = String(p.latestLearnerText || '').trim();
-    var recentTranscript = history.slice(-10).map(function (m, idx) {
+    var cp = p.cultureProfile || {
+      id: p.cultureId || 'buddhist',
+      labelTH: 'ไทยพุทธ',
+      labelEN: 'Thai Buddhist',
+      momNameTH: 'คุณแม่มาลี',
+      momNameEN: 'Mother Malee',
+      momFearTH: 'ห่วงเรื่องพิธีรดน้ำศพ ความสมบูรณ์ของร่างลูกชาย และความเชื่อเรื่องชาติหน้า',
+      momFearEN: 'Worries about funeral dignity, bodily wholeness, and afterlife beliefs'
+    };
+
+    var recentTranscript = history.slice(-14).map(function (m, idx) {
       return (idx + 1) + '. [' + String(m.speakerLabel || (m.role === 'user' ? 'CLINICIAN' : 'NICHA')) + ']: ' + String(m.text || '').trim();
     }).join('\n');
 
     var sysPrompt = isEn
       ? [
-          'You are writing the next 2 spoken turns on a live speakerphone call in Rajavithi Hospital ICU family lounge.',
-          'Khun Nicha (Pat’s wife) just answered Pat’s Mother’s call on speakerphone.',
+          'You are scripting the exact 2-turn handoff on a live speakerphone call in Rajavithi Hospital ICU family lounge.',
+          'CRITICAL INFORMATION ASYMMETRY RULE:',
+          '- ' + cp.momNameEN + ' (' + cp.labelEN + ') JUST called knowing ONLY that her son Pat had an accident and is in the ICU. She knows NOTHING yet about brain death or organ donation!',
+          '- Cultural concern once she hears bad news: ' + cp.momFearEN,
           'Output ONLY valid JSON matching the schema:',
-          '1. "nichaRecap": Khun Nicha (2 concise emotional sentences) briefly summarizes to Mom what the clinician just explained so far.',
-          '2. "nichaCue": 1 short physical stage cue for Nicha.',
-          '3. "motherFollowUp": Pat’s Mother (2 concise emotional sentences) reacts to Nicha’s recap and directly asks the clinician on speakerphone a specific follow-up question.'
+          '1. "nichaRecap": Khun Nicha (2–3 natural emotional sentences) speaks to Mom on speakerphone, faithfully summarizing ONLY what the clinician and Nicha have ACTUALLY discussed in the transcript so far (do NOT invent topics that were never mentioned!).',
+          '2. "nichaCue": 1 short physical stage cue for Khun Nicha.',
+          '3. "motherThought": Mom’s private shocked inner thought reacting to what Nicha just told her.',
+          '4. "motherFollowUp": Mom (2–3 emotional sentences) reacts directly to what Nicha JUST summarized, then turns to ask the clinician on speakerphone a specific follow-up question directly tied to Nicha’s recap (and her cultural concern if relevant), naturally launching a seamless 3-way conversation.',
+          '5. "learnedTopics": Short list of topic IDs Mom just learned from Nicha’s recap (e.g., "brain_death", "ventilator", "donation_option", "body_dignity").'
         ].join('\n')
       : [
-          'คุณกำลังเขียนบทสนทนาต่อเนื่อง 2 ช่วงบนสายโทรศัพท์เปิดลำโพงในห้องรับรองญาติ ICU รพ.ราชวิถี (ภาษาไทยธรรมชาติ 100%)',
-          'คุณฌิชาเพิ่งรับสายคุณแม่พี่ภัทรและเปิดลำโพงเสร็จแล้ว ตอบเป็น JSON ตาม Schema เท่านั้น:',
-          '1. "nichaRecap": คุณฌิชา (2-3 ประโยคสั้นๆ เสียงเครือเป็นธรรมชาติ) เล่าสิ่งที่เพิ่งคุยกับผู้เรียนให้คุณแม่ฟังคร่าวๆ ตามประวัติสนทนาจริง',
+          'คุณกำลังเขียนบทส่งต่อ 2 จังหวะสำคัญบนสายโทรศัพท์เปิดลำโพงในห้องรับรองญาติ ICU รพ.ราชวิถี (ภาษาไทยพูดธรรมชาติ 100%)',
+          'กฎเหล็กความไม่เท่าเทียมของข้อมูล (STRICT INFORMATION ASYMMETRY):',
+          '- ' + cp.momNameTH + ' (บริบทความเชื่อ: ' + cp.labelTH + ') เพิ่งโทรเข้ามาโดยรู้แค่ว่าลูกชาย (พี่ภัทร) ประสบอุบัติเหตุอยู่ห้อง ICU ยังไม่รู้เรื่องสมองตายหรือเรื่องบริจาคอวัยวะเลยแม้แต่นิดเดียว!',
+          '- จุดกังวลลึกๆ ตามวัฒนธรรมของแม่เมื่อได้รับข่าวร้าย: ' + cp.momFearTH,
+          'ตอบเป็น JSON ตาม Schema เท่านั้น:',
+          '1. "nichaRecap": คุณฌิชา (2–3 ประโยคเสียงเครือเป็นธรรมชาติ) สรุปเล่าให้คุณแม่ฟังตามความจริงเฉพาะสิ่งที่เพิ่งได้พูดคุยกับผู้เรียนในบทสนทนาด้านล่างเท่านั้น (ห้ามแต่งเรื่องที่ผู้เรียนยังไม่ได้พูดเด็ดขาด!)',
           '2. "nichaCue": บรรยายท่าทางสั้นๆ ของคุณฌิชา 1 บรรทัด',
-          '3. "motherFollowUp": คุณแม่พี่ภัทร (2 ประโยคสั้นๆ น้ำเสียงห่วงลูกและกังวลใจ) ตอบรับเรื่องที่คุณฌิชาเล่า แล้วหันมาถามผู้เรียนต่อตรงตามประเด็นที่เพิ่งคุยกัน'
+          '3. "motherThought": ความคิดในใจช็อกและห่วงลูกของคุณแม่หลังได้ยินสิ่งที่ฌิชาเล่า',
+          '4. "motherFollowUp": คุณแม่ (2–3 ประโยค น้ำเสียงสั่นเครือช็อกและห่วงลูกชาย) ตอบรับสิ่งที่คุณฌิชาเพิ่งเล่าให้ฟังแบบตรงประเด็น แล้วหันมาถามผู้เรียนบนสายลำโพงต่อทันที เพื่อให้การสนทนา 3 คนดำเนินต่อได้อย่างเนียนไร้รอยต่อ',
+          '5. "learnedTopics": รายการหัวข้อสั้นๆ ที่แม่เพิ่งได้ยินจากคำเล่าของฌิชา (เช่น "brain_death", "ventilator", "donation_option", "body_dignity")'
         ].join('\n');
 
-    var userPrompt = '=== CONVERSATION SO FAR ===\n' + (recentTranscript || '(Clinician just mentioned merit / organ donation)') +
-      '\n\nLATEST CLINICIAN MESSAGE: ' + latestLearnerText;
+    var userPrompt = '=== ACTUAL CONVERSATION BEFORE MOM CALLED ===\n' +
+      (recentTranscript || '(Clinician just introduced themselves to Khun Nicha after ICU doctor mentioned brain death)') +
+      (latestLearnerText ? ('\n\nLATEST CLINICIAN STATEMENT: ' + latestLearnerText) : '');
 
     var eps = Array.isArray(endpoints) && endpoints.length ? endpoints : [DEFAULT_WORKER_URL, LEGACY_GAS_URL];
     for (var i = 0; i < eps.length; i++) {
       try {
         var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 12000) : null;
+        var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 13000) : null;
         var res = await fetch(eps[i], {
           method: 'POST',
           redirect: 'follow',
@@ -1429,7 +1454,7 @@
             responseMimeType: 'application/json',
             responseSchema: MOTHER_CONTINUATION_RESPONSE_SCHEMA,
             temperature: 0.45,
-            maxOutputTokens: 640
+            maxOutputTokens: 760
           }),
           signal: ctrl ? ctrl.signal : undefined
         });
@@ -1444,34 +1469,64 @@
           return {
             nichaRecap: String(parsed.nichaRecap).trim(),
             nichaCue: String(parsed.nichaCue || '').trim() || (isEn ? 'Holds the speakerphone closely, glancing toward you for support' : 'คุณฌิชาถือโทรศัพท์เปิดลำโพง มองมาที่ผู้เรียนด้วยแววตาหวังให้ช่วยอธิบายคุณแม่'),
-            motherFollowUp: String(parsed.motherFollowUp).trim()
+            motherFollowUp: String(parsed.motherFollowUp).trim(),
+            motherThought: String(parsed.motherThought || '').trim() || (isEn ? cp.momFearEN : cp.momFearTH),
+            learnedTopics: Array.isArray(parsed.learnedTopics) ? parsed.learnedTopics : ['brain_death_recap']
           };
         }
       } catch (_) {}
     }
 
+    // Smart Context-Aware Offline Fallback (strictly follows what was actually discussed!)
     var fullText = (recentTranscript + ' ' + latestLearnerText).toLowerCase();
-    var mentionedMerit = /(บุญ|กุศล|มหาทาน|merit|blessing)/i.test(fullText);
-    var mentionedBrainDeath = /(สมองตาย|ก้านสมอง|brain\s*death|brainstem)/i.test(fullText);
+    var mentionedDonation = /(บริจาค|อวัยวะ|บุญ|กุศล|มหาทาน|ต่อชีวิต|organ\s*donat|donat(?:e|ing|ion)|merit)/i.test(fullText);
+    var mentionedDignity = /(ตกแต่งร่าง|สมเกียรติ|รดน้ำศพ|ฝัง|พิธี|dignity|funeral|restore|burial)/i.test(fullText);
+    var mentionedBrainDeath = /(สมองตาย|ก้านสมอง|เครื่องช่วยหายใจ|หยุดทำงานถาวร|brain\s*death|brainstem|ventilator)/i.test(fullText);
+    var learned = [];
+    if (mentionedBrainDeath) learned.push('brain_death_explained_to_mom');
+    if (mentionedDonation) learned.push('donation_mentioned_to_mom');
+    if (mentionedDignity) learned.push('dignity_mentioned_to_mom');
 
     if (isEn) {
+      if (mentionedDonation) {
+        return {
+          nichaRecap: 'Mom... please stay calm and listen to me. The care team just explained that Pat’s brain has permanently stopped—it’s brain death—and they gently shared an option for Pat to donate his organs to save other lives.',
+          nichaCue: 'Holds the speakerphone with trembling hands, looking toward you for gentle support',
+          motherThought: cp.momFearEN,
+          motherFollowUp: 'Wait... brain death?! And organ donation?! Please, doctor or nurse on the line—answer me honestly: is there really no chance Pat will wake up, and what happens to my son’s body for our funeral rites?',
+          learnedTopics: learned
+        };
+      }
       return {
-        nichaRecap: mentionedBrainDeath
-          ? 'Mom... the team just explained that Pat’s brain has permanently stopped working, and they gently mentioned organ donation as a final act of merit to help save other lives.'
-          : 'Mom... the care team has been sitting with me about Pat, and they just brought up organ donation and making merit to help other patients.',
-        nichaCue: 'Holds the speakerphone with trembling hands, looking toward you for gentle support',
-        motherFollowUp: 'Wait... please tell me honestly, if we allow this, will my son’s body be disfigured or incomplete in the next life, and can we still hold a normal funeral?'
+        nichaRecap: 'Mom... please breathe for me. I’m with the Rajavithi care team right now. They’ve been explaining that Pat’s brain injury from the accident is irreversible—the doctors confirmed brain death, and only the ventilator is moving his chest.',
+        nichaCue: 'Wipes her tears while holding the speakerphone toward you',
+        motherThought: 'My only son is gone?! How can that be when he left home healthy this morning?',
+        motherFollowUp: 'What did you just say, Nicha?! Brain death?! Doctor, nurse—please tell me directly on the phone right now: if his heart is still beating in the ICU, how can you be sure my son won’t wake up?',
+        learnedTopics: learned.length ? learned : ['brain_death_recap']
+      };
+    }
+
+    if (mentionedDonation) {
+      var momCulturalQ = cp.id === 'muslim'
+        ? 'เดี๋ยวก่อนนะคุณหมอคุณพยาบาล... ที่ฌิชาเล่าว่าตาภัทรสมองตายแล้วและมีเรื่องบริจาคอวัยวะ มะห์ช็อกไปหมดแล้วค่ะ แล้วถ้าทำแบบนั้นจะทำพิธีฝังศพทันภายใน 24 ชั่วโมงและไม่ผิดหลักศาสนาอิสลามเหรอคะ?'
+        : (cp.id === 'chinese'
+            ? 'เดี๋ยวก่อนนะคุณ... ที่ฌิชาเล่าว่าอาภัทรสมองตายแล้วและพูดเรื่องบริจาคอวัยวะ ม้าใจหายไปหมดเลย แล้วร่างลูกม้าจะสมบูรณ์ไหม อากงอาม่าที่บ้านจะว่ายังไง ช่วยอธิบายให้ม้าฟังหน่อยได้ไหมคะ?'
+            : 'เดี๋ยวก่อนนะคุณหมอคุณพยาบาล... ที่ฌิชาเพิ่งเล่าว่าตาภัทรสมองตายและมีเรื่องบริจาคอวัยวะ แม่ช็อกไปหมดแล้วค่ะ ช่วยตอบแม่ตามตรงได้ไหมคะว่าลูกแม่จะไม่ฟื้นแล้วจริงๆ เหรอ แล้วร่างลูกแม่จะยังเรียบร้อยจัดพิธีรดน้ำศพได้ปกติไหมคะ?');
+      return {
+        nichaRecap: 'แม่คะ... ทำใจดีๆ ไว้นะคะแม่ ตอนนี้ฌิชานั่งอยู่กับทีมแพทย์พยาบาล รพ.ราชวิถี ค่ะ เมื่อกี้ท่านเพิ่งอธิบายเรื่องที่พี่ภัทรอยู่ในภาวะสมองตายแล้วจริงๆ และเพิ่งเล่าถึงทางเลือกเรื่องการบริจาคอวัยวะของพี่ภัทรเพื่อช่วยต่อชีวิตคนอื่นค่ะแม่...',
+        nichaCue: 'คุณฌิชาถือโทรศัพท์เปิดลำโพง มือสั่นเล็กน้อย แล้วหันมามองผู้เรียนเพื่อให้ช่วยอธิบายคุณแม่',
+        motherThought: cp.momFearTH,
+        motherFollowUp: momCulturalQ,
+        learnedTopics: learned
       };
     }
 
     return {
-      nichaRecap: mentionedBrainDeath
-        ? 'แม่คะ... เมื่อกี้คุณหมอคุณพยาบาลเพิ่งอธิบายให้ณิชาฟังว่าพี่ภัทรอยู่ในภาวะสมองตายแล้วจริงๆ ค่ะ แล้วท่านก็เพิ่งเล่าถึงทางเลือกเรื่องการทำบุญกุศลครั้งสุดท้ายด้วยการบริจาคอวัยวะของพี่ภัทรช่วยต่อชีวิตคนอื่นค่ะแม่...'
-        : 'แม่คะ... เมื่อกี้ณิชานั่งคุยกับคุณหมอคุณพยาบาลเรื่องอาการของพี่ภัทรค่ะ แล้วท่านเพิ่งพูดถึงเรื่องการทำบุญสร้างกุศลด้วยการบริจาคอวัยวะของพี่ภัทรช่วยชีวิตผู้ป่วยคนอื่นค่ะแม่...',
-      nichaCue: 'คุณฌิชาถือโทรศัพท์เปิดลำโพง มือสั่นเล็กน้อย แล้วหันมามองผู้เรียนเพื่อให้ช่วยอธิบายคุณแม่',
-      motherFollowUp: mentionedMerit
-        ? 'เดี๋ยวก่อนนะคุณ... ที่คุณเพิ่งพูดเรื่องทำบุญกุศลกับการบริจาคอวัยวะ แม่ก็อยากให้ลูกได้บุญนะ แต่แม่กลัวเหลือเกินว่าร่างตาภัทรจะไม่สมบูรณ์ เกิดชาติหน้าจะไม่ครบสามสิบสอง แล้วจะรดน้ำศพตามประเพณีได้จริงเหรอคะ?'
-        : 'ถ้าอย่างนั้นคุณช่วยตอบแม่ตามตรงเลยนะคะ... ร่างลูกชายแม่จะเสียรูปไหม จะจัดพิธีรดน้ำศพได้ปกติหรือเปล่า แล้วครอบครัวเราต้องจ่ายค่าผ่าตัดเพิ่มไหมคะ?'
+      nichaRecap: 'แม่คะ... ทำใจดีๆ ไว้นะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมแพทย์พยาบาล รพ.ราชวิถี ค่ะ เมื่อกี้ท่านกำลังอธิบายให้ณิชาฟังว่าสมองของพี่ภัทรบาดเจ็บรุนแรงมากจนเข้าสู่ภาวะสมองตายแล้ว ส่วนที่หน้าอกยังขยับเป็นเพราะเครื่องช่วยหายใจช่วยอยู่ค่ะแม่...',
+      nichaCue: 'คุณฌิชาปาดน้ำตา ถือโทรศัพท์เปิดลำโพงหันมาทางผู้เรียนด้วยแววตาขอให้ช่วยอธิบายคุณแม่',
+      motherThought: 'ตาภัทรสมองตายเหรอ?! เมื่อเช้าลูกชายแม่ยังแข็งแรงอยู่เลย เป็นไปได้ยังไง!',
+      motherFollowUp: 'อะไรนะฌิชา... สมองตายเหรอลูก?! คุณหมอคุณพยาบาลคะ ช่วยบอกแม่ตรงๆ บนสายนี้หน่อยได้ไหมคะว่าหมายความว่ายังไง ในเมื่อหัวใจลูกแม่ยังเต้นอยู่ใน ICU ทำไมถึงบอกว่าตาภัทรจะไม่ฟื้นแล้วล่ะคะ?!',
+      learnedTopics: learned.length ? learned : ['brain_death_recap']
     };
   }
 
