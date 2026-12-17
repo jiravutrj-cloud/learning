@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.277-gen9-cognitive-digital-human';
+  var VERSION = '2027.278-gen9-blind-mother-call';
 
   // ==========================================================================
   // 1. MULTI-CULTURAL & RELIGIOUS MIND PROFILES (ALL 13 HEALTH REGIONS)
@@ -46,11 +46,11 @@
       momNameEN: 'Mother Malee (61)',
       momBgTH: 'ข้าราชการครูเกษียณ จากนครปฐม พี่ภัทรเป็นลูกชายคนเดียวที่เป็นแก้วตาดวงใจของแม่',
       momBgEN: 'Retired schoolteacher from Nakhon Pathom; Pat is her only son.',
-      momFearTH: 'ห่วงเรื่องชาติหน้าไม่ครบ 32 อยากจัดพิธีรดน้ำศพลูกชายอย่างสมเกียรติ และต้องการมีส่วนร่วมตัดสินใจในฐานะแม่',
+      momFearTH: 'ห่วงเรื่องพิธีรดน้ำศพ ชาติหน้าไม่ครบ 32 และต้องการมีส่วนร่วมตัดสินใจในฐานะแม่',
       momFearEN: 'Fears bodily incompleteness in the next life, wants a dignified traditional funeral, and seeks maternal respect.',
       reassureRegex: /(มหาทาน|บุญ|กุศล|ชาติหน้า|รดน้ำศพ|ครบสามสิบสอง|ศาสนา|merit|afterlife|blessing|funeral)/i,
-      momOpeningTH: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่กำลังรีบมาโรงพยาบาล... ตาภัทรเป็นยังไงบ้างลูก แล้วร่างลูกแม่จะครบสามสิบสองจัดพิธีรดน้ำศพได้ปกติไหม?',
-      momOpeningEN: 'Hello Nicha, it’s Mom! I’m rushing to the hospital... How is Pat, and will his body remain whole for his funeral?'
+      momOpeningTH: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุอยู่ห้อง ICU แม่กำลังรีบเดินทางไปโรงพยาบาล... ตอนนี้ลูกแม่เป็นยังไงบ้างลูก ปลอดภัยแล้วใช่ไหม?',
+      momOpeningEN: 'Hello Nicha, it’s Mom! I just heard Pat was in an accident and is in the ICU—I’m rushing to the hospital right now. How is my son? Is he going to be okay?'
     },
     muslim: {
       id: 'muslim',
@@ -63,8 +63,8 @@
       momFearTH: 'กังวลมากเรื่องต้องประกอบพิธีอาบน้ำศพและฝังศพ (ญะนาซะห์) ให้เร็วที่สุดภายใน 24 ชั่วโมง และกังวลว่าขัดหลักศาสนาอิสลามหรือไม่',
       momFearEN: 'Deeply worried about timely Janazah burial within 24 hours and whether donation aligns with Islamic jurisprudence (Fatwa).',
       reassureRegex: /(24\s*ชั่วโมง|ฝัง|ญะนาซะห์|อิสลาม|ฟัตวา|จุฬาราชมนตรี|อัลลอฮ์|ช่วยชีวิตมนุษย์|sharia|fatwa|janazah|burial|24\s*hours|islam)/i,
-      momOpeningTH: 'อัสสลามุอะลัยกุม ฌิชา! มะห์กำลังรีบไปโรงพยาบาลนะลูก... ตาภัทรเป็นยังไงบ้าง แล้วถ้าบริจาคจะฝังทันภายใน 24 ชั่วโมงและไม่ผิดหลักศาสนาใช่ไหมคะ?',
-      momOpeningEN: 'Assalamu Alaikum Nicha, it’s Mom! How is Pat? If we consider donation, can we still perform Janazah burial within 24 hours in accordance with Islam?'
+      momOpeningTH: 'อัสสลามุอะลัยกุม ฌิชา! มะห์เองนะลูก มะห์เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุอยู่ห้อง ICU มะห์ตกใจมากกำลังรีบไปโรงพยาบาล... ตอนนี้ตาภัทรเป็นยังไงบ้างลูก?',
+      momOpeningEN: 'Assalamu Alaikum Nicha, it’s Mom! I just heard Pat had an accident and is in the ICU—I’m rushing over right now. Please tell me how my son is doing!'
     },
     chinese: {
       id: 'chinese',
@@ -77,8 +77,8 @@
       momFearTH: 'กังวลเรื่องความกตัญญู ร่างกายที่พ่อแม่ให้มาต้องสมบูรณ์ และเกรงใจอากงอาม่าที่บ้านหากตัดสินใจโดยไม่ปรึกษา',
       momFearEN: 'Concerned about filial piety, preserving the body received from parents, and consulting senior elders before deciding.',
       reassureRegex: /(กตัญญู|อากง|อาม่า|ญาติผู้ใหญ่|บรรพบุรุษ|ปรึกษาครอบครัว|เกียรติยศ|filial|elders|ancestors|family\s*council|honor)/i,
-      momOpeningTH: 'ฮัลโหลฌิชา! ม้าเองนะลูก กำลังนั่งรถไปโรงพยาบาล... อาภัทรเป็นยังไงบ้างลูก แล้วอากงอาม่าที่บ้านรู้เรื่องหรือยัง ร่างลูกม้าจะสมบูรณ์ไหม?',
-      momOpeningEN: 'Hello Nicha, it’s Mom! I’m on my way... How is Pat? Have the elders been consulted, and will his body remain completely intact?'
+      momOpeningTH: 'ฮัลโหลฌิชา! ม้าเองนะลูก ม้าเพิ่งรู้ข่าวว่าอาภัทรประสบอุบัติเหตุเข้าห้อง ICU ม้ากำลังนั่งรถรีบไปโรงพยาบาล... ตอนนี้อาภัทรอาการเป็นยังไงบ้างลูก หมอว่ายังไงบ้าง?',
+      momOpeningEN: 'Hello Nicha, it’s Mom! I just heard Pat had an accident and is in the ICU—I’m on my way to the hospital. How is Pat doing? What did the doctors say?'
     },
     christian: {
       id: 'christian',
@@ -91,8 +91,8 @@
       momFearTH: 'กังวลเรื่องความเจ็บปวดของลูก พิธีไว้อาลัยแบบเปิดโลง และการเคารพเจตนารมณ์สุดท้ายของลูกชาย',
       momFearEN: 'Worries whether Pat feels pain, whether an open-casket memorial is possible, and honoring his personal wishes.',
       reassureRegex: /(ความรัก|พระเจ้า|ของขวัญแห่งชีวิต|เปิดโลง|ไม่เจ็บปวด|เจตนารมณ์|gift\s*of\s*life|love|faith|open\s*casket|no\s*pain|wishes)/i,
-      momOpeningTH: 'ฮัลโหลฌิชา แม่เองนะลูก แม่กำลังรีบไปหา... พี่ภัทรไม่เจ็บปวดแล้วใช่ไหมลูก แล้วเรายังจัดพิธีไว้อาลัยอย่างสงบได้ใช่ไหม?',
-      momOpeningEN: 'Hello Nicha, it’s Mom! I’m rushing over... Please tell me Pat isn’t in pain, and can we still hold a peaceful open-casket service?'
+      momOpeningTH: 'ฮัลโหลฌิชา แม่เองนะลูก แม่เพิ่งทราบข่าวว่าพี่ภัทรประสบอุบัติเหตุอยู่ห้อง ICU แม่กำลังอธิษฐานและรีบเดินทางไปหา... ตอนนี้พี่ภัทรเป็นยังไงบ้างลูก?',
+      momOpeningEN: 'Hello Nicha, it’s Mom! I just heard Pat was in an accident and is in the ICU—I’m praying and rushing to the hospital right now. How is Pat doing?'
     }
   });
 
@@ -212,22 +212,22 @@
       tunnelingRecoveredCount: 0,
       griefRelapseTriggered: false,
       triadicAlliance: 'guarded_duo', // 'guarded_duo' | 'nicha_advocates' | 'mom_shields_nicha' | 'aligned_family'
-      crossTalkCount: 0,
-      acousticHistory: [],
-      adaptiveCurveball: '',
-      turnCount: 0,
-      lastIntegratedStyle: 'grieving_guarded'
-    };
-  }
-
-  function recordMotherCallStart(dualState, turnNumber, recapSummary) {
+  function recordMotherCallStart(dualState, turnNumber, recapSummary, learnedTopics) {
     var st = dualState || createDualHemisphereState();
     if (!st.motherBrain) st.motherBrain = createMotherAgentState(st.cultureId);
     if (st.motherBrain.callStartedAtTurn < 0) {
       st.motherBrain.callStartedAtTurn = Number(turnNumber || st.turnCount || 1);
     }
     if (recapSummary) {
-      st.motherBrain.heardTranscript.push('[Nicha Recap]: ' + String(recapSummary).slice(0, 220));
+      st.motherBrain.heardTranscript.push('[Nicha Recap]: ' + String(recapSummary).slice(0, 320));
+    }
+    if (Array.isArray(learnedTopics) && learnedTopics.length) {
+      learnedTopics.forEach(function (tp) {
+        var clean = String(tp || '').trim();
+        if (clean && st.motherBrain.knownTopics.indexOf(clean) === -1) {
+          st.motherBrain.knownTopics.push(clean);
+        }
+      });
     }
     return st;
   }
