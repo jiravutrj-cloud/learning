@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (Khun Nicha & Mother Malee)
-  File   : aiskilllab.html (v2027.312 • 100% Complete Full-File Production Build)
+  File   : aiskilllab.html (v2027.314 • Fixed HUD Syntax + Context Suggestions + SPIKES HUD)
   Features:
     1. Ocean-Blue Apple Dynamic Island on the right side near the consultation door
        (Phases: Name/Processing -> Audio Wave -> Expanded Message -> Collapses to Name)
@@ -31,7 +31,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027312';
+      window.__RJ_UI_VER = '2027314';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -424,21 +424,21 @@
     .ocean-proc-dots span:nth-child(3) { animation-delay: 0.36s; }
 
     .ocean-island-msg-body {
-      margin-top: 8px; font-size: 13px; line-height: 1.56; color: #ffffff;
+      margin-top: 8px; font-size: 13.5px; line-height: 1.58; color: #ffffff;
       text-shadow: 0 1px 4px rgba(2, 32, 58, 0.35);
-      max-height: min(36dvh, 230px); overflow-y: auto; scrollbar-width: none;
+      max-height: min(38dvh, 250px); overflow-y: auto; scrollbar-width: none;
       touch-action: pan-y;
     }
     .ocean-island-msg-body::-webkit-scrollbar { display: none; }
 
     .ocean-island-history {
-      pointer-events: auto; width: min(88vw, 356px); max-height: min(34dvh, 240px);
-      overflow-y: auto; border-radius: 22px; padding: 10px 12px;
-      display: flex; flex-direction: column; gap: 6px;
+      pointer-events: auto; width: min(88vw, 372px); max-height: min(36dvh, 260px);
+      overflow-y: auto; border-radius: 22px; padding: 11px 13px;
+      display: flex; flex-direction: column; gap: 7px;
       touch-action: pan-y;
-      background: linear-gradient(155deg, rgba(4, 62, 102, 0.88), rgba(6, 98, 128, 0.84));
+      background: linear-gradient(155deg, rgba(4, 62, 102, 0.90), rgba(6, 98, 128, 0.86));
       backdrop-filter: blur(24px) saturate(200%); -webkit-backdrop-filter: blur(24px) saturate(200%);
-      border: 1px solid rgba(125, 211, 252, 0.38);
+      border: 1px solid rgba(125, 211, 252, 0.42);
       box-shadow: 0 16px 36px -10px rgba(2, 48, 84, 0.56);
       color: #f0f9ff; scrollbar-width: none;
     }
@@ -620,6 +620,19 @@
         { id: 'room', icon: '🏙️', label: 'มุมกว้าง' }
       ];
 
+      var SPIKES_STEP_META = {
+        1:  { th: 'S: แนะนำตัวและตั้งหลัก',      en: 'S: Setting & Warm Intro' },
+        2:  { th: 'P: สำรวจความเข้าใจเดิม',      en: 'P: Explore Perception' },
+        3:  { th: 'I/K: อธิบายสมองตายชัดเจน',    en: 'I/K: Plain Brain Death' },
+        4:  { th: 'E: โอบรับความโศกเศร้า',       en: 'E: Empathy & Silence' },
+        5:  { th: 'Decoupling: เปิดทางเลือก',    en: 'Decoupling: Gentle Offer' },
+        6:  { th: 'คลายกังวลการตกแต่งร่าง',      en: 'Reassure Body Dignity' },
+        7:  { th: 'ความโปร่งใสสภากาชาด/ค่าใช้จ่าย', en: 'Red Cross & Zero Cost' },
+        8:  { th: 'ไกล่เกลี่ยความเชื่อ/คุณแม่',   en: 'Culture & Mother Mediation' },
+        9:  { th: 'เคารพสิทธิ์การตัดสินใจ',       en: 'Respect Family Autonomy' },
+        10: { th: 'สรุปและเปิดพื้นที่บอกลา',      en: 'S: Summary & Farewell' }
+      };
+
       var state = {
         view: window.__RJ_EMBED_CARD ? 'room' : 'briefing',
         lang: window.__RJ_INIT_LANG === 'en' ? 'en' : 'th',
@@ -635,6 +648,7 @@
         timeIdx: 0,
         camIdx: 0,
         history: [],
+        usedQuickPrompts: [],
         inputDraft: '',
         busy: false,
         speaking: false,
@@ -995,8 +1009,8 @@
                 '<button id="btnCloseIslandHistory" type="button" class="bg-transparent border-0 text-sky-100 cursor-pointer text-xs">✕</button>' +
               '</div>' +
               state.history.slice(-8).map(function (m) {
-                return '<div class="text-[11.5px] leading-snug p-2 rounded-xl" style="background:' + (m.role === 'user' ? 'rgba(255,255,255,0.16)' : 'rgba(2,28,54,0.34)') + ';">' +
-                  '<div class="text-[9.5px] font-bold text-sky-200 mb-0.5">' + esc(m.speakerLabel || getSpeakerDefaultName(m.speaker)) + '</div>' +
+                return '<div class="text-[12.5px] leading-relaxed p-2.5 rounded-xl" style="background:' + (m.role === 'user' ? 'rgba(255,255,255,0.16)' : 'rgba(2,28,54,0.36)') + ';">' +
+                  '<div class="text-[10px] font-bold text-sky-200 mb-0.5">' + esc(m.speakerLabel || getSpeakerDefaultName(m.speaker)) + '</div>' +
                   '<div>' + esc(m.text) + '</div>' +
                 '</div>';
               }).join('') +
@@ -1607,6 +1621,7 @@
         state.trust = 45;
         state.emotion = 'GRIEF';
         state.history = [];
+        state.usedQuickPrompts = [];
         state.silenceCount = 0;
         state.triggerTotal = 0;
         state.motherCallState = 'idle';
@@ -2093,54 +2108,72 @@
         var tp = TIME_PRESETS[state.timeIdx];
         var cp = CAM_PRESETS[state.camIdx];
         var anyMoved = hasCustomHudPosition();
+        var stepObj = SPIKES_STEP_META[state.step] || SPIKES_STEP_META[1];
 
         leftEl.innerHTML =
           '<span class="hud-drag-handle" title="' + (isEn ? 'Drag to move (double-click to reset)' : 'ลากเพื่อย้าย (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
           '<button id="btnRoomExit" type="button" class="vision-hud-btn">← ' + (isEn ? 'Exit' : 'ออก') + '</button>' +
           '<span class="font-mono text-[11px] font-bold px-2 text-sky-200 stat-num">STEP ' + state.step + '/10</span>' +
+          '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-100 hidden sm:inline">' + esc(isEn ? stepObj.en : stepObj.th) + '</span>' +
           '<span class="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-white/10 text-teal-200">Trust ' + state.trust + '%</span>';
 
         rightEl.innerHTML =
           '<span class="hud-drag-handle" title="' + (isEn ? 'Drag to move (double-click to reset)' : 'ลากเพื่อย้าย (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
-          '<button id="btnCycleRoomTime" type="button" class="vision-hud-btn">' + tp.icon + ' ' + tp.label + '</button>' +
-          '<button id="btnCycleRoomCam" type="button" class="vision-hud-btn">' + cp.icon + ' ' + cp.label + '</button>' +
-          '<button id="btnTriggerMotherCall" type="button" class="vision-hud-btn ' + (state.motherCallState === 'active' ? 'is-active' : '') + '">📞 ' + (isEn ? 'Mom Call' : 'สายคุณแม่') + '</button>' +
+          '<button id="btnRoomTime" type="button" class="vision-hud-btn">' + tp.icon + ' ' + esc(tp.label) + '</button>' +
+          '<button id="btnRoomCam" type="button" class="vision-hud-btn">' + cp.icon + ' ' + esc(cp.label) + '</button>' +
+          '<button id="btnRoomMom" type="button" class="vision-hud-btn ' + (state.motherCallState === 'active' ? 'is-active' : '') + '">📞 ' + (state.motherCallState === 'active' ? (isEn ? 'Mom Live' : 'คุณแม่อยู่ในสาย') : (isEn ? 'Mother Call' : 'สายคุณแม่')) + '</button>' +
           '<button id="btnRoomSilence" type="button" class="vision-hud-btn">🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
-          '<button id="btnResetHudLayout" type="button" class="vision-hud-btn ' + (anyMoved ? '' : 'hidden') + '" title="' + (isEn ? 'Reset HUD Layout' : 'คืนตำแหน่งกรอบทั้งหมด') + '">⊞</button>' +
-          '<button id="btnRoomFinish" type="button" class="vision-hud-btn is-primary">✅ ' + (isEn ? 'Grade OSCE' : 'ประเมินผล') + '</button>';
+          '<button id="btnResetHudLayout" type="button" class="vision-hud-btn ' + (anyMoved ? '' : 'hidden') + '" title="' + (isEn ? 'Reset HUD Layout' : 'จัดวางกรอบกลับตำแหน่งเดิม') + '">⊞</button>' +
+          '<button id="btnRoomFinish" type="button" class="vision-hud-btn is-primary">✓ ' + (isEn ? 'Debrief' : 'ประเมินผล') + '</button>';
 
         leftEl.querySelector('#btnRoomExit').addEventListener('click', function () {
-          stopAllVoices(); stopRoomMicInternal(true); clearIslandTimers();
-          state.view = 'briefing'; renderActiveView();
+          stopAllVoices();
+          stopRoomMicInternal(true);
+          clearIslandTimers();
+          state.view = 'briefing';
+          renderActiveView();
         });
-        rightEl.querySelector('#btnCycleRoomTime').addEventListener('click', function () {
+
+        rightEl.querySelector('#btnRoomTime').addEventListener('click', function () {
           state.timeIdx = (state.timeIdx + 1) % TIME_PRESETS.length;
           var nextTp = TIME_PRESETS[state.timeIdx];
           if (state.fxController && typeof state.fxController.setTimeOfDay === 'function') {
-            state.fxController.setTimeOfDay(nextTp.hour);
+            try { state.fxController.setTimeOfDay(nextTp.hour); } catch (_) {}
           }
           renderRoomTopHud();
         });
-        rightEl.querySelector('#btnCycleRoomCam').addEventListener('click', function () {
+
+        rightEl.querySelector('#btnRoomCam').addEventListener('click', function () {
           state.camIdx = (state.camIdx + 1) % CAM_PRESETS.length;
+          var nextCp = CAM_PRESETS[state.camIdx];
           if (state.fxController && typeof state.fxController.setCameraPreset === 'function') {
-            state.fxController.setCameraPreset(CAM_PRESETS[state.camIdx].id);
+            try { state.fxController.setCameraPreset(nextCp.id); } catch (_) {}
           }
           renderRoomTopHud();
         });
-        rightEl.querySelector('#btnTriggerMotherCall').addEventListener('click', function () {
+
+        rightEl.querySelector('#btnRoomMom').addEventListener('click', function () {
           if (state.motherCallState === 'idle') triggerMotherSpeakerphoneCall();
           else if (state.motherCallState === 'ringing') answerMotherSpeakerphone();
-          else showToast(isEn ? 'Pat’s Mother is already on speakerphone.' : 'กำลังเปิดลำโพงคุยกับคุณแม่อยู่ในสายแล้วค่ะ');
+          else showToast(isEn ? '📞 Mother is already on speakerphone.' : '📞 คุณแม่เปิดลำโพงอยู่ในสายแล้วค่ะ');
         });
+
         rightEl.querySelector('#btnRoomSilence').addEventListener('click', function () {
           state.silenceCount += 1;
-          state.trust = Math.min(100, state.trust + 5);
+          state.trust = Math.min(100, state.trust + 4);
+          state.emotion = 'CALM';
+          if (state.fxController) {
+            try { if (typeof state.fxController.setEmotion === 'function') state.fxController.setEmotion('CALM'); } catch (_) {}
+            try { if (typeof state.fxController.setTrust === 'function') state.fxController.setTrust(state.trust); } catch (_) {}
+          }
+          showToast(isEn ? '🤫 Therapeutic Silence held (+4 Trust)' : '🤫 ใช้ความเงียบเยียวยาอย่างอ่อนโยน (+4 Trust)');
           renderRoomTopHud();
-          showToast(isEn ? '🤫 Held compassionate silence (+5 Trust)' : '🤫 ใช้ความเงียบเยียวยาอย่างอบอุ่น (+5 ความไว้ใจ)');
+          emitSkillLabContext();
         });
+
         var rstBtn = rightEl.querySelector('#btnResetHudLayout');
         if (rstBtn) rstBtn.addEventListener('click', resetAllHudPositions);
+
         rightEl.querySelector('#btnRoomFinish').addEventListener('click', finishAndGradeSession);
 
         applyHudPanelPosition('hudLeft');
@@ -2150,8 +2183,9 @@
       function renderMotherCallBanner() {
         var el = document.getElementById('motherIslandBanner');
         if (!el) return;
-        if (state.view !== 'room' || state.motherCallState !== 'ringing' || window.__RJ_EMBED_CARD) {
+        if (state.view !== 'room' || window.__RJ_EMBED_CARD || state.motherCallState !== 'ringing') {
           el.classList.add('hidden');
+          el.innerHTML = '';
           return;
         }
         var isEn = state.lang === 'en';
@@ -2160,39 +2194,209 @@
         el.innerHTML =
           '<div class="mother-call-pill">' +
             '<div class="flex items-center gap-2.5 min-w-0">' +
-              '<span class="w-9 h-9 rounded-full bg-emerald-500/25 border border-emerald-300/60 flex items-center justify-center text-base animate-pulse">📞</span>' +
+              '<span class="w-8 h-8 rounded-full bg-emerald-500/25 border border-emerald-300/60 flex items-center justify-center text-sm shrink-0 animate-pulse">📞</span>' +
               '<div class="min-w-0">' +
                 '<div class="text-xs font-bold truncate">' + esc(isEn ? cm.momEN : cm.momTH) + '</div>' +
-                '<div class="text-[10.5px] text-sky-200 truncate">' + (isEn ? 'Incoming Speakerphone Call...' : 'สายเรียกเข้า • กดรับสายเปิดลำโพง') + '</div>' +
+                '<div class="text-[10.5px] text-sky-100/85 truncate">' + (isEn ? 'Incoming call • Tap to answer on speaker' : 'สายเรียกเข้า • แตะรับสายเปิดลำโพง') + '</div>' +
               '</div>' +
             '</div>' +
-            '<button id="btnAcceptMomCall" type="button" class="vision-hud-btn is-primary !bg-emerald-500 shrink-0">รับสาย 🔊</button>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<button id="btnAcceptMomCall" type="button" class="vision-hud-btn is-primary !h-[30px] !px-3 text-[11px]">' + (isEn ? 'Answer' : 'รับสาย') + '</button>' +
+              '<button id="btnDeclineMomCall" type="button" class="vision-hud-btn !h-[30px] !w-[30px] !px-0 text-[11px]" aria-label="Dismiss">✕</button>' +
+            '</div>' +
           '</div>';
+
         el.querySelector('#btnAcceptMomCall').addEventListener('click', answerMotherSpeakerphone);
+        el.querySelector('#btnDeclineMomCall').addEventListener('click', function () {
+          state.motherCallState = 'idle';
+          renderMotherCallBanner();
+        });
+      }
+
+      function buildContextQuickPrompts() {
+        var isEn = state.lang === 'en';
+        var used = Array.isArray(state.usedQuickPrompts) ? state.usedQuickPrompts : [];
+        var userTurns = state.history.filter(function (m) { return m && m.role === 'user'; });
+        var lastFamily = null;
+        for (var i = state.history.length - 1; i >= 0; i--) {
+          if (state.history[i] && state.history[i].role === 'model') { lastFamily = state.history[i]; break; }
+        }
+        var lastTxt = String((lastFamily && lastFamily.text) || '').toLowerCase();
+        var roleIntroTH = state.role === 'doctor'
+          ? 'สวัสดีครับคุณฌิชา ผมหมอต้น แพทย์ทีมดูแลผู้ป่วยวิกฤตครับ เชิญนั่งพักหายใจก่อนนะครับ'
+          : (state.role === 'mdt'
+              ? 'สวัสดีค่ะคุณฌิชา ดิฉันเจ้าหน้าที่ทีมประสานงานผู้ป่วยวิกฤต รพ.ราชวิถีค่ะ เชิญนั่งพักก่อนนะคะ'
+              : 'สวัสดีค่ะคุณฌิชา ดิฉันพยาบาลแอนจากทีมดูแลผู้ป่วยวิกฤต รพ.ราชวิถีค่ะ เชิญนั่งพักหายใจก่อนนะคะ');
+        var roleIntroEN = state.role === 'doctor'
+          ? 'Hello Khun Nicha, I am Dr. Ton from the ICU care team. Please take a seat and catch your breath first.'
+          : 'Hello Khun Nicha, I am Nurse Anne from the Rajavithi ICU care team. Please take a seat—I am right here with you.';
+
+        var pool = [];
+        var addOpt = function (id, tagTH, tagEN, th, en) {
+          pool.push({ id: id, tag: isEn ? tagEN : tagTH, text: isEn ? en : th });
+        };
+
+        // 1. Live Speakerphone Mother Mediation (Tailored to Cultural Profile)
+        if (state.motherCallState === 'active') {
+          if (state.cultureId === 'muslim') {
+            addOpt('mom_muslim_1', 'หลักศาสนา/24 ชม.', 'Janazah & Fatwa',
+              'อัสสลามุอะลัยกุมค่ะมะห์ ทีมเราเข้าใจเรื่องพิธีฝังศพภายใน 24 ชม. ค่ะ ทีมผ่าตัดจะจัดสรรเวลาให้ทันพิธีและดูแลร่างอย่างสมเกียรติตามหลักศาสนาค่ะ',
+              'Assalamu Alaikum Mom, we deeply respect the 24-hour Janazah burial timeline and will coordinate respectfully with utmost dignity.');
+          } else if (state.cultureId === 'chinese') {
+            addOpt('mom_chinese_1', 'เคารพญาติผู้ใหญ่', 'Family Elders',
+              'สวัสดีค่ะม้า ทีมเราเข้าใจความกตัญญูและพร้อมรอให้ม้า คุณฌิชา และญาติผู้ใหญ่ปรึกษากันอย่างเต็มที่โดยไม่เร่งรัดเลยค่ะ',
+              'Hello Mom, we honor filial piety and will give you, Nicha, and your family elders all the time you need to decide together.');
+          } else {
+            addOpt('mom_dignity_1', 'ตอบคุณแม่: ตกแต่งร่าง', 'Reassure Mother',
+              'สวัสดีค่ะคุณแม่ ขอแสดงความเสียใจด้วยนะคะ ทีมศัลยแพทย์จะดูแลเย็บตกแต่งร่างพี่ภัทรอย่างประณีตสมเกียรติ จัดพิธีรดน้ำศพได้ตามปกติทุกประการค่ะ',
+              'Hello Mom, I am deeply sorry for your loss. Our surgeons will restore Pat’s body with utmost dignity so normal funeral rites proceed smoothly.');
+          }
+          addOpt('mom_autonomy_1', 'เคารพทุกการตัดสินใจ', 'Zero Pressure',
+            'คุณแม่และคุณฌิชาไม่ต้องกังวลเรื่องค่าผ่าตัดเพิ่มนะคะ ไม่มีค่าใช้จ่ายใดๆ และไม่ว่าครอบครัวจะตัดสินใจทางไหน ทีมเราเคารพและดูแลพี่ภัทรเต็มที่เหมือนเดิมค่ะ',
+            'There is zero extra surgical cost to your family, and whichever path you and Nicha choose, our team respects your decision unconditionally.');
+          addOpt('mom_bd_1', 'อธิบายคุณแม่เรื่องสมองตาย', 'Explain Brain Death',
+            'คุณแม่คะ ตอนนี้ทีมแพทย์ตรวจยืนยันแล้วว่าสมองพี่ภัทรหยุดทำงานถาวร ที่หน้าอกยังขยับเป็นเพราะเครื่องช่วยหายใจช่วยเป่าลมเข้าไปค่ะ',
+            'Mom, our ICU doctors confirmed permanent brain death—the ventilator moves air into his chest, while his brain has stopped completely.');
+        } else {
+          // 2. Reactive Context Triggers Based on Khun Nicha's Latest Reply
+          if (userTurns.length === 0) {
+            addOpt('s1_intro_gentle', 'แนะนำตัว + ถามความเข้าใจ', 'Intro + Perception',
+              roleIntroTH + ' ก่อนอื่นคุณฌิชาพอทราบจากทางห้อง ICU เบื้องต้นว่าอย่างไรบ้างคะ?',
+              roleIntroEN + ' First, could you share what the ICU team has told you so far?');
+            addOpt('s1_intro_warn', 'แนะนำตัว + เตรียมใจฟังข่าว', 'Intro + Warning Shot',
+              roleIntroTH + ' ขอแสดงความเสียใจที่ต้องแจ้งข่าวสำคัญเกี่ยวกับอาการบาดเจ็บทางสมองของพี่ภัทรค่ะ',
+              roleIntroEN + ' I am very sorry to have to share difficult news about Pat’s severe brain injury.');
+          }
+
+          if (/(อาการเป็นยังไง|บอกณิชาตรงๆ|ปลอดภัย|ไหวไหม|how is pat|is he okay|tell me honestly)/i.test(lastTxt)) {
+            addOpt('ctx_warning_shot', 'เกริ่นข่าวร้าย (Warning Shot)', 'Warning Shot',
+              'ณิชาคะ พี่ภัทรได้รับบาดเจ็บที่สมองรุนแรงมากจากอุบัติเหตุ ทีมแพทย์พยายามช่วยเหลือเต็มที่แล้ว แต่ตอนนี้มีข่าวที่หนักใจมากต้องเรียนให้ทราบค่ะ',
+              'Khun Nicha, Pat suffered a devastating brain injury from the accident. Our team did everything possible, and I have very difficult news to share.');
+            addOpt('ctx_check_percept', 'สำรวจความเข้าใจเดิม (P)', 'Check Perception',
+              'ก่อนจะเล่าผลตรวจละเอียด ณิชาได้เข้าไปเยี่ยมพี่ภัทรหรือได้คุยกับคุณหมอในห้อง ICU มาก่อนหน้านี้บ้างไหมคะ?',
+              'Before I explain the scan findings, have you had a chance to see Pat or speak with the ICU doctor earlier?');
+          }
+
+          if (/(หน้าอกยังขยับ|โคม่า|หลับ|ตื่น|ไม่ฟื้น|เครื่องช่วยหายใจ|chest|coma|wake up|ventilator|brain\s*death|สมองตาย)/i.test(lastTxt)) {
+            addOpt('ctx_plain_bd', 'อธิบายสมองตายภาษาคนทั่วไป', 'Plain Brain Death',
+              'ผลตรวจยืนยันว่าสมองและก้านสมองพี่ภัทรหยุดทำงานถาวรแล้วค่ะ ไม่ใช่ภาวะโคม่า ส่วนหน้าอกที่ยังขยับอยู่เป็นเพราะเครื่องช่วยหายใจช่วยเป่าลมเข้าไปค่ะ',
+              'The examinations confirm permanent brain death—not a coma. His chest rises only because the ventilator pushes air in, while his brain has stopped forever.');
+            addOpt('ctx_empathy_hold', 'โอบรับความเศร้า (E)', 'Validate Grief',
+              'มันเป็นข่าวที่เจ็บปวดและทำใจได้ยากมากจริงๆ ค่ะ ณิชาร้องไห้ได้เลยนะคะ ไม่ต้องรีบ ทีมเราอยู่เป็นเพื่อนตรงนี้เสมอค่ะ',
+              'This is heartbreaking and so hard to bear. Please take all the time you need to cry and breathe—I am sitting right here with you.');
+          }
+
+          if (/(หูอื้อ|ฟังไม่ทัน|ถอดเครื่อง|คืนเดียว|พรุ่งนี้เช้า|ปาฏิหาริย์|head is spinning|wait.*night|miracle)/i.test(lastTxt)) {
+            addOpt('ctx_teachback', 'ชะลอจังหวะ + ทวนความเข้าใจ', 'Slow Down & Clarify',
+              'ณิชาค่อยๆ พักหายใจก่อนนะคะ เรายังไม่ได้ถอดเครื่องช่วยหายใจตอนนี้ค่ะ เดี๋ยวจะค่อยๆ อธิบายทีละข้อช้าๆ เพื่อให้ณิชาสบายใจที่สุดนะคะ',
+              'Please take a slow breath—we are not turning anything off right now. Let’s pause and go through one simple point at a time.');
+          }
+
+          if (/(เสียรูป|รดน้ำศพ|ตกแต่ง|ผ่าตัด|disfigur|funeral|body|intact)/i.test(lastTxt)) {
+            addOpt('ctx_dignity', 'ยืนยันตกแต่งร่างสมเกียรติ', 'Dignity Reassurance',
+              'ศัลยแพทย์จะดูแลเย็บตกแต่งร่างพี่ภัทรอย่างประณีตสมเกียรติที่สุดค่ะ ครอบครัวสามารถรับร่างไปประกอบพิธีรดน้ำศพและพิธีทางศาสนาได้ตามปกติค่ะ',
+              'Our surgeons restore Pat’s body with utmost care and dignity so your family can hold normal funeral ceremonies without worry.');
+          }
+
+          if (/(ค่าใช้จ่าย|จ่ายเงิน|สภากาชาด|คิว|ซื้อขาย|cost|pay|red\s*cross|waiting)/i.test(lastTxt)) {
+            addOpt('ctx_fairness', 'สภากาชาดโปร่งใส + ไม่มีค่าใช้จ่าย', 'Red Cross & Zero Cost',
+              'ครอบครัวไม่มีค่าผ่าตัดจัดเก็บอวัยวะเพิ่มใดๆ ค่ะ และอวัยวะทุกชิ้นจัดสรรผ่านศูนย์รับบริจาคอวัยวะ สภากาชาดไทย ตามคิวกลางอย่างโปร่งใส 100% ค่ะ',
+              'There is zero extra cost to your family, and every organ is allocated transparently by the Thai Red Cross Organ Donation Center.');
+          }
+
+          if (/(คุณแม่|ญาติผู้ใหญ่|ชาติหน้า|ศาสนา|mother|mom|elders|afterlife)/i.test(lastTxt)) {
+            addOpt('ctx_mom_invite', 'ชวนโทรเปิดลำโพงคุยคุณแม่', 'Include Mother',
+              'เราเข้าใจความห่วงใยของคุณแม่มากค่ะ หากณิชาสะดวก สามารถโทรเปิดลำโพงให้ทีมเราช่วยอธิบายให้คุณแม่สบายใจไปพร้อมกันได้เลยนะคะ',
+              'We understand how much Pat’s mother worries. If you’d like, we can speak with her together on speakerphone to answer every question gently.');
+          }
+
+          // 3. Step-Aligned Progression Suggestions (Steps 2 -> 10)
+          if (state.step === 2) {
+            addOpt('s2_percept', 'สำรวจความเข้าใจ (P)', 'Perception Check',
+              'ณิชาคะ เมื่อสักครู่ตอนเข้าไปเยี่ยมพี่ภัทรใน ICU ณิชาเห็นอาการพี่ภัทรเป็นอย่างไรบ้าง และคุณหมอได้เกริ่นอะไรไว้บ้างคะ?',
+              'Khun Nicha, what did you notice when visiting Pat in the ICU, and what has the doctor mentioned so far?');
+            addOpt('s2_explain_prep', 'เกริ่นเข้าสู่ผลตรวจสมอง', 'Prepare for Findings',
+              'ณิชาค่อยๆ นั่งพักนะคะ ตอนนี้ผลสแกนและการตรวจทางระบบประสาทของพี่ภัทรออกมาครบแล้ว ณิชาพร้อมฟังรายละเอียดกับเราตอนนี้ไหมคะ?',
+              'Please take a breath. Pat’s neurological exam and brain scan results are back—would it be alright if I explain them gently now?');
+          } else if (state.step === 3) {
+            addOpt('s3_bd_plain', 'อธิบายสมองตายชัดเจน', 'Explain Brain Death',
+              'คณะแพทย์ตรวจยืนยันแล้วว่าพี่ภัทรเข้าสู่ภาวะสมองตายถาวรแล้วค่ะ สมองหยุดทำงานทั้งหมดและไม่สามารถฟื้นกลับมาได้ ที่หน้าอกขยับเป็นเพราะเครื่องช่วยหายใจค่ะ',
+              'Our specialists confirmed permanent brain death—Pat’s brain has completely stopped and cannot recover; only the ventilator is moving his chest.');
+          } else if (state.step === 4) {
+            addOpt('s4_empathy_pat', 'ถามถึงตัวตนพี่ภัทร + เยียวยาใจ', 'Honor Pat’s Memory',
+              'ขอแสดงความเสียใจอย่างสุดซึ้งนะคะ ปกติพี่ภัทรเป็นคนใจดีและรักครอบครัวมากเลยใช่ไหมคะ ณิชาค่อยๆ เล่าเรื่องพี่ภัทรให้ฟังได้นะคะ',
+              'I am deeply sorry for your loss. It sounds like Pat was a wonderful, caring husband—would you like to tell me a little about him?');
+          } else if (state.step === 5) {
+            addOpt('s5_decouple_offer', 'Decoupling: เปิดทางเลือกบริจาค', 'Gentle Donation Offer',
+              'ในโอกาสสุดท้ายนี้ หากครอบครัวเห็นว่าตรงกับน้ำใจของพี่ภัทร ทางโรงพยาบาลขออนุญาตนำเสนอทางเลือกเรื่องการบริจาคอวัยวะเพื่อช่วยต่อชีวิตผู้อื่นอีกหลายชีวิตนะคะ',
+              'When you feel ready, I would like to gently share an option that honors Pat’s generous spirit—organ donation to help save other patients’ lives.');
+          } else if (state.step === 6) {
+            addOpt('s6_dignity', 'คลายกังวลการตกแต่งร่าง', 'Body Dignity',
+              'เรื่องร่างของพี่ภัทรไม่ต้องกังวลเลยค่ะ ทีมศัลยแพทย์จะดูแลและเย็บตกแต่งอย่างสมเกียรติที่สุด สามารถจัดพิธีรดน้ำศพได้ตามปกติค่ะ',
+              'Please don’t worry about Pat’s appearance—our surgical team restores the body with complete dignity for traditional funeral ceremonies.');
+          } else if (state.step === 7) {
+            addOpt('s7_redcross', 'สภากาชาดโปร่งใส & ฟรี', 'Red Cross Transparency',
+              'ทุกขั้นตอนจัดสรรโดยศูนย์รับบริจาคอวัยวะ สภากาชาดไทย อย่างโปร่งใส ครอบครัวไม่มีค่าใช้จ่ายผ่าตัดจัดเก็บเพิ่ม และได้รับเกียรติบัตรเชิดชูเกียรติค่ะ',
+              'Allocation is managed transparently by the Thai Red Cross with zero extra surgical cost to your family.');
+          } else if (state.step === 8) {
+            addOpt('s8_family_align', 'เคารพความเชื่อ & ปรึกษาครอบครัว', 'Cultural Respect',
+              'เราเคารพความเชื่อของครอบครัวและคุณแม่ทุกประการค่ะ สามารถใช้เวลาปรึกษาคุณแม่และญาติผู้ใหญ่ร่วมกันได้เลย ไม่ต้องรีบตัดสินใจนะคะ',
+              'We deeply respect your family’s beliefs and elders—please take all the time you need to consult with Pat’s mother together.');
+          } else if (state.step >= 9) {
+            addOpt('s9_autonomy', 'ยืนยันเคารพการตัดสินใจทุกทาง', 'Honor Autonomy',
+              'ไม่ว่าคุณฌิชาและคุณแม่จะตัดสินใจอย่างไร ทีมแพทย์พยาบาลเคารพทุกการตัดสินใจและจะดูแลพี่ภัทรกับครอบครัวอย่างดีที่สุดจนถึงวาระสุดท้ายค่ะ',
+              'Whatever you and Pat’s mother decide, our care team honors your choice completely and will support you through every step.');
+            addOpt('s10_farewell', 'เปิดพื้นที่บอกลาพี่ภัทร', 'Support Farewell',
+              'หากคุณฌิชาพร้อม เดี๋ยวทีมเราจะพาเข้าไปนั่งข้างๆ และให้เวลาส่วนตัวกับครอบครัวในการบอกลาพี่ภัทรอย่างสงบนะคะ',
+              'Whenever you are ready, we will arrange quiet private time at Pat’s bedside for you and your family to say goodbye.');
+          }
+        }
+
+        // Filter out already-used suggestions & deduplicate by ID
+        var seen = {};
+        var fresh = [];
+        for (var k = 0; k < pool.length; k++) {
+          var item = pool[k];
+          if (!item || seen[item.id] || used.indexOf(item.id) !== -1) continue;
+          seen[item.id] = true;
+          fresh.push(item);
+        }
+
+        // Fallback if all contextual items in current step were already used
+        if (fresh.length === 0) {
+          fresh.push({
+            id: 'fb_open_' + state.history.length,
+            tag: isEn ? 'Open Check-in' : 'ถามความรู้สึกต่อ',
+            text: isEn
+              ? 'How are you feeling right now? Is there any question or worry on your mind that I can help clarify?'
+              : 'ตอนนี้คุณฌิชารู้สึกอย่างไรบ้างคะ มีข้อกังวลหรือคำถามตรงไหนที่อยากให้เราช่วยอธิบายเพิ่มเติมไหมคะ?'
+          });
+          fresh.push({
+            id: 'fb_space_' + state.history.length,
+            tag: isEn ? 'Compassionate Space' : 'ให้พื้นที่และเวลา',
+            text: isEn
+              ? 'Take your time—we are not rushing you at all, and our team is right here beside your family.'
+              : 'ค่อยๆ พักหายใจได้นะคะ เราไม่เร่งรัดเลย และทีมเราอยู่เคียงข้างคุณฌิชากับครอบครัวเสมอค่ะ'
+          });
+        }
+
+        return fresh.slice(0, 3);
       }
 
       function renderRoomDock() {
         var el = document.getElementById('roomChatDock');
         if (!el || window.__RJ_EMBED_CARD) return;
         var isEn = state.lang === 'en';
-
-        var quickPrompts = state.motherCallState === 'active'
-          ? (isEn
-              ? ['Mom, I am deeply sorry—Pat’s dignity and funeral rites will be fully honored.', 'There is zero extra cost, and our team respects your family’s decision either way.']
-              : ['คุณแม่คะ ขอแสดงความเสียใจด้วยค่ะ ศัลยแพทย์จะดูแลตกแต่งร่างพี่ภัทรอย่างสมเกียรติ จัดพิธีได้ตามปกติค่ะ', 'ครอบครัวไม่มีค่าผ่าตัดเพิ่ม และทีมเราเคารพการตัดสินใจของคุณแม่และคุณฌิชาทุกทางค่ะ'])
-          : (state.step <= 2
-              ? (isEn
-                  ? ['Hello Khun Nicha, I am Nurse Sarah from the ICU team. Please take a seat—I am here to gently update you about Pat.', 'Hello Khun Nicha, I am Dr. Ton from the ICU team. I am very sorry to share difficult news about Pat’s brain injury.']
-                  : ['สวัสดีค่ะคุณฌิชา ดิฉันพยาบาลแอนจากทีมดูแลผู้ป่วยวิกฤตค่ะ เชิญนั่งพักหายใจก่อนนะคะ เดี๋ยวจะค่อยๆ เล่าอาการพี่ภัทรให้ฟังค่ะ', 'สวัสดีครับคุณฌิชา ผมหมอต้น แพทย์ทีมดูแลพี่ภัทรครับ ขอแสดงความเสียใจที่ต้องแจ้งข่าวสำคัญเกี่ยวกับการบาดเจ็บทางสมองของพี่ภัทรครับ'])
-              : (isEn
-                  ? ['The ICU scan confirms permanent brain death—the ventilator moves air, while Pat’s brain has stopped completely.', 'Take all the time you need to breathe. I am sitting right here with you.']
-                  : ['ผลตรวจยืนยันว่าสมองพี่ภัทรบาดเจ็บรุนแรงจนเข้าสู่ภาวะสมองตายถาวรแล้วค่ะ ที่หน้าอกยังขยับเป็นเพราะเครื่องช่วยหายใจช่วยเป่าลมค่ะ', 'ณิชาค่อยๆ พักหายใจได้นะคะ ไม่ต้องรีบ ทีมเราอยู่เป็นเพื่อนตรงนี้เสมอค่ะ']));
+        var quickPrompts = buildContextQuickPrompts();
 
         el.innerHTML =
           (state.showQuickPrompts
             ? '<div class="flex flex-col gap-1.5 px-0.5">' +
                 quickPrompts.map(function (p, i) {
-                  return '<button type="button" data-quick-say="' + i + '" class="vision-hud-btn !h-auto !py-2 !px-3.5 !rounded-2xl !justify-start text-left text-[11.5px] !whitespace-normal" style="background:rgba(12,20,36,0.78);border:1px solid rgba(255,255,255,0.20);">💡 ' + esc(p) + '</button>';
+                  return '<button type="button" data-quick-say="' + i + '" class="vision-hud-btn !h-auto !py-2 !px-3.5 !rounded-2xl !justify-start text-left text-[12px] !whitespace-normal leading-snug" style="background:rgba(12,20,36,0.84);border:1px solid rgba(125,211,252,0.28);">' +
+                    '<span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded-md bg-sky-500/25 text-sky-200 shrink-0 mr-1.5">' + esc(p.tag) + '</span>' +
+                    '<span>' + esc(p.text) + '</span>' +
+                  '</button>';
                 }).join('') +
               '</div>'
             : '') +
@@ -2223,8 +2427,14 @@
         el.querySelectorAll('[data-quick-say]').forEach(function (b) {
           b.addEventListener('click', function () {
             var idx = parseInt(b.getAttribute('data-quick-say'), 10) || 0;
+            var picked = quickPrompts[idx];
             state.showQuickPrompts = false;
-            if (quickPrompts[idx]) handleSendMessage(quickPrompts[idx], false);
+            if (picked && picked.text) {
+              if (picked.id && state.usedQuickPrompts.indexOf(picked.id) === -1) {
+                state.usedQuickPrompts.push(picked.id);
+              }
+              handleSendMessage(picked.text, false);
+            }
           });
         });
         el.querySelector('#btnToggleQuickPrompts').addEventListener('click', function () { state.showQuickPrompts = !state.showQuickPrompts; renderRoomDock(); });
