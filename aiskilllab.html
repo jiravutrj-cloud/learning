@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (Khun Nicha & Mother Malee)
-  File   : aiskilllab.html (v2027.320 • 100% Cinematic Movie Integration + Hybrid Auto-Director + Room Soundscape)
+  File   : aiskilllab.html (v2027.321 • 100% Cinematic Movie + Zero Stage-Direction Speech Leak Guard)
   Features:
     1. Ocean-Blue Apple Dynamic Island on the right side near the consultation door
        (Phases: Name/Processing -> Audio Wave -> Expanded Message -> Collapses to Name)
@@ -31,7 +31,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027320';
+      window.__RJ_UI_VER = '2027321';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -1022,6 +1022,38 @@
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
+      // Strip leaked stage directions (e.g. "(เสียงสั่นเครือ)", "[sobbing]", "*sighs*") from spoken dialogue & TTS
+      function sanitizeSpokenDialogue(rawText) {
+        var str = String(rawText == null ? '' : rawText);
+        var cues = [];
+        var acronymRe = /^\s*[\(\（](?:ICU|ER|OPD|OR|CPR|CT|MRI|DNAR|TC|MDT)[\)\）]\s*$/i;
+
+        // 1. Extract & strip (...) / （...） / [...] / *...* / <...> stage cues
+        str = str.replace(/\s*[\(\（]([^\)\）]{1,140})[\)\）]\s*/g, function (m, inner) {
+          if (acronymRe.test(m)) return ' ' + m.trim() + ' ';
+          if (inner && inner.trim()) cues.push(inner.trim());
+          return ' ';
+        });
+        str = str.replace(/\s*\[([^\]]{1,140})\]\s*/g, function (_, inner) {
+          if (inner && inner.trim()) cues.push(inner.trim());
+          return ' ';
+        });
+        str = str.replace(/\s*\*([^\*]{1,140})\*\s*/g, function (_, inner) {
+          if (inner && inner.trim()) cues.push(inner.trim());
+          return ' ';
+        });
+        str = str.replace(/\s*<([^>]{1,90})>\s*/g, ' ');
+
+        // 2. Strip unbracketed vocal/acting direction phrases if LLM omits parentheses
+        str = str.replace(/^(?:คุณฌิชา|คุณแม่(?:มาลี)?|Khun\s*Nicha|Mother(?:\s*Malee)?)\s*[:：]\s*/i, '');
+        str = str.replace(/(?:พูดด้วย|ตอบด้วย|เอ่ยด้วย|ด้วย)?(?:น้ำเสียงสั่นเครือ|เสียงสั่นเครือ|เสียงสั่นเทา|เสียงเครือ|เสียงสะอื้น|เสียงแผ่วเบา|พูดพลางสะอื้น|ซับน้ำตาเบาๆ|ปาดน้ำตาเบาๆ|ถอนหายใจเบาๆ|เงียบไปครู่หนึ่ง)(?:\s*[:：,，]|\s*\.{2,}|\s|$)/gi, ' ');
+        str = str.replace(/\b(?:trembling voice|shaky voice|voice trembling|sobbing softly|crying softly|wipes tears|sighs softly)\b\s*[:,\-–—]?\s*/gi, ' ');
+
+        // 3. Normalize punctuation & whitespace
+        str = str.replace(/\s{2,}/g, ' ').replace(/(?:\.\.\.\s*){2,}/g, '... ').replace(/^\s*[,，:：\-–—]+\s*/, '').trim();
+        return { text: str, extractedCue: cues.join(' • ') };
+      }
+
       function getBrain() { return window.RJCLOUD_SKILLLAB_BRAIN || null; }
       function getCogCore() { return window.RJCLOUD_COGNITIVE_CORE || null; }
       function getCultureMeta() {
@@ -1286,8 +1318,10 @@
 
       async function fetchVoiceAudioUrl(clip) {
         if (!clip || !clip.text) return '';
+        var cleanTtsText = sanitizeSpokenDialogue(clip.text).text;
+        if (!cleanTtsText) return '';
         var voiceName = clip.speaker === 'mother' ? 'Gacrux' : 'Sulafat';
-        var key = (clip.file || '') + '|' + voiceName + '|' + clip.text.slice(0, 64);
+        var key = (clip.file || '') + '|' + voiceName + '|' + cleanTtsText.slice(0, 64);
         if (audioUrlCache[key]) return audioUrlCache[key];
 
         if (clip.file && window.__RJ_IS_REAL_HOST) {
@@ -1310,7 +1344,7 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'callGeminiTTS',
-              text: clip.text.slice(0, 480),
+              text: cleanTtsText.slice(0, 480),
               voiceName: voiceName,
               style: clip.style || ''
             })
@@ -1438,7 +1472,7 @@
           } else if ('speechSynthesis' in window) {
             await new Promise(function (resolve) {
               try {
-                var u = new SpeechSynthesisUtterance(clip.text);
+                var u = new SpeechSynthesisUtterance(sanitizeSpokenDialogue(clip.text).text || clip.text);
                 u.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
                 u.pitch = spk === 'mother' ? 0.85 : 1.08;
                 u.rate = 0.94;
@@ -1874,13 +1908,24 @@
           ? 'Brain death?! Please tell me honestly on the phone—why is his chest still moving if he won’t wake up, and will his body be honored?'
           : 'อะไรนะลูก... สมองตายเหรอ?! คุณหมอคุณพยาบาลคะ ช่วยตอบแม่ตรงๆ บนสายนี้หน่อยได้ไหมคะว่าลูกแม่จะไม่ฟื้นแล้วจริงๆ เหรอ แล้วเรื่องร่างลูกแม่กับพิธีทางศาสนาจะเป็นยังไงคะ?');
 
+        var cleanMomOpen = sanitizeSpokenDialogue(momOpening).text || momOpening;
+        var cleanRecapObj = sanitizeSpokenDialogue(recapText);
+        var cleanRecap = cleanRecapObj.text || recapText;
+        var cleanMomFollow = sanitizeSpokenDialogue(momFollow).text || momFollow;
+        var momVoiceStyle = (C && typeof C.buildDynamicVoiceStyle === 'function')
+          ? C.buildDynamicVoiceStyle('SHOCK', 0.72, 'mother', state.dualState && state.dualState.motherBrain)
+          : '';
+        var nichaRecapStyle = (C && typeof C.buildDynamicVoiceStyle === 'function')
+          ? C.buildDynamicVoiceStyle('GRIEF', 0.65, 'nicha')
+          : '';
+
         if (C && typeof C.recordMotherCallStart === 'function' && state.dualState) {
-          state.dualState = C.recordMotherCallStart(state.dualState, state.history.length + 1, recapText, (cont && cont.learnedTopics) || ['brain_death_recap']);
+          state.dualState = C.recordMotherCallStart(state.dualState, state.history.length + 1, cleanRecap, (cont && cont.learnedTopics) || ['brain_death_recap']);
         }
 
-        state.history.push({ role: 'model', speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momOpening });
-        state.history.push({ role: 'model', speaker: 'nicha', speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา', text: recapText });
-        state.history.push({ role: 'model', speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momFollow, motherThought: (cont && cont.motherThought) || '' });
+        state.history.push({ role: 'model', speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: cleanMomOpen });
+        state.history.push({ role: 'model', speaker: 'nicha', speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา', text: cleanRecap });
+        state.history.push({ role: 'model', speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: cleanMomFollow, motherThought: (cont && cont.motherThought) || '' });
 
         state.busy = false;
         if (state.fxController && typeof state.fxController.setThinking === 'function') {
@@ -1888,9 +1933,9 @@
         }
         renderRoomDock();
         speakTurnSequence([
-          { speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momOpening },
-          { speaker: 'nicha',  speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา', text: recapText, cue: (cont && cont.nichaCue) || '', emotion: 'GRIEF' },
-          { speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momFollow, thoughts: { motherThought: (cont && cont.motherThought) || '' } }
+          { speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: cleanMomOpen, style: momVoiceStyle },
+          { speaker: 'nicha',  speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา', text: cleanRecap, cue: (cont && cont.nichaCue) || cleanRecapObj.extractedCue || '', emotion: 'GRIEF', style: nichaRecapStyle },
+          { speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: cleanMomFollow, style: momVoiceStyle, thoughts: { motherThought: (cont && cont.motherThought) || '' } }
         ]);
       }
 
@@ -1950,6 +1995,10 @@
                 ? 'You are Khun Nicha (30yo wife of Pat, 32yo brain-dead patient at Rajavithi Hospital ICU). Reply empathetically in JSON: {"reply":"...","cue":"...","emotion":"GRIEF|SHOCK|CALM|PEACEFUL","trustDelta":4}.'
                 : 'คุณคือคุณฌิชา (ภรรยาพี่ภัทร อายุ 32 ปี ภาวะสมองตาย รพ.ราชวิถี) ตอบเป็นภาษาไทยธรรมชาติในรูปแบบ JSON: {"reply":"...","cue":"...","emotion":"GRIEF|SHOCK|CALM|PEACEFUL","trustDelta":4}');
 
+          sysPrompt += isEn
+            ? '\nSTRICT SPOKEN-ONLY RULE: Put ONLY exact spoken words in "reply" and "motherReply". NEVER put stage directions, tone notes, parentheses (...), brackets [...], or asterisks *...* (such as "(trembling voice)" or "(crying)") inside "reply" or "motherReply"; place all physical/vocal cues strictly inside the "cue" field.'
+            : '\nกฎเหล็กบทพูด (STRICT SPOKEN-ONLY): ในช่อง "reply" และ "motherReply" ให้ใส่เฉพาะคำพูดที่เปล่งเสียงออกมาจริงเท่านั้น ห้ามใส่คำกำกับการแสดง คำบอกโทนเสียง หรือข้อความในวงเล็บ (...), [...], *...* เช่น "(เสียงสั่นเครือ)", "เสียงสั่นเครือ", "(น้ำตาไหล)", "(สะอื้น)" ลงในบทพูดโดยเด็ดขาด ให้แยกไปใส่ไว้ในช่อง "cue" เท่านั้น';
+
           var recentHist = state.history.slice(-10).map(function (m) {
             return '[' + (m.speakerLabel || m.role) + ']: ' + m.text;
           }).join('\n');
@@ -2006,17 +2055,28 @@
           rightThought: aiParsed.rightThought || (state.dualState && state.dualState.rightHemi && state.dualState.rightHemi.lastRightThoughtTH) || ''
         };
 
+        var cleanNichaObj = sanitizeSpokenDialogue(aiParsed.reply);
+        var cleanNichaText = cleanNichaObj.text || String(aiParsed.reply || '').trim();
+        var cleanNichaCue = String(aiParsed.cue || cleanNichaObj.extractedCue || '').trim();
+        var cogLoadNow = (state.dualState && state.dualState.cognitiveTunnelingActive)
+          ? 0.88
+          : (state.emotion === 'SHOCK' ? 0.84 : (state.emotion === 'ANGRY' ? 0.78 : (state.emotion === 'GRIEF' ? 0.56 : (state.emotion === 'CALM' || state.emotion === 'PEACEFUL' ? 0.22 : 0.40))));
+        var nichaStyle = (C && typeof C.buildDynamicVoiceStyle === 'function')
+          ? C.buildDynamicVoiceStyle(state.emotion, cogLoadNow, 'nicha')
+          : '';
+
         state.history.push({
           role: 'model', speaker: 'nicha', speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา',
-          text: aiParsed.reply, cue: aiParsed.cue || '',
+          text: cleanNichaText, cue: cleanNichaCue,
           leftThought: nichaThoughts.leftThought, rightThought: nichaThoughts.rightThought
         });
 
         var clips = [{
           speaker: 'nicha',
           speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา',
-          text: aiParsed.reply,
-          cue: aiParsed.cue || '',
+          text: cleanNichaText,
+          cue: cleanNichaCue,
+          style: nichaStyle,
           thoughts: nichaThoughts,
           emotion: state.emotion,
           secondaryEmotion: aiParsed.secondaryEmotion || null,
@@ -2034,11 +2094,14 @@
                 motherReply: isEn ? 'Thank you for including me in this conversation—I feel calmer knowing Pat will be respected.' : 'ขอบคุณที่อธิบายให้แม่ฟังด้วยนะคะ แม่สบายใจขึ้นมากที่ทีมดูแลให้เกียรติลูกชายแม่ค่ะ',
                 motherThought: isEn ? 'Listening carefully to every word.' : 'ตั้งใจฟังทุกคำเพื่อความสบายใจของครอบครัว'
               };
-          var momText = String(aiParsed.motherReply || momFallback.motherReply || '').trim();
+          var momText = sanitizeSpokenDialogue(aiParsed.motherReply || momFallback.motherReply || '').text;
           var momThought = String(aiParsed.motherThought || momFallback.motherThought || '').trim();
+          var momStyle = (C && typeof C.buildDynamicVoiceStyle === 'function')
+            ? C.buildDynamicVoiceStyle(state.emotion, cogLoadNow, 'mother', state.dualState && state.dualState.motherBrain)
+            : '';
           if (momText) {
             state.history.push({ role: 'model', speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momText, motherThought: momThought });
-            clips.push({ speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momText, thoughts: { motherThought: momThought } });
+            clips.push({ speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momText, style: momStyle, thoughts: { motherThought: momThought } });
           }
         } else if (B && typeof B.shouldTriggerMotherByKeyword === 'function' && B.shouldTriggerMotherByKeyword(text, state.brain8State)) {
           setTimeout(function () {
@@ -2047,9 +2110,6 @@
         }
 
         if (state.fxController) {
-          var cogLoadNow = (state.dualState && state.dualState.cognitiveTunnelingActive)
-            ? 0.88
-            : (state.emotion === 'SHOCK' ? 0.84 : (state.emotion === 'ANGRY' ? 0.78 : (state.emotion === 'GRIEF' ? 0.56 : (state.emotion === 'CALM' || state.emotion === 'PEACEFUL' ? 0.22 : 0.40))));
           try { if (typeof state.fxController.setThinking === 'function') state.fxController.setThinking(false); } catch (_) {}
           try { if (typeof state.fxController.setTrust === 'function') state.fxController.setTrust(state.trust); } catch (_) {}
           try { if (typeof state.fxController.setCognitiveLoad === 'function') state.fxController.setCognitiveLoad(cogLoadNow); } catch (_) {}
