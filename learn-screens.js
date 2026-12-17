@@ -1100,17 +1100,30 @@
         var f = state.regForm, isIntl = state.regMode === 'intl' || isEn;
         var cleanLic = isIntl ? auth.deriveIntlIdFromEmail(f.email) : (String(f.license || '').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || ('RJ-' + Date.now().toString(36).slice(-5).toUpperCase()));
         var u = {
-          id: cleanLic, license: cleanLic, name: String(f.name || '').trim() || 'ผู้เรียนคลินิก',
-      var logoutFn = function () {
-        flushLiveStudyElapsed(true);
-        if (studyTickerId) { clearInterval(studyTickerId); studyTickerId = null; }
-        stopVoices(); clearInterval(otpResendTimer); state.user = null; state.loginInput = ''; state.otpSent = false; auth.clearSavedUser(); state.screen = 'welcome'; showToast(isEn ? 'Signed out. Your study hours are safely saved in the Cloud.' : 'ออกจากระบบแล้วค่ะ เวลาเรียนสะสมของท่านถูกบันทึกไว้บน Cloud เรียบร้อย'); renderApp();
-      };
-      var bL = root.querySelector('#btnLogoutLearner'); if (bL) bL.addEventListener('click', logoutFn);
-      var bPop = root.querySelector('#btnPopoutVideoSafe');
-      if (bPop) bPop.addEventListener('click', function () {
-        flushLiveStudyElapsed(true);
-        showToast(isEn ? '⏱️ Opening video in new tab — study timer continues automatically!' : '⏱️ เปิดวิดีโอแท็บใหม่แล้วค่ะ ระบบยังคงนับเวลาเรียนสะสมให้ต่อเนื่องเมื่อกลับมาหน้านี้');
+          id: cleanLic,
+          license: cleanLic,
+          name: String(f.name || '').trim() || 'ผู้เรียนคลินิก',
+          professionGroup: f.professionGroup || 'พยาบาล',
+          cneuEligible: (f.professionGroup || 'พยาบาล') === 'พยาบาล',
+          hospital: String(f.hospital || '').trim() || 'โรงพยาบาลราชวิถี',
+          workArea: f.workAreaSelect === 'อื่นๆ (ระบุเอง)' ? f.workAreaCustom : f.workAreaSelect,
+          phone: String(f.phone || '').trim(),
+          email: String(f.email || '').trim().toLowerCase(),
+          completedLessons: [],
+          studySeconds: 0,
+          pretest: '-',
+          posttest: '-',
+          status: 'กำลังเรียน',
+          createdAt: new Date().toISOString()
+        };
+        state.user = u;
+        auth.saveUserLocalAndCloud(u, true);
+        syncCloudNow();
+        state.otpSent = false;
+        state.screen = 'pretest';
+        state.examAnswers = {};
+        showToast(isEn ? '✓ Registration complete! Starting Pre-test.' : '✓ ลงทะเบียนและยืนยัน OTP สำเร็จ เริ่มทำ Pre-test ได้เลยค่ะ');
+        renderApp();
       });
       return;
     }
@@ -1122,15 +1135,15 @@
         b.addEventListener('click', function () {
           var act = b.getAttribute('data-step-go');
           var m = auth.getUserProgressMeta(state.user, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig });
-          if (act === 'skilllab') { global.location.href = './aiskilllab.html?lang=' + state.lang; return; }
-          if (act === 'pretest') { state.examAnswers = {}; state.examUnansweredAlert = []; state.screen = 'pretest'; renderApp(); return; }
+          if (act === 'skilllab') { flushLiveStudyElapsed(true); global.location.href = './aiskilllab.html?lang=' + state.lang; return; }
+          if (act === 'pretest') { flushLiveStudyElapsed(true); state.examAnswers = {}; state.examUnansweredAlert = []; state.screen = 'pretest'; renderApp(); return; }
           if (act === 'posttest') {
             if (!m.canPosttest) { showToast(isEn ? ('Complete first: ' + m.missingForPost.join(', ')) : ('กรุณาทำขั้นตอนก่อนหน้าให้ครบก่อนสอบ Post-test: ' + m.missingForPost.join(' + '))); return; }
-            state.examAnswers = {}; state.examUnansweredAlert = []; state.screen = 'posttest'; renderApp(); return;
+            flushLiveStudyElapsed(true); state.examAnswers = {}; state.examUnansweredAlert = []; state.screen = 'posttest'; renderApp(); return;
           }
           if (act === 'certificate') {
             if (!m.canCert) { showToast(isEn ? ('Pass Post-test ≥ ' + m.passThreshold + '% first.') : ('กรุณาสอบ Post-test ให้ผ่าน ≥ ' + m.passThreshold + '% ก่อนรับเอกสารค่ะ')); return; }
-            state.screen = 'certificate'; renderApp();
+            flushLiveStudyElapsed(true); state.screen = 'certificate'; renderApp();
           }
         });
       });
@@ -1150,13 +1163,24 @@
       var bAi = root.querySelector('#btnOpenAiMaster');
       if (bAi) bAi.addEventListener('click', function () {
         if (global.RJCLOUD_MENTOR_MASTER && typeof global.RJCLOUD_MENTOR_MASTER.open === 'function') {
-          global.RJCLOUD_MENTOR_MASTER.open('mentor');
+          global.RJCLOUD_MENTOR_MASTER.open('guide');
         } else {
-          showToast(isEn ? 'Loading AI Master Ultra 7.0...' : 'กำลังเปิดพี่เลี้ยง AI Master Ultra 7.0 ค่ะ');
+          showToast(isEn ? 'Loading Nong Nam AI Assistant...' : 'กำลังเปิดผู้ช่วย AI น้องน้ำ ค่ะ');
         }
       });
-      var logoutFn = function () { stopVoices(); clearInterval(otpResendTimer); state.user = null; state.loginInput = ''; state.otpSent = false; auth.clearSavedUser(); state.screen = 'welcome'; showToast(isEn ? 'Signed out.' : 'ออกจากระบบเรียบร้อยแล้วค่ะ'); renderApp(); };
+      var logoutFn = function () {
+        flushLiveStudyElapsed(true);
+        if (studyTickerId) { clearInterval(studyTickerId); studyTickerId = null; }
+        stopVoices(); clearInterval(otpResendTimer); state.user = null; state.loginInput = ''; state.otpSent = false; auth.clearSavedUser(); state.screen = 'welcome';
+        showToast(isEn ? 'Signed out. Your study hours are safely saved in the Cloud.' : 'ออกจากระบบแล้วค่ะ เวลาเรียนสะสมของท่านถูกบันทึกไว้บน Cloud เรียบร้อย');
+        renderApp();
+      };
       var bL = root.querySelector('#btnLogoutLearner'); if (bL) bL.addEventListener('click', logoutFn);
+      var bPop = root.querySelector('#btnPopoutVideoSafe');
+      if (bPop) bPop.addEventListener('click', function () {
+        flushLiveStudyElapsed(true);
+        showToast(isEn ? '⏱️ Opening video in new tab — study timer continues automatically!' : '⏱️ เปิดวิดีโอแท็บใหม่แล้วค่ะ ระบบยังคงนับเวลาเรียนสะสมให้ต่อเนื่องเมื่อกลับมาหน้านี้');
+      });
       return;
     }
 
