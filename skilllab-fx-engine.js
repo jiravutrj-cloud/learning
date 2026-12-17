@@ -26,7 +26,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.320';
+  const ENGINE_VERSION = '2027.321';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -946,9 +946,14 @@
           goalTgt = new THREE.Vector3(-0.35, 1.02, -0.25);
           goalPos = new THREE.Vector3(1.25, 1.32, 2.35);
         } else if (state.camPreset === 'card') {
-          const cardShiftX = isPortrait ? 0.0 : -0.40;
-          goalTgt = new THREE.Vector3(cardShiftX, headY - 0.12, 0.05);
-          goalPos = new THREE.Vector3(cardShiftX + 0.08, headY - 0.02, isPortrait ? 1.56 : 1.38);
+          // 3/4 Diagonal Cinema Framing: Victory Monument & Coffee Table (left), Khun Nicha full-body (center-right), Clock & Plaque (right)
+          if (isPortrait) {
+            goalTgt = new THREE.Vector3(-0.08, headY - 0.34, 0.16);
+            goalPos = new THREE.Vector3(1.38, headY - 0.06, 1.66);
+          } else {
+            goalTgt = new THREE.Vector3(-0.34, headY - 0.36, 0.22);
+            goalPos = new THREE.Vector3(1.52, headY - 0.08, 1.62);
+          }
         } else {
           goalTgt = new THREE.Vector3(shiftX, headY - 0.22, 0.08);
           goalPos = new THREE.Vector3(shiftX + 0.14, headY - 0.05, isPortrait ? 1.82 : 1.56);
