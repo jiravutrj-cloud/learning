@@ -24,7 +24,7 @@
   <!-- 1. Instant Theme, Language & Config Boot Sync -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027284';
+      window.__RJ_UI_VER = '2027285';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -443,13 +443,13 @@
     </div>
   </div>
 
-  <!-- 5. Ordered Synchronous Modules (Cognitive Core Gen 9.0 -> AI Brain -> 3D FX -> Sound FX -> Nong Nam AI) -->
-  <script src="./learning-core.js?v=2027283" onerror="void(0)"></script>
-  <script src="./skilllab-cognitive-core.js?v=2027283" onerror="void(0)"></script>
-  <script src="./skilllab-ai-brain.js?v=2027283" onerror="void(0)"></script>
-  <script src="./skilllab-fx-engine.js?v=2027283" onerror="void(0)"></script>
-  <script src="./keynote-sound-fx.js?v=2027283" onerror="void(0)"></script>
-  <script src="./clinical-mentor-master.js?v=2027283" onerror="void(0)"></script>
+  <!-- 5. Ordered Synchronous Modules (Cognitive Core Gen 9.0 -> AI Brain -> 3D FX Level 4 -> Sound FX -> Nong Nam AI) -->
+  <script src="./learning-core.js?v=2027285" onerror="void(0)"></script>
+  <script src="./skilllab-cognitive-core.js?v=2027285" onerror="void(0)"></script>
+  <script src="./skilllab-ai-brain.js?v=2027285" onerror="void(0)"></script>
+  <script src="./skilllab-fx-engine.js?v=2027285" onerror="void(0)"></script>
+  <script src="./keynote-sound-fx.js?v=2027285" onerror="void(0)"></script>
+  <script src="./clinical-mentor-master.js?v=2027285" onerror="void(0)"></script>
 
   <!-- 6. AI SKILL LAB GEN 9.0 COMPLETE RUNTIME CONTROLLER -->
   <script>
@@ -563,6 +563,7 @@
       var lipAnalyser = null;
       var lipSourceNode = null;
       var lipDataArr = null;
+      var lipFreqArr = null;
       var lipSyncRaf = 0;
       var lipSmoothLvl = 0;
 
@@ -629,29 +630,56 @@
       }
 
       // ======================================================================
-      // VOICE 24kHz ENGINE, REAL-TIME 3D LIP-SYNC & AUTONOMOUS CROSS-TALK
+      // VOICE 24kHz ENGINE, LEVEL 4 LIP-SYNC (4-BAND FFT + THAI 15-VISEME) & FULL-RIG BRIDGE
       // ======================================================================
-      function pushFxLipSync(level, isSpeaking, speaker) {
+      function syncFxAffectAndRig(extraCfg) {
+        var fx = state.fxController;
+        if (!fx) return;
+        var cogLoad = (state.brain8State && typeof state.brain8State.cognitiveLoad === 'number')
+          ? state.brain8State.cognitiveLoad
+          : 0.25;
+        try { if (typeof fx.setTrust === 'function') fx.setTrust(state.trust); } catch (_) {}
+        try { if (typeof fx.setCognitiveLoad === 'function') fx.setCognitiveLoad(cogLoad); } catch (_) {}
+        try { if (typeof fx.setThinking === 'function') fx.setThinking(Boolean(state.busy)); } catch (_) {}
+        try { if (typeof fx.setListening === 'function') fx.setListening(Boolean(state.micListening)); } catch (_) {}
+        if (extraCfg && typeof extraCfg === 'object') {
+          try {
+            if (typeof fx.setAffectiveState === 'function') fx.setAffectiveState(extraCfg);
+            else if (extraCfg.emotion && typeof fx.setEmotion === 'function') fx.setEmotion(extraCfg.emotion);
+          } catch (_) {}
+        }
+      }
+
+      function pushFxLipSync(level, isSpeaking, speaker, bandsObj) {
         var fx = state.fxController;
         var nichaTalking = Boolean(isSpeaking && speaker === 'nicha');
+        var motherTalking = Boolean(isSpeaking && speaker === 'mother');
         var lvl = nichaTalking ? Math.max(0, Math.min(1, Number(level) || 0)) : 0;
         if (fx) {
-          try { if (typeof fx.setSpeaking === 'function') fx.setSpeaking(nichaTalking); } catch (_) {}
-          try { if (typeof fx.setTalking === 'function') fx.setTalking(nichaTalking); } catch (_) {}
+          try { if (typeof fx.setMotherSpeaking === 'function') fx.setMotherSpeaking(motherTalking); } catch (_) {}
           try { if (typeof fx.setActiveSpeaker === 'function') fx.setActiveSpeaker(isSpeaking ? speaker : null); } catch (_) {}
-          try { if (typeof fx.setLipSyncLevel === 'function') fx.setLipSyncLevel(lvl); } catch (_) {}
-          try { if (typeof fx.setLipSync === 'function') fx.setLipSync(lvl); } catch (_) {}
-          try { if (typeof fx.setVoiceLevel === 'function') fx.setVoiceLevel(lvl); } catch (_) {}
-          try { if (typeof fx.setAudioLevel === 'function') fx.setAudioLevel(lvl); } catch (_) {}
-          try { if (typeof fx.setAudioEnergy === 'function') fx.setAudioEnergy(lvl); } catch (_) {}
-          try { if (typeof fx.setMouthOpen === 'function') fx.setMouthOpen(lvl); } catch (_) {}
-          try { if (typeof fx.setJawOpen === 'function') fx.setJawOpen(lvl); } catch (_) {}
-          try { if (typeof fx.setSpeechEnergy === 'function') fx.setSpeechEnergy(lvl); } catch (_) {}
-          try { if (typeof fx.updateLipSync === 'function') fx.updateLipSync(lvl); } catch (_) {}
+          if (nichaTalking && bandsObj && typeof fx.setAudioBands === 'function') {
+            try {
+              fx.setAudioBands({
+                rms: lvl,
+                low: bandsObj.low || 0,
+                mid: bandsObj.mid || 0,
+                high: bandsObj.high || 0,
+                sibilant: bandsObj.sibilant || 0
+              });
+            } catch (_) {}
+          } else {
+            try { if (typeof fx.setVoiceLevel === 'function') fx.setVoiceLevel(lvl); } catch (_) {}
+            try { if (typeof fx.setLipSyncLevel === 'function') fx.setLipSyncLevel(lvl); } catch (_) {}
+            try { if (typeof fx.setLipSync === 'function') fx.setLipSync(lvl); } catch (_) {}
+          }
+          if (!nichaTalking) {
+            try { if (typeof fx.setSpeaking === 'function') fx.setSpeaking(false); } catch (_) {}
+          }
         }
         try {
           window.dispatchEvent(new CustomEvent('rjcloud:skilllab-lipsync', {
-            detail: { level: lvl, speaking: nichaTalking, speaker: isSpeaking ? speaker : null }
+            detail: { level: lvl, speaking: nichaTalking, speaker: isSpeaking ? speaker : null, bands: bandsObj || null }
           }));
         } catch (_) {}
       }
@@ -666,34 +694,66 @@
           if (!lipSourceNode) {
             lipSourceNode = lipAudioCtx.createMediaElementSource(voiceAudioEl);
             lipAnalyser = lipAudioCtx.createAnalyser();
-            lipAnalyser.fftSize = 256;
-            lipAnalyser.smoothingTimeConstant = 0.45;
+            lipAnalyser.fftSize = 512;
+            lipAnalyser.smoothingTimeConstant = 0.42;
             lipDataArr = new Uint8Array(lipAnalyser.frequencyBinCount);
+            lipFreqArr = new Uint8Array(lipAnalyser.frequencyBinCount);
             lipSourceNode.connect(lipAnalyser);
             lipAnalyser.connect(lipAudioCtx.destination);
           }
-          return Boolean(lipAnalyser && lipDataArr);
+          return Boolean(lipAnalyser && lipDataArr && lipFreqArr);
         } catch (_) {
           return false;
         }
       }
 
+      function extract4BandFormants() {
+        if (!lipAnalyser || !lipFreqArr || !lipAudioCtx) return null;
+        lipAnalyser.getByteFrequencyData(lipFreqArr);
+        var binHz = (lipAudioCtx.sampleRate || 48000) / (lipAnalyser.fftSize || 512);
+        var avgRange = function (hzLo, hzHi) {
+          var i0 = Math.max(1, Math.floor(hzLo / binHz));
+          var i1 = Math.min(lipFreqArr.length - 1, Math.ceil(hzHi / binHz));
+          if (i1 < i0) return 0;
+          var s = 0;
+          for (var k = i0; k <= i1; k++) s += lipFreqArr[k];
+          return Math.min(1.0, (s / ((i1 - i0 + 1) * 255)) * 1.95);
+        };
+        return {
+          low: avgRange(150, 480),
+          mid: avgRange(480, 1250),
+          high: avgRange(1250, 3200),
+          sibilant: avgRange(3200, 6500)
+        };
+      }
+
       function stopLipSyncLoop() {
         if (lipSyncRaf) { cancelAnimationFrame(lipSyncRaf); lipSyncRaf = 0; }
         lipSmoothLvl = 0;
-        pushFxLipSync(0, false, null);
+        pushFxLipSync(0, false, null, null);
       }
 
-      function startLipSyncLoop(speaker, mode) {
+      function startLipSyncLoop(speaker, mode, clipText, estDurMs, emotionBeats) {
         if (lipSyncRaf) { cancelAnimationFrame(lipSyncRaf); lipSyncRaf = 0; }
         lipSmoothLvl = 0;
+        var fx = state.fxController;
+
         if (speaker !== 'nicha') {
-          // Mother is on speakerphone: keep Khun Nicha's mouth closed while she listens attentively
-          pushFxLipSync(0, true, 'mother');
-          if (state.fxController && typeof state.fxController.setGazeMode === 'function') {
-            try { state.fxController.setGazeMode('avert_side'); } catch (_) {}
-          }
+          // Mother is on speakerphone: Khun Nicha closes mouth, glances toward phone & nods gently
+          pushFxLipSync(0, true, 'mother', null);
           return;
+        }
+
+        // Start Thai 15-Viseme + Bilabial Closure Lock timeline in skilllab-fx-engine.js
+        if (fx && typeof fx.triggerSpeech === 'function') {
+          try { fx.triggerSpeech(String(clipText || ''), Number(estDurMs) || 3500, emotionBeats || []); } catch (_) {}
+        } else if (fx && typeof fx.setSpeaking === 'function') {
+          try { fx.setSpeaking(true); } catch (_) {}
+        }
+
+        // Trigger authentic shoulder/chest sob heave if text contains sobbing cues
+        if (fx && typeof fx.triggerSob === 'function' && /(ฮึก|สะอื้น|sob|sniff)/i.test(String(clipText || ''))) {
+          try { fx.triggerSob(1.45); } catch (_) {}
         }
 
         var useAnalyser = (mode === 'audio') && ensureVoiceLipSyncAnalyser();
@@ -702,6 +762,8 @@
         function tick(now) {
           if (!state.speaking) { stopLipSyncLoop(); return; }
           var rawLvl = 0;
+          var bands = null;
+
           if (useAnalyser && lipAnalyser && lipDataArr) {
             lipAnalyser.getByteTimeDomainData(lipDataArr);
             var sum = 0;
@@ -710,24 +772,31 @@
               sum += v * v;
             }
             var rms = Math.sqrt(sum / lipDataArr.length);
-            if (rms > 0.006) {
+            if (rms > 0.005) {
               silentFrames = 0;
-              rawLvl = Math.min(1.0, rms * 4.4);
+              rawLvl = Math.min(1.0, rms * 4.5);
+              bands = extract4BandFormants();
             } else {
               silentFrames += 1;
             }
           }
 
-          // Smooth organic Thai syllable-cadence fallback (for speechSynthesis or if mobile blocks WebAudio tap)
+          // Smooth organic 4-band formant fallback (for speechSynthesis or mobile WebAudio restrictions)
           if (!useAnalyser || silentFrames > 18) {
             var t = (now || performance.now()) * 0.001;
-            var phraseGate = Math.sin(t * 2.1) > -0.68 ? 1.0 : 0.12;
+            var phraseGate = Math.sin(t * 2.1) > -0.68 ? 1.0 : 0.10;
             var syllable = Math.abs(Math.sin(t * 6.8 + Math.sin(t * 2.3))) * 0.72 + Math.abs(Math.sin(t * 11.4)) * 0.24;
             rawLvl = Math.min(0.88, phraseGate * syllable);
+            bands = {
+              low: rawLvl * (0.42 + 0.35 * Math.max(0, Math.sin(t * 3.1))),
+              mid: rawLvl * (0.55 + 0.35 * Math.max(0, Math.cos(t * 4.4))),
+              high: rawLvl * (0.35 + 0.32 * Math.max(0, Math.sin(t * 5.7))),
+              sibilant: rawLvl * (0.18 + 0.24 * Math.max(0, Math.cos(t * 8.2)))
+            };
           }
 
           lipSmoothLvl += (rawLvl - lipSmoothLvl) * (rawLvl > lipSmoothLvl ? 0.44 : 0.24);
-          pushFxLipSync(lipSmoothLvl, true, 'nicha');
+          pushFxLipSync(lipSmoothLvl, true, 'nicha', bands);
           lipSyncRaf = requestAnimationFrame(tick);
         }
 
@@ -867,9 +936,19 @@
               var beats = Array.isArray(clip.emotionBeats) ? clip.emotionBeats : [];
               var appliedBeat = -1;
               var targetRate = clip.speaker === 'mother' ? 0.90 : 0.87;
+              var estDurMs = Math.max(1400, String(clip.text || '').length * 92);
+              var speechStarted = false;
               var done = function () {
                 stopLipSyncLoop();
                 resolve();
+              };
+              voiceAudioEl.onloadedmetadata = function () {
+                if (!speechStarted && voiceAudioEl && Number.isFinite(voiceAudioEl.duration) && voiceAudioEl.duration > 0.3) {
+                  estDurMs = Math.round((voiceAudioEl.duration * 1000) / targetRate);
+                  if ((clip.speaker || 'nicha') === 'nicha' && state.fxController && typeof state.fxController.triggerSpeech === 'function') {
+                    try { state.fxController.triggerSpeech(String(clip.text || ''), estDurMs, beats); } catch (_) {}
+                  }
+                }
               };
               voiceAudioEl.ontimeupdate = function () {
                 if (!voiceAudioEl || !voiceAudioEl.duration) return;
@@ -893,7 +972,8 @@
               voiceAudioEl.webkitPreservesPitch = true;
               voiceAudioEl.src = url;
               voiceAudioEl.playbackRate = targetRate;
-              startLipSyncLoop(clip.speaker || 'nicha', 'audio');
+              speechStarted = true;
+              startLipSyncLoop(clip.speaker || 'nicha', 'audio', clip.text, estDurMs, beats);
               var p = voiceAudioEl.play();
               if (p && typeof p.then === 'function') {
                 p.then(function () {
@@ -904,14 +984,15 @@
           } else if ('speechSynthesis' in window) {
             await new Promise(function (resolve) {
               var done = function () { stopLipSyncLoop(); resolve(); };
+              var estDurMs = Math.max(1400, String(clip.text || '').length * 95);
               try {
                 var u = new SpeechSynthesisUtterance(clip.text);
                 u.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
                 u.pitch = clip.speaker === 'mother' ? 0.80 : 1.08;
                 u.rate = clip.speaker === 'mother' ? 0.80 : 0.84;
-                u.onstart = function () { startLipSyncLoop(clip.speaker || 'nicha', 'synth'); };
+                u.onstart = function () { startLipSyncLoop(clip.speaker || 'nicha', 'synth', clip.text, estDurMs, clip.emotionBeats); };
                 u.onend = u.onerror = done;
-                startLipSyncLoop(clip.speaker || 'nicha', 'synth');
+                startLipSyncLoop(clip.speaker || 'nicha', 'synth', clip.text, estDurMs, clip.emotionBeats);
                 window.speechSynthesis.speak(u);
               } catch (_) { done(); }
             });
@@ -1247,6 +1328,7 @@
         state.history.push({ role: 'user', speaker: 'clinician', speakerLabel: isEn ? 'You' : 'ท่าน', text: text, step: state.step, acoustic: prosody });
         state.inputDraft = '';
         state.busy = true;
+        syncFxAffectAndRig();
         renderRoomDock();
 
         // 1. Pragmatic Analysis & Dual-Hemisphere Cognitive Core (also extracts clinician's name/title!)
@@ -1394,6 +1476,12 @@
         }
 
         state.busy = false;
+        syncFxAffectAndRig({
+          emotion: state.emotion,
+          gazeMode: aiParsed.gazeMode || 'auto',
+          headGesture: aiParsed.headGesture || 'none',
+          emotionBeats: aiParsed.emotionBeats || []
+        });
         renderRoomTopHud();
         renderMotherCallBanner();
         renderRoomDock();
@@ -1447,12 +1535,14 @@
         speechRec.onstart = function () {
           state.micListening = true;
           startMicAcousticMeter();
+          syncFxAffectAndRig();
           renderRoomDock();
         };
         speechRec.onresult = function (ev) {
           var tr = (ev.results && ev.results[0] && ev.results[0][0]) ? ev.results[0][0].transcript : '';
           var stats = stopMicAcousticMeter();
           state.micListening = false;
+          syncFxAffectAndRig();
           if (tr.trim()) handleSendMessage(tr.trim(), true, stats);
           else renderRoomDock();
         };
@@ -1460,6 +1550,7 @@
           if (state.micListening) {
             state.micListening = false;
             stopMicAcousticMeter();
+            syncFxAffectAndRig();
             renderRoomDock();
           }
         };
@@ -1510,6 +1601,7 @@
 
         renderActiveView();
         mount3DRoomStage();
+        syncFxAffectAndRig({ emotion: 'GRIEF', gazeMode: 'eye_contact', headGesture: 'tilt' });
         emitSkillLabContext();
         speakTurnSequence([{
           speaker: 'nicha',
@@ -1741,6 +1833,10 @@
           state.silenceCount += 1;
           state.recentSilence = true;
           state.trust = Math.min(99, state.trust + 4);
+          if (state.brain8State && typeof state.brain8State.cognitiveLoad === 'number') {
+            state.brain8State.cognitiveLoad = Math.max(0.10, Number((state.brain8State.cognitiveLoad - 0.18).toFixed(2)));
+          }
+          syncFxAffectAndRig({ headGesture: 'sigh_drop', gestureDur: 1.65 });
           showToast(isEn ? '🤫 Held compassionate silence (+Trust, lowers shock load)' : '🤫 ใช้ความเงียบเยียวยาอย่างอ่อนโยน (+ความไว้ใจ ลดภาระทางใจ)');
           renderRoomTopHud();
         });
