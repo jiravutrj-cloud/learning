@@ -4,32 +4,32 @@
  * Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
  * All Rights Reserved.
  *
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE + RJ3D SHIELD (v2027.181)
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D GPU ULTRA ENGINE + RJ3D SHIELD (v2027.288)
  * ----------------------------------------------------------------------------
- * File: skilllab-fx-engine.js (Complete Production Module • Zero Placeholders)
+ * File: skilllab-fx-engine.js (100% Complete Self-Contained Production Module)
  * License: Educational, Clinical OSCE Training & R2R Research Use Only.
  *          Unauthorized model extraction, reverse engineering, or commercial use prohibited.
  *
  * Capabilities:
  * 1. RJ3D Shield (AES-256-GCM + PBKDF2 120,000 iters In-Memory Model Guard):
- *    - Loads encrypted `nicha_secure.rj3d` first (via RJCLOUD_SECURE_3D_LOADER
- *      or built-in Web Crypto decryptor + Cloudflare Worker `get3dModelKey`).
- *    - Immediately zero-wipes decrypted GLB bytes from JS memory after parse,
- *      disables THREE.Cache, and blocks canvas contextmenu/dragsave.
- *    - Seamlessly falls back to `.glb` while `.rj3d` is being deployed.
- * 2. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD
- * 3. Ultimate Clinical Affective Engine (52 ARKit Blendshapes, Dual-Emotion,
- *    Intra-Sentence Emotion Beats, Camera Eye Contact ±43°, Ponytail Physics,
- *    Pinky Auto-Fit, and Natural Thai Phoneme 15-Viseme + Real Audio RMS Lip-Sync).
- * 4. ICU Family Consultation Room (อาคารอุบัติเหตุฉุกเฉิน รพ.ราชวิถี)
- *    with Official Framed Rajavithi COE Copyright Plaque, Victory Monument,
- *    Skywalk, BTS Trains, Roundabout Traffic & Baiyoke II.
+ *    - Loads encrypted `nicha_secure.rj3d` first, zero-wipes decrypted bytes
+ *      immediately after parse, disables THREE.Cache, blocks contextmenu/drag.
+ * 2. Auto WebGPU / GPU Ultra Detector + Adaptive Exterior Detail LOD + FPS Watchdog
+ * 3. Level 4 Lip-Sync & 100% Full-Rig Digital Human:
+ *    - Hybrid 4-Band FFT Formants + Thai 15-Viseme + Bilabial Closure Lock
+ *    - Combined Mouth Aperture Limiter (prevents unnatural wide-mouth distortion)
+ *    - Upper-Body Rig: Neck Sharing, Spine/Chest Breathing, Trust Proxemics,
+ *      Shoulder Sob Heave, Ponytail Physics, Pinky Auto-Fit, Mother-Call Gaze
+ * 4. Real-Time 24-Hour Bangkok Sky & Lighting Engine:
+ *    - Syncs exterior Victory Monument sky, sun arc, stars, moon, building window
+ *      emissives, BTS windows, monument uplights & warm room lamps to live clock
+ *      (or simulated hour via `setTimeOfDay(hour)`).
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.287';
+  const ENGINE_VERSION = '2027.288';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -113,35 +113,36 @@
     return await global.crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, aesKey, ciphertext);
   }
 
+  // Calibrated 15-Viseme Table (Softened jawOpen to avoid double-stacking with vrc.v_aa/vrc.v_oh)
   const VRC_VISEMES = [
     { id: 'vrc.v_sil', arkit: {} },
-    { id: 'vrc.v_pp',  arkit: { mouthClose: 0.46, mouthPressLeft: 0.30, mouthPressRight: 0.30 } },
-    { id: 'vrc.v_ff',  arkit: { mouthRollLower: 0.22, mouthUpperUpLeft: 0.10, mouthUpperUpRight: 0.10 } },
-    { id: 'vrc.v_th',  arkit: { jawOpen: 0.05 } },
-    { id: 'vrc.v_dd',  arkit: { jawOpen: 0.06 } },
-    { id: 'vrc.v_kk',  arkit: { jawOpen: 0.08 } },
-    { id: 'vrc.v_ch',  arkit: { mouthFunnel: 0.18, jawOpen: 0.05 } },
-    { id: 'vrc.v_ss',  arkit: { mouthStretchLeft: 0.15, mouthStretchRight: 0.15, jawOpen: 0.04 } },
-    { id: 'vrc.v_nn',  arkit: { jawOpen: 0.05 } },
-    { id: 'vrc.v_rr',  arkit: { mouthFunnel: 0.16, jawOpen: 0.06 } },
-    { id: 'vrc.v_aa',  arkit: { jawOpen: 0.11 } },
-    { id: 'vrc.v_ee',  arkit: { mouthStretchLeft: 0.18, mouthStretchRight: 0.18, jawOpen: 0.06 } },
-    { id: 'vrc.v_ih',  arkit: { jawOpen: 0.06, mouthStretchLeft: 0.10, mouthStretchRight: 0.10 } },
-    { id: 'vrc.v_oh',  arkit: { mouthFunnel: 0.24, jawOpen: 0.09 } },
-    { id: 'vrc.v_ou',  arkit: { mouthPucker: 0.32, mouthFunnel: 0.16, jawOpen: 0.05 } }
+    { id: 'vrc.v_pp',  arkit: { mouthClose: 0.56, mouthPressLeft: 0.36, mouthPressRight: 0.36 } },
+    { id: 'vrc.v_ff',  arkit: { mouthRollLower: 0.24, mouthUpperUpLeft: 0.12, mouthUpperUpRight: 0.12 } },
+    { id: 'vrc.v_th',  arkit: { jawOpen: 0.06 } },
+    { id: 'vrc.v_dd',  arkit: { jawOpen: 0.08 } },
+    { id: 'vrc.v_kk',  arkit: { jawOpen: 0.09 } },
+    { id: 'vrc.v_ch',  arkit: { mouthFunnel: 0.22, jawOpen: 0.06 } },
+    { id: 'vrc.v_ss',  arkit: { mouthStretchLeft: 0.18, mouthStretchRight: 0.18, jawOpen: 0.04 } },
+    { id: 'vrc.v_nn',  arkit: { jawOpen: 0.06 } },
+    { id: 'vrc.v_rr',  arkit: { mouthFunnel: 0.18, jawOpen: 0.07 } },
+    { id: 'vrc.v_aa',  arkit: { jawOpen: 0.14 } },
+    { id: 'vrc.v_ee',  arkit: { mouthStretchLeft: 0.22, mouthStretchRight: 0.22, jawOpen: 0.07 } },
+    { id: 'vrc.v_ih',  arkit: { jawOpen: 0.07, mouthStretchLeft: 0.10, mouthStretchRight: 0.10 } },
+    { id: 'vrc.v_oh',  arkit: { mouthFunnel: 0.34, jawOpen: 0.11 } },
+    { id: 'vrc.v_ou',  arkit: { mouthPucker: 0.48, mouthFunnel: 0.18, jawOpen: 0.06 } }
   ];
   const VISEME_MAP = {};
   for (let vi = 0; vi < VRC_VISEMES.length; vi++) VISEME_MAP[VRC_VISEMES[vi].id] = VRC_VISEMES[vi];
 
-  // ตารางอารมณ์คลินิกขั้นสูง 9 สถานะ (ปรับสมดุลคิ้ว/เปลือกตาไม่ให้ดึงซ้อนจนคล้ำ + คง 52 ARKit ครบ)
+  // 9 Clinical Affective States (Balanced 52 ARKit Blendshapes)
   const EMOTIONS = {
     NEUTRAL:   { headPitch: 0.00,  headYaw: 0.00,  headRoll: 0.00,  pupilClose: 0.20, tearWet: 0.04, fingerTension: 0.00, breathRate: 1.00, blinkDur: 0.175, defaultGaze: 'eye_contact', morphs: {} },
-    SHOCK:     { headPitch: -0.01, headYaw: 0.02,  headRoll: 0.015, pupilClose: 0.08, tearWet: 0.48, fingerTension: 0.10, breathRate: 1.45, blinkDur: 0.160, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.22, eyeWideLeft: 0.20, eyeWideRight: 0.18, browInnerUp: 0.44, 'Brow.sad.up': 0.20, jawOpen: 0.06, mouthFrownLeft: 0.28, mouthFrownRight: 0.24, mouthStretchLeft: 0.08, mouthStretchRight: 0.06 } },
+    SHOCK:     { headPitch: -0.01, headYaw: 0.02,  headRoll: 0.015, pupilClose: 0.08, tearWet: 0.48, fingerTension: 0.10, breathRate: 1.45, blinkDur: 0.160, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.22, eyeWideLeft: 0.20, eyeWideRight: 0.18, browInnerUp: 0.44, 'Brow.sad.up': 0.20, jawOpen: 0.04, mouthFrownLeft: 0.28, mouthFrownRight: 0.24, mouthStretchLeft: 0.08, mouthStretchRight: 0.06 } },
     CONFUSED:  { headPitch: 0.02,  headYaw: 0.05,  headRoll: 0.045, pupilClose: 0.18, tearWet: 0.24, fingerTension: 0.06, breathRate: 1.15, blinkDur: 0.175, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.36, browDownLeft: 0.24, browDownRight: 0.10, browOuterUpRight: 0.30, eyeSquintLeft: 0.12, eyeSquintRight: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.14, mouthLeft: 0.08, mouthPressLeft: 0.14, mouthPressRight: 0.10 } },
-    GRIEF:     { headPitch: 0.10,  headYaw: -0.04, headRoll: -0.04, pupilClose: 0.10, tearWet: 0.94, fingerTension: 0.14, breathRate: 0.82, blinkDur: 0.260, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.36, browInnerUp: 0.48, browDownLeft: 0.08, browDownRight: 0.10, eyeSquintLeft: 0.22, eyeSquintRight: 0.20, eyeBlinkLeft: 0.08, eyeBlinkRight: 0.08, mouthFrownLeft: 0.54, mouthFrownRight: 0.48, mouthShrugLower: 0.32, mouthLowerDownLeft: 0.10, mouthLowerDownRight: 0.08, cheekSquintLeft: 0.14, cheekSquintRight: 0.12 } },
+    GRIEF:     { headPitch: 0.10,  headYaw: -0.04, headRoll: -0.04, pupilClose: 0.10, tearWet: 0.94, fingerTension: 0.14, breathRate: 0.82, blinkDur: 0.260, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.36, browInnerUp: 0.48, browDownLeft: 0.08, browDownRight: 0.10, eyeSquintLeft: 0.22, eyeSquintRight: 0.20, eyeBlinkLeft: 0.08, eyeBlinkRight: 0.08, mouthFrownLeft: 0.50, mouthFrownRight: 0.44, mouthShrugLower: 0.28, mouthLowerDownLeft: 0.06, mouthLowerDownRight: 0.05, cheekSquintLeft: 0.14, cheekSquintRight: 0.12 } },
     ANGRY:     { headPitch: -0.05, headYaw: -0.04, headRoll: -0.02, pupilClose: 0.42, tearWet: 0.18, fingerTension: 0.18, breathRate: 1.45, blinkDur: 0.145, defaultGaze: 'stare_intense', morphs: { 'Brow.angry': 0.42, browDownLeft: 0.38, browDownRight: 0.34, eyeSquintLeft: 0.18, eyeSquintRight: 0.16, noseSneerLeft: 0.22, noseSneerRight: 0.18, mouthFrownLeft: 0.42, mouthFrownRight: 0.38, mouthPressLeft: 0.34, mouthPressRight: 0.30, mouthShrugUpper: 0.12 } },
     CALM:      { headPitch: 0.01,  headYaw: 0.01,  headRoll: 0.01,  pupilClose: 0.24, tearWet: 0.22, fingerTension: 0.02, breathRate: 0.92, blinkDur: 0.185, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.18, mouthSmileRight: 0.15, cheekSquintLeft: 0.08, cheekSquintRight: 0.06, browInnerUp: 0.06 } },
-    PEACEFUL:  { headPitch: 0.02,  headYaw: 0.02,  headRoll: 0.018, pupilClose: 0.20, tearWet: 0.40, fingerTension: 0.00, breathRate: 0.86, blinkDur: 0.200, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.44, mouthSmileRight: 0.40, cheekSquintLeft: 0.22, cheekSquintRight: 0.18, mouthDimpleLeft: 0.14, mouthDimpleRight: 0.12, browInnerUp: 0.10 } },
+    PEACEFUL:  { headPitch: 0.02,  headYaw: 0.02,  headRoll: 0.018, pupilClose: 0.20, tearWet: 0.40, fingerTension: 0.00, breathRate: 0.86, blinkDur: 0.200, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.40, mouthSmileRight: 0.36, cheekSquintLeft: 0.20, cheekSquintRight: 0.16, mouthDimpleLeft: 0.14, mouthDimpleRight: 0.12, browInnerUp: 0.10 } },
     THINKING:  { headPitch: -0.01, headYaw: 0.04,  headRoll: 0.05,  pupilClose: 0.22, tearWet: 0.16, fingerTension: 0.04, breathRate: 0.95, blinkDur: 0.185, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.20, browDownLeft: 0.14, eyeSquintLeft: 0.10, eyeSquintRight: 0.08, mouthPressLeft: 0.26, mouthPressRight: 0.22, mouthRollLower: 0.18, mouthLeft: 0.10 } },
     LISTENING: { headPitch: 0.02,  headYaw: 0.00,  headRoll: 0.025, pupilClose: 0.20, tearWet: 0.18, fingerTension: 0.02, breathRate: 0.94, blinkDur: 0.180, defaultGaze: 'listening',   morphs: { browInnerUp: 0.14, eyeWideLeft: 0.05, eyeWideRight: 0.05, mouthClose: 0.12 } }
   };
@@ -151,17 +152,17 @@
   const TH_CONS = new Set('กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ'.split(''));
 
   function mapThaiCons(ch) {
-    if ('มปพผบภ'.includes(ch)) return { viseme: 'vrc.v_pp', weight: 0.90, dur: 82 };
-    if ('ฟฝ'.includes(ch))     return { viseme: 'vrc.v_ff', weight: 0.92, dur: 94 };
-    if ('ซสศษ'.includes(ch))   return { viseme: 'vrc.v_ss', weight: 0.84, dur: 90 };
-    if ('จชฉฌ'.includes(ch))   return { viseme: 'vrc.v_ch', weight: 0.84, dur: 88 };
-    if ('ดตทถธฎฏฐฑฒ'.includes(ch)) return { viseme: 'vrc.v_dd', weight: 0.78, dur: 80 };
-    if ('นณลฬ'.includes(ch))   return { viseme: 'vrc.v_nn', weight: 0.76, dur: 80 };
-    if (ch === 'ร')            return { viseme: 'vrc.v_rr', weight: 0.80, dur: 84 };
-    if ('กขฃคฅฆงหฮ'.includes(ch)) return { viseme: 'vrc.v_kk', weight: 0.74, dur: 76 };
-    if (ch === 'ว')            return { viseme: 'vrc.v_ou', weight: 0.84, dur: 96 };
-    if ('ยญ'.includes(ch))     return { viseme: 'vrc.v_ee', weight: 0.76, dur: 84 };
-    if (ch === 'อ')            return { viseme: 'vrc.v_oh', weight: 0.74, dur: 90 };
+    if ('มปพผบภ'.includes(ch)) return { viseme: 'vrc.v_pp', weight: 0.92, dur: 84 };
+    if ('ฟฝ'.includes(ch))     return { viseme: 'vrc.v_ff', weight: 0.82, dur: 92 };
+    if ('ซสศษ'.includes(ch))   return { viseme: 'vrc.v_ss', weight: 0.72, dur: 88 };
+    if ('จชฉฌ'.includes(ch))   return { viseme: 'vrc.v_ch', weight: 0.72, dur: 86 };
+    if ('ดตทถธฎฏฐฑฒ'.includes(ch)) return { viseme: 'vrc.v_dd', weight: 0.64, dur: 78 };
+    if ('นณลฬ'.includes(ch))   return { viseme: 'vrc.v_nn', weight: 0.62, dur: 78 };
+    if (ch === 'ร')            return { viseme: 'vrc.v_rr', weight: 0.66, dur: 82 };
+    if ('กขฃคฅฆงหฮ'.includes(ch)) return { viseme: 'vrc.v_kk', weight: 0.60, dur: 76 };
+    if (ch === 'ว')            return { viseme: 'vrc.v_ou', weight: 0.72, dur: 94 };
+    if ('ยญ'.includes(ch))     return { viseme: 'vrc.v_ee', weight: 0.66, dur: 82 };
+    if (ch === 'อ')            return { viseme: 'vrc.v_oh', weight: 0.64, dur: 88 };
     return null;
   }
 
@@ -182,10 +183,10 @@
         while (i + step < chars.length && IGNORE_TH.has(chars[i + step])) step++;
         const cm = mapThaiCons(speakC);
         if (cm && speakC !== 'อ') push(cm.viseme, cm.weight, cm.dur);
-        if (lv === 'เ') push('vrc.v_ee', 0.86, 130);
-        else if (lv === 'แ') push('vrc.v_aa', 0.88, 138);
-        else if (lv === 'โ') push('vrc.v_oh', 0.90, 138);
-        else { push('vrc.v_aa', 0.84, 96); push('vrc.v_ih', 0.76, 96); }
+        if (lv === 'เ') push('vrc.v_ee', 0.72, 128);
+        else if (lv === 'แ') push('vrc.v_aa', 0.72, 134);
+        else if (lv === 'โ') push('vrc.v_oh', 0.74, 134);
+        else { push('vrc.v_aa', 0.68, 94); push('vrc.v_ih', 0.66, 94); }
         i += step; continue;
       }
       if (ch === 'ห' && i + 1 < chars.length && 'มนลรวยงญ'.includes(chars[i + 1])) {
@@ -193,25 +194,25 @@
         if (m2) push(m2.viseme, m2.weight, m2.dur);
         i += 2; continue;
       }
-      if (ch === 'า' || ch === 'ะ' || ch === 'ั') { push('vrc.v_aa', 0.90, ch === 'า' ? 140 : 105); i++; continue; }
-      if (ch === 'ำ') { push('vrc.v_aa', 0.84, 95); push('vrc.v_pp', 0.88, 82); i++; continue; }
-      if (ch === 'ี') { push('vrc.v_ee', 0.90, 135); i++; continue; }
-      if (ch === 'ิ' || ch === 'ื' || ch === 'ึ') { push('vrc.v_ih', 0.82, 112); i++; continue; }
-      if (ch === 'ู' || ch === 'ุ') { push('vrc.v_ou', 0.90, ch === 'ู' ? 145 : 112); i++; continue; }
+      if (ch === 'า' || ch === 'ะ' || ch === 'ั') { push('vrc.v_aa', 0.74, ch === 'า' ? 138 : 104); i++; continue; }
+      if (ch === 'ำ') { push('vrc.v_aa', 0.68, 92); push('vrc.v_pp', 0.90, 82); i++; continue; }
+      if (ch === 'ี') { push('vrc.v_ee', 0.74, 132); i++; continue; }
+      if (ch === 'ิ' || ch === 'ื' || ch === 'ึ') { push('vrc.v_ih', 0.68, 110); i++; continue; }
+      if (ch === 'ู' || ch === 'ุ') { push('vrc.v_ou', 0.76, ch === 'ู' ? 142 : 110); i++; continue; }
       if (TH_CONS.has(ch)) { const cm = mapThaiCons(ch); if (cm) push(cm.viseme, cm.weight, cm.dur); i++; continue; }
       const lo = ch.toLowerCase();
-      if ('mbp'.includes(lo)) push('vrc.v_pp', 0.88, 78);
-      else if ('fv'.includes(lo)) push('vrc.v_ff', 0.90, 86);
-      else if ('sz'.includes(lo)) push('vrc.v_ss', 0.82, 84);
-      else if ('td'.includes(lo)) push('vrc.v_dd', 0.78, 76);
-      else if ('nl'.includes(lo)) push('vrc.v_nn', 0.76, 76);
-      else if (lo === 'r') push('vrc.v_rr', 0.80, 82);
-      else if ('ckgqh'.includes(lo)) push('vrc.v_kk', 0.74, 74);
-      else if (lo === 'a') push('vrc.v_aa', 0.88, 118);
-      else if (lo === 'e') push('vrc.v_ee', 0.84, 112);
-      else if ('iy'.includes(lo)) push('vrc.v_ih', 0.80, 108);
-      else if (lo === 'o') push('vrc.v_oh', 0.88, 122);
-      else if ('uw'.includes(lo)) push('vrc.v_ou', 0.88, 120);
+      if ('mbp'.includes(lo)) push('vrc.v_pp', 0.90, 80);
+      else if ('fv'.includes(lo)) push('vrc.v_ff', 0.80, 86);
+      else if ('sz'.includes(lo)) push('vrc.v_ss', 0.70, 84);
+      else if ('td'.includes(lo)) push('vrc.v_dd', 0.64, 76);
+      else if ('nl'.includes(lo)) push('vrc.v_nn', 0.62, 76);
+      else if (lo === 'r') push('vrc.v_rr', 0.66, 82);
+      else if ('ckgqh'.includes(lo)) push('vrc.v_kk', 0.60, 74);
+      else if (lo === 'a') push('vrc.v_aa', 0.72, 116);
+      else if (lo === 'e') push('vrc.v_ee', 0.70, 110);
+      else if ('iy'.includes(lo)) push('vrc.v_ih', 0.68, 106);
+      else if (lo === 'o') push('vrc.v_oh', 0.72, 120);
+      else if ('uw'.includes(lo)) push('vrc.v_ou', 0.74, 118);
       i++;
     }
     push('vrc.v_sil', 0, 160);
@@ -433,18 +434,20 @@
       activeBeatIndex: -1,
       thinking: false,
       listening: false,
+      motherSpeaking: false,
+      activeSpeaker: null,
+      trustLevel: 42,
+      cognitiveLoad: 0.28,
+      sobPulseUntil: 0,
       pendingGesture: null,
       voiceLevelProvider: typeof opts.getVoiceLevel === 'function' ? opts.getVoiceLevel : null,
       visemeProvider: typeof opts.getViseme === 'function' ? opts.getViseme : null,
       directVoiceLevel: -1,
-      directViseme: null,
       directBands: null,
+      directViseme: null,
       speaking: false,
-      motherSpeaking: false,
-      trust: 42,
-      cognitiveLoad: 0.25,
-      sobPulseUntil: 0,
       isDark: Boolean(opts.isDark),
+      timeOverrideHour: typeof opts.timeOverrideHour === 'number' ? opts.timeOverrideHour : null,
       camPreset: opts.initialCam || 'sit',
       gpuMode: normalizeGpuMode(opts.gpuQuality),
       effectiveGpuQuality: opts.gpuQuality === 'high' ? 'high' : 'ultra',
@@ -459,8 +462,10 @@
       setCameraPreset: null,
       setGpuQuality: null,
       setTheme: null,
+      setTimeOfDay: null,
       loadGlbBuffer: null,
       lookAtProp: null,
+      getRigCapabilities: null,
       cleanup: null
     };
 
@@ -473,7 +478,7 @@
         updateVoiceEnergy: noop, setAudioEnergy: noop, setAudioBands: noop, setViseme: noop,
         setSpeaking: noop, setTalking: noop, setActiveSpeaker: noop, setMotherSpeaking: noop,
         setTrust: noop, setCognitiveLoad: noop, triggerSob: noop,
-        triggerSpeech: noop, setCameraPreset: noop, setGpuQuality: noop, setTheme: noop,
+        triggerSpeech: noop, setCameraPreset: noop, setGpuQuality: noop, setTheme: noop, setTimeOfDay: noop,
         lookAtProp: noop, triggerProp: noop, loadGlbFile: noop, getRigCapabilities: function () { return {}; }, destroy: noop
       };
     }
@@ -534,7 +539,7 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(state.isDark ? 0x1a2842 : 0x8db8e2);
 
-      // Softbox Daylight-Warm PMREM Environment (Natural Afternoon Sunlight from Victory Monument Window)
+      // Softbox Daylight-Warm PMREM Environment
       (function setupEnv() {
         const envScene = new THREE.Scene();
         envScene.background = new THREE.Color(0x5a524a);
@@ -589,12 +594,32 @@
       const lampLight = new THREE.PointLight(0xffc985, 1.38, 6.4, 1.7); lampLight.position.set(2.15, 1.82, -1.68); scene.add(lampLight);
       const artSpot = new THREE.PointLight(0xffddb0, 0.85, 3.8, 1.9); artSpot.position.set(2.95, 2.15, -0.35); scene.add(artSpot);
 
+      // Real-Time 24-Hour Atmosphere Registry
+      const dayNight = {
+        skyCtx: null,
+        skyTex: null,
+        cloudMat: null,
+        beamMat: null,
+        lampShadeMat: null,
+        facadeMats: [],
+        baiyokeMat: null,
+        btsWinMats: [],
+        streetLampMat: null,
+        monUplight: null,
+        lastAppliedMinuteKey: ''
+      };
+
+      function getEffectiveHourFloat() {
+        if (typeof state.timeOverrideHour === 'number' && Number.isFinite(state.timeOverrideHour)) {
+          return ((state.timeOverrideHour % 24) + 24) % 24;
+        }
+        const now = new Date();
+        return now.getHours() + now.getMinutes() / 60;
+      }
+
       apiRef.setTheme = function (dark) {
         state.isDark = Boolean(dark);
-        scene.background.setHex(state.isDark ? 0x1a2842 : 0x8db8e2);
-        sunLight.intensity = state.isDark ? 1.15 : 1.76;
-        skyFill.intensity = state.isDark ? 0.36 : 0.56;
-        lampLight.intensity = state.isDark ? 1.85 : 1.38;
+        dayNight.lastAppliedMinuteKey = '';
       };
 
       // Safe Post-Processing Pipeline
@@ -807,28 +832,16 @@
         return tex;
       }
 
-      /**
-       * Render official Rajavithi Hospital COE Copyright & Institutional Crest Plaque
-       * mounted inside the 3D ICU Family Consultation Room (Environmental IP Branding).
-       */
       function makeRajavithiCopyrightPlaqueTexture() {
         const w = 1024, h = 640;
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         const ctx = c.getContext('2d');
-
-        // Warm archival ivory parchment background
         const bg = ctx.createLinearGradient(0, 0, w, h);
-        bg.addColorStop(0, '#fdfcf8');
-        bg.addColorStop(0.55, '#f6f2e8');
-        bg.addColorStop(1, '#ede6d6');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, w, h);
-
-        // Double emerald & antique gold border
+        bg.addColorStop(0, '#fdfcf8'); bg.addColorStop(0.55, '#f6f2e8'); bg.addColorStop(1, '#ede6d6');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
         ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 10; ctx.strokeRect(28, 28, w - 56, h - 56);
         ctx.strokeStyle = '#b48a3e'; ctx.lineWidth = 3; ctx.strokeRect(46, 46, w - 92, h - 92);
 
-        // Subtle crest emblem at top center
         ctx.save();
         ctx.translate(w / 2, 134);
         ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2);
@@ -843,34 +856,22 @@
         ctx.fillText('RJ 2.0', 0, 14);
         ctx.restore();
 
-        // Institutional ownership & copyright text
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#0f766e';
-        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#0f766e'; ctx.font = '700 22px "JetBrains Mono", monospace';
         ctx.fillText('CENTER OF EXCELLENCE IN ORGAN TRANSPLANTATION', w / 2, 224);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '600 42px Anuphan, Prompt, sans-serif';
+        ctx.fillStyle = '#0f172a'; ctx.font = '600 42px Anuphan, Prompt, sans-serif';
         ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ', w / 2, 290);
-
-        ctx.fillStyle = '#334155';
-        ctx.font = '500 32px Anuphan, Prompt, sans-serif';
+        ctx.fillStyle = '#334155'; ctx.font = '500 32px Anuphan, Prompt, sans-serif';
         ctx.fillText('โรงพยาบาลราชวิถี กรมการแพทย์ กระทรวงสาธารณสุข', w / 2, 348);
 
-        // Divider rule
         ctx.strokeStyle = 'rgba(180, 138, 62, 0.55)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(190, 402); ctx.lineTo(w - 190, 402); ctx.stroke();
 
-        ctx.fillStyle = '#a16207';
-        ctx.font = '700 26px "JetBrains Mono", monospace';
-        ctx.fillText('ORGAN CLOUD 2.0  •  AI SKILL LAB 7.0', w / 2, 456);
-
-        ctx.fillStyle = '#475569';
-        ctx.font = '500 21px Anuphan, Prompt, sans-serif';
+        ctx.fillStyle = '#a16207'; ctx.font = '700 26px "JetBrains Mono", monospace';
+        ctx.fillText('ORGAN CLOUD 2.0  •  AI SKILL LAB 9.0', w / 2, 456);
+        ctx.fillStyle = '#475569'; ctx.font = '500 21px Anuphan, Prompt, sans-serif';
         ctx.fillText('© 2026–2027 สงวนลิขสิทธิ์ • เพื่อการศึกษาและพัฒนาสมรรถนะบุคลากรทางการแพทย์', w / 2, 514);
-
-        ctx.fillStyle = '#64748b';
-        ctx.font = '500 17px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#64748b'; ctx.font = '500 17px "JetBrains Mono", monospace';
         ctx.fillText('RAJAVITHI HOSPITAL, THAILAND  •  ALL RIGHTS RESERVED', w / 2, 558);
 
         const tex = new THREE.CanvasTexture(c);
@@ -886,44 +887,213 @@
         return { tex: tex, ctx: ctx };
       }
 
-      function drawLiveClock(ctx, tex) {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
+      function drawLiveClock(ctx, tex, overrideHour) {
+        let hh, mm, subLbl;
+        if (typeof overrideHour === 'number' && Number.isFinite(overrideHour)) {
+          const norm = ((overrideHour % 24) + 24) % 24;
+          const hInt = Math.floor(norm);
+          const mInt = Math.floor((norm - hInt) * 60);
+          hh = String(hInt).padStart(2, '0');
+          mm = String(mInt).padStart(2, '0');
+          subLbl = '© RAJAVITHI COE · SIM TIME';
+        } else {
+          const now = new Date();
+          hh = String(now.getHours()).padStart(2, '0');
+          mm = String(now.getMinutes()).padStart(2, '0');
+          subLbl = '© RAJAVITHI COE · ICU LOUNGE';
+        }
         ctx.fillStyle = '#14171d'; ctx.fillRect(0, 0, 256, 128);
         ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, 244, 116);
         ctx.fillStyle = '#99f6e4'; ctx.font = 'bold 58px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(hh + ':' + mm, 128, 56);
         ctx.fillStyle = '#cbd5e1'; ctx.font = '600 13.5px Inter, sans-serif';
-        ctx.fillText('© RAJAVITHI COE · ICU LOUNGE', 128, 102);
+        ctx.fillText(subLbl, 128, 102);
         tex.needsUpdate = true;
       }
 
-      function makeVictoryMonumentSkyTex() {
-        const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, 0, 512);
-        g.addColorStop(0.00, '#4a8fe0');
-        g.addColorStop(0.24, '#79b4ee');
-        g.addColorStop(0.46, '#b7d7f4');
-        g.addColorStop(0.64, '#dceaf7');
-        g.addColorStop(0.78, '#f0eadf');
-        g.addColorStop(1.00, '#b5b8bc');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
-        const sg = ctx.createRadialGradient(260, 210, 12, 260, 210, 230);
-        sg.addColorStop(0, 'rgba(255,253,245,0.92)');
-        sg.addColorStop(0.32, 'rgba(255,244,222,0.45)');
-        sg.addColorStop(1, 'rgba(255,244,222,0)');
-        ctx.fillStyle = sg; ctx.fillRect(0, 0, 1024, 512);
-        for (let i = 0; i < 22; i++) {
-          const cx = (i * 89) % 1024, cy = 88 + (i * 23) % 150;
-          const cg = ctx.createRadialGradient(cx, cy, 6, cx, cy, 95);
-          cg.addColorStop(0, 'rgba(255,255,255,0.34)');
-          cg.addColorStop(1, 'rgba(255,255,255,0)');
-          ctx.fillStyle = cg; ctx.fillRect(cx - 100, cy - 28, 200, 56);
-        }
+      function createDynamicSkyCanvas() {
+        const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+        const ctx = c.getContext('2d');
         const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
+        return { tex: tex, ctx: ctx };
       }
+
+      function lerpHexColor(cA, cB, t) {
+        const a = parseInt(cA.slice(1), 16), b = parseInt(cB.slice(1), 16);
+        const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+        const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+        const r = Math.round(ar + (br - ar) * t);
+        const g = Math.round(ag + (bg - ag) * t);
+        const bl = Math.round(ab + (bb - ab) * t);
+        return 'rgb(' + r + ',' + g + ',' + bl + ')';
+      }
+
+      function drawDynamicBangkokSky(ctx, tex, hourFloat) {
+        if (!ctx || !tex) return;
+        const h = ((hourFloat % 24) + 24) % 24;
+        const stops = [
+          { hr: 0.0,  c: ['#050a18', '#09142b', '#122140', '#1e2c49', '#25263a', '#161924'] },
+          { hr: 5.2,  c: ['#081024', '#162447', '#35395e', '#6f4e63', '#a66d5e', '#2c2938'] },
+          { hr: 6.5,  c: ['#2b66b5', '#5a94d6', '#a8c3e3', '#efc69e', '#f5d2a4', '#9e978f'] },
+          { hr: 9.0,  c: ['#448ae0', '#75b2ee', '#b5d6f4', '#dceaf7', '#f0eadf', '#b5b8bc'] },
+          { hr: 14.5, c: ['#3f86de', '#72afee', '#b2d5f4', '#dbeaf7', '#efe9de', '#b4b7bc'] },
+          { hr: 17.5, c: ['#1f4685', '#4c6196', '#b86f6b', '#e8965d', '#f5c07a', '#7c6a64'] },
+          { hr: 18.8, c: ['#0d1a38', '#1d2d56', '#4a3d63', '#8c5358', '#523b4a', '#242230'] },
+          { hr: 20.0, c: ['#050a18', '#09142b', '#122140', '#1e2c49', '#25263a', '#161924'] },
+          { hr: 24.0, c: ['#050a18', '#09142b', '#122140', '#1e2c49', '#25263a', '#161924'] }
+        ];
+        let k0 = stops[0], k1 = stops[stops.length - 1];
+        for (let i = 0; i < stops.length - 1; i++) {
+          if (h >= stops[i].hr && h <= stops[i + 1].hr) { k0 = stops[i]; k1 = stops[i + 1]; break; }
+        }
+        const f = k1.hr > k0.hr ? (h - k0.hr) / (k1.hr - k0.hr) : 0;
+        const g = ctx.createLinearGradient(0, 0, 0, 512);
+        const offsets = [0.00, 0.24, 0.46, 0.64, 0.78, 1.00];
+        for (let s = 0; s < offsets.length; s++) {
+          g.addColorStop(offsets[s], lerpHexColor(k0.c[s], k1.c[s], f));
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 1024, 512);
+
+        // Daytime / Sunset Solar Glow Arc (06:00 -> 18:30)
+        if (h >= 5.6 && h <= 18.7) {
+          const dayProg = THREE.MathUtils.clamp((h - 6.0) / 12.2, 0, 1);
+          const sunX = 180 + dayProg * 280;
+          const sunY = 330 - Math.sin(dayProg * Math.PI) * 185;
+          const warmEdge = (h < 7.5 || h > 16.5);
+          const sg = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, warmEdge ? 250 : 220);
+          sg.addColorStop(0, warmEdge ? 'rgba(255,226,168,0.95)' : 'rgba(255,253,245,0.92)');
+          sg.addColorStop(0.32, warmEdge ? 'rgba(255,168,102,0.48)' : 'rgba(255,244,222,0.42)');
+          sg.addColorStop(1, 'rgba(255,220,170,0)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(0, 0, 1024, 512);
+        }
+
+        // Nighttime Stars, Moon & Bangkok Skyline Urban Glow (18:45 -> 05:45)
+        const nightAlpha = h >= 19.3 || h <= 5.0
+          ? 1.0
+          : (h > 18.2 && h < 19.3 ? (h - 18.2) / 1.1 : (h > 5.0 && h < 6.0 ? 1.0 - (h - 5.0) : 0.0));
+        if (nightAlpha > 0.02) {
+          for (let st = 0; st < 110; st++) {
+            const sx = ((st * 197 + 43) % 1012) + 6;
+            const sy = ((st * 89 + 19) % 235) + 12;
+            const sr = (st % 5 === 0) ? 1.8 : 1.05;
+            const sa = nightAlpha * (0.42 + ((st * 37) % 10) * 0.055);
+            ctx.fillStyle = st % 7 === 0 ? ('rgba(186,230,253,' + sa + ')') : ('rgba(255,252,240,' + sa + ')');
+            ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+          }
+          const moonX = 275, moonY = 148;
+          const mg = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 72);
+          mg.addColorStop(0, 'rgba(248,250,255,' + (nightAlpha * 0.92) + ')');
+          mg.addColorStop(0.28, 'rgba(191,219,254,' + (nightAlpha * 0.42) + ')');
+          mg.addColorStop(1, 'rgba(147,197,253,0)');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(moonX, moonY, 72, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,253,242,' + (nightAlpha * 0.95) + ')';
+          ctx.beginPath(); ctx.arc(moonX, moonY, 13, 0, Math.PI * 2); ctx.fill();
+
+          const hg = ctx.createLinearGradient(0, 315, 0, 425);
+          hg.addColorStop(0, 'rgba(251,191,36,0)');
+          hg.addColorStop(0.55, 'rgba(245,158,11,' + (nightAlpha * 0.16) + ')');
+          hg.addColorStop(1, 'rgba(24,29,46,0)');
+          ctx.fillStyle = hg; ctx.fillRect(0, 315, 1024, 110);
+        }
+
+        for (let i = 0; i < 18; i++) {
+          const cx = (i * 97) % 1024, cy = 92 + (i * 23) % 145;
+          const cg = ctx.createRadialGradient(cx, cy, 6, cx, cy, 92);
+          cg.addColorStop(0, nightAlpha > 0.5 ? 'rgba(100,130,175,0.14)' : 'rgba(255,255,255,0.30)');
+          cg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = cg; ctx.fillRect(cx - 95, cy - 26, 190, 52);
+        }
+        tex.needsUpdate = true;
+      }
+
+      function applyTimeOfDayAtmosphere(hourFloat) {
+        const h = ((hourFloat % 24) + 24) % 24;
+        let dayAmt = 0;
+        if (h >= 7.5 && h <= 16.5) dayAmt = 1.0;
+        else if (h > 5.4 && h < 7.5) dayAmt = (h - 5.4) / 2.1;
+        else if (h > 16.5 && h < 19.2) dayAmt = 1.0 - (h - 16.5) / 2.7;
+        dayAmt = THREE.MathUtils.clamp(dayAmt, 0, 1);
+        const nightAmt = 1.0 - dayAmt;
+
+        const sunriseAmt = Math.max(0, 1.0 - Math.abs(h - 6.4) / 1.35);
+        const sunsetAmt = Math.max(0, 1.0 - Math.abs(h - 17.7) / 1.45);
+        const goldenAmt = Math.min(1.0, Math.max(sunriseAmt, sunsetAmt));
+
+        if (dayNight.skyCtx && dayNight.skyTex) {
+          drawDynamicBangkokSky(dayNight.skyCtx, dayNight.skyTex, h);
+        }
+
+        const bgCol = new THREE.Color().setHex(0x8db8e2)
+          .lerp(new THREE.Color(0xc97b5d), goldenAmt * 0.65)
+          .lerp(new THREE.Color(0x091326), nightAmt);
+        scene.background.copy(bgCol);
+        if ('environmentIntensity' in scene) {
+          scene.environmentIntensity = 0.42 + dayAmt * 0.44;
+        }
+
+        const sunProg = THREE.MathUtils.clamp((h - 6.0) / 12.2, 0, 1);
+        sunLight.position.set(-5.2, 1.7 + Math.sin(sunProg * Math.PI) * 2.6, 3.2 - sunProg * 2.8);
+        const sunCol = new THREE.Color(0xfff1dc)
+          .lerp(new THREE.Color(0xff9e5e), goldenAmt * 0.85)
+          .lerp(new THREE.Color(0x6b93c9), nightAmt);
+        sunLight.color.copy(sunCol);
+        sunLight.intensity = 0.24 + dayAmt * 1.54;
+
+        skyFill.color.setHex(0xd2e7ff).lerp(new THREE.Color(0xffb584), goldenAmt * 0.55).lerp(new THREE.Color(0x3a5480), nightAmt);
+        skyFill.intensity = 0.16 + dayAmt * 0.42;
+
+        hemiLight.color.setHex(0xf3f7fc).lerp(new THREE.Color(0xffe0c4), goldenAmt * 0.45).lerp(new THREE.Color(0x3c5070), nightAmt);
+        hemiLight.groundColor.setHex(0x5c4c3c).lerp(new THREE.Color(0x2a221c), nightAmt * 0.6);
+        hemiLight.intensity = 0.34 + dayAmt * 0.22;
+
+        // Cozy indoor warm lighting boosts gently at night so Nicha's face stays warm & clear
+        roomFill.intensity = 0.38 + nightAmt * 0.36;
+        rimLight.color.setHex(0xffe4bc).lerp(new THREE.Color(0xffc98a), nightAmt * 0.5);
+        rimLight.intensity = 0.52 + nightAmt * 0.28;
+        lampLight.intensity = 1.25 + nightAmt * 1.45;
+        artSpot.intensity = 0.80 + nightAmt * 0.72;
+        renderer.toneMappingExposure = 1.04 - nightAmt * 0.08;
+
+        if (dayNight.lampShadeMat) dayNight.lampShadeMat.emissiveIntensity = 0.55 + nightAmt * 1.15;
+        if (dayNight.beamMat) {
+          dayNight.beamMat.uniforms.uOpacity.value = Math.max(0, dayAmt * 0.044 + goldenAmt * 0.022);
+          dayNight.beamMat.uniforms.uColor.value.setHex(0xfff0d4).lerp(new THREE.Color(0xffb36b), goldenAmt * 0.8);
+        }
+
+        if (dayNight.cloudMat) {
+          dayNight.cloudMat.color.setHex(0xffffff).lerp(new THREE.Color(0xffbfa0), goldenAmt * 0.65).lerp(new THREE.Color(0x24334d), nightAmt);
+          dayNight.cloudMat.opacity = 0.18 + dayAmt * 0.26;
+        }
+        const bldgEmissive = 0.18 + goldenAmt * 0.75 + nightAmt * 2.15;
+        for (let fi = 0; fi < dayNight.facadeMats.length; fi++) {
+          dayNight.facadeMats[fi].emissiveIntensity = bldgEmissive;
+        }
+        if (dayNight.baiyokeMat) dayNight.baiyokeMat.emissiveIntensity = 0.22 + goldenAmt * 0.80 + nightAmt * 2.25;
+        for (let bi = 0; bi < dayNight.btsWinMats.length; bi++) {
+          dayNight.btsWinMats[bi].color.setRGB(
+            0.32 + nightAmt * 1.25,
+            0.45 + nightAmt * 1.05,
+            0.62 + nightAmt * 0.60
+          );
+        }
+        if (dayNight.streetLampMat) {
+          const lpBoost = 0.85 + nightAmt * 2.1;
+          dayNight.streetLampMat.color.setRGB(1.4 * lpBoost, 1.22 * lpBoost, 0.88 * lpBoost);
+        }
+        if (dayNight.monUplight) dayNight.monUplight.intensity = nightAmt * 28.0 + goldenAmt * 6.0;
+      }
+
+      apiRef.setTimeOfDay = function (hourOrNull) {
+        state.timeOverrideHour = (typeof hourOrNull === 'number' && Number.isFinite(hourOrNull)) ? hourOrNull : null;
+        dayNight.lastAppliedMinuteKey = '';
+        const hNow = getEffectiveHourFloat();
+        applyTimeOfDayAtmosphere(hNow);
+        if (bkkAnim.clockCtx && bkkAnim.clockTex) {
+          drawLiveClock(bkkAnim.clockCtx, bkkAnim.clockTex, state.timeOverrideHour);
+        }
+      };
 
       function makeMonumentStoneTexture(withPlaques) {
         const w = 512, h = 256;
@@ -1117,14 +1287,14 @@
         rbCenterZ: -3.2,
         rbRoadY: -12.15,
         steam: [],
-        clockCtx: null, clockTex: null, lastClockMin: -1
+        clockCtx: null, clockTex: null
       };
       const chairRig = { group: null, seatGroup: null, stemMesh: null };
       const propTargets = {
         tissuePos: new THREE.Vector3(0.22, 0.60, 0.88),
         coffeePos: new THREE.Vector3(-0.10, 0.58, 0.95),
         waterPos: new THREE.Vector3(-0.10, 0.58, 0.95),
-        phonePos: new THREE.Vector3(0.14, 0.54, 0.74)
+        phonePos: new THREE.Vector3(0.14, 0.54, 0.88)
       };
       const treeWorldPos = new THREE.Vector3(-1.66, 1.02, -1.36);
 
@@ -1181,7 +1351,7 @@
         const acSlot = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.02, 0.12), bronzeMat);
         acSlot.position.set(0.25, 3.07, -1.96); room.add(acSlot);
 
-        // 3. Walls, Baseboards, Travertine Feature Wall, Walnut Acoustic Slats, Framed Art
+        // 3. Walls, Baseboards, Travertine Feature Wall, Walnut Acoustic Slats, Framed Art & Copyright Plaque
         const wallMat = new THREE.MeshStandardMaterial({ color: 0x918171, roughness: 0.86, metalness: 0.02 });
         const backWall = new THREE.Mesh(new THREE.BoxGeometry(floorW, 3.12, 0.14), wallMat);
         backWall.position.set(windowX + floorW * 0.5, 1.56, -2.25); backWall.receiveShadow = true; room.add(backWall);
@@ -1212,26 +1382,20 @@
         const picLightStrip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.38), ledWarmMat); picLightStrip.position.set(-0.20, 0.668, 0); artGrp.add(picLightStrip);
         artGrp.position.set(windowX + floorW - 0.09, 1.62, -0.35); room.add(artGrp);
 
-        // 3B. Official Framed Rajavithi COE Copyright Plaque on Travertine Back Wall
         const plaqueGrp = new THREE.Group();
         const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.45, 0.026), brassMat);
-        plaqueFrame.castShadow = true;
-        plaqueFrame.receiveShadow = true;
-        plaqueGrp.add(plaqueFrame);
+        plaqueFrame.castShadow = true; plaqueFrame.receiveShadow = true; plaqueGrp.add(plaqueFrame);
         const plaqueFace = new THREE.Mesh(
           new THREE.PlaneGeometry(0.65, 0.40),
           new THREE.MeshStandardMaterial({ map: makeRajavithiCopyrightPlaqueTexture(), roughness: 0.48, metalness: 0.04 })
         );
-        plaqueFace.position.z = 0.0145;
-        plaqueGrp.add(plaqueFace);
+        plaqueFace.position.z = 0.0145; plaqueGrp.add(plaqueFace);
         const plaqueGlass = new THREE.Mesh(
           new THREE.PlaneGeometry(0.65, 0.40),
           new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, clearcoat: 0.85, transparent: true, opacity: 0.12, depthWrite: false })
         );
-        plaqueGlass.position.z = 0.016;
-        plaqueGrp.add(plaqueGlass);
-        plaqueGrp.position.set(-0.45, 1.66, -2.13);
-        room.add(plaqueGrp);
+        plaqueGlass.position.z = 0.016; plaqueGrp.add(plaqueGlass);
+        plaqueGrp.position.set(-0.45, 1.66, -2.13); room.add(plaqueGrp);
 
         // 4. Walnut Credenza Console + Vase + Books + Live Rajavithi Clock
         const credGrp = new THREE.Group();
@@ -1265,7 +1429,7 @@
 
         const clk = makeLiveClockTexture();
         bkkAnim.clockCtx = clk.ctx; bkkAnim.clockTex = clk.tex;
-        drawLiveClock(clk.ctx, clk.tex);
+        drawLiveClock(clk.ctx, clk.tex, state.timeOverrideHour);
         const clockBody = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.045), bronzeMat);
         clockBody.position.set(-0.02, 0.905, -0.02); clockBody.rotation.y = 0.12;
         const clockFace = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 0.095), new THREE.MeshBasicMaterial({ map: clk.tex }));
@@ -1325,18 +1489,21 @@
         });
         const sunBeam = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 4.3), beamMat);
         sunBeam.position.set(-1.1, 1.55, 0.1); sunBeam.rotation.set(0.18, 0.45, -0.58); room.add(sunBeam);
+        dayNight.beamMat = beamMat;
 
         // 7. Floor Lamp + Botanical 3D Fiddle-Leaf Fig Tree
         const lampGrp = new THREE.Group();
         const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.032, 28), travMat); lBase.position.y = 0.016; lampGrp.add(lBase);
         const lPole = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 1.62, 16), brassMat); lPole.position.y = 0.82; lPole.castShadow = true; lampGrp.add(lPole);
-        const lShade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 0.32, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xf7e7cc, emissive: new THREE.Color(0xffc985), emissiveIntensity: 0.72, roughness: 0.85, side: THREE.DoubleSide }));
+        const lShadeMat = new THREE.MeshStandardMaterial({ color: 0xf7e7cc, emissive: new THREE.Color(0xffc985), emissiveIntensity: 0.72, roughness: 0.85, side: THREE.DoubleSide });
+        dayNight.lampShadeMat = lShadeMat;
+        const lShade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 0.32, 32, 1, true), lShadeMat);
         lShade.position.y = 1.66; lampGrp.add(lShade); lampGrp.position.set(2.15, 0, -1.70); room.add(lampGrp);
 
         const realTree = buildBotanicalTree(brassMat);
         realTree.position.set(treeWorldPos.x, 0, treeWorldPos.z); room.add(realTree);
 
-        // 8. Genuine Stitched Leather Swivel Chair (Auto-Fit under Nicha's SkinnedMesh hips)
+        // 8. Genuine Stitched Leather Swivel Chair
         const leatherMat = new THREE.MeshStandardMaterial({
           color: 0xffffff, map: leather.map, bumpMap: leather.bumpMap, bumpScale: 0.015,
           roughness: 0.50, metalness: 0.06
@@ -1388,7 +1555,7 @@
         chairGrp.add(seatGrp); room.add(chairGrp);
         chairRig.group = chairGrp; chairRig.seatGroup = seatGrp; chairRig.stemMesh = stemMesh;
 
-        // 9. 2-Tier Travertine Coffee Table + Ceramic Coffee Set + Tissue Box + Notepad
+        // 9. 2-Tier Travertine Coffee Table + Ceramic Coffee Set + Tissue Box + Smartphone Prop
         const tableGrp = new THREE.Group();
         const tTop = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.030, 0.48), travMat); tTop.position.y = 0.485; tTop.castShadow = true; tTop.receiveShadow = true; tableGrp.add(tTop);
         const tShelf = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.020, 0.40), walnutMat); tShelf.position.y = 0.18; tShelf.receiveShadow = true; tableGrp.add(tShelf);
@@ -1401,6 +1568,10 @@
         const tSlot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.006, 0.022), bronzeMat); tSlot.position.set(0.20, 0.589, -0.02); tSlot.rotation.y = -0.18; tableGrp.add(tSlot);
         const tPlume = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.085, 10), new THREE.MeshStandardMaterial({ color: 0xfcfcf9, roughness: 0.92, side: THREE.DoubleSide }));
         tPlume.position.set(0.20, 0.618, -0.02); tPlume.rotation.set(0.12, 0.3, 0.24); tableGrp.add(tPlume);
+
+        // Sleek smartphone resting on table for Mother Speakerphone gaze target
+        const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.009, 0.145), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.22, metalness: 0.65 }));
+        phoneBody.position.set(0.08, 0.505, 0.12); phoneBody.rotation.y = 0.26; tableGrp.add(phoneBody);
 
         const ceramicMat = new THREE.MeshPhysicalMaterial({ color: 0xf4eee6, roughness: 0.26, metalness: 0.02, clearcoat: 0.55, clearcoatRoughness: 0.20 });
         const coffeeLiqMat = new THREE.MeshPhysicalMaterial({ color: 0x3a2012, roughness: 0.14, metalness: 0.02, clearcoat: 0.85, clearcoatRoughness: 0.12 });
@@ -1445,18 +1616,22 @@
           room.add(sm); bkkAnim.steam.push(sm);
         }
 
-        // 10. Victory Monument & Rajavithi A&E Exterior Panorama
+        // 10. Victory Monument & Rajavithi A&E Exterior Panorama (24-Hour Dynamic Sky)
         const vista = new THREE.Group();
         const vmX = bkkAnim.rbCenterX;
         const vmZ = bkkAnim.rbCenterZ;
         const gndY = -12.5;
 
+        const dynSky = createDynamicSkyCanvas();
+        dayNight.skyCtx = dynSky.ctx;
+        dayNight.skyTex = dynSky.tex;
         vista.add(new THREE.Mesh(
           new THREE.SphereGeometry(175, 36, 22),
-          new THREE.MeshBasicMaterial({ map: makeVictoryMonumentSkyTex(), side: THREE.BackSide, fog: false })
+          new THREE.MeshBasicMaterial({ map: dynSky.tex, side: THREE.BackSide, fog: false })
         ));
 
         const clMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false });
+        dayNight.cloudMat = clMat;
         for (let i = 0; i < 9; i++) {
           const cl = new THREE.Group();
           for (let b = 0; b < 4; b++) {
@@ -1488,16 +1663,14 @@
         for (let d = 0; d < 32; d++) {
           const ang = (d / 32) * Math.PI * 2;
           const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 1.5), laneDashMat);
-          dash.rotation.x = -Math.PI / 2;
-          dash.rotation.z = -ang;
+          dash.rotation.x = -Math.PI / 2; dash.rotation.z = -ang;
           dash.position.set(vmX + Math.cos(ang) * 16.8, gndY + 0.05, vmZ + Math.sin(ang) * 16.8);
           vista.add(dash);
         }
 
         [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(function (a) {
           const spokeRoad = new THREE.Mesh(new THREE.PlaneGeometry(11.0, 56), asphaltMat);
-          spokeRoad.rotation.x = -Math.PI / 2;
-          spokeRoad.rotation.z = a;
+          spokeRoad.rotation.x = -Math.PI / 2; spokeRoad.rotation.z = a;
           spokeRoad.position.set(vmX + Math.sin(a) * 44, gndY + 0.01, vmZ + Math.cos(a) * 44);
           vista.add(spokeRoad);
         });
@@ -1531,12 +1704,8 @@
 
         const monGrp = new THREE.Group();
         monGrp.position.set(vmX, gndY, vmZ);
-
-        const islandCurb = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 12.4, 0.35, 48), concMat);
-        islandCurb.position.y = 0.175; monGrp.add(islandCurb);
-        const lawnDisc = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.6, 0.38, 48), grassMat);
-        lawnDisc.position.y = 0.20; monGrp.add(lawnDisc);
-
+        const islandCurb = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 12.4, 0.35, 48), concMat); islandCurb.position.y = 0.175; monGrp.add(islandCurb);
+        const lawnDisc = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.6, 0.38, 48), grassMat); lawnDisc.position.y = 0.20; monGrp.add(lawnDisc);
         for (let f = 0; f < 32; f++) {
           const fa = (f / 32) * Math.PI * 2;
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.05, 0.24), whiteFenceMat);
@@ -1548,46 +1717,34 @@
         const step1 = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 10.2, 0.55, 36), stoneCreamMat); step1.position.y = 0.65; monGrp.add(step1);
         const step2 = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.1, 0.55, 36), stoneCreamMat); step2.position.y = 1.20; monGrp.add(step2);
         const step3 = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 8.0, 0.60, 36), stoneCreamMat); step3.position.y = 1.78; monGrp.add(step3);
-
-        const lowerDrum = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.5, 3.0, 10), stonePlaqueMat);
-        lowerDrum.position.y = 3.55; monGrp.add(lowerDrum);
-        const lowerCornice = new THREE.Mesh(new THREE.CylinderGeometry(6.65, 6.45, 0.42, 10), whiteFenceMat);
-        lowerCornice.position.y = 5.18; monGrp.add(lowerCornice);
-
-        const midBase = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 5.4, 1.95, 10), stoneCreamMat);
-        midBase.position.y = 6.32; monGrp.add(midBase);
-        const upperPedestal = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 3.2, 10), stoneDarkMat);
-        upperPedestal.position.y = 8.85; monGrp.add(upperPedestal);
+        const lowerDrum = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.5, 3.0, 10), stonePlaqueMat); lowerDrum.position.y = 3.55; monGrp.add(lowerDrum);
+        const lowerCornice = new THREE.Mesh(new THREE.CylinderGeometry(6.65, 6.45, 0.42, 10), whiteFenceMat); lowerCornice.position.y = 5.18; monGrp.add(lowerCornice);
+        const midBase = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 5.4, 1.95, 10), stoneCreamMat); midBase.position.y = 6.32; monGrp.add(midBase);
+        const upperPedestal = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 3.2, 10), stoneDarkMat); upperPedestal.position.y = 8.85; monGrp.add(upperPedestal);
 
         for (let st = 0; st < 5; st++) {
           const sa = (st / 5) * Math.PI * 2 + 0.15;
           const stGrp = new THREE.Group();
-          const stPlinth = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.75, 1.15), stoneDarkMat);
-          stPlinth.position.y = 0.375; stGrp.add(stPlinth);
-          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.36, 1.45, 8), statueBronzeMat);
-          torso.position.y = 1.65; stGrp.add(torso);
-          const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.95, 8), statueBronzeMat);
-          legs.position.y = 1.05; stGrp.add(legs);
-          const headSt = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), statueBronzeMat);
-          headSt.position.y = 2.55; stGrp.add(headSt);
+          const stPlinth = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.75, 1.15), stoneDarkMat); stPlinth.position.y = 0.375; stGrp.add(stPlinth);
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.36, 1.45, 8), statueBronzeMat); torso.position.y = 1.65; stGrp.add(torso);
+          const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.95, 8), statueBronzeMat); legs.position.y = 1.05; stGrp.add(legs);
+          const headSt = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), statueBronzeMat); headSt.position.y = 2.55; stGrp.add(headSt);
           stGrp.position.set(Math.cos(sa) * 3.85, 7.25, Math.sin(sa) * 3.85);
           stGrp.rotation.y = -sa + Math.PI * 0.5;
           monGrp.add(stGrp);
         }
 
-        const obeliskCore = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 2.15, 19.5, 5), stoneDarkMat);
-        obeliskCore.position.y = 20.1; monGrp.add(obeliskCore);
-
+        const obeliskCore = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 2.15, 19.5, 5), stoneDarkMat); obeliskCore.position.y = 20.1; monGrp.add(obeliskCore);
         for (let r = 0; r < 5; r++) {
           const ra = (r / 5) * Math.PI * 2;
           const rib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 19.2, 1.15), stoneCreamMat);
           rib.position.set(Math.cos(ra) * 1.12, 19.8, Math.sin(ra) * 1.12);
-          rib.rotation.y = -ra + Math.PI * 0.5;
-          rib.rotation.x = 0.068;
-          monGrp.add(rib);
+          rib.rotation.y = -ra + Math.PI * 0.5; rib.rotation.x = 0.068; monGrp.add(rib);
         }
-        const obeliskTip = new THREE.Mesh(new THREE.ConeGeometry(0.74, 3.2, 5), stoneDarkMat);
-        obeliskTip.position.y = 31.3; monGrp.add(obeliskTip);
+        const obeliskTip = new THREE.Mesh(new THREE.ConeGeometry(0.74, 3.2, 5), stoneDarkMat); obeliskTip.position.y = 31.3; monGrp.add(obeliskTip);
+        const monUplight = new THREE.PointLight(0xffd28a, 0, 52, 1.4);
+        monUplight.position.set(0, 14, 7.5); monGrp.add(monUplight);
+        dayNight.monUplight = monUplight;
         vista.add(monGrp);
 
         // BTS Elevated Viaduct & 2 Trains
@@ -1604,16 +1761,13 @@
 
         const btsBeamGeo = new THREE.TubeGeometry(btsCurve, 48, 1.35, 6, false);
         const btsBeam = new THREE.Mesh(btsBeamGeo, concMat);
-        btsBeam.scale.set(1.0, 0.42, 1.0);
-        btsBeam.position.y = btsY * (1 - 0.42) - 0.45;
-        vista.add(btsBeam);
+        btsBeam.scale.set(1.0, 0.42, 1.0); btsBeam.position.y = btsY * (1 - 0.42) - 0.45; vista.add(btsBeam);
 
         const ptTmp = new THREE.Vector3();
         for (let p = 0; p <= 10; p++) {
           btsCurve.getPointAt(p / 10, ptTmp);
           const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 7.6, 1.5), concMat);
-          pillar.position.set(ptTmp.x, gndY + 3.6, ptTmp.z);
-          vista.add(pillar);
+          pillar.position.set(ptTmp.x, gndY + 3.6, ptTmp.z); vista.add(pillar);
         }
 
         const stnPos = btsCurve.getPointAt(0.76);
@@ -1621,8 +1775,7 @@
         const stnGrp = new THREE.Group();
         const stnRoof = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.35, 16.0), new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.45, metalness: 0.30 }));
         stnRoof.position.y = 3.2; stnGrp.add(stnRoof);
-        const stnLight = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 14.5), ledWarmMat);
-        stnLight.position.y = 2.98; stnGrp.add(stnLight);
+        const stnLight = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 14.5), ledWarmMat); stnLight.position.y = 2.98; stnGrp.add(stnLight);
         [-6.5, 0, 6.5].forEach(function (sz) {
           const cL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.2, 8), darkTrim); cL.position.set(-2.2, 1.6, sz); stnGrp.add(cL);
           const cR = cL.clone(); cR.position.x = 2.2; stnGrp.add(cR);
@@ -1637,6 +1790,7 @@
           const sB = new THREE.MeshStandardMaterial({ color: 0x164a8a, roughness: 0.38 });
           const sR = new THREE.MeshStandardMaterial({ color: 0xc93038, roughness: 0.38 });
           const wL = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 0.45, 0.62) });
+          dayNight.btsWinMats.push(wL);
           for (let c = 0; c < 4; c++) {
             const car = new THREE.Group();
             const hull = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.48, 3.85), bW); hull.position.y = 0.74; car.add(hull);
@@ -1663,8 +1817,7 @@
         for (let i = 0; i < 4; i++) {
           bkkAnim.rbBusData.push({ angle: (i / 4) * Math.PI * 2 + 0.4, radius: 19.2, speed: 0.085 + (i % 2) * 0.015 });
         }
-        vista.add(bkkAnim.rbCarsMesh);
-        vista.add(bkkAnim.rbBusesMesh);
+        vista.add(bkkAnim.rbCarsMesh); vista.add(bkkAnim.rbBusesMesh);
 
         // Surrounding Bangkok Towers
         const beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.25, 0.18) });
@@ -1677,10 +1830,11 @@
           makeVictoryAreaBuildingTextures('#b8c2cc', '#365068', 5, 18, 4)
         ].map(function (fx) {
           return new THREE.MeshStandardMaterial({
-            map: fx.map, emissive: new THREE.Color(1, 0.96, 0.90), emissiveMap: fx.emissiveMap,
+            map: fx.map, emissive: new THREE.Color(1, 0.94, 0.78), emissiveMap: fx.emissiveMap,
             emissiveIntensity: 0.35, roughnessMap: fx.roughnessMap, roughness: 0.46, metalness: 0.22
           });
         });
+        dayNight.facadeMats = facadePool;
 
         [
           { x: -72, z: -26, w: 12, h: 36, d: 11, matIdx: 0, spire: true },
@@ -1705,23 +1859,20 @@
           }
         });
 
-        // Ultra Exterior Details (Skywalk, Rajavithi Bus Shelters, Taxis, Baiyoke II)
+        // Ultra Exterior Details (Skywalk, Bus Shelters, Street Lamps, Taxis, Baiyoke II)
         ultraExteriorGroup = new THREE.Group();
         ultraExteriorGroup.visible = state.effectiveGpuQuality === 'ultra';
 
         const skywalkY = gndY + 4.85;
         const skywalkDeck = new THREE.Mesh(new THREE.RingGeometry(21.4, 24.4, 48, 1, -Math.PI * 0.65, Math.PI * 1.42), concMat);
-        skywalkDeck.rotation.x = -Math.PI / 2; skywalkDeck.position.set(vmX, skywalkY, vmZ);
-        ultraExteriorGroup.add(skywalkDeck);
+        skywalkDeck.rotation.x = -Math.PI / 2; skywalkDeck.position.set(vmX, skywalkY, vmZ); ultraExteriorGroup.add(skywalkDeck);
 
         const skywalkRoof = new THREE.Mesh(new THREE.RingGeometry(21.7, 24.1, 48, 1, -Math.PI * 0.65, Math.PI * 1.42), new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.42, metalness: 0.16, side: THREE.DoubleSide }));
-        skywalkRoof.rotation.x = -Math.PI / 2; skywalkRoof.position.set(vmX, skywalkY + 2.65, vmZ);
-        ultraExteriorGroup.add(skywalkRoof);
+        skywalkRoof.rotation.x = -Math.PI / 2; skywalkRoof.position.set(vmX, skywalkY + 2.65, vmZ); ultraExteriorGroup.add(skywalkRoof);
 
         const skywalkRailMat = new THREE.MeshPhysicalMaterial({ color: 0xd9ecff, roughness: 0.14, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
         const skywalkRail = new THREE.Mesh(new THREE.CylinderGeometry(21.45, 21.45, 1.05, 42, 1, true, -Math.PI * 0.15, Math.PI * 1.42), skywalkRailMat);
-        skywalkRail.position.set(vmX, skywalkY + 0.55, vmZ);
-        ultraExteriorGroup.add(skywalkRail);
+        skywalkRail.position.set(vmX, skywalkY + 0.55, vmZ); ultraExteriorGroup.add(skywalkRail);
 
         for (let sw = 0; sw <= 10; sw++) {
           const sa = -Math.PI * 0.65 + (sw / 10) * Math.PI * 1.42;
@@ -1744,6 +1895,7 @@
         });
 
         const lampHeadMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.55, 1.25) });
+        dayNight.streetLampMat = lampHeadMat;
         for (let lp = 0; lp < 12; lp++) {
           const la = (lp / 12) * Math.PI * 2;
           const lx = vmX + Math.cos(la) * 12.0, lz = vmZ + Math.sin(la) * 12.0;
@@ -1772,7 +1924,11 @@
 
         const baiyokeGrp = new THREE.Group();
         const byTex = makeVictoryAreaBuildingTextures('#c4cdd6', '#3d5872', 6, 22, 19);
-        const byMat = new THREE.MeshStandardMaterial({ map: byTex.map, roughness: 0.45, metalness: 0.28 });
+        const byMat = new THREE.MeshStandardMaterial({
+          map: byTex.map, emissive: new THREE.Color(1, 0.94, 0.78), emissiveMap: byTex.emissiveMap,
+          emissiveIntensity: 0.35, roughness: 0.45, metalness: 0.28
+        });
+        dayNight.baiyokeMat = byMat;
         const byTower = new THREE.Mesh(new THREE.BoxGeometry(11.5, 58, 11.5), byMat); byTower.position.y = 29; baiyokeGrp.add(byTower);
         const byDeck = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.2, 3.2, 18), darkTrim); byDeck.position.y = 59.5; baiyokeGrp.add(byDeck);
         const byMast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.52, 14.5, 8), darkTrim); byMast.position.y = 68.0; baiyokeGrp.add(byMast);
@@ -1783,6 +1939,7 @@
         vista.add(ultraExteriorGroup);
         room.add(vista);
         scene.add(room);
+        applyTimeOfDayAtmosphere(getEffectiveHourFloat());
       })();
 
       // --- Nicha Auto-Load (.RJ3D Encrypted Priority + .GLB Fallback) + Safe Skin SSS ---
@@ -1826,8 +1983,7 @@
         shoulderL: null, shoulderLRestQ: null, shoulderLAxes: null,
         shoulderR: null, shoulderRRestQ: null, shoulderRAxes: null,
         ponyRoot: null, ponyRelMat: null, ponyChain: [],
-        fingerChains: [], headWorldPos: new THREE.Vector3(0, 1.16, 0.02),
-        morphCount: 0, boneCount: 0
+        fingerChains: [], headWorldPos: new THREE.Vector3(0, 1.16, 0.02)
       };
 
       const sim = {
@@ -1837,9 +1993,9 @@
         gestureType: null, gestureStartTs: 0, gestureDur: 1.5,
         lookPropTarget: null, lookPropEndTs: 0,
         headPitch: 0, headYaw: 0, headRoll: 0,
-        bodyLean: 0, bodyTurn: 0, breathPhase: 0, sobSmooth: 0,
         gazeHoldSign: 0, smoothRms: 0,
-        smoothBands: { low: 0, mid: 0, high: 0, sibilant: 0 },
+        smoothLow: 0, smoothMid: 0, smoothHigh: 0, smoothSib: 0,
+        smoothLean: 0, smoothBreathPhase: 0,
         lastCamPos: new THREE.Vector3(), camMovedUntil: 0,
         prevYaw: 0, prevPitch: 0, hairVelX: 0, hairVelZ: 0, fingerCur: 0
       };
@@ -1881,6 +2037,17 @@
         try { new Uint8Array(buf).fill(0); } catch (_) {}
       }
 
+      function makeLocalAxesForBone(bone) {
+        if (!bone) return null;
+        const invP = new THREE.Quaternion();
+        if (bone.parent) bone.parent.getWorldQuaternion(invP).invert();
+        return {
+          right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(),
+          up:    new THREE.Vector3(0, 1, 0).applyQuaternion(invP).normalize(),
+          fwd:   new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize()
+        };
+      }
+
       function loadGlbBuffer(buf, shouldWipeAfter) {
         if (disposed || !buf) return;
         loader.parse(buf, '', function (gltf) {
@@ -1893,7 +2060,6 @@
             tiaRig.head = null; tiaRig.neck = null; tiaRig.chest = null; tiaRig.spine = null;
             tiaRig.shoulderL = null; tiaRig.shoulderR = null;
             tiaRig.ponyRoot = null; tiaRig.ponyChain = []; tiaRig.fingerChains = [];
-            tiaRig.morphCount = 0; tiaRig.boneCount = 0;
 
             const root = gltf.scene;
             const seenMats = new Map();
@@ -1997,27 +2163,17 @@
 
             let pelvis = null;
             const bones = [];
-            const spineCandidates = [];
-            const captureLocalAxes = function (bone) {
-              const invP = new THREE.Quaternion();
-              if (bone && bone.parent) bone.parent.getWorldQuaternion(invP).invert();
-              return {
-                right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(),
-                up:    new THREE.Vector3(0, 1, 0).applyQuaternion(invP).normalize(),
-                fwd:   new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize()
-              };
-            };
-
             root.traverse(function (o) {
               if (!o.isBone) return;
               bones.push(o);
               const lo = (o.name || '').toLowerCase();
               if (!pelvis && /^(root\.x|root[_-]?x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
               if (!tiaRig.head && /^(c_)?(def[-_.]?)?head([._-]?x|x)?$/.test(lo)) tiaRig.head = o;
-              if (!tiaRig.neck && /(?:^|[._-])neck(?:[._-]?(?:0?1|x))?$/.test(lo) && !/(ctrl|wgt|ik|ref|end)/.test(lo)) tiaRig.neck = o;
-              if (/(spine|chest|torso)/.test(lo) && !/(ctrl|wgt|ik|ref|end|hair|pony)/.test(lo)) spineCandidates.push(o);
-              if (!tiaRig.shoulderL && /(clavicle|shoulder).*([._-]l$|[._-]l[._-]|left)|^l[._-](clavicle|shoulder)/.test(lo) && !/(ctrl|wgt|ik|ref|arm|upper)/.test(lo)) tiaRig.shoulderL = o;
-              if (!tiaRig.shoulderR && /(clavicle|shoulder).*([._-]r$|[._-]r[._-]|right)|^r[._-](clavicle|shoulder)/.test(lo) && !/(ctrl|wgt|ik|ref|arm|upper)/.test(lo)) tiaRig.shoulderR = o;
+              if (!tiaRig.neck && /^(c_)?(def[-_.]?)?neck([._-]?0?1)?([._-]?x)?$/.test(lo)) tiaRig.neck = o;
+              if (!tiaRig.chest && /(spine_?0?3|upperchest|chest|thorax)/.test(lo) && !/(ctrl|wgt|ik|ref)/.test(lo)) tiaRig.chest = o;
+              if (!tiaRig.spine && /(spine_?0?2|spine1|spine\.x)/.test(lo) && !/(ctrl|wgt|ik|ref)/.test(lo)) tiaRig.spine = o;
+              if (!tiaRig.shoulderL && /(shoulder|clavicle)/.test(lo) && /(?:[._-]|^)l(?:$|[._-])|left/.test(lo) && !/(ctrl|wgt|ik|ref)/.test(lo)) tiaRig.shoulderL = o;
+              if (!tiaRig.shoulderR && /(shoulder|clavicle)/.test(lo) && /(?:[._-]|^)r(?:$|[._-])|right/.test(lo) && !/(ctrl|wgt|ik|ref)/.test(lo)) tiaRig.shoulderR = o;
               if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
             });
             if (!tiaRig.head) {
@@ -2026,43 +2182,25 @@
                 return lo.includes('head') && !/(end|top|hair|pony|ctrl|wgt|ik|target|ref)/.test(lo);
               }) || null;
             }
-            if (!tiaRig.neck && tiaRig.head && tiaRig.head.parent && tiaRig.head.parent.isBone) {
-              const pName = (tiaRig.head.parent.name || '').toLowerCase();
-              if (pName.includes('neck')) tiaRig.neck = tiaRig.head.parent;
+            if (!tiaRig.neck && tiaRig.head && tiaRig.head.parent && tiaRig.head.parent.isBone && (tiaRig.head.parent.name || '').toLowerCase().includes('neck')) {
+              tiaRig.neck = tiaRig.head.parent;
             }
-            if (spineCandidates.length > 0) {
-              const sortedSpines = spineCandidates.slice().sort(function (a, b) {
-                const pa = new THREE.Vector3(), pb = new THREE.Vector3();
-                a.getWorldPosition(pa); b.getWorldPosition(pb);
-                return pa.y - pb.y;
-              });
-              tiaRig.spine = sortedSpines[0] || null;
-              tiaRig.chest = sortedSpines.length >= 2 ? sortedSpines[sortedSpines.length - 1] : null;
-              if (tiaRig.chest === tiaRig.spine) tiaRig.chest = null;
-            }
-
-            tiaRig.boneCount = bones.length;
-            const morphKeySet = new Set();
-            morphMeshes.forEach(function (m) {
-              Object.keys(m.morphTargetDictionary || {}).forEach(function (k) { morphKeySet.add(k); });
-            });
-            tiaRig.morphCount = morphKeySet.size;
 
             const hipPos = new THREE.Vector3(0, 0.52, 0);
             if (pelvis) pelvis.getWorldPosition(hipPos);
             if (tiaRig.head) {
               tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
               tiaRig.headRestQ = tiaRig.head.quaternion.clone();
-              tiaRig.headAxes = captureLocalAxes(tiaRig.head);
+              tiaRig.headAxes = makeLocalAxesForBone(tiaRig.head);
               if (tiaRig.ponyRoot) {
                 tiaRig.ponyRelMat = new THREE.Matrix4().multiplyMatrices(tiaRig.head.matrixWorld.clone().invert(), tiaRig.ponyRoot.matrixWorld);
               }
             }
-            if (tiaRig.neck) { tiaRig.neckRestQ = tiaRig.neck.quaternion.clone(); tiaRig.neckAxes = captureLocalAxes(tiaRig.neck); }
-            if (tiaRig.spine) { tiaRig.spineRestQ = tiaRig.spine.quaternion.clone(); tiaRig.spineAxes = captureLocalAxes(tiaRig.spine); }
-            if (tiaRig.chest) { tiaRig.chestRestQ = tiaRig.chest.quaternion.clone(); tiaRig.chestAxes = captureLocalAxes(tiaRig.chest); }
-            if (tiaRig.shoulderL) { tiaRig.shoulderLRestQ = tiaRig.shoulderL.quaternion.clone(); tiaRig.shoulderLAxes = captureLocalAxes(tiaRig.shoulderL); }
-            if (tiaRig.shoulderR) { tiaRig.shoulderRRestQ = tiaRig.shoulderR.quaternion.clone(); tiaRig.shoulderRAxes = captureLocalAxes(tiaRig.shoulderR); }
+            if (tiaRig.neck) { tiaRig.neckRestQ = tiaRig.neck.quaternion.clone(); tiaRig.neckAxes = makeLocalAxesForBone(tiaRig.neck); }
+            if (tiaRig.chest) { tiaRig.chestRestQ = tiaRig.chest.quaternion.clone(); tiaRig.chestAxes = makeLocalAxesForBone(tiaRig.chest); }
+            if (tiaRig.spine) { tiaRig.spineRestQ = tiaRig.spine.quaternion.clone(); tiaRig.spineAxes = makeLocalAxesForBone(tiaRig.spine); }
+            if (tiaRig.shoulderL) { tiaRig.shoulderLRestQ = tiaRig.shoulderL.quaternion.clone(); tiaRig.shoulderLAxes = makeLocalAxesForBone(tiaRig.shoulderL); }
+            if (tiaRig.shoulderR) { tiaRig.shoulderRRestQ = tiaRig.shoulderR.quaternion.clone(); tiaRig.shoulderRAxes = makeLocalAxesForBone(tiaRig.shoulderR); }
 
             const fPosA = new THREE.Vector3();
             const fPosB = new THREE.Vector3();
@@ -2131,65 +2269,46 @@
                 });
                 return [1, 2, 3].map(function (s) { return bySeg[s]; }).filter(Boolean);
               };
-
               const leftRings = pickUniqueSegs('ring');
               const leftPinkies = pickUniqueSegs('pinky');
               if (leftRings.length < 2 || leftPinkies.length < 2) return;
 
               const pA = new THREE.Vector3(), pB = new THREE.Vector3();
               const qW = new THREE.Quaternion(), qInv = new THREE.Quaternion();
-
               const detectLocalAxis = function (chain) {
                 const b1 = chain[0].bone, b2 = chain[1].bone;
-                b1.getWorldPosition(pA);
-                b2.getWorldPosition(pB);
+                b1.getWorldPosition(pA); b2.getWorldPosition(pB);
                 const dirW = pB.clone().sub(pA);
                 if (dirW.lengthSq() < 1e-6) return new THREE.Vector3(0, 1, 0);
-                dirW.normalize();
-                b1.getWorldQuaternion(qW);
+                dirW.normalize(); b1.getWorldQuaternion(qW);
                 return dirW.applyQuaternion(qW.invert()).normalize();
               };
-
               const ringLocalAxis = detectLocalAxis(leftRings);
               const pinkyLocalAxis = detectLocalAxis(leftPinkies);
-
               const getBoneDirW = function (chain, idx, localAxis) {
                 const b = chain[idx].bone;
                 if (idx + 1 < chain.length) {
-                  b.getWorldPosition(pA);
-                  chain[idx + 1].bone.getWorldPosition(pB);
-                  const d = pB.clone().sub(pA);
-                  if (d.lengthSq() > 1e-6) return d.normalize();
+                  b.getWorldPosition(pA); chain[idx + 1].bone.getWorldPosition(pB);
+                  const d = pB.clone().sub(pA); if (d.lengthSq() > 1e-6) return d.normalize();
                 }
                 const chBone = (b.children || []).find(function (c) { return c && c.isBone; });
                 if (chBone) {
-                  b.getWorldPosition(pA);
-                  chBone.getWorldPosition(pB);
-                  const d = pB.clone().sub(pA);
-                  if (d.lengthSq() > 1e-6) return d.normalize();
+                  b.getWorldPosition(pA); chBone.getWorldPosition(pB);
+                  const d = pB.clone().sub(pA); if (d.lengthSq() > 1e-6) return d.normalize();
                 }
                 b.getWorldQuaternion(qW);
                 return localAxis.clone().applyQuaternion(qW).normalize();
               };
-
-              const ringDirsW = leftRings.map(function (_, idx) {
-                return getBoneDirW(leftRings, idx, ringLocalAxis);
-              });
-
+              const ringDirsW = leftRings.map(function (_, idx) { return getBoneDirW(leftRings, idx, ringLocalAxis); });
               const worldUp = new THREE.Vector3(0, 1, 0);
               const liftAngles = [0.28, 0.24, 0.18];
-              const qLiftW = new THREE.Quaternion();
-              const qDeltaW = new THREE.Quaternion();
-              const qWorldNew = new THREE.Quaternion();
-              const liftAxisW = new THREE.Vector3();
-              const liftedTargetW = new THREE.Vector3();
-              const newCurlAxisW = new THREE.Vector3();
+              const qLiftW = new THREE.Quaternion(), qDeltaW = new THREE.Quaternion(), qWorldNew = new THREE.Quaternion();
+              const liftAxisW = new THREE.Vector3(), liftedTargetW = new THREE.Vector3(), newCurlAxisW = new THREE.Vector3();
 
               for (let idx = 0; idx < leftPinkies.length; idx++) {
                 const pf = leftPinkies[idx];
                 const rDirW = ringDirsW[Math.min(idx, ringDirsW.length - 1)];
                 if (!rDirW) continue;
-
                 liftedTargetW.copy(rDirW);
                 liftAxisW.crossVectors(liftedTargetW, worldUp);
                 if (liftAxisW.lengthSq() > 1e-4) {
@@ -2197,32 +2316,20 @@
                   qLiftW.setFromAxisAngle(liftAxisW, liftAngles[Math.min(idx, liftAngles.length - 1)]);
                   liftedTargetW.applyQuaternion(qLiftW).normalize();
                 }
-
                 root.updateMatrixWorld(true);
                 const pDirW = getBoneDirW(leftPinkies, idx, pinkyLocalAxis);
                 const dotVal = THREE.MathUtils.clamp(pDirW.dot(liftedTargetW), -1, 1);
-
-                if (dotVal < 0.9999 && dotVal > -0.999) {
-                  qDeltaW.setFromUnitVectors(pDirW, liftedTargetW);
-                } else {
-                  qDeltaW.identity();
-                }
-
+                if (dotVal < 0.9999 && dotVal > -0.999) qDeltaW.setFromUnitVectors(pDirW, liftedTargetW);
+                else qDeltaW.identity();
                 pf.bone.getWorldQuaternion(qW);
                 qWorldNew.copy(qDeltaW).multiply(qW);
-                if (pf.bone.parent) {
-                  pf.bone.parent.getWorldQuaternion(qInv).invert();
-                  pf.bone.quaternion.copy(qInv).multiply(qWorldNew);
-                } else {
-                  pf.bone.quaternion.copy(qWorldNew);
-                }
+                if (pf.bone.parent) { pf.bone.parent.getWorldQuaternion(qInv).invert(); pf.bone.quaternion.copy(qInv).multiply(qWorldNew); }
+                else pf.bone.quaternion.copy(qWorldNew);
                 pf.bone.updateMatrixWorld(true);
                 pf.restQ.copy(pf.bone.quaternion);
-
                 newCurlAxisW.crossVectors(liftedTargetW, worldDown);
                 if (newCurlAxisW.lengthSq() > 1e-4 && pf.bone.parent) {
-                  newCurlAxisW.normalize();
-                  pf.bone.parent.getWorldQuaternion(qInv).invert();
+                  newCurlAxisW.normalize(); pf.bone.parent.getWorldQuaternion(qInv).invert();
                   pf.curlAxis.copy(newCurlAxisW).applyQuaternion(qInv).normalize();
                 }
               }
@@ -2237,75 +2344,52 @@
                 });
                 return [1, 2, 3].map(function (s) { return bySeg[s]; }).filter(Boolean);
               };
-
               const rightRings = pickUniqueSegsR('ring');
               const rightPinkies = pickUniqueSegsR('pinky');
               if (rightRings.length < 2 || rightPinkies.length < 2) return;
 
               const pA = new THREE.Vector3(), pB = new THREE.Vector3();
               const qW = new THREE.Quaternion(), qInv = new THREE.Quaternion();
-
               const detectLocalAxisR = function (chain) {
                 const b1 = chain[0].bone, b2 = chain[1].bone;
-                b1.getWorldPosition(pA);
-                b2.getWorldPosition(pB);
+                b1.getWorldPosition(pA); b2.getWorldPosition(pB);
                 const dirW = pB.clone().sub(pA);
                 if (dirW.lengthSq() < 1e-6) return new THREE.Vector3(0, 1, 0);
-                dirW.normalize();
-                b1.getWorldQuaternion(qW);
+                dirW.normalize(); b1.getWorldQuaternion(qW);
                 return dirW.applyQuaternion(qW.invert()).normalize();
               };
-
               const ringLocalAxis = detectLocalAxisR(rightRings);
               const pinkyLocalAxis = detectLocalAxisR(rightPinkies);
-
               const getBoneDirWR = function (chain, idx, localAxis) {
                 const b = chain[idx].bone;
                 if (idx + 1 < chain.length) {
-                  b.getWorldPosition(pA);
-                  chain[idx + 1].bone.getWorldPosition(pB);
-                  const d = pB.clone().sub(pA);
-                  if (d.lengthSq() > 1e-6) return d.normalize();
+                  b.getWorldPosition(pA); chain[idx + 1].bone.getWorldPosition(pB);
+                  const d = pB.clone().sub(pA); if (d.lengthSq() > 1e-6) return d.normalize();
                 }
                 const chBone = (b.children || []).find(function (c) { return c && c.isBone; });
                 if (chBone) {
-                  b.getWorldPosition(pA);
-                  chBone.getWorldPosition(pB);
-                  const d = pB.clone().sub(pA);
-                  if (d.lengthSq() > 1e-6) return d.normalize();
+                  b.getWorldPosition(pA); chBone.getWorldPosition(pB);
+                  const d = pB.clone().sub(pA); if (d.lengthSq() > 1e-6) return d.normalize();
                 }
                 b.getWorldQuaternion(qW);
                 return localAxis.clone().applyQuaternion(qW).normalize();
               };
-
               root.updateMatrixWorld(true);
-              const ringDirsW = rightRings.map(function (_, idx) {
-                return getBoneDirWR(rightRings, idx, ringLocalAxis);
-              });
-
-              rightRings[0].bone.getWorldPosition(pA);
-              rightPinkies[0].bone.getWorldPosition(pB);
+              const ringDirsW = rightRings.map(function (_, idx) { return getBoneDirWR(rightRings, idx, ringLocalAxis); });
+              rightRings[0].bone.getWorldPosition(pA); rightPinkies[0].bone.getWorldPosition(pB);
               const splayDirW = pB.clone().sub(pA);
-              if (splayDirW.lengthSq() > 1e-6) splayDirW.normalize();
-              else splayDirW.set(-1, 0, 0);
+              if (splayDirW.lengthSq() > 1e-6) splayDirW.normalize(); else splayDirW.set(-1, 0, 0);
 
               const worldUp = new THREE.Vector3(0, 1, 0);
               const liftAnglesR = [0.14, 0.09, 0.05];
               const splayAnglesR = [0.11, 0.04, 0.02];
-              const qLiftW = new THREE.Quaternion();
-              const qSplayW = new THREE.Quaternion();
-              const qDeltaW = new THREE.Quaternion();
-              const qWorldNew = new THREE.Quaternion();
-              const liftAxisW = new THREE.Vector3();
-              const splayAxisW = new THREE.Vector3();
-              const targetDirW = new THREE.Vector3();
-              const newCurlAxisW = new THREE.Vector3();
+              const qLiftW = new THREE.Quaternion(), qSplayW = new THREE.Quaternion(), qDeltaW = new THREE.Quaternion(), qWorldNew = new THREE.Quaternion();
+              const liftAxisW = new THREE.Vector3(), splayAxisW = new THREE.Vector3(), targetDirW = new THREE.Vector3(), newCurlAxisW = new THREE.Vector3();
 
               for (let idx = 0; idx < rightPinkies.length; idx++) {
                 const pf = rightPinkies[idx];
                 const rDirW = ringDirsW[Math.min(idx, ringDirsW.length - 1)];
                 if (!rDirW) continue;
-
                 targetDirW.copy(rDirW);
                 liftAxisW.crossVectors(targetDirW, worldUp);
                 if (liftAxisW.lengthSq() > 1e-4) {
@@ -2319,34 +2403,21 @@
                   qSplayW.setFromAxisAngle(splayAxisW, splayAnglesR[Math.min(idx, splayAnglesR.length - 1)]);
                   targetDirW.applyQuaternion(qSplayW).normalize();
                 }
-
                 root.updateMatrixWorld(true);
                 const pDirW = getBoneDirWR(rightPinkies, idx, pinkyLocalAxis);
                 const dotVal = THREE.MathUtils.clamp(pDirW.dot(targetDirW), -1, 1);
-
-                if (dotVal < 0.9999 && dotVal > -0.999) {
-                  qDeltaW.setFromUnitVectors(pDirW, targetDirW);
-                } else if (dotVal <= -0.999) {
-                  qDeltaW.setFromAxisAngle(worldUp, Math.PI);
-                } else {
-                  qDeltaW.identity();
-                }
-
+                if (dotVal < 0.9999 && dotVal > -0.999) qDeltaW.setFromUnitVectors(pDirW, targetDirW);
+                else if (dotVal <= -0.999) qDeltaW.setFromAxisAngle(worldUp, Math.PI);
+                else qDeltaW.identity();
                 pf.bone.getWorldQuaternion(qW);
                 qWorldNew.copy(qDeltaW).multiply(qW);
-                if (pf.bone.parent) {
-                  pf.bone.parent.getWorldQuaternion(qInv).invert();
-                  pf.bone.quaternion.copy(qInv).multiply(qWorldNew);
-                } else {
-                  pf.bone.quaternion.copy(qWorldNew);
-                }
+                if (pf.bone.parent) { pf.bone.parent.getWorldQuaternion(qInv).invert(); pf.bone.quaternion.copy(qInv).multiply(qWorldNew); }
+                else pf.bone.quaternion.copy(qWorldNew);
                 pf.bone.updateMatrixWorld(true);
                 pf.restQ.copy(pf.bone.quaternion);
-
                 newCurlAxisW.crossVectors(targetDirW, worldDown);
                 if (newCurlAxisW.lengthSq() > 1e-4 && pf.bone.parent) {
-                  newCurlAxisW.normalize();
-                  pf.bone.parent.getWorldQuaternion(qInv).invert();
+                  newCurlAxisW.normalize(); pf.bone.parent.getWorldQuaternion(qInv).invert();
                   pf.curlAxis.copy(newCurlAxisW).applyQuaternion(qInv).normalize();
                 }
               }
@@ -2393,15 +2464,28 @@
           if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
         });
       }
+
       apiRef.loadGlbBuffer = loadGlbBuffer;
       apiRef.lookAtProp = function (propKey) {
         if (propKey === 'phone') sim.lookPropTarget = propTargets.phonePos;
-        else sim.lookPropTarget = (propKey === 'coffee' || propKey === 'water') ? propTargets.coffeePos : propTargets.tissuePos;
-        sim.lookPropEndTs = clock.elapsedTime + 2.8;
+        else if (propKey === 'coffee' || propKey === 'water') sim.lookPropTarget = propTargets.coffeePos;
+        else sim.lookPropTarget = propTargets.tissuePos;
+        sim.lookPropEndTs = clock.elapsedTime + 2.5;
+      };
+      apiRef.getRigCapabilities = function () {
+        return {
+          hasHead: Boolean(tiaRig.head),
+          hasNeck: Boolean(tiaRig.neck),
+          hasChest: Boolean(tiaRig.chest),
+          hasSpine: Boolean(tiaRig.spine),
+          hasShoulders: Boolean(tiaRig.shoulderL && tiaRig.shoulderR),
+          morphMeshCount: morphMeshes.length,
+          fingerBoneCount: tiaRig.fingerChains.length,
+          ponyBoneCount: tiaRig.ponyChain.length
+        };
       };
 
-      // Priority 1: Encrypted `.rj3d` (AES-256-GCM In-Memory Decrypt + Zero-Wipe)
-      // Priority 2: Fallback `.glb` while `.rj3d` is being uploaded
+      // Priority 1: Encrypted `.rj3d` | Priority 2: Plain `.glb` Fallback
       (async function autoFetchSecureNichaModel() {
         const extLoader = opts.secureLoader || global.RJCLOUD_SECURE_3D_LOADER || null;
         const rj3dList = [];
@@ -2431,7 +2515,6 @@
           } catch (_) {}
         }
 
-        // Fallback to plain GLB candidates
         const glbList = [];
         if (opts.modelUrl) glbList.push(opts.modelUrl);
         if (opts.glbUrl && glbList.indexOf(opts.glbUrl) === -1) glbList.push(opts.glbUrl);
@@ -2510,15 +2593,22 @@
           }
         }
 
-        // 1. Tree sway, coffee steam & live clock
+        // 1. Tree sway, coffee steam, real-time clock & 24-hour synchronized atmosphere
         for (let i = 0; i < treeLeafPivots.length; i++) {
           const pv = treeLeafPivots[i];
           pv.rotation.x = pv.userData.baseX + Math.sin(t * 1.15 + pv.userData.phase) * 0.018;
           pv.rotation.z = pv.userData.baseZ + Math.cos(t * 0.92 + pv.userData.phase * 1.3) * 0.015;
         }
-        if (bkkAnim.clockCtx && bkkAnim.clockTex) {
-          const mNow = new Date().getMinutes();
-          if (mNow !== bkkAnim.lastClockMin) { bkkAnim.lastClockMin = mNow; drawLiveClock(bkkAnim.clockCtx, bkkAnim.clockTex); }
+        const effHr = getEffectiveHourFloat();
+        const curMinKey = typeof state.timeOverrideHour === 'number'
+          ? ('sim_' + state.timeOverrideHour.toFixed(2))
+          : ('real_' + new Date().getHours() + '_' + new Date().getMinutes());
+        if (curMinKey !== dayNight.lastAppliedMinuteKey) {
+          dayNight.lastAppliedMinuteKey = curMinKey;
+          if (bkkAnim.clockCtx && bkkAnim.clockTex) {
+            drawLiveClock(bkkAnim.clockCtx, bkkAnim.clockTex, state.timeOverrideHour);
+          }
+          applyTimeOfDayAtmosphere(effHr);
         }
         for (let i = 0; i < bkkAnim.steam.length; i++) {
           const st = bkkAnim.steam[i], ph = (t * 0.55 + st.userData.phase) % 1.0;
@@ -2579,11 +2669,11 @@
           const cl = bkkAnim.clouds[i]; cl.position.z += dt * (cl.userData.speed || 0.2); if (cl.position.z > 62) cl.position.z = -62;
         }
 
-        // 3. Nicha Facial Expressions, Emotion Beats, Gaze, 3-Band Spectral Lip-Sync & Head Tracking
+        // 3. Nicha Full-Rig Digital Human: Expressions, Level 4 Lip-Sync & Upper-Body Kinematics
         if (activeRoot) {
           if (activeMixer && activeClip) activeMixer.update(dt);
 
-          if (state.speaking && state.emotionBeats && state.emotionBeats.length > 0 && state.totalDurMs > 200) {
+          if (state.speaking && !state.motherSpeaking && state.emotionBeats && state.emotionBeats.length > 0 && state.totalDurMs > 200) {
             const spProg = THREE.MathUtils.clamp((performance.now() - state.playStartMs) / state.totalDurMs, 0.0, 1.0);
             let targetBeatIdx = -1;
             for (let bi = 0; bi < state.emotionBeats.length; bi++) {
@@ -2617,8 +2707,9 @@
             : null;
           const secI = secEm ? THREE.MathUtils.clamp(state.secondaryIntensity || 0.35, 0.0, 0.85) : 0.0;
 
-          const thinkW = (state.thinking && !state.speaking) ? 0.58 : 0.0;
-          const listenW = (state.listening && !state.speaking && !state.thinking) ? 0.45 : 0.0;
+          const nichaSpeakingNow = Boolean(state.speaking && !state.motherSpeaking);
+          const thinkW = (state.thinking && !nichaSpeakingNow) ? 0.58 : 0.0;
+          const listenW = ((state.listening || state.motherSpeaking) && !nichaSpeakingNow && !state.thinking) ? 0.45 : 0.0;
 
           const blendScalar = function (key, fallbackVal) {
             const pVal = priEm[key] !== undefined ? priEm[key] : fallbackVal;
@@ -2642,24 +2733,21 @@
           if (listenW > 0.01) addMorphSet(EMOTIONS.LISTENING.morphs, listenW);
 
           const griefPower = (state.emotion === 'GRIEF' ? priI : 0) + (state.secondaryEmotion === 'GRIEF' ? secI : 0);
-          const sobBurst = t < state.sobPulseUntil ? Math.sin(((state.sobPulseUntil - t) / 1.4) * Math.PI) : 0;
-          sim.sobSmooth += (Math.max(0, sobBurst) - sim.sobSmooth) * (1 - Math.exp(-dt * 8.0));
+          const manualSob = t < state.sobPulseUntil ? 1.0 : 0.0;
           let griefSobPitch = 0;
-          let griefSobHeave = 0;
-          if (griefPower > 0.25 || sim.sobSmooth > 0.05) {
-            const gClamp = Math.min(1.0, Math.max(griefPower, sim.sobSmooth));
-            const quiver = (Math.sin(t * 25.0) * 0.5 + Math.sin(t * 17.3) * 0.5) * 0.072 * gClamp;
-            const sobCycle = Math.max(sim.sobSmooth, Math.pow(Math.max(0, Math.sin(t * 1.95)), 6.0) * gClamp);
-            griefSobPitch = sobCycle * 0.036;
-            griefSobHeave = sobCycle;
-            target.mouthShrugLower = THREE.MathUtils.clamp((target.mouthShrugLower || 0) + Math.max(0, quiver * 1.45) + sobCycle * 0.14, 0, 0.90);
-            target.mouthLowerDownLeft = THREE.MathUtils.clamp((target.mouthLowerDownLeft || 0) + Math.abs(quiver), 0, 0.48);
-            target.mouthLowerDownRight = THREE.MathUtils.clamp((target.mouthLowerDownRight || 0) + Math.abs(quiver) * 0.88, 0, 0.48);
-            target.browInnerUp = THREE.MathUtils.clamp((target.browInnerUp || 0) + Math.sin(t * 5.2) * 0.045 * gClamp + sobCycle * 0.10, 0, 0.98);
-            target.noseSneerLeft = THREE.MathUtils.clamp((target.noseSneerLeft || 0) + sobCycle * 0.14, 0, 0.45);
-            target.noseSneerRight = THREE.MathUtils.clamp((target.noseSneerRight || 0) + sobCycle * 0.12, 0, 0.45);
-            target.eyeSquintLeft = THREE.MathUtils.clamp((target.eyeSquintLeft || 0) + sobCycle * 0.13, 0, 0.65);
-            target.eyeSquintRight = THREE.MathUtils.clamp((target.eyeSquintRight || 0) + sobCycle * 0.12, 0, 0.65);
+          let sobHeave = 0;
+          if (griefPower > 0.25 || manualSob > 0) {
+            const gClamp = Math.min(1.0, Math.max(griefPower, manualSob * 0.85));
+            const quiver = (Math.sin(t * 25.0) * 0.5 + Math.sin(t * 17.3) * 0.5) * 0.062 * gClamp;
+            const sobCycle = Math.max(Math.pow(Math.max(0, Math.sin(t * 1.95)), 6.0) * gClamp, manualSob * Math.sin(t * 9.0) * 0.65);
+            griefSobPitch = sobCycle * 0.032;
+            sobHeave = Math.max(0, sobCycle);
+            target.mouthShrugLower = THREE.MathUtils.clamp((target.mouthShrugLower || 0) + Math.max(0, quiver * 1.35) + sobHeave * 0.10, 0, 0.82);
+            target.mouthLowerDownLeft = THREE.MathUtils.clamp((target.mouthLowerDownLeft || 0) + Math.abs(quiver) * 0.65, 0, 0.28);
+            target.mouthLowerDownRight = THREE.MathUtils.clamp((target.mouthLowerDownRight || 0) + Math.abs(quiver) * 0.60, 0, 0.28);
+            target.browInnerUp = THREE.MathUtils.clamp((target.browInnerUp || 0) + Math.sin(t * 5.2) * 0.045 * gClamp + sobHeave * 0.08, 0, 0.98);
+            target.eyeSquintLeft = THREE.MathUtils.clamp((target.eyeSquintLeft || 0) + sobHeave * 0.10, 0, 0.62);
+            target.eyeSquintRight = THREE.MathUtils.clamp((target.eyeSquintRight || 0) + sobHeave * 0.09, 0, 0.62);
           }
 
           if (state.emotion !== 'NEUTRAL') {
@@ -2676,12 +2764,9 @@
 
           target['Pupil.close'] = THREE.MathUtils.clamp(blendScalar('pupilClose', 0.20), 0.02, 0.55);
           if (corneaMats.length) {
-            const wetVal = THREE.MathUtils.clamp(blendScalar('tearWet', 0.10) + sim.sobSmooth * 0.25, 0.02, 1.0);
-            const targetOp = 0.032 + wetVal * 0.068;
-            corneaMats.forEach(function (m) {
-              m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4);
-              m.envMapIntensity = 0.85 + wetVal * 0.85;
-            });
+            const wetVal = THREE.MathUtils.clamp(blendScalar('tearWet', 0.10), 0.02, 1.0);
+            const targetOp = 0.032 + wetVal * 0.058;
+            corneaMats.forEach(function (m) { m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4); });
           }
 
           const blinkDur = blendScalar('blinkDur', 0.175);
@@ -2716,7 +2801,7 @@
 
           const resolvedGaze = (state.gazeMode && state.gazeMode !== 'auto')
             ? state.gazeMode
-            : (state.thinking && !state.speaking ? 'avert_side' : (state.listening && !state.speaking ? 'listening' : (priEm.defaultGaze || 'eye_contact')));
+            : (state.thinking && !nichaSpeakingNow ? 'avert_side' : (state.listening && !nichaSpeakingNow ? 'listening' : (priEm.defaultGaze || 'eye_contact')));
 
           const sacInterval = resolvedGaze === 'stare_intense' ? 2.8 : (state.emotion === 'SHOCK' ? 0.9 : 1.5);
           const sacScale = resolvedGaze === 'stare_intense' ? 0.04 : (resolvedGaze === 'listening' ? 0.07 : 0.14);
@@ -2742,8 +2827,8 @@
               sim.avertActive = false;
               sim.nextAvertTs = t + (resolvedGaze === 'avert_down' ? (1.6 + Math.random() * 2.2) : (2.2 + Math.random() * 2.6));
             }
-            if (sim.avertActive || (state.thinking && !state.speaking)) {
-              const avMul = (state.thinking && !state.speaking ? 0.95 : 1.0) * (camIsMoving ? 0.12 : 1.0);
+            if (sim.avertActive || (state.thinking && !nichaSpeakingNow)) {
+              const avMul = (state.thinking && !nichaSpeakingNow ? 0.95 : 1.0) * (camIsMoving ? 0.12 : 1.0);
               gazeOffsetYaw = sim.avertDirX * 0.42 * avMul;
               gazeOffsetPitch = sim.avertDirY * 0.55 * avMul;
               eyeOnlyOffsetYaw = sim.avertDirX * 0.85 * avMul;
@@ -2758,15 +2843,15 @@
           const HEAD_MAX_PITCH_UP = -0.32;
           const HEAD_MAX_PITCH_DN = 0.36;
 
-          if (state.motherSpeaking && !state.speaking) {
-            // Look gently toward the speakerphone on the table while Mother is talking
+          if (state.motherSpeaking) {
+            // Glance down toward speakerphone on coffee table while Mom speaks
             tmpToCam.copy(propTargets.phonePos).sub(tiaRig.headWorldPos);
             const phYaw = Math.atan2(tmpToCam.x, Math.max(0.15, tmpToCam.z));
             const phPitch = -Math.atan2(tmpToCam.y, Math.hypot(tmpToCam.x, tmpToCam.z));
-            headGoalYaw = THREE.MathUtils.clamp(phYaw * 0.58 + Math.sin(t * 0.7) * 0.04, -0.45, 0.45);
-            headGoalPitch = THREE.MathUtils.clamp(phPitch * 0.52 + 0.06, -0.18, 0.34);
-            eyeYawTarget = THREE.MathUtils.clamp((phYaw - sim.headYaw) * 0.85, -0.58, 0.58);
-            eyePitchTarget = THREE.MathUtils.clamp((phPitch - sim.headPitch) * 0.85, -0.42, 0.48);
+            headGoalYaw = THREE.MathUtils.clamp(phYaw * 0.65, -0.45, 0.45);
+            headGoalPitch = THREE.MathUtils.clamp(phPitch * 0.52 + 0.08, -0.15, 0.32);
+            eyeYawTarget = THREE.MathUtils.clamp(phYaw - sim.headYaw, -0.55, 0.55);
+            eyePitchTarget = THREE.MathUtils.clamp(phPitch - sim.headPitch, -0.35, 0.45);
           } else if (sim.lookPropTarget && t < sim.lookPropEndTs) {
             tmpToCam.copy(sim.lookPropTarget).sub(tiaRig.headWorldPos);
             const propYaw = Math.atan2(tmpToCam.x, Math.max(0.15, tmpToCam.z));
@@ -2792,624 +2877,4 @@
 
           const eyeX = THREE.MathUtils.clamp(eyeYawTarget * 1.05 + sim.saccadeX, -0.85, 0.85);
           const eyeY = THREE.MathUtils.clamp(-eyePitchTarget * 1.05 + sim.saccadeY, -0.62, 0.58);
-          if (eyeX > 0.02) { target.eyeLookOutLeft = Math.min(0.85, eyeX * 0.92); target.eyeLookInRight = Math.min(0.85, eyeX * 0.92); }
-          else if (eyeX < -0.02) { target.eyeLookInLeft = Math.min(0.85, -eyeX * 0.92); target.eyeLookOutRight = Math.min(0.85, -eyeX * 0.92); }
-          if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
-          else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
-
-          // 3.7 LEVEL 4 LIP-SYNC: 4-Band Spectral FFT + Thai 15-Viseme + Bilabial Lock + Soft Aperture Limiter
-          let speakEnergy = 0;
-          let liveRms = -1;
-          let isBilabialClose = false;
-
-          if (state.speaking && !state.motherSpeaking) {
-            if (state.directVoiceLevel >= 0) {
-              liveRms = state.directVoiceLevel;
-            } else if (typeof state.voiceLevelProvider === 'function') {
-              try {
-                const lvl = state.voiceLevelProvider();
-                if (typeof lvl === 'number' && lvl >= 0) liveRms = lvl;
-              } catch (_) {}
-            } else if (typeof global.__RJ_NICHA_VOICE_LEVEL === 'number' && global.__RJ_NICHA_VOICE_LEVEL >= 0) {
-              liveRms = global.__RJ_NICHA_VOICE_LEVEL;
-            }
-          }
-
-          if (state.speaking && !state.motherSpeaking && liveRms >= 0) {
-            const rmsAlpha = liveRms > sim.smoothRms ? (1 - Math.exp(-dt * 22.0)) : (1 - Math.exp(-dt * 14.0));
-            sim.smoothRms += (liveRms - sim.smoothRms) * rmsAlpha;
-          } else {
-            sim.smoothRms *= Math.exp(-dt * 18.0);
-          }
-
-          // Smooth 4-band real-time FFT formants (low: oo/oh, mid: aa, high: ee/ih, sibilant: ss/ff)
-          const rawBands = (state.speaking && !state.motherSpeaking)
-            ? (state.directBands || (state.directViseme && state.directViseme.bands) || null)
-            : null;
-          ['low', 'mid', 'high', 'sibilant'].forEach(function (bk) {
-            const goalB = (rawBands && typeof rawBands[bk] === 'number') ? THREE.MathUtils.clamp(rawBands[bk], 0, 1) : 0;
-            const ba = goalB > sim.smoothBands[bk] ? (1 - Math.exp(-dt * 22.0)) : (1 - Math.exp(-dt * 14.0));
-            sim.smoothBands[bk] += (goalB - sim.smoothBands[bk]) * ba;
-          });
-          const hasLiveBands = Boolean(rawBands && (sim.smoothBands.low + sim.smoothBands.mid + sim.smoothBands.high + sim.smoothBands.sibilant) > 0.04);
-
-          if (state.speaking && !state.motherSpeaking) {
-            const el = performance.now() - state.playStartMs;
-            const useHybridRms = liveRms >= 0;
-            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.018) / 0.28, 0.0, 1.0) : 1.0;
-            // Level 4 Emotional Co-Articulation: gentle restrained mouth opening for natural grieving speech
-            const emoJawScale = (griefPower > 0.45) ? 0.86 : (state.emotion === 'ANGRY' ? 1.04 : 0.94);
-
-            if (state.timeline.length > 0 && el < state.totalDurMs) {
-              const cur = state.timeline.find(function (tk) { return el >= tk.start && el < tk.end; });
-              if (cur && cur.viseme !== 'vrc.v_sil') {
-                const p = (el - cur.start) / Math.max(1, cur.dur);
-                const env = Math.sin(Math.min(1, p) * Math.PI);
-                const shapedEnv = 0.20 + 0.80 * Math.pow(Math.max(0, env), 0.78);
-                const modFactor = useHybridRms ? Math.max(0.16, rmsGate) : 0.78;
-                const w = cur.weight * shapedEnv * modFactor * 0.48;
-
-                // Bilabial Closure Lock (บ ป ผ ฝ พ ฟ ภ ม / b p m): lips close cleanly without jaw drop
-                if (cur.viseme === 'vrc.v_pp') {
-                  isBilabialClose = true;
-                  target['vrc.v_pp'] = Math.max(target['vrc.v_pp'] || 0, Math.min(0.68, w * 1.45));
-                  target.mouthClose = Math.max(target.mouthClose || 0, Math.min(0.54, w * 1.15));
-                  target.mouthPressLeft = Math.max(target.mouthPressLeft || 0, Math.min(0.32, w * 0.65));
-                  target.mouthPressRight = Math.max(target.mouthPressRight || 0, Math.min(0.32, w * 0.65));
-                  target.jawOpen = 0.0;
-                } else if (w > 0.02) {
-                  // Gentle per-viseme cap so wide vowels (aa/oh) never stretch unnaturally
-                  const vCap = (cur.viseme === 'vrc.v_aa' || cur.viseme === 'vrc.v_oh') ? (0.38 * emoJawScale) : 0.44;
-                  target[cur.viseme] = Math.max(target[cur.viseme] || 0, Math.min(vCap, w));
-                  const meta = VISEME_MAP[cur.viseme];
-                  if (meta && meta.arkit) {
-                    Object.entries(meta.arkit).forEach(function (kv) {
-                      if (kv[0] === 'tongueOut') return;
-                      const cap = kv[0] === 'jawOpen' ? (0.12 * emoJawScale) : 0.26;
-                      target[kv[0]] = Math.max(target[kv[0]] || 0, Math.min(cap, kv[1] * w * 0.90));
-                    });
-                  }
-                }
-                speakEnergy = Math.min(1.0, w * 1.55);
-              } else if (useHybridRms && rmsGate > 0.12) {
-                target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, rmsGate * 0.24 * emoJawScale);
-                target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.08 * emoJawScale);
-                speakEnergy = rmsGate * 0.45;
-              }
-            } else if (hasLiveBands && !isBilabialClose) {
-              // Pure Real-Time 4-Band FFT Formant Viseme Synthesis (restrained natural range)
-              const bL = sim.smoothBands.low;
-              const bM = sim.smoothBands.mid;
-              const bH = sim.smoothBands.high;
-              const bS = sim.smoothBands.sibilant;
-              target['vrc.v_ou'] = Math.max(target['vrc.v_ou'] || 0, bL * 0.34);
-              target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, bL * 0.28);
-              target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, bM * 0.36 * emoJawScale);
-              target['vrc.v_ee'] = Math.max(target['vrc.v_ee'] || 0, bH * 0.32);
-              target['vrc.v_ss'] = Math.max(target['vrc.v_ss'] || 0, bS * 0.30);
-              target.mouthFunnel = Math.max(target.mouthFunnel || 0, bL * 0.20);
-              target.mouthPucker = Math.max(target.mouthPucker || 0, bL * 0.20);
-              target.mouthStretchLeft = Math.max(target.mouthStretchLeft || 0, bH * 0.18);
-              target.mouthStretchRight = Math.max(target.mouthStretchRight || 0, bH * 0.18);
-              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.14 * emoJawScale, (bM * 0.14 + bL * 0.06)));
-              speakEnergy = Math.min(1.0, (bM * 0.55 + bL * 0.25 + bH * 0.25));
-            } else if (!useHybridRms || rmsGate > 0.08) {
-              const amp = useHybridRms ? rmsGate : 0.60;
-              const vowelCycle = Math.sin(t * 7.2);
-              const openAmt = amp * (0.34 + 0.18 * Math.max(0, Math.sin(t * 10.2)));
-              if (vowelCycle >= 0) target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, openAmt * 0.58 * emoJawScale);
-              else target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, openAmt * 0.50 * emoJawScale);
-              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.12 * emoJawScale, openAmt * 0.16));
-              speakEnergy = openAmt * 0.85;
-            }
-
-            // Hybrid Enrichment: subtle lip-shaping from live FFT (never pushes jaw wide open)
-            if (hasLiveBands && !isBilabialClose && state.timeline.length > 0) {
-              target.mouthFunnel = Math.min(0.28, (target.mouthFunnel || 0) + sim.smoothBands.low * 0.10);
-              target.mouthStretchLeft = Math.min(0.24, (target.mouthStretchLeft || 0) + sim.smoothBands.high * 0.09);
-              target.mouthStretchRight = Math.min(0.24, (target.mouthStretchRight || 0) + sim.smoothBands.high * 0.09);
-              target.jawOpen = Math.min(0.14 * emoJawScale, (target.jawOpen || 0) + sim.smoothBands.mid * 0.04);
-            }
-
-            // Level 4 Emotional Co-Articulation Guard: blend speech cleanly with active emotion
-            if (speakEnergy > 0.04) {
-              const preserveWarmSmile = (state.emotion === 'PEACEFUL' || state.emotion === 'CALM');
-              const duck = 1.0 - Math.min(0.76, speakEnergy * 0.90);
-              const conflictKeys = [
-                'mouthFrownLeft', 'mouthFrownRight', 'mouthShrugLower', 'mouthShrugUpper',
-                'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight',
-                'mouthRollLower', 'mouthStretchLeft', 'mouthStretchRight'
-              ];
-              for (let ci = 0; ci < conflictKeys.length; ci++) {
-                const ck = conflictKeys[ci];
-                if (isBilabialClose && (ck === 'mouthPressLeft' || ck === 'mouthPressRight')) continue;
-                if (target[ck] !== undefined) target[ck] *= duck;
-              }
-              // Strictly prevent lower lip drop from exaggerating open-mouth look during speech
-              if (target.mouthLowerDownLeft !== undefined) target.mouthLowerDownLeft = Math.min(0.035, target.mouthLowerDownLeft);
-              if (target.mouthLowerDownRight !== undefined) target.mouthLowerDownRight = Math.min(0.035, target.mouthLowerDownRight);
-
-              if (preserveWarmSmile) {
-                target.mouthSmileLeft = Math.max(target.mouthSmileLeft || 0, 0.14);
-                target.mouthSmileRight = Math.max(target.mouthSmileRight || 0, 0.12);
-              }
-              if (griefPower > 0.35 && !isBilabialClose) {
-                const lipTremor = Math.abs(Math.sin(t * 21.0)) * 0.035 * Math.min(1, griefPower);
-                target.mouthFrownLeft = Math.max(target.mouthFrownLeft || 0, 0.14 * griefPower);
-                target.mouthFrownRight = Math.max(target.mouthFrownRight || 0, 0.12 * griefPower);
-                target.mouthShrugLower = Math.min(0.32, (target.mouthShrugLower || 0) + lipTremor);
-              }
-            }
-
-            // HARD COMBINED MOUTH APERTURE LIMITER (Prevents vrc.v_* + jawOpen from stacking too wide!)
-            const openKeys = ['vrc.v_aa', 'vrc.v_oh', 'vrc.v_ou', 'vrc.v_ee', 'vrc.v_ih', 'vrc.v_kk', 'vrc.v_dd', 'vrc.v_nn', 'vrc.v_rr', 'vrc.v_ch', 'vrc.v_th'];
-            let combinedOpen = (target.jawOpen || 0) * 1.25;
-            for (let oi = 0; oi < openKeys.length; oi++) {
-              combinedOpen += (target[openKeys[oi]] || 0);
-            }
-            const MAX_NATURAL_OPEN = 0.42;
-            if (combinedOpen > MAX_NATURAL_OPEN) {
-              const shrink = MAX_NATURAL_OPEN / combinedOpen;
-              if (target.jawOpen !== undefined) target.jawOpen *= shrink;
-              for (let oi = 0; oi < openKeys.length; oi++) {
-                if (target[openKeys[oi]] !== undefined) target[openKeys[oi]] *= shrink;
-              }
-            }
-            if (target.jawOpen !== undefined) {
-              target.jawOpen = Math.min(0.15, target.jawOpen);
-            }
-
-            if (speakEnergy > 0.20 && state.emotion !== 'ANGRY') {
-              const accent = (speakEnergy - 0.20) * 0.20;
-              target.browInnerUp = Math.min(1.0, (target.browInnerUp || 0) + accent);
-              target.browOuterUpLeft = Math.min(0.7, (target.browOuterUpLeft || 0) + accent * 0.45);
-              target.browOuterUpRight = Math.min(0.7, (target.browOuterUpRight || 0) + accent * 0.55);
-            }
-          }
-
-          const mlr = 1 - Math.exp(-dt * 16.0);
-          const keys = new Set(Object.keys(sim.weights).concat(Object.keys(target)));
-          keys.forEach(function (k) {
-            const n = (sim.weights[k] || 0) + ((target[k] || 0) - (sim.weights[k] || 0)) * mlr;
-            if (Math.abs(n) < 1e-4 && !target[k]) delete sim.weights[k]; else sim.weights[k] = n;
-          });
-          for (let i = 0; i < morphMeshes.length; i++) {
-            const mesh = morphMeshes[i], dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences;
-            const baseInf = mesh.userData.__baseMorphs;
-            for (const name in dict) {
-              const idx = dict[name];
-              const animVal = sim.weights[name];
-              if (animVal !== undefined) {
-                inf[idx] = animVal;
-              } else {
-                inf[idx] = (baseInf && baseInf[idx] !== undefined) ? baseInf[idx] : 0;
-              }
-            }
-          }
-
-          // 3.8 Full Upper-Body Rig: Physiological Breathing, Proxemic Lean, Shoulders, Neck Sharing, Head & Ponytail
-          const breathRate = blendScalar('breathRate', 1.0) * (1.0 + THREE.MathUtils.clamp(state.cognitiveLoad || 0.25, 0, 1) * 0.38);
-          sim.breathPhase += dt * (1.55 * breathRate);
-          const breathWave = Math.sin(sim.breathPhase);
-
-          // Proxemic Body Posture (Trust >= 60 -> warm lean in; Anger/Low Trust -> defensive lean back)
-          const trustNorm = THREE.MathUtils.clamp((Number(state.trust || 42) - 50) / 50, -1, 1);
-          const goalLean = state.emotion === 'ANGRY'
-            ? -0.055
-            : (state.emotion === 'SHOCK' ? -0.038 : (trustNorm * 0.042 + (state.listening ? 0.022 : 0)));
-          const goalTurn = state.emotion === 'ANGRY' ? -0.045 : (state.motherSpeaking ? 0.035 : 0);
-          sim.bodyLean += (goalLean - sim.bodyLean) * (1 - Math.exp(-dt * 2.6));
-          sim.bodyTurn += (goalTurn - sim.bodyTurn) * (1 - Math.exp(-dt * 2.6));
-
-          if (tiaRig.spine && tiaRig.spineRestQ && tiaRig.spineAxes) {
-            tiaRig.spine.quaternion.copy(tiaRig.spineRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.spineAxes.right, sim.bodyLean * 0.65 + breathWave * 0.008);
-            tiaRig.spine.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.spineAxes.up, sim.bodyTurn * 0.65);
-            tiaRig.spine.quaternion.premultiply(tmpQ);
-          }
-
-          if (tiaRig.chest && tiaRig.chestRestQ && tiaRig.chestAxes) {
-            const chestBreath = breathWave * (0.015 + (state.cognitiveLoad || 0.25) * 0.014) + griefSobHeave * 0.028;
-            tiaRig.chest.quaternion.copy(tiaRig.chestRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.chestAxes.right, sim.bodyLean * 0.45 - chestBreath);
-            tiaRig.chest.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.chestAxes.up, sim.bodyTurn * 0.45);
-            tiaRig.chest.quaternion.premultiply(tmpQ);
-          }
-
-          const shoulderLift = breathWave * 0.014 + griefSobHeave * 0.046 + (state.emotion === 'SHOCK' ? 0.025 : 0);
-          if (tiaRig.shoulderL && tiaRig.shoulderLRestQ && tiaRig.shoulderLAxes) {
-            tiaRig.shoulderL.quaternion.copy(tiaRig.shoulderLRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.shoulderLAxes.fwd, shoulderLift);
-            tiaRig.shoulderL.quaternion.premultiply(tmpQ);
-          }
-          if (tiaRig.shoulderR && tiaRig.shoulderRRestQ && tiaRig.shoulderRAxes) {
-            tiaRig.shoulderR.quaternion.copy(tiaRig.shoulderRRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.shoulderRAxes.fwd, -shoulderLift);
-            tiaRig.shoulderR.quaternion.premultiply(tmpQ);
-          }
-
-          if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
-            let gestP = 0, gestY = 0, gestR = 0;
-            if (sim.gestureType) {
-              const gEl = t - sim.gestureStartTs;
-              if (gEl >= sim.gestureDur) {
-                sim.gestureType = null;
-              } else {
-                const gp = gEl / Math.max(0.1, sim.gestureDur);
-                const fade = Math.sin(gp * Math.PI);
-                if (sim.gestureType === 'nod') gestP = Math.sin(gp * Math.PI * 4) * 0.11 * fade;
-                else if (sim.gestureType === 'nod_slow') gestP = Math.sin(gp * Math.PI * 2) * 0.085 * fade;
-                else if (sim.gestureType === 'shake') gestY = Math.sin(gp * Math.PI * 4) * 0.14 * fade;
-                else if (sim.gestureType === 'shake_slow') gestY = Math.sin(gp * Math.PI * 2) * 0.095 * fade;
-                else if (sim.gestureType === 'tilt') gestR = Math.sin(gp * Math.PI) * 0.12 * fade;
-                else if (sim.gestureType === 'sigh_drop') gestP = Math.sin(gp * Math.PI) * 0.13 * fade;
-              }
-            }
-
-            const listenNod = ((state.listening || state.motherSpeaking) && !state.speaking && !state.thinking)
-              ? Math.sin(t * 2.15) * 0.028
-              : 0;
-            const nodP = speakEnergy > 0.05
-              ? Math.sin(t * 4.4) * 0.032 * speakEnergy
-              : Math.sin(t * 1.15 * breathRate) * 0.012;
-            const nodY = speakEnergy > 0.05
-              ? Math.cos(t * 2.4) * 0.026 * speakEnergy
-              : Math.sin(t * 0.52) * 0.014;
-
-            const basePitch = blendScalar('headPitch', 0.0);
-            const baseYaw = blendScalar('headYaw', 0.0);
-            const baseRoll = blendScalar('headRoll', 0.0);
-
-            const gP = THREE.MathUtils.clamp(basePitch + headGoalPitch + nodP + gestP + listenNod + griefSobPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
-            const gY = THREE.MathUtils.clamp(baseYaw + headGoalYaw + nodY + gestY, -HEAD_MAX_YAW, HEAD_MAX_YAW);
-            const gR = THREE.MathUtils.clamp(baseRoll + Math.sin(t * 0.44) * 0.018 + gestR, -0.22, 0.22);
-
-            const hlr = 1 - Math.exp(-dt * (camIsMoving ? 7.5 : 5.2));
-            sim.headPitch += (gP - sim.headPitch) * hlr;
-            sim.headYaw += (gY - sim.headYaw) * hlr;
-            sim.headRoll += (gR - sim.headRoll) * hlr;
-
-            // Anatomical Neck Sharing: distribute 32% of pitch/yaw/roll onto the neck bone
-            const neckShare = (tiaRig.neck && tiaRig.neckRestQ && tiaRig.neckAxes) ? 0.32 : 0.0;
-            if (neckShare > 0) {
-              tiaRig.neck.quaternion.copy(tiaRig.neckRestQ);
-              tmpQ.setFromAxisAngle(tiaRig.neckAxes.right, sim.headPitch * neckShare); tiaRig.neck.quaternion.premultiply(tmpQ);
-              tmpQ.setFromAxisAngle(tiaRig.neckAxes.up, sim.headYaw * neckShare); tiaRig.neck.quaternion.premultiply(tmpQ);
-              tmpQ.setFromAxisAngle(tiaRig.neckAxes.fwd, sim.headRoll * neckShare); tiaRig.neck.quaternion.premultiply(tmpQ);
-            }
-
-            const headShare = 1.0 - neckShare;
-            tiaRig.head.quaternion.copy(tiaRig.headRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.right, sim.headPitch * headShare); tiaRig.head.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.up, sim.headYaw * headShare); tiaRig.head.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.fwd, sim.headRoll * headShare); tiaRig.head.quaternion.premultiply(tmpQ);
-            tiaRig.head.updateMatrixWorld(true);
-
-            if (tiaRig.ponyRoot && tiaRig.ponyRelMat && tiaRig.ponyRoot.parent) {
-              tiaRig.ponyRoot.parent.updateMatrixWorld(true);
-              tmpMat.multiplyMatrices(tiaRig.head.matrixWorld, tiaRig.ponyRelMat);
-              tmpInvP.copy(tiaRig.ponyRoot.parent.matrixWorld).invert();
-              tmpMat.premultiply(tmpInvP).decompose(tmpPos, tmpQ, tmpSc);
-              tiaRig.ponyRoot.position.copy(tmpPos);
-              tiaRig.ponyRoot.quaternion.copy(tmpQ);
-            }
-
-            const yawVel = (sim.headYaw - sim.prevYaw) / Math.max(0.005, dt);
-            const pitchVel = (sim.headPitch - sim.prevPitch) / Math.max(0.005, dt);
-            sim.prevYaw = sim.headYaw;
-            sim.prevPitch = sim.headPitch;
-
-            if (tiaRig.ponyChain.length) {
-              const tZ = THREE.MathUtils.clamp(-yawVel * 0.055 + Math.sin(t * 1.1) * 0.020, -0.22, 0.22);
-              const tX = THREE.MathUtils.clamp(-pitchVel * 0.045 + Math.cos(t * 0.9) * 0.016, -0.18, 0.18);
-              const pl = 1 - Math.exp(-dt * 4.5);
-              sim.hairVelZ += (tZ - sim.hairVelZ) * pl;
-              sim.hairVelX += (tX - sim.hairVelX) * pl;
-              for (let i = 0; i < tiaRig.ponyChain.length; i++) {
-                const p = tiaRig.ponyChain[i], w = 0.55 + (i % 6) * 0.14;
-                p.bone.quaternion.copy(p.restQ);
-                tmpQ.setFromAxisAngle(p.fwd, sim.hairVelZ * w); p.bone.quaternion.premultiply(tmpQ);
-                tmpQ.setFromAxisAngle(p.right, sim.hairVelX * w); p.bone.quaternion.premultiply(tmpQ);
-              }
-            }
-          }
-
-          // 3.9 Finger Arrangement
-          if (tiaRig.fingerChains.length) {
-            const goalF = THREE.MathUtils.clamp(blendScalar('fingerTension', 0.0), 0.0, 0.20);
-            sim.fingerCur += (goalF - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
-            for (let i = 0; i < tiaRig.fingerChains.length; i++) {
-              const f = tiaRig.fingerChains[i];
-              const micro = Math.sin(t * 1.35 + i * 0.45) * 0.008;
-              let ang = 0;
-              let tuckAng = 0;
-
-              if (f.isThumb) {
-                ang = sim.fingerCur * 0.14 + micro * 0.5;
-              } else if (f.isRight) {
-                if (f.fingerKind === 'pinky') {
-                  ang = micro * 0.25;
-                } else if (f.fingerKind === 'ring') {
-                  if (f.seg === 1) { ang = -0.062 + micro * 0.4; tuckAng = 0.02; }
-                  else if (f.seg === 2) ang = -0.010 + sim.fingerCur * 0.10 + micro;
-                  else ang = 0.010 + sim.fingerCur * 0.12 + micro;
-                } else if (f.fingerKind === 'middle') {
-                  if (f.seg === 1) { ang = -0.044 + micro * 0.4; }
-                  else if (f.seg === 2) ang = 0.008 + sim.fingerCur * 0.12 + micro;
-                  else ang = 0.014 + sim.fingerCur * 0.14 + micro;
-                } else {
-                  if (f.seg === 1) ang = -0.032 + micro * 0.4;
-                  else if (f.seg === 2) ang = 0.010 + sim.fingerCur * 0.12 + micro;
-                  else ang = 0.016 + sim.fingerCur * 0.14 + micro;
-                }
-              } else {
-                if (f.fingerKind === 'pinky') {
-                  ang = micro * 0.30;
-                } else if (f.fingerKind === 'ring') {
-                  if (f.seg === 1) ang = -0.034 + micro * 0.4;
-                  else if (f.seg === 2) ang = 0.015 + sim.fingerCur * 0.14 + micro;
-                  else ang = 0.022 + sim.fingerCur * 0.16 + micro;
-                } else if (f.fingerKind === 'middle') {
-                  if (f.seg === 1) ang = -0.030 + micro * 0.4;
-                  else if (f.seg === 2) ang = 0.014 + sim.fingerCur * 0.14 + micro;
-                  else ang = 0.020 + sim.fingerCur * 0.16 + micro;
-                } else {
-                  if (f.seg === 1) ang = -0.026 + micro * 0.4;
-                  else if (f.seg === 2) ang = 0.012 + sim.fingerCur * 0.14 + micro;
-                  else ang = 0.018 + sim.fingerCur * 0.16 + micro;
-                }
-              }
-
-              f.bone.quaternion.copy(f.restQ);
-              if (Math.abs(tuckAng) > 1e-4 && f.tuckAxis) {
-                tmpQ.setFromAxisAngle(f.tuckAxis, tuckAng);
-                f.bone.quaternion.premultiply(tmpQ);
-              }
-              if (Math.abs(ang) > 1e-4) {
-                tmpQ.setFromAxisAngle(f.curlAxis, ang);
-                f.bone.quaternion.premultiply(tmpQ);
-              }
-            }
-          }
-        }
-
-        if (camAnim) {
-          const lr = 1 - Math.exp(-dt * 8.0);
-          camera.position.lerp(camAnim.goalPos, lr);
-          controls.target.lerp(camAnim.goalTgt, lr);
-          if (camera.position.distanceTo(camAnim.goalPos) < 0.004) camAnim = null;
-        }
-        controls.update();
-
-        tmpSun.copy(sunLight.position).normalize().transformDirection(camera.matrixWorldInverse);
-        sssUniforms.uSssLightDir.value.copy(tmpSun);
-
-        if (useComposer && composer && state.effectiveGpuQuality === 'ultra') {
-          try { composer.render(); }
-          catch (_) { useComposer = false; renderer.render(scene, camera); }
-        } else {
-          renderer.render(scene, camera);
-        }
-      }
-
-      rafId = requestAnimationFrame(tick);
-
-      apiRef.cleanup = function () {
-        window.removeEventListener('resize', onResize);
-        renderer.domElement.removeEventListener('contextmenu', onPreventSave, false);
-        renderer.domElement.removeEventListener('dragstart', onPreventSave, false);
-        renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
-        if (rafId) cancelAnimationFrame(rafId);
-        if (activeMixer) activeMixer.stopAllAction();
-        try { draco.dispose(); } catch (_) {}
-        if (composer && composer.dispose) try { composer.dispose(); } catch (_) {}
-        controls.dispose();
-        renderer.dispose();
-        if (renderer.domElement && renderer.domElement.parentNode) {
-          renderer.domElement.parentNode.removeChild(renderer.domElement);
-        }
-      };
-    }).catch(function (err) {
-      console.error('SkillLab 3D Engine failed to load Three.js:', err);
-      if (statusEl && statusEl.parentNode) {
-        statusEl.style.color = '#fda4af';
-        statusEl.textContent = 'ไม่สามารถแสดงฉาก 3 มิติได้ชั่วคราว: ' + (err && err.message ? err.message : String(err));
-      }
-      if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
-    });
-
-    const setAffectiveStateFn = function (cfg) {
-      if (!cfg || typeof cfg !== 'object') return;
-      if (cfg.emotion && EMOTIONS[cfg.emotion]) state.emotion = cfg.emotion;
-      state.secondaryEmotion = (cfg.secondaryEmotion && EMOTIONS[cfg.secondaryEmotion]) ? cfg.secondaryEmotion : null;
-      if (typeof cfg.intensity === 'number') state.intensity = Math.max(0.2, Math.min(1.15, cfg.intensity));
-      else state.intensity = 1.0;
-      if (typeof cfg.secondaryIntensity === 'number') state.secondaryIntensity = Math.max(0.0, Math.min(0.85, cfg.secondaryIntensity));
-      else state.secondaryIntensity = state.secondaryEmotion ? 0.38 : 0.0;
-      if (cfg.gazeMode) state.gazeMode = cfg.gazeMode;
-      if (Array.isArray(cfg.emotionBeats)) {
-        state.emotionBeats = cfg.emotionBeats.slice();
-        state.activeBeatIndex = -1;
-      }
-      if (cfg.headGesture && cfg.headGesture !== 'none') {
-        state.pendingGesture = { type: cfg.headGesture, dur: cfg.gestureDur || 1.65 };
-      }
-    };
-
-    const setVoiceLevelFn = function (lvl) {
-      if (typeof lvl === 'number' && Number.isFinite(lvl)) {
-        state.directVoiceLevel = Math.max(0, Math.min(1.5, lvl));
-      }
-    };
-
-    const triggerPropFn = function (propKey) {
-      if (apiRef.lookAtProp) apiRef.lookAtProp(propKey);
-    };
-
-    const setGazeFn = function (gazeMode) {
-      state.gazeMode = gazeMode || 'auto';
-    };
-
-    const triggerHeadGestureFn = function (gestureType, durSec) {
-      if (!gestureType || gestureType === 'none') return;
-      state.pendingGesture = { type: gestureType, dur: durSec || 1.55 };
-    };
-
-    const setAudioBandsFn = function (bands) {
-      state.directBands = (bands && typeof bands === 'object') ? bands : null;
-      if (bands && typeof bands.rms === 'number' && Number.isFinite(bands.rms)) {
-        state.directVoiceLevel = Math.max(0, Math.min(1.5, bands.rms));
-      }
-    };
-
-    const setSpeakingFn = function (active) {
-      state.speaking = Boolean(active);
-      if (!state.speaking) {
-        state.activeBeatIndex = -1;
-        state.directVoiceLevel = -1;
-        state.directViseme = null;
-        state.directBands = null;
-      }
-    };
-
-    return {
-      setEmotion: function (emoKey) {
-        if (EMOTIONS[emoKey]) {
-          state.emotion = emoKey;
-          state.secondaryEmotion = null;
-          state.intensity = 1.0;
-          state.secondaryIntensity = 0.0;
-          state.gazeMode = 'auto';
-          state.emotionBeats = [];
-          state.activeBeatIndex = -1;
-        }
-      },
-      setAffect: setAffectiveStateFn,
-      setAffectiveState: setAffectiveStateFn,
-      setGaze: setGazeFn,
-      setGazeMode: setGazeFn,
-      setEmotionBeats: function (beats) {
-        state.emotionBeats = Array.isArray(beats) ? beats.slice() : [];
-        state.activeBeatIndex = -1;
-      },
-      triggerHeadGesture: triggerHeadGestureFn,
-      setHeadGesture: triggerHeadGestureFn,
-      setThinking: function (active) { state.thinking = Boolean(active); },
-      setListening: function (active) { state.listening = Boolean(active); },
-      setVoiceLevelProvider: function (fn) { state.voiceLevelProvider = typeof fn === 'function' ? fn : null; },
-      setVoiceLevel: setVoiceLevelFn,
-      setLipSync: setVoiceLevelFn,
-      setLipSyncLevel: setVoiceLevelFn,
-      updateVoiceEnergy: setVoiceLevelFn,
-      setAudioEnergy: setVoiceLevelFn,
-      setAudioBands: setAudioBandsFn,
-      setViseme: function (visObj) {
-        state.directViseme = (visObj && typeof visObj === 'object') ? visObj : null;
-        if (visObj && visObj.bands) state.directBands = visObj.bands;
-        if (visObj && typeof visObj.rms === 'number') state.directVoiceLevel = visObj.rms;
-      },
-      setSpeaking: setSpeakingFn,
-      setTalking: setSpeakingFn,
-      setActiveSpeaker: function (speakerId) {
-        state.motherSpeaking = (speakerId === 'mother');
-      },
-      setMotherSpeaking: function (active) {
-        state.motherSpeaking = Boolean(active);
-      },
-      setTrust: function (trustScore) {
-        if (typeof trustScore === 'number' && Number.isFinite(trustScore)) {
-          state.trust = Math.max(0, Math.min(100, trustScore));
-        }
-      },
-      setCognitiveLoad: function (loadVal) {
-        if (typeof loadVal === 'number' && Number.isFinite(loadVal)) {
-          state.cognitiveLoad = Math.max(0, Math.min(1, loadVal));
-        }
-      },
-      triggerSob: function (durSec) {
-        state.sobPulseUntil = (typeof performance !== 'undefined' ? (performance.now() * 0.001) : 0) + (durSec || 1.4);
-        state.pendingGesture = { type: 'sigh_drop', dur: durSec || 1.4 };
-      },
-      triggerSpeech: function (text, durationMs, beats) {
-        const toks = parseTextToVisemes(text);
-        let rawTotal = 0;
-        for (let i = 0; i < toks.length; i++) rawTotal += toks[i].dur;
-        const scale = (typeof durationMs === 'number' && durationMs > 300 && rawTotal > 0)
-          ? (durationMs / rawTotal)
-          : 1.0;
-        let cur = 0;
-        state.timeline = toks.map(function (tk) {
-          const d = Math.max(25, tk.dur * scale);
-          const s = cur; cur += d;
-          return { viseme: tk.viseme, weight: tk.weight, dur: d, start: s, end: cur };
-        });
-        state.totalDurMs = cur;
-        state.playStartMs = performance.now();
-        if (Array.isArray(beats)) {
-          state.emotionBeats = beats.slice();
-        }
-        state.activeBeatIndex = -1;
-        state.motherSpeaking = false;
-        state.speaking = true;
-      },
-      setCameraPreset: function (preset) {
-        state.camPreset = preset || 'sit';
-        if (apiRef.setCameraPreset) apiRef.setCameraPreset(state.camPreset, false);
-      },
-      setGpuQuality: function (mode) {
-        state.gpuMode = normalizeGpuMode(mode);
-        if (apiRef.setGpuQuality) apiRef.setGpuQuality(state.gpuMode);
-      },
-      setTheme: function (isDark) {
-        state.isDark = Boolean(isDark);
-        if (apiRef.setTheme) apiRef.setTheme(state.isDark);
-      },
-      getGpuProfile: function () {
-        return state.gpuProfile || cachedGpuProfile;
-      },
-      getRigCapabilities: function () {
-        return {
-          version: ENGINE_VERSION,
-          boneCount: tiaRig.boneCount,
-          morphCount: tiaRig.morphCount,
-          hasSpine: Boolean(tiaRig.spine),
-          hasChest: Boolean(tiaRig.chest),
-          hasNeck: Boolean(tiaRig.neck),
-          hasShoulders: Boolean(tiaRig.shoulderL || tiaRig.shoulderR),
-          hasHead: Boolean(tiaRig.head),
-          hasPonytail: tiaRig.ponyChain.length > 0,
-          fingerBones: tiaRig.fingerChains.length
-        };
-      },
-      lookAtProp: triggerPropFn,
-      triggerProp: triggerPropFn,
-      loadGlbFile: function (file) {
-        if (!file || typeof file.arrayBuffer !== 'function') return;
-        file.arrayBuffer().then(async function (buf) {
-          if (!apiRef.loadGlbBuffer) return;
-          if (isRj3dHeader(buf)) {
-            const plain = await decryptRj3dBuffer(buf, opts.secureLoader);
-            apiRef.loadGlbBuffer(plain, true);
-          } else {
-            apiRef.loadGlbBuffer(buf, false);
-          }
-        }).catch(function () {});
-      },
-      destroy: function () {
-        disposed = true;
-        if (apiRef.cleanup) apiRef.cleanup();
-      }
-    };
-  }
-
-  global.RJCLOUD_SKILLLAB_FX = {
-    version: ENGINE_VERSION,
-    copyrightTH: COPYRIGHT_NOTICE_TH,
-    copyrightEN: COPYRIGHT_NOTICE_EN,
-    mode: 'rajavithi-ae-victory-monument-ultimate-affective-gpu-ultra-rj3d-shield',
-    detectDeviceGpuProfile: detectDeviceGpuProfile,
-    mount: mount
-  };
-})(typeof window !== 'undefined' ? window : globalThis);
+          if (eyeX > 0.02) { target.eyeLookOutLeft = Math.min(0.85, eyeX * 0.92); target.eyeLookInRight = Math.min(0.85, eyeX * 0
