@@ -28,7 +28,7 @@
   <!-- 1. Instant Theme, Language, Config & Real-Host Environment Detection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027291';
+      window.__RJ_UI_VER = '2027292';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -665,6 +665,7 @@
         step: 1,
         trust: 42,
         emotion: 'GRIEF',
+        roomTimePresetIdx: 0, // 0 = Real-Time Auto, 1 = 06:30 Dawn, 2 = 12:00 Noon, 3 = 17:45 Sunset, 4 = 20:30 Night
         motherCallState: 'idle',
         motherRingCountdown: 4,
         motherIslandExpanded: false,
@@ -2160,6 +2161,14 @@
         var isEn = state.lang === 'en';
         var cid = state.dualState && state.dualState.clinicianIdentity;
         var idTag = (cid && cid.introduced) ? (' • ' + (isEn ? cid.addressEN : cid.addressTH)) : '';
+        var timePresets = [
+          { icon: '🕒', labelTH: 'เวลาจริง', labelEN: 'Live', hour: null },
+          { icon: '🌅', labelTH: '06:30', labelEN: '06:30', hour: 6.5 },
+          { icon: '☀️', labelTH: '12:00', labelEN: '12:00', hour: 12.0 },
+          { icon: '🌇', labelTH: '17:45', labelEN: '17:45', hour: 17.75 },
+          { icon: '🌃', labelTH: '20:30', labelEN: '20:30', hour: 20.5 }
+        ];
+        var curTp = timePresets[state.roomTimePresetIdx % timePresets.length] || timePresets[0];
 
         el.innerHTML =
           '<div class="vision-top-bar">' +
@@ -2170,6 +2179,9 @@
               '</div>' +
             '</div>' +
             '<div class="flex items-center gap-1 shrink-0">' +
+              '<button id="btnRoomTimeCycle" type="button" class="vision-hud-btn ' + (state.roomTimePresetIdx > 0 ? 'is-active' : '') + '" title="' + (isEn ? 'Exterior Sky Time (Live / Preview)' : 'ช่วงเวลาภายนอก (เวลาจริง / ทดลองเปลี่ยนเวลา)') + '">' +
+                '<span>' + curTp.icon + '</span><span class="hidden sm:inline">' + (isEn ? curTp.labelEN : curTp.labelTH) + '</span>' +
+              '</button>' +
               '<button id="btnTriggerMotherCall" type="button" class="vision-hud-btn ' + (state.motherCallState !== 'idle' ? 'is-active' : '') + '" title="' + (isEn ? 'Mother Call' : 'สายคุณแม่') + '">' +
                 '<span>📞</span><span class="hidden sm:inline">' + (state.motherCallState === 'active' ? (isEn ? 'On Call' : 'สายแม่') : (isEn ? 'Mom' : 'สายแม่')) + '</span>' +
               '</button>' +
@@ -2180,6 +2192,17 @@
 
         el.querySelector('#btnRoomExit').addEventListener('click', function () {
           stopAllVoices(); cancelAutonomousCrossTalk(); clearInterval(motherRingInterval); cancelPrepCountdown(); state.view = 'briefing'; renderActiveView();
+        });
+        el.querySelector('#btnRoomTimeCycle').addEventListener('click', function () {
+          state.roomTimePresetIdx = (state.roomTimePresetIdx + 1) % timePresets.length;
+          var nextTp = timePresets[state.roomTimePresetIdx];
+          if (state.fxController && typeof state.fxController.setTimeOfDay === 'function') {
+            state.fxController.setTimeOfDay(nextTp.hour);
+          }
+          showToast(nextTp.hour === null
+            ? (isEn ? '🕒 Synced exterior sky & room clock to real time' : '🕒 ซิงก์ท้องฟ้าภายนอกและนาฬิกาตามเวลาจริงแล้วค่ะ')
+            : (isEn ? (nextTp.icon + ' Previewing exterior sky at ' + nextTp.labelEN) : (nextTp.icon + ' จำลองบรรยากาศภายนอกเวลา ' + nextTp.labelTH + ' น. (แตะซ้ำเพื่อวนกลับเวลาจริง)')));
+          renderRoomTopHud();
         });
         el.querySelector('#btnTriggerMotherCall').addEventListener('click', function () {
           if (state.motherCallState === 'active') {
