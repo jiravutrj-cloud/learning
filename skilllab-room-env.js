@@ -24,7 +24,7 @@
 (function (global) {
   'use strict';
 
-  const ENV_VERSION = '2027.294-cinematic-archviz';
+  const ENV_VERSION = '2027.296-cinematic-archviz-polish';
 
   function lerpHexColor(cA, cB, t) {
     const a = parseInt(cA.slice(1), 16), b = parseInt(cB.slice(1), 16);
@@ -369,38 +369,63 @@
       const w = 1024, h = 640;
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       const ctx = c.getContext('2d');
-      const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, '#fdfcf8'); bg.addColorStop(0.55, '#f6f2e8'); bg.addColorStop(1, '#ede6d6');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 10; ctx.strokeRect(28, 28, w - 56, h - 56);
-      ctx.strokeStyle = '#b48a3e'; ctx.lineWidth = 3; ctx.strokeRect(46, 46, w - 92, h - 92);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
 
-      ctx.save(); ctx.translate(w / 2, 134);
-      ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(15, 118, 110, 0.10)'; ctx.fill();
-      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#0f766e'; ctx.font = '700 18px "JetBrains Mono", monospace'; ctx.fillText('COE', 0, -6);
-      ctx.fillStyle = '#a16207'; ctx.font = '700 13px "JetBrains Mono", monospace'; ctx.fillText('RJ 2.0', 0, 14);
-      ctx.restore();
+      const renderPlaque = function (logoImg) {
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#fdfcf8'); bg.addColorStop(0.55, '#f6f2e8'); bg.addColorStop(1, '#ede6d6');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 10; ctx.strokeRect(28, 28, w - 56, h - 56);
+        ctx.strokeStyle = '#b48a3e'; ctx.lineWidth = 3; ctx.strokeRect(46, 46, w - 92, h - 92);
 
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#0f766e'; ctx.font = '700 22px "JetBrains Mono", monospace';
-      ctx.fillText('CENTER OF EXCELLENCE IN ORGAN TRANSPLANTATION', w / 2, 224);
-      ctx.fillStyle = '#0f172a'; ctx.font = '600 42px Anuphan, Prompt, sans-serif';
-      ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ', w / 2, 290);
-      ctx.fillStyle = '#334155'; ctx.font = '500 32px Anuphan, Prompt, sans-serif';
-      ctx.fillText('โรงพยาบาลราชวิถี กรมการแพทย์ กระทรวงสาธารณสุข', w / 2, 348);
-      ctx.strokeStyle = 'rgba(180, 138, 62, 0.55)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(190, 402); ctx.lineTo(w - 190, 402); ctx.stroke();
-      ctx.fillStyle = '#a16207'; ctx.font = '700 26px "JetBrains Mono", monospace';
-      ctx.fillText('ORGAN CLOUD 2.0  •  AI SKILL LAB 9.0', w / 2, 456);
-      ctx.fillStyle = '#475569'; ctx.font = '500 21px Anuphan, Prompt, sans-serif';
-      ctx.fillText('© 2026–2027 สงวนลิขสิทธิ์ • เพื่อการศึกษาและพัฒนาสมรรถนะบุคลากรทางการแพทย์', w / 2, 514);
-      ctx.fillStyle = '#64748b'; ctx.font = '500 17px "JetBrains Mono", monospace';
-      ctx.fillText('RAJAVITHI HOSPITAL, THAILAND  •  ALL RIGHTS RESERVED', w / 2, 558);
+        // Top Center: Official Rajavithi Hospital Pink Logo (with graceful fallback emblem while loading)
+        if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
+          const maxBox = 128;
+          const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+          const drawW = aspect >= 1 ? maxBox : maxBox * aspect;
+          const drawH = aspect >= 1 ? maxBox / aspect : maxBox;
+          ctx.drawImage(logoImg, (w - drawW) * 0.5, 130 - drawH * 0.5, drawW, drawH);
+        } else {
+          ctx.save(); ctx.translate(w / 2, 130);
+          ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(219, 39, 119, 0.10)'; ctx.fill();
+          ctx.strokeStyle = '#db2777'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#be185d'; ctx.font = '700 18px "JetBrains Mono", monospace'; ctx.fillText('COE', 0, -6);
+          ctx.fillStyle = '#a16207'; ctx.font = '700 13px "JetBrains Mono", monospace'; ctx.fillText('RJ 2.0', 0, 14);
+          ctx.restore();
+        }
 
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#0f766e'; ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.fillText('CENTER OF EXCELLENCE IN ORGAN TRANSPLANTATION', w / 2, 228);
+        ctx.fillStyle = '#0f172a'; ctx.font = '600 42px Anuphan, Prompt, sans-serif';
+        ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ', w / 2, 294);
+        ctx.fillStyle = '#334155'; ctx.font = '500 32px Anuphan, Prompt, sans-serif';
+        ctx.fillText('โรงพยาบาลราชวิถี กรมการแพทย์ กระทรวงสาธารณสุข', w / 2, 352);
+        ctx.strokeStyle = 'rgba(180, 138, 62, 0.55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(190, 404); ctx.lineTo(w - 190, 404); ctx.stroke();
+        ctx.fillStyle = '#a16207'; ctx.font = '700 26px "JetBrains Mono", monospace';
+        ctx.fillText('ORGAN CLOUD 2.0  •  AI SKILL LAB 9.0', w / 2, 458);
+        ctx.fillStyle = '#475569'; ctx.font = '500 21px Anuphan, Prompt, sans-serif';
+        ctx.fillText('© 2026–2027 สงวนลิขสิทธิ์ • เพื่อการศึกษาและพัฒนาสมรรถนะบุคลากรทางการแพทย์', w / 2, 514);
+        ctx.fillStyle = '#64748b'; ctx.font = '500 17px "JetBrains Mono", monospace';
+        ctx.fillText('RAJAVITHI HOSPITAL, THAILAND  •  ALL RIGHTS RESERVED', w / 2, 558);
+
+        tex.needsUpdate = true;
+      };
+
+      // Draw immediately so plaque is never blank, then upgrade cleanly with official Rajavithi logo
+      renderPlaque(null);
+      try {
+        const logoImg = new Image();
+        logoImg.crossOrigin = 'anonymous';
+        logoImg.onload = function () { renderPlaque(logoImg); };
+        logoImg.src = 'https://res.cloudinary.com/djwclucoz/image/upload/v1796870258/loko-rachw-th-s-chmph_krpflo.png';
+      } catch (_) {}
+
       return tex;
     }
 
@@ -805,9 +830,25 @@
     artGrp.position.set(windowX + floorW - 0.09, 1.62, -0.35); room.add(artGrp);
 
     const plaqueGrp = new THREE.Group();
-    plaqueGrp.add(new THREE.Mesh(createBeveledSlabGeo(0.72, 0.47, 0.028, 0.016, 0.006), brassMat));
-    const plaqueFace = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.40), new THREE.MeshStandardMaterial({ map: makeRajavithiCopyrightPlaqueTexture(), roughness: 0.44, metalness: 0.04 }));
-    plaqueFace.position.z = 0.015; plaqueGrp.add(plaqueFace);
+    plaqueGrp.add(new THREE.Mesh(createBeveledSlabGeo(0.74, 0.48, 0.026, 0.016, 0.005), brassMat));
+    const plaqueMatBack = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.42),
+      new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.65, metalness: 0.02 })
+    );
+    plaqueMatBack.position.z = 0.0185;
+    plaqueGrp.add(plaqueMatBack);
+    const plaqueFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.65, 0.40),
+      new THREE.MeshStandardMaterial({
+        map: makeRajavithiCopyrightPlaqueTexture(),
+        roughness: 0.42,
+        metalness: 0.04,
+        polygonOffset: true,
+        polygonOffsetFactor: -1
+      })
+    );
+    plaqueFace.position.z = 0.0205;
+    plaqueGrp.add(plaqueFace);
     plaqueGrp.position.set(-0.45, 1.66, -2.13); room.add(plaqueGrp);
 
     // 3.4 Beveled Walnut Credenza Console + Fluted Vase + Books + Live Clock + Contact AO
@@ -853,56 +894,56 @@
     // 3.5 Architectural Paneled Consultation Door (with Recessed Molding + Brass Lever)
     const doorGrp = new THREE.Group();
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.48 });
-    const doorWoodMat = new THREE.MeshStandardMaterial({ color: 0x8c6e53, roughness: 0.50 });
-    const doorPanelMat = new THREE.MeshStandardMaterial({ color: 0x7a5e45, roughness: 0.56 });
-    const doorLeaf = new THREE.Mesh(createBeveledSlabGeo(0.98, 2.18, 0.056, 0.012, 0.006), doorWoodMat);
-    doorLeaf.position.set(0, 1.09, -0.01); doorLeaf.receiveShadow = true; doorGrp.add(doorLeaf);
-    // Two architectural inset panels on the door leaf
-    [1.56, 0.56].forEach(function (py, idx) {
-      const ph = idx === 0 ? 0.92 : 0.68;
-      const pFrame = new THREE.Mesh(new THREE.BoxGeometry(0.68, ph, 0.014), doorPanelMat);
-      pFrame.position.set(0.06, py, 0.022); doorGrp.add(pFrame);
-    });
-    const frostGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 1.62), new THREE.MeshPhysicalMaterial({ color: 0xeaf2fa, roughness: 0.25, clearcoat: 0.6, transparent: true, opacity: 0.80 }));
-    frostGlass.position.set(-0.34, 1.16, 0.022); doorGrp.add(frostGlass);
-    [-0.54, 0.54].forEach(function (dx) {
-      const df = new THREE.Mesh(createBeveledSlabGeo(0.085, 2.24, 0.16, 0.012, 0.006), frameMat); df.position.set(dx, 1.12, 0); doorGrp.add(df);
-    });
-    const dTop = new THREE.Mesh(createBeveledSlabGeo(1.16, 0.085, 0.16, 0.012, 0.006), frameMat); dTop.position.set(0, 2.24, 0); doorGrp.add(dTop);
-    const handleRosette = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.012, 16), brassMat);
-    handleRosette.rotation.x = Math.PI / 2; handleRosette.position.set(-0.40, 0.98, 0.028); doorGrp.add(handleRosette);
-    const handleLever = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.11, 6, 10), brassMat);
-    handleLever.rotation.z = Math.PI / 2; handleLever.position.set(-0.35, 0.98, 0.055); doorGrp.add(handleLever);
-    doorGrp.position.set(1.08, 0, -2.18); room.add(doorGrp);
-
-    // 3.6 Floor Lamp + Soft Warm IES Light Wash Cone on Wall + Contact AO
-    const lampGrp = new THREE.Group();
-    const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.21, 0.036, 28), travMat); lBase.position.y = 0.018; lampGrp.add(lBase);
-    const lPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 1.62, 16), brassMat); lPole.position.y = 0.82; lPole.castShadow = true; lampGrp.add(lPole);
-    const lShadeMat = new THREE.MeshStandardMaterial({ color: 0xf8ebd4, emissive: new THREE.Color(0xffc985), emissiveIntensity: 0.72, roughness: 0.82, side: THREE.DoubleSide });
-    dayNight.lampShadeMat = lShadeMat;
-    const lShade = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.245, 0.34, 32, 1, true), lShadeMat);
-    lShade.position.y = 1.66; lampGrp.add(lShade);
-    lampGrp.position.set(2.15, 0, -1.72); room.add(lampGrp);
-    addContactShadow(room, 2.15, -1.72, 0.56, 0.56, 0.65, 0.004);
-
-    // Warm IES Light-Wash Glow painted softly onto back wall behind floor lamp
-    const iesMat = new THREE.MeshBasicMaterial({ map: iesWashTex, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
-    dayNight.iesWashMats.push(iesMat);
-    const lampWallWash = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 2.35), iesMat);
-    lampWallWash.position.set(2.15, 1.68, -2.168); room.add(lampWallWash);
-
-    // 3.7 Sculpted Bouclé Accent Chair + Brass Side Table (Fills Right Corner Cinematically)
+    // 3.7 Sculpted Bouclé Barrel Accent Chair (Solid Seamless Curved Back + Pillow, Zero Floating Gap)
     const accentChairGrp = new THREE.Group();
-    const acSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.14, 28), boucleMat);
-    acSeat.scale.set(1.06, 1.0, 1.04); acSeat.position.y = 0.40; acSeat.castShadow = true; acSeat.receiveShadow = true; accentChairGrp.add(acSeat);
-    const acBack = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.095, 14, 30, Math.PI * 1.18), boucleMat);
-    acBack.rotation.x = Math.PI / 2; acBack.rotation.z = -Math.PI * 0.09; acBack.position.set(0, 0.64, -0.02); acBack.castShadow = true; accentChairGrp.add(acBack);
-    const acBackFill = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.31, 0.24, 24, 1, true, Math.PI * 0.58, Math.PI * 0.84), boucleMat);
-    acBackFill.position.set(0, 0.52, -0.02); accentChairGrp.add(acBackFill);
-    [[-0.22, -0.18], [0.22, -0.18], [-0.22, 0.18], [0.22, 0.18]].forEach(function (p) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.009, 0.36, 10), brassMat);
-      leg.position.set(p[0], 0.18, p[1]); leg.castShadow = true; accentChairGrp.add(leg);
+    const acApron = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.036, 28), walnutMat);
+    acApron.position.y = 0.325; acApron.castShadow = true; accentChairGrp.add(acApron);
+
+    const acSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.145, 32), boucleMat);
+    acSeat.scale.set(1.04, 1.0, 1.04); acSeat.position.y = 0.41; acSeat.castShadow = true; acSeat.receiveShadow = true; accentChairGrp.add(acSeat);
+
+    const acSeatRim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.048, 12, 32), boucleMat);
+    acSeatRim.rotation.x = Math.PI / 2; acSeatRim.scale.set(1.03, 1.03, 0.72); acSeatRim.position.y = 0.455;
+    accentChairGrp.add(acSeatRim);
+
+    // Solid closed C-shaped curved barrel backrest & wrap-around armrests anchored straight into the seat
+    const barrelShape = new THREE.Shape();
+    const bOut = 0.355, bIn = 0.250, a0 = -Math.PI * 0.06, a1 = Math.PI * 1.06;
+    barrelShape.absarc(0, 0, bOut, a0, a1, false);
+    barrelShape.absarc(0, 0, bIn, a1, a0, true);
+    barrelShape.closePath();
+    const barrelGeo = new THREE.ExtrudeGeometry(barrelShape, {
+      depth: 0.31,
+      bevelEnabled: true,
+      bevelThickness: 0.034,
+      bevelSize: 0.024,
+      bevelSegments: 4,
+      curveSegments: 28
+    });
+    barrelGeo.rotateX(-Math.PI / 2);
+    barrelGeo.computeVertexNormals();
+    const acBarrel = new THREE.Mesh(barrelGeo, boucleMat);
+    acBarrel.position.set(0, 0.37, 0.00);
+    acBarrel.castShadow = true; acBarrel.receiveShadow = true;
+    accentChairGrp.add(acBarrel);
+
+    // Soft warm-taupe linen throw pillow nestled seamlessly against the backrest
+    const pillowMat = new THREE.MeshPhysicalMaterial({
+      color: 0xb7a796, roughness: 0.92, sheen: 0.48, sheenRoughness: 0.85, sheenColor: new THREE.Color(0xefe6db)
+    });
+    const acPillow = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), pillowMat);
+    acPillow.scale.set(1.38, 0.92, 0.46);
+    acPillow.position.set(0.02, 0.56, -0.15);
+    acPillow.rotation.set(-0.20, -0.14, 0.06);
+    acPillow.castShadow = true; acPillow.receiveShadow = true;
+    accentChairGrp.add(acPillow);
+
+    [[-0.20, -0.17], [0.20, -0.17], [-0.20, 0.17], [0.20, 0.17]].forEach(function (p) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.009, 0.33, 12), brassMat);
+      leg.position.set(p[0], 0.165, p[1]);
+      leg.rotation.set(p[1] > 0 ? -0.07 : 0.07, 0, p[0] > 0 ? 0.07 : -0.07);
+      leg.castShadow = true;
+      accentChairGrp.add(leg);
     });
     accentChairGrp.position.set(2.42, 0, -0.58);
     accentChairGrp.rotation.y = -0.68;
