@@ -6,16 +6,19 @@
  *
  * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CHARACTER & 100% CINEMATIC MOVIE ENGINE
  * ----------------------------------------------------------------------------
- * File   : skilllab-fx-engine.js (Modular 3D Split — File 2/2 • v2027.320)
+ * File   : skilllab-fx-engine.js (Modular 3D Split — File 2/2 • v2027.322)
  * Export : window.RJCLOUD_SKILLLAB_FX
  * Depends: skilllab-room-env.js (window.RJCLOUD_SKILLLAB_ENV)
  * Role   : Complete zero-placeholder 3D Cinematic Digital Human engine:
  *          1. RJ3D Shield (AES-256-GCM + PBKDF2 120,000 iters + Memory Zero-Wipe)
  *          2. Studio Corneal Eye Catchlights (Dual Pixar-style specular eye glints)
  *             + Emotional Crying Skin Flush (SSS uFlushAmount) + Filmic Roll-off
- *          3. Dynamic 50mm Cinema Optics (Distance-reactive Shallow DoF + Micro Grain)
- *          4. Hybrid Auto-Director Camera (Emotional Dolly-In + Speakerphone Framing
- *             + Instant Manual Override whenever the learner orbits/zooms)
+ *          3. Dynamic Cinema Optics (Focal-Length FOV Compression 35mm–65mm
+ *             + Distance-Reactive Shallow DoF + Anamorphic Edge CA + Micro Grain)
+ *          4. Full Movie Auto-Director Camera (6-Shot Cinematic Grammar:
+ *             Opening Push-In, Dialogue Medium, Listening 3/4, Intimate Close-Up,
+ *             Tension Pull-Back, Speakerphone Two-Shot, Peaceful Horizon +
+ *             Gentle Steadicam Drift + Instant Manual Override)
  *          5. Level 4 Lip-Sync (4-Band FFT + Thai 15-Viseme + Bilabial Closure Lock
  *             + Soft Combined Mouth Aperture Limiter)
  *          6. Full-Rig 100% Procedural Acting (52 ARKit, Spine/Chest Breathing &
@@ -26,7 +29,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.321';
+  const ENGINE_VERSION = '2027.322';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -48,6 +51,16 @@
     './assets/Tia_Nicha_CasualSit_BlackHair_20MB.glb',
     './models/Tia_Nicha_CasualSit_BlackHair_20MB.glb'
   ];
+
+  const DIRECTOR_SHOT_META = {
+    opening:       { id: 'opening',       lens: '35mm', th: 'เปิดฉากห้องรับรอง',       en: 'Establishing Push-In' },
+    dialogue:      { id: 'dialogue',      lens: '45mm', th: 'มุมสนทนาระดับสายตา',     en: 'Dialogue Medium' },
+    listening:     { id: 'listening',     lens: '50mm', th: 'มุมรับฟังเฉียง 3/4',      en: 'Reaction 3/4' },
+    closeup:       { id: 'closeup',       lens: '65mm', th: 'โคลสอัปอารมณ์ใกล้ชิด',    en: 'Intimate Close-Up' },
+    tension:       { id: 'tension',       lens: '35mm', th: 'มุมกว้างระยะตึงเครียด',   en: 'Tension Pull-Back' },
+    phone_twoshot: { id: 'phone_twoshot', lens: '42mm', th: 'เฟรมคู่โทรศัพท์คุณแม่',    en: 'Speakerphone 2-Shot' },
+    peaceful:      { id: 'peaceful',      lens: '40mm', th: 'มุมคลายใจวิวหน้าต่าง',    en: 'Peaceful Horizon' }
+  };
 
   function isRj3dHeader(buf) {
     if (!buf || buf.byteLength < 32) return false;
@@ -404,6 +417,10 @@
       timeOverrideHour: typeof opts.timeOverrideHour === 'number' ? opts.timeOverrideHour : null,
       camPreset: isCardEmbed ? 'card' : (initCam === 'auto' ? 'auto' : initCam),
       autoDirector: !isCardEmbed && (initCam === 'auto' || opts.autoDirector === true),
+      directorShot: isCardEmbed ? 'dialogue' : 'opening',
+      directorLastShotTs: 0,
+      directorOpeningEndTs: 0,
+      directorSideSign: 1,
       gpuMode: normalizeGpuMode(opts.gpuQuality),
       effectiveGpuQuality: opts.gpuQuality === 'high' ? 'high' : 'ultra',
       gpuProfile: cachedGpuProfile || null,
@@ -416,6 +433,7 @@
     const apiRef = {
       setCameraPreset: null,
       setAutoDirector: null,
+      triggerOpeningShot: null,
       setGpuQuality: null,
       setTheme: null,
       setTimeOfDay: null,
@@ -435,7 +453,9 @@
         updateVoiceEnergy: noop, setAudioEnergy: noop, setAudioBands: noop, setViseme: noop,
         setSpeaking: noop, setTalking: noop, setActiveSpeaker: noop, setMotherSpeaking: noop, setPhoneRinging: noop,
         setTrust: noop, setCognitiveLoad: noop, triggerSob: noop, triggerSpeech: noop,
-        setCameraPreset: noop, setAutoDirector: noop, isAutoDirectorActive: function () { return false; },
+        setCameraPreset: noop, setAutoDirector: noop, triggerOpeningShot: noop,
+        isAutoDirectorActive: function () { return false; },
+        getDirectorShot: function () { return DIRECTOR_SHOT_META.dialogue; },
         setGpuQuality: noop, setTheme: noop, setTimeOfDay: noop,
         getGpuProfile: function () { return null; }, lookAtProp: noop, triggerProp: noop,
         loadGlbFile: noop, getRigCapabilities: function () { return {}; }, destroy: noop
@@ -505,12 +525,10 @@
         p.rotation.set(rot[0], rot[1], rot[2]);
         envScene.add(p);
       };
-      // Sculpted Key/Fill/Negative-Fill studio enclosure
       addPanel(0xfff4e0, [-6, 2.6, 1.5], [0, Math.PI / 2, 0], 10, 7);
       addPanel(0xc8dff5, [6, 3.0, 0], [0, -Math.PI / 2, 0], 10, 7);
       addPanel(0xffffff, [0, 6.5, 0], [Math.PI / 2, 0, 0], 12, 12);
       addPanel(0x523f2e, [0, -4.5, 0], [-Math.PI / 2, 0, 0], 12, 12);
-      // Dual Bright Studio Corneal Catchlights (10 o'clock window key + 2 o'clock warm lamp fill)
       const catch1 = new THREE.Mesh(
         new THREE.CircleGeometry(0.95, 24),
         new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 3.55, 3.45), side: THREE.DoubleSide })
@@ -526,7 +544,7 @@
       if ('environmentIntensity' in scene) scene.environmentIntensity = 0.80;
       pmrem.dispose();
 
-      // Perspective 50mm Cinema Camera & Smooth Orbit Controls
+      // Perspective Cinema Camera (Dynamic 35mm–65mm FOV) & Smooth Orbit Controls
       const camera = new THREE.PerspectiveCamera(34, sz0.w / sz0.h, 0.05, 420);
       camera.position.set(0.32, 1.12, 1.58);
 
@@ -569,12 +587,10 @@
       roomFill.position.set(1.2, 2.45, 1.4);
       scene.add(roomFill);
 
-      // Dedicated Hair & Cheekbone Cinema Rim Light (Separates Nicha cleanly from background at night)
       const rimLight = new THREE.DirectionalLight(0xffe4bc, 0.68);
       rimLight.position.set(2.4, 2.25, -2.1);
       scene.add(rimLight);
 
-      // Subtle Soft Eye-Key Fill Light (Sculpts brow/cheekbone planes + creates live corneal catchlight)
       const eyeKeyLight = new THREE.PointLight(0xfff8ee, 0.34, 3.4, 1.8);
       eyeKeyLight.position.set(-0.62, 1.48, 1.24);
       scene.add(eyeKeyLight);
@@ -634,7 +650,7 @@
         }
       };
 
-      // Safe Cinematic Post-Processing Pipeline (50mm Dynamic Shallow DoF + Filmic Grade + Micro Grain)
+      // Safe Cinematic Post-Processing Pipeline (Dynamic Cinema DoF + Filmic Grade + Micro Grain)
       if (deps.post) {
         try {
           const rt = new THREE.WebGLRenderTarget(sz0.w, sz0.h, {
@@ -664,7 +680,6 @@
               '  vec2 focusDelta = vUv - uFocusCenter;\n' +
               '  float radialDist = length(focusDelta * vec2(1.15, 0.94));\n' +
               '  float edgeSoft = smoothstep(0.22, 0.80, radialDist) * uLensSoft;\n' +
-              '  // Subtle anamorphic edge CA + 50mm f/1.8 radial periphery softness\n' +
               '  vec2 caShift = focusDelta * texel * (1.25 * edgeSoft);\n' +
               '  vec3 centerCol = vec3(\n' +
               '    texture2D(tDiffuse, vUv + caShift).r,\n' +
@@ -684,12 +699,10 @@
               '  ) * 0.125;\n' +
               '  vec3 sharpCol = max(centerCol + (centerCol - softRing) * (uSharpness * (1.0 - edgeSoft)), vec3(0.0));\n' +
               '  vec3 rgb = mix(sharpCol, softRing, clamp(edgeSoft * 0.62, 0.0, 0.68));\n' +
-              '  // Filmic warm-highlight / cool-shadow color science & silky highlight roll-off\n' +
               '  float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));\n' +
               '  rgb *= mix(vec3(0.952, 0.978, 1.028), vec3(1.032, 1.006, 0.962), smoothstep(0.12, 0.84, luma));\n' +
               '  rgb = rgb / (vec3(1.0) + max(vec3(0.0), rgb - vec3(0.86)) * 0.24);\n' +
               '  rgb = rgb * 0.982 + vec3(0.005, 0.005, 0.007);\n' +
-              '  // Organic 35mm micro film grain & cinema vignette\n' +
               '  rgb += (randGrain(vUv) - 0.5) * uGrain;\n' +
               '  vec2 d = vUv - vec2(0.5);\n' +
               '  rgb *= clamp(1.0 - dot(d, d) * uVignette, 0.72, 1.0);\n' +
@@ -704,7 +717,7 @@
         }
       }
 
-      // Volumetric Sunlit Dust Motes floating organically through the window beam & lamp glow
+      // Volumetric Sunlit Dust Motes
       const dustMotesUniforms = {
         uTime: { value: 0.0 },
         uColor: { value: new THREE.Color(0xfff1d6) },
@@ -872,7 +885,11 @@
         prevYaw: 0, prevPitch: 0, hairVelX: 0, hairVelZ: 0, fingerCur: 0
       };
 
+      // ======================================================================
+      // FULL MOVIE AUTO-DIRECTOR CAMERA SYSTEM (6 STORYTELLING SHOTS + FOV)
+      // ======================================================================
       let camAnim = null;
+      let goalCamFov = 34.0;
       const autoDirGoalPos = new THREE.Vector3();
       const autoDirGoalTgt = new THREE.Vector3();
       const headProjVec = new THREE.Vector3();
@@ -883,32 +900,138 @@
         }
       }
 
-      function computeAutoDirectorFraming(outPos, outTgt) {
+      function notifyDirectorShotChange(shotId) {
+        const meta = DIRECTOR_SHOT_META[shotId] || DIRECTOR_SHOT_META.dialogue;
+        if (typeof opts.onDirectorShotChange === 'function') {
+          try { opts.onDirectorShotChange(Object.assign({}, meta)); } catch (_) {}
+        }
+      }
+
+      function resolveMovieDirectorShot(nowMs) {
+        // 1. Opening Establishing Push-In during the first 4.2s after scene entrance
+        if (state.directorOpeningEndTs > 0 && nowMs < state.directorOpeningEndTs) {
+          return 'opening';
+        }
+        // 2. Urgent Speakerphone Two-Shot whenever Mom rings or speaks
+        if (state.motherSpeaking || state.phoneRinging || state.activeSpeaker === 'mother') {
+          return 'phone_twoshot';
+        }
+        // 3. Emotional Intimate Close-Up during Grief, Shock, or active Sobbing
+        if (nowMs < state.sobPulseUntil || state.emotion === 'GRIEF' || state.emotion === 'SHOCK') {
+          return 'closeup';
+        }
+        // 4. Psychological Tension Pull-Back during Anger or Cognitive Overload
+        if (state.emotion === 'ANGRY' || state.cognitiveLoad >= 0.78) {
+          return 'tension';
+        }
+        // 5. Reaction / Listening 3/4 Shot when clinician speaks or Nicha thinks
+        if ((state.listening || state.thinking) && !state.speaking) {
+          return 'listening';
+        }
+        // 6. Peaceful Horizon Release Shot when Peaceful or high Trust >= 76%
+        if (state.emotion === 'PEACEFUL' || state.trust >= 76) {
+          return 'peaceful';
+        }
+        // 7. Standard Eye-Level Dialogue Medium Shot
+        return 'dialogue';
+      }
+
+      function computeAutoDirectorFraming(tSec, outPos, outTgt) {
+        const nowMs = performance.now();
+        const desired = resolveMovieDirectorShot(nowMs);
+        const isUrgent = desired === 'phone_twoshot' || desired === 'opening' || (desired === 'closeup' && nowMs < state.sobPulseUntil);
+
+        // Cinema shot-hold guard: avoid jerky cuts (hold each shot >= 2.2s unless urgent beat occurs)
+        if (desired !== state.directorShot && (isUrgent || (nowMs - state.directorLastShotTs) >= 2200)) {
+          if (desired === 'listening') state.directorSideSign = -state.directorSideSign;
+          state.directorShot = desired;
+          state.directorLastShotTs = nowMs;
+          notifyDirectorShotChange(desired);
+        }
+
+        const shot = state.directorShot || 'dialogue';
         const headY = tiaRig.headWorldPos.y || 1.16;
         const s = getSize();
         const isPortrait = s.h > s.w;
-        const baseShiftX = isPortrait ? 0.04 : 0.24;
+        // Keep Khun Nicha cleanly in left-center Rule-of-Thirds so right-side Dynamic Island stays clear
+        const baseShiftX = isPortrait ? 0.03 : 0.24;
+        // Whisper-slow Steadicam lateral arc so the frame breathes like a real movie dolly
+        const driftX = Math.sin(tSec * 0.21) * (isPortrait ? 0.035 : 0.075);
+        const driftY = Math.cos(tSec * 0.17) * 0.014;
 
-        // 1. Mother Speakerphone Framing: keep Nicha + glowing smartphone on table nicely balanced
-        if (state.motherSpeaking || state.phoneRinging) {
-          outTgt.set(baseShiftX * 0.72, headY - 0.24, 0.16);
-          outPos.set(baseShiftX * 0.75 + 0.18, headY - 0.04, isPortrait ? 1.72 : 1.48);
-          return;
+        if (shot === 'opening') {
+          // 35mm Wide 3/4 Establishing Shot (Victory Monument + Coffee Table + Nicha + Clock + Plaque)
+          outTgt.set(isPortrait ? -0.06 : -0.18, headY - 0.28, 0.18);
+          outPos.set(isPortrait ? 1.08 : 1.28, headY - 0.04, isPortrait ? 1.88 : 1.66);
+          return { fov: 36.8, lerpSpeed: 0.72 };
         }
-        // 2. Emotional Dolly-In during Shock, Grief, Sobbing or Deep Peace
-        const isIntimate = state.emotion === 'GRIEF' || state.emotion === 'SHOCK' || state.emotion === 'PEACEFUL' || (performance.now() < state.sobPulseUntil);
-        if (isIntimate) {
-          const dollyDepth = (state.emotion === 'GRIEF' || performance.now() < state.sobPulseUntil)
-            ? (isPortrait ? 1.44 : 1.14)
-            : (isPortrait ? 1.54 : 1.24);
-          outTgt.set(baseShiftX * 0.58, headY - 0.10, 0.06);
-          outPos.set(baseShiftX * 0.62 + 0.08, headY + 0.01, dollyDepth);
-          return;
+
+        if (shot === 'phone_twoshot') {
+          // 42mm Two-Shot framing both glowing Smartphone on table & Khun Nicha listening
+          outTgt.set(isPortrait ? 0.04 : 0.14, headY - 0.27, 0.34);
+          outPos.set((isPortrait ? 0.68 : 0.96) + driftX * 0.5, headY - 0.07 + driftY, isPortrait ? 1.72 : 1.46);
+          return { fov: 34.5, lerpSpeed: 1.55 };
         }
-        // 3. Establishing Eye-Level Medium Shot (CALM / NEUTRAL / LISTENING)
-        outTgt.set(baseShiftX, headY - 0.20, 0.08);
-        outPos.set(baseShiftX + 0.14, headY - 0.04, isPortrait ? 1.78 : 1.50);
+
+        if (shot === 'closeup') {
+          // 65mm Intimate Portrait Close-Up (Compressed background bokeh + clear tearful eye catchlights)
+          const extraPush = (nowMs < state.sobPulseUntil) ? 0.08 : 0.0;
+          outTgt.set(baseShiftX * 0.48, headY - 0.05, 0.05);
+          outPos.set(baseShiftX * 0.54 + 0.06 + driftX * 0.45, headY + 0.015 + driftY * 0.7, (isPortrait ? 1.38 : 1.06) - extraPush);
+          return { fov: 29.2, lerpSpeed: 0.95 };
+        }
+
+        if (shot === 'tension') {
+          // 35mm Psychological Pull-Back creating visual breathing room when pressured/angry
+          outTgt.set(baseShiftX * 0.85, headY - 0.18, 0.08);
+          outPos.set(baseShiftX + 0.34 + driftX * 0.6, headY - 0.02 + driftY, isPortrait ? 1.94 : 1.68);
+          return { fov: 36.2, lerpSpeed: 1.25 };
+        }
+
+        if (shot === 'listening') {
+          // 50mm Subtle 3/4 Reaction Shot alternating left/right like cinematic shot-reverse-shot
+          const sideX = state.directorSideSign > 0 ? 0.56 : -0.22;
+          outTgt.set(baseShiftX * 0.65, headY - 0.12, 0.06);
+          outPos.set(sideX + driftX * 0.5, headY - 0.01 + driftY, isPortrait ? 1.62 : 1.32);
+          return { fov: 32.5, lerpSpeed: 1.05 };
+        }
+
+        if (shot === 'peaceful') {
+          // 40mm Warm Horizon Shot gently opening toward the Bangkok skyline window
+          outTgt.set(isPortrait ? -0.02 : 0.02, headY - 0.16, 0.10);
+          outPos.set((isPortrait ? 0.68 : 0.92) + driftX * 0.7, headY - 0.02 + driftY, isPortrait ? 1.76 : 1.48);
+          return { fov: 35.0, lerpSpeed: 0.85 };
+        }
+
+        // Default: 45mm Eye-Level Dialogue Medium Shot
+        outTgt.set(baseShiftX, headY - 0.17, 0.08);
+        outPos.set(baseShiftX + 0.20 + driftX, headY - 0.03 + driftY, isPortrait ? 1.72 : 1.44);
+        return { fov: 33.8, lerpSpeed: 1.05 };
       }
+
+      function triggerOpeningShot() {
+        if (state.camPreset === 'card') return;
+        const headY = tiaRig.headWorldPos.y || 1.16;
+        const s = getSize();
+        const isPortrait = s.h > s.w;
+        state.camPreset = 'auto';
+        state.autoDirector = true;
+        camAnim = null;
+        state.directorShot = 'opening';
+        state.directorLastShotTs = performance.now();
+        state.directorOpeningEndTs = performance.now() + 4200;
+
+        // Place camera at wide 3/4 establishing angle immediately so it smoothly pushes in like a film opening
+        camera.position.set(isPortrait ? 1.24 : 1.46, headY - 0.05, isPortrait ? 1.98 : 1.76);
+        controls.target.set(isPortrait ? -0.10 : -0.26, headY - 0.32, 0.22);
+        camera.fov = 37.5;
+        goalCamFov = 36.8;
+        camera.updateProjectionMatrix();
+        controls.update();
+        notifyAutoDirectorChange();
+        notifyDirectorShotChange('opening');
+      }
+      apiRef.triggerOpeningShot = triggerOpeningShot;
 
       function setCameraPreset(preset, instant) {
         const p = preset || 'sit';
@@ -918,35 +1041,40 @@
           camAnim = null;
           notifyAutoDirectorChange();
           if (instant) {
-            computeAutoDirectorFraming(autoDirGoalPos, autoDirGoalTgt);
-            camera.position.copy(autoDirGoalPos);
-            controls.target.copy(autoDirGoalTgt);
-            controls.update();
+            triggerOpeningShot();
+          } else {
+            state.directorOpeningEndTs = 0;
+            state.directorLastShotTs = 0;
+            notifyDirectorShotChange(resolveMovieDirectorShot(performance.now()));
           }
           return;
         }
 
         state.camPreset = p;
         state.autoDirector = false;
+        state.directorOpeningEndTs = 0;
         notifyAutoDirectorChange();
 
         const headY = tiaRig.headWorldPos.y || 1.16;
         const s = getSize();
         const isPortrait = s.h > s.w;
         const shiftX = isPortrait ? 0.06 : 0.26;
-        let goalPos, goalTgt;
+        let goalPos, goalTgt, targetFov = 34.0;
 
         if (state.camPreset === 'tree') {
           goalTgt = new THREE.Vector3(treeWorldPos.x + 0.14, 1.06, treeWorldPos.z);
           goalPos = new THREE.Vector3(treeWorldPos.x + 1.05, 1.24, treeWorldPos.z + (isPortrait ? 1.50 : 1.15));
+          targetFov = 35.0;
         } else if (state.camPreset === 'face') {
           goalTgt = new THREE.Vector3(shiftX * 0.35, headY + 0.02, 0.05);
           goalPos = new THREE.Vector3(shiftX * 0.35 + 0.05, headY + 0.04, 0.74);
+          targetFov = 30.0;
         } else if (state.camPreset === 'room') {
           goalTgt = new THREE.Vector3(-0.35, 1.02, -0.25);
           goalPos = new THREE.Vector3(1.25, 1.32, 2.35);
+          targetFov = 37.0;
         } else if (state.camPreset === 'card') {
-          // 3/4 Diagonal Cinema Framing: Victory Monument & Coffee Table (left), Khun Nicha full-body (center-right), Clock & Plaque (right)
+          // Preserved 3/4 Diagonal Cinema Framing for coerj.com Portal Card
           if (isPortrait) {
             goalTgt = new THREE.Vector3(-0.08, headY - 0.34, 0.16);
             goalPos = new THREE.Vector3(1.38, headY - 0.06, 1.66);
@@ -954,15 +1082,23 @@
             goalTgt = new THREE.Vector3(-0.34, headY - 0.36, 0.22);
             goalPos = new THREE.Vector3(1.52, headY - 0.08, 1.62);
           }
+          targetFov = 34.0;
         } else {
           goalTgt = new THREE.Vector3(shiftX, headY - 0.22, 0.08);
           goalPos = new THREE.Vector3(shiftX + 0.14, headY - 0.05, isPortrait ? 1.82 : 1.56);
+          targetFov = 34.0;
         }
 
+        goalCamFov = targetFov;
         if (instant) {
-          camera.position.copy(goalPos); controls.target.copy(goalTgt); controls.update(); camAnim = null;
+          camera.position.copy(goalPos);
+          controls.target.copy(goalTgt);
+          camera.fov = targetFov;
+          camera.updateProjectionMatrix();
+          controls.update();
+          camAnim = null;
         } else {
-          camAnim = { goalPos: goalPos, goalTgt: goalTgt };
+          camAnim = { goalPos: goalPos, goalTgt: goalTgt, goalFov: targetFov };
         }
       }
       apiRef.setCameraPreset = setCameraPreset;
@@ -970,7 +1106,12 @@
         if (state.camPreset === 'card') return;
         const on = Boolean(enabled);
         state.autoDirector = on;
-        if (on) { state.camPreset = 'auto'; camAnim = null; }
+        if (on) {
+          state.camPreset = 'auto';
+          camAnim = null;
+          state.directorLastShotTs = 0;
+          notifyDirectorShotChange(resolveMovieDirectorShot(performance.now()));
+        }
         notifyAutoDirectorChange();
       };
 
@@ -980,9 +1121,9 @@
       controls.addEventListener('start', function () {
         camAnim = null;
         userDraggingCam = true;
-        // Hybrid Manual Override: immediately yield camera control to learner on touch/drag/zoom
         if (state.autoDirector) {
           state.autoDirector = false;
+          state.directorOpeningEndTs = 0;
           if (state.camPreset === 'auto') state.camPreset = 'sit';
           notifyAutoDirectorChange();
         }
@@ -1061,13 +1202,11 @@
                 if (phys.map) { phys.map.colorSpace = THREE.SRGBColorSpace; phys.map.anisotropy = Math.min(8, maxAniso); }
                 phys.envMapIntensity = 0.80;
                 if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear')) {
-                  // Crisp Wet Corneal Layer catching dual Pixar-style studio catchlights
                   phys.transparent = true; phys.opacity = 0.042; phys.alphaTest = 0; phys.depthWrite = false;
                   phys.roughness = 0.015; phys.metalness = 0; phys.clearcoat = 1.0; phys.clearcoatRoughness = 0.02;
                   phys.envMapIntensity = 1.65;
                   corneaMats.push(phys);
                 } else if (ml.includes('hed_eye') || (ml.includes('eye') && !ml.includes('brow') && !ml.includes('lash'))) {
-                  // Glossy living iris with crisp corneal catchlight reflections
                   phys.metalness = 0; phys.roughness = Math.min(0.08, phys.roughness);
                   phys.clearcoat = 0.92; phys.clearcoatRoughness = 0.03; phys.envMapIntensity = 1.38;
                 } else if (all.includes('lash') || ml.includes('hed_las')) {
@@ -1120,7 +1259,6 @@
             root.position.set(-ctr.x, -box.min.y, -ctr.z);
             root.updateMatrixWorld(true);
 
-            // Full-Rig 100% Skeleton Bone Discovery (Including Upper-Arm, Forearm & Hand)
             let pelvis = null;
             const bones = [];
             const notHelper = function (lo) { return !/(ctrl|wgt|ik|twist|roll|end|target|ref|pole)/.test(lo); };
@@ -1263,7 +1401,8 @@
           hasHands: Boolean(tiaRig.leftHand || tiaRig.rightHand),
           ponyBoneCount: tiaRig.ponyChain.length,
           fingerBoneCount: tiaRig.fingerChains.length,
-          autoDirector: Boolean(state.autoDirector)
+          autoDirector: Boolean(state.autoDirector),
+          directorShot: state.directorShot
         };
       };
 
@@ -1338,7 +1477,6 @@
         const dt = Math.min(0.05, clock.getDelta());
         const t = clock.elapsedTime;
 
-        // Auto FPS Watchdog
         if (!fpsWatch.checked && state.gpuMode === 'auto' && state.effectiveGpuQuality === 'ultra' && t > 4.5) {
           fpsWatch.elapsed += dt; fpsWatch.frames += 1;
           if (fpsWatch.frames >= 90) {
@@ -1416,7 +1554,6 @@
           const griefPower = (state.emotion === 'GRIEF' ? priI : 0) + (state.secondaryEmotion === 'GRIEF' ? secI : 0);
           const sobBurst = (performance.now() < state.sobPulseUntil) ? 1.0 : 0.0;
 
-          // Smooth Emotional Crying Flush (subtle warm rosy blush in SSS skin shader)
           const flushGoal = THREE.MathUtils.clamp(blendScalar('flush', 0.0) + sobBurst * 0.28, 0, 1.0);
           sim.flushCur += (flushGoal - sim.flushCur) * (1 - Math.exp(-dt * 1.8));
           sssUniforms.uFlushAmount.value = sim.flushCur;
@@ -1547,7 +1684,7 @@
           if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
           else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
 
-          // 3. Level 4 Lip-Sync (4-Band FFT + Thai 15-Viseme + Bilabial Closure Lock + Soft Aperture Limiter)
+          // 3. Level 4 Lip-Sync
           const nichaSpeakingNow = Boolean(state.speaking && !state.motherSpeaking && state.activeSpeaker !== 'mother');
           let speakEnergy = 0;
           let liveRms = -1;
@@ -1705,7 +1842,6 @@
             tiaRig.rightShoulder.quaternion.premultiply(tmpQ);
           }
 
-          // Subtle Anatomically Clamped Arm, Forearm & Wrist Procedural Acting (Zero leg/table clipping)
           const armLiftGoal = blendScalar('armLift', 0.0) + (nichaSpeakingNow ? speakEnergy * 0.032 : 0) + (sobBurst > 0 ? 0.028 : 0);
           const armInGoal = blendScalar('armIn', 0.0) + (sobBurst > 0 ? 0.030 : 0);
           const armLerp = 1 - Math.exp(-dt * 3.6);
@@ -1835,19 +1971,25 @@
           }
         }
 
-        // 5. Hybrid Auto-Director Camera + Manual Override + Cinema Camera Breathing
+        // 5. Movie Auto-Director Camera (6 Shots + Dynamic Focal Length FOV) + Manual Override
         camera.position.sub(prevBreathOffset);
         if (state.autoDirector && !userDraggingCam && !camAnim) {
-          computeAutoDirectorFraming(autoDirGoalPos, autoDirGoalTgt);
-          // Slow cinematic dolly glide (never jarring or dizzying)
-          const dirLerp = 1 - Math.exp(-dt * 1.15);
+          const shotSpec = computeAutoDirectorFraming(t, autoDirGoalPos, autoDirGoalTgt);
+          const dirLerp = 1 - Math.exp(-dt * (shotSpec.lerpSpeed || 1.0));
           camera.position.lerp(autoDirGoalPos, dirLerp);
           controls.target.lerp(autoDirGoalTgt, dirLerp);
+          goalCamFov = shotSpec.fov || 34.0;
         } else if (camAnim) {
-          const lr = 1 - Math.exp(-dt * 8.0);
+          const lr = 1 - Math.exp(-dt * 7.5);
           camera.position.lerp(camAnim.goalPos, lr);
           controls.target.lerp(camAnim.goalTgt, lr);
+          if (typeof camAnim.goalFov === 'number') goalCamFov = camAnim.goalFov;
           if (camera.position.distanceTo(camAnim.goalPos) < 0.004) camAnim = null;
+        }
+
+        if (Math.abs(camera.fov - goalCamFov) > 0.02) {
+          camera.fov += (goalCamFov - camera.fov) * (1 - Math.exp(-dt * 1.8));
+          camera.updateProjectionMatrix();
         }
         controls.update();
 
@@ -1866,13 +2008,14 @@
         tmpSun.copy(sunLight.position).normalize().transformDirection(camera.matrixWorldInverse);
         sssUniforms.uSssLightDir.value.copy(tmpSun);
 
-        // Dynamic 50mm Cinema Lens Focus Center (tracks Nicha's eyes & softens background as camera dollies in!)
+        // Dynamic Cinema Lens Depth-of-Field (Reacts to both Camera Distance AND Telephoto FOV Compression!)
         if (cinemaPass && cinemaPass.uniforms) {
           cinemaPass.uniforms.uTime.value = t;
           if (state.effectiveGpuQuality === 'ultra') {
             const camDist = camera.position.distanceTo(tiaRig.headWorldPos);
             const closeness = THREE.MathUtils.clamp((1.75 - camDist) / 0.95, 0.0, 1.0);
-            cinemaPass.uniforms.uLensSoft.value = 0.78 + closeness * 0.44;
+            const teleBoost = THREE.MathUtils.clamp((35.0 - camera.fov) / 6.5, 0.0, 1.0);
+            cinemaPass.uniforms.uLensSoft.value = 0.72 + closeness * 0.42 + teleBoost * 0.22;
             headProjVec.copy(tiaRig.headWorldPos).project(camera);
             const fx = THREE.MathUtils.clamp(headProjVec.x * 0.5 + 0.5, 0.25, 0.75);
             const fy = THREE.MathUtils.clamp(headProjVec.y * 0.5 + 0.5, 0.28, 0.76);
@@ -2009,7 +2152,9 @@
       },
       setCameraPreset: function (preset) { state.camPreset = preset || 'sit'; if (apiRef.setCameraPreset) apiRef.setCameraPreset(state.camPreset, false); },
       setAutoDirector: function (enabled) { if (apiRef.setAutoDirector) apiRef.setAutoDirector(enabled); },
+      triggerOpeningShot: function () { if (apiRef.triggerOpeningShot) apiRef.triggerOpeningShot(); },
       isAutoDirectorActive: function () { return Boolean(state.autoDirector); },
+      getDirectorShot: function () { return Object.assign({}, DIRECTOR_SHOT_META[state.directorShot] || DIRECTOR_SHOT_META.dialogue); },
       setGpuQuality: function (mode) { state.gpuMode = normalizeGpuMode(mode); if (apiRef.setGpuQuality) apiRef.setGpuQuality(state.gpuMode); },
       setTheme: function (isDark) { state.isDark = Boolean(isDark); if (apiRef.setTheme) apiRef.setTheme(state.isDark); },
       setTimeOfDay: function (hourOrNull) { state.timeOverrideHour = (typeof hourOrNull === 'number' && Number.isFinite(hourOrNull)) ? hourOrNull : null; if (apiRef.setTimeOfDay) apiRef.setTimeOfDay(state.timeOverrideHour); },
@@ -2037,7 +2182,7 @@
     version: ENGINE_VERSION,
     copyrightTH: COPYRIGHT_NOTICE_TH,
     copyrightEN: COPYRIGHT_NOTICE_EN,
-    mode: 'rajavithi-ae-victory-monument-100pct-cinematic-movie-engine',
+    mode: 'rajavithi-ae-victory-monument-movie-director-6shot-engine',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
   };
