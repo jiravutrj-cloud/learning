@@ -212,6 +212,14 @@
       tunnelingRecoveredCount: 0,
       griefRelapseTriggered: false,
       triadicAlliance: 'guarded_duo', // 'guarded_duo' | 'nicha_advocates' | 'mom_shields_nicha' | 'aligned_family'
+      crossTalkCount: 0,
+      acousticHistory: [],
+      adaptiveCurveball: '',
+      turnCount: 0,
+      lastIntegratedStyle: 'balanced'
+    };
+  }
+
   function recordMotherCallStart(dualState, turnNumber, recapSummary, learnedTopics) {
     var st = dualState || createDualHemisphereState();
     if (!st.motherBrain) st.motherBrain = createMotherAgentState(st.cultureId);
