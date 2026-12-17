@@ -22,7 +22,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.294';
+  const ENGINE_VERSION = '2027.295';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -482,6 +482,122 @@
       scene.background = new THREE.Color(0x8db8e2);
 
       // Softbox PMREM Environment
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0xc8dcf0);
+      const addPanel = function (col, pos, rot, sx, sy) {
+        const p = new THREE.Mesh(
+          new THREE.PlaneGeometry(sx, sy),
+          new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
+        );
+        p.position.set(pos[0], pos[1], pos[2]);
+        p.rotation.set(rot[0], rot[1], rot[2]);
+        envScene.add(p);
+      };
+      addPanel(0xfff4e0, [-6, 2.6, 1.5], [0, Math.PI / 2, 0], 10, 7);
+      addPanel(0xdceeff, [6, 3.0, 0], [0, -Math.PI / 2, 0], 10, 7);
+      addPanel(0xffffff, [0, 6.5, 0], [Math.PI / 2, 0, 0], 12, 12);
+      addPanel(0x6d5642, [0, -4.5, 0], [-Math.PI / 2, 0, 0], 12, 12);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      if ('environmentIntensity' in scene) scene.environmentIntensity = 0.78;
+      pmrem.dispose();
+
+      // Perspective Cinema Camera & Smooth Orbit Controls
+      const camera = new THREE.PerspectiveCamera(34, sz0.w / sz0.h, 0.05, 420);
+      camera.position.set(0.32, 1.12, 1.58);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.enablePan = false;
+      controls.minDistance = 0.58;
+      controls.maxDistance = 3.20;
+      controls.minPolarAngle = Math.PI * 0.24;
+      controls.maxPolarAngle = Math.PI * 0.62;
+      controls.minAzimuthAngle = -Math.PI * 0.42;
+      controls.maxAzimuthAngle = Math.PI * 0.44;
+      controls.target.set(0.22, 0.94, 0.08);
+      controls.update();
+
+      // Cinematic Lighting Rig (Synced 24h by skilllab-room-env.js)
+      const hemiLight = new THREE.HemisphereLight(0xf3f7fc, 0x5c4c3c, 0.56);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff1dc, 1.72);
+      sunLight.position.set(-5.0, 3.8, 1.8);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(shadowRes, shadowRes);
+      sunLight.shadow.camera.near = 0.5;
+      sunLight.shadow.camera.far = 16;
+      sunLight.shadow.camera.left = -3.8;
+      sunLight.shadow.camera.right = 3.8;
+      sunLight.shadow.camera.top = 3.5;
+      sunLight.shadow.camera.bottom = -1.2;
+      sunLight.shadow.bias = -0.0004;
+      sunLight.shadow.normalBias = 0.022;
+      scene.add(sunLight);
+
+      const skyFill = new THREE.DirectionalLight(0xd2e7ff, 0.55);
+      skyFill.position.set(-2.5, 2.2, 3.2);
+      scene.add(skyFill);
+
+      const roomFill = new THREE.PointLight(0xffebd2, 0.48, 9.0, 1.6);
+      roomFill.position.set(1.2, 2.45, 1.4);
+      scene.add(roomFill);
+
+      const rimLight = new THREE.DirectionalLight(0xffe4bc, 0.58);
+      rimLight.position.set(2.4, 2.2, -2.0);
+      scene.add(rimLight);
+
+      const lampLight = new THREE.PointLight(0xffcf94, 1.42, 7.5, 1.6);
+      lampLight.position.set(2.15, 1.72, -1.70);
+      scene.add(lampLight);
+
+      const artSpot = new THREE.PointLight(0xffe6c2, 0.86, 5.0, 1.8);
+      artSpot.position.set(3.45, 2.22, -0.35);
+      scene.add(artSpot);
+
+      // Mount Cinematic ArchViz Room & 24h Bangkok Vista from skilllab-room-env.js
+      const envApi = global.RJCLOUD_SKILLLAB_ENV || null;
+      const envRig = (envApi && typeof envApi.buildConsultationRoomAndVista === 'function')
+        ? envApi.buildConsultationRoomAndVista({
+            THREE: THREE,
+            scene: scene,
+            renderer: renderer,
+            lights: {
+              hemiLight: hemiLight,
+              sunLight: sunLight,
+              skyFill: skyFill,
+              roomFill: roomFill,
+              rimLight: rimLight,
+              lampLight: lampLight,
+              artSpot: artSpot
+            },
+            maxAniso: maxAniso,
+            isUltra: state.effectiveGpuQuality === 'ultra',
+            timeOverrideHour: state.timeOverrideHour
+          })
+        : null;
+
+      const chairRig = (envRig && envRig.chairRig) || { group: null, seatGroup: null, stemMesh: null };
+      const propTargets = (envRig && envRig.propTargets) || {
+        tissuePos: new THREE.Vector3(0.22, 0.60, 0.88),
+        coffeePos: new THREE.Vector3(-0.10, 0.58, 0.95),
+        waterPos: new THREE.Vector3(-0.10, 0.58, 0.95)
+      };
+      const treeWorldPos = (envRig && envRig.treeWorldPos) || new THREE.Vector3(-1.68, 1.02, -1.36);
+      const phoneWorldPos = new THREE.Vector3(0.18, 0.54, 0.84);
+
+      apiRef.setTheme = function (isDark) {
+        state.isDark = Boolean(isDark);
+      };
+      apiRef.setTimeOfDay = function (hourOrNull) {
+        state.timeOverrideHour = (typeof hourOrNull === 'number' && Number.isFinite(hourOrNull)) ? hourOrNull : null;
+        if (envRig && typeof envRig.forceRefreshTime === 'function') {
+          envRig.forceRefreshTime(state.timeOverrideHour);
+        }
+      };
+
       // Safe Cinematic Post-Processing Pipeline (50mm Soft-Focus + Filmic Grade + Micro Grain)
       if (deps.post) {
         try {
@@ -1513,6 +1629,24 @@
                 tmpQ.setFromAxisAngle(p.fwd, sim.hairVelZ * w); p.bone.quaternion.premultiply(tmpQ);
                 tmpQ.setFromAxisAngle(p.right, sim.hairVelX * w); p.bone.quaternion.premultiply(tmpQ);
               }
+            }
+          }
+
+          if (tiaRig.fingerChains.length) {
+            const ftGoal = blendScalar('fingerTension', 0.0) + (state.speaking ? speakEnergy * 0.04 : 0) + (sobBurst > 0 ? 0.08 : 0);
+            sim.fingerCur += (ftGoal - sim.fingerCur) * (1 - Math.exp(-dt * 5.0));
+            for (let i = 0; i < tiaRig.fingerChains.length; i++) {
+              const fc = tiaRig.fingerChains[i];
+              const segScale = fc.seg === 1 ? 0.55 : (fc.seg === 2 ? 0.85 : 1.0);
+              const kindScale = fc.isThumb ? 0.45 : (fc.isPinky ? 1.15 : 1.0);
+              const microFidget = Math.sin(t * (1.2 + (i % 5) * 0.22) + i) * 0.014;
+              fc.bone.quaternion.copy(fc.restQ);
+              tmpQ.setFromAxisAngle(fc.curlAxis, (sim.fingerCur * segScale * kindScale) + microFidget);
+              fc.bone.quaternion.premultiply(tmpQ);
+            }
+          }
+        }
+
         // Remove previous frame's millimeter camera breathing before OrbitControls update
         camera.position.sub(prevBreathOffset);
         if (camAnim) {
