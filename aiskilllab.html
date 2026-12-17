@@ -6,13 +6,15 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (Khun Nicha & Mother Malee)
-  File   : aiskilllab.html (v2027.311 • 100% Complete Full-File Production Build)
+  File   : aiskilllab.html (v2027.312 • 100% Complete Full-File Production Build)
   Features:
     1. Ocean-Blue Apple Dynamic Island on the right side near the consultation door
        (Phases: Name/Processing -> Audio Wave -> Expanded Message -> Collapses to Name)
     2. Pure White Learner Mic -> Ocean-Blue Ambient Light when Active
     3. Continuous Hands-Free Voice Mode (Auto-Send + Auto-Pause while AI Speaks)
-    4. 5.00s Prep Countdown, 4 Cultural Profiles, Live 24h Sky Switcher,
+    4. Freely Draggable HUD Panels Anywhere on Screen (Top HUD, Dynamic Island,
+       and Bottom Chat/Mic Dock) with Viewport Boundary Guard & Layout Persistence
+    5. 5.00s Prep Countdown, 4 Cultural Profiles, Live 24h Sky Switcher,
        Silent Embed Card Mode (?embed=card&cam=card), & 5-Axis OSCE Debrief
   ============================================================================
 -->
@@ -29,7 +31,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027311';
+      window.__RJ_UI_VER = '2027312';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -236,10 +238,25 @@
     #skilllab3DHost canvas { display: block; width: 100%; height: 100%; }
 
     #roomTopHud {
-      position: absolute; top: max(10px, env(safe-area-inset-top, 10px));
-      left: 12px; right: 12px; z-index: 26;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      position: absolute; inset: 0; z-index: 26;
       pointer-events: none;
+    }
+    #hudClusterLeft {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top, 10px));
+      left: 12px;
+      z-index: 26;
+    }
+    #hudClusterRight {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top, 10px));
+      right: 12px;
+      z-index: 26;
+    }
+    @media (max-width: 760px) {
+      #hudClusterRight {
+        top: max(56px, calc(env(safe-area-inset-top, 10px) + 46px));
+      }
     }
     .vision-hud-cluster {
       pointer-events: auto;
@@ -250,6 +267,25 @@
       border: 1px solid rgba(255, 255, 255, 0.18);
       box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.48);
       color: #f8fafc;
+      max-width: calc(100vw - 24px);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .hud-drag-handle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 26px; border-radius: 9999px;
+      color: rgba(186, 230, 253, 0.82); font-size: 13px; line-height: 1;
+      cursor: grab; touch-action: none; flex-shrink: 0;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .hud-drag-handle:hover { background: rgba(56, 189, 248, 0.22); color: #ffffff; }
+    .hud-drag-handle:active { cursor: grabbing; }
+    .hud-draggable { cursor: grab; }
+    .hud-draggable.is-dragging-panel {
+      cursor: grabbing !important;
+      z-index: 42 !important;
+      filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.52));
     }
     .vision-hud-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -328,6 +364,9 @@
       position: relative;
       overflow: hidden;
       color: #f0f9ff;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
       background: linear-gradient(145deg, rgba(3, 94, 148, 0.88) 0%, rgba(6, 132, 168, 0.84) 52%, rgba(13, 148, 136, 0.86) 100%);
       backdrop-filter: blur(26px) saturate(210%);
       -webkit-backdrop-filter: blur(26px) saturate(210%);
@@ -388,6 +427,7 @@
       margin-top: 8px; font-size: 13px; line-height: 1.56; color: #ffffff;
       text-shadow: 0 1px 4px rgba(2, 32, 58, 0.35);
       max-height: min(36dvh, 230px); overflow-y: auto; scrollbar-width: none;
+      touch-action: pan-y;
     }
     .ocean-island-msg-body::-webkit-scrollbar { display: none; }
 
@@ -395,6 +435,7 @@
       pointer-events: auto; width: min(88vw, 356px); max-height: min(34dvh, 240px);
       overflow-y: auto; border-radius: 22px; padding: 10px 12px;
       display: flex; flex-direction: column; gap: 6px;
+      touch-action: pan-y;
       background: linear-gradient(155deg, rgba(4, 62, 102, 0.88), rgba(6, 98, 128, 0.84));
       backdrop-filter: blur(24px) saturate(200%); -webkit-backdrop-filter: blur(24px) saturate(200%);
       border: 1px solid rgba(125, 211, 252, 0.38);
@@ -524,10 +565,13 @@
   <!-- VIEW 2: 3D CONSULTATION ROOM -->
   <div id="roomView" class="hidden">
     <div id="skilllab3DHost"></div>
-    <div id="roomTopHud"></div>
+    <div id="roomTopHud">
+      <div id="hudClusterLeft" class="vision-hud-cluster hud-draggable" data-drag-panel="hudLeft"></div>
+      <div id="hudClusterRight" class="vision-hud-cluster hud-draggable" data-drag-panel="hudRight"></div>
+    </div>
     <div id="motherIslandBanner" class="hidden"></div>
-    <div id="dialogueIslandWrap" class="hidden" aria-live="polite"></div>
-    <div id="roomChatDock"></div>
+    <div id="dialogueIslandWrap" class="hidden hud-draggable" data-drag-panel="island" aria-live="polite"></div>
+    <div id="roomChatDock" class="hud-draggable" data-drag-panel="dock"></div>
   </div>
 
   <!-- VIEW 3: OSCE DEBRIEF & MIND REPLAY -->
@@ -633,6 +677,188 @@
       var lipRafId = 0;
       var prosodyTracker = null;
       var fallbackCanvasMounted = false;
+
+      // Draggable HUD Panel Positions (Persisted & Viewport-Clamped)
+      var HUD_POS_STORAGE_KEY = 'rjcloud_skilllab_hud_pos_v1';
+      var hudPositions = {};
+      var hudPanelsWired = false;
+
+      function loadHudPositions() {
+        try {
+          var raw = localStorage.getItem(HUD_POS_STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') hudPositions = parsed;
+          }
+        } catch (_) { hudPositions = {}; }
+      }
+
+      function saveHudPositions() {
+        try { localStorage.setItem(HUD_POS_STORAGE_KEY, JSON.stringify(hudPositions)); } catch (_) {}
+      }
+
+      function hasCustomHudPosition() {
+        return Object.keys(hudPositions).some(function (k) {
+          return hudPositions[k] && Number.isFinite(hudPositions[k].x) && Number.isFinite(hudPositions[k].y);
+        });
+      }
+
+      function getRoomBounds() {
+        var rv = document.getElementById('roomView');
+        var vv = window.visualViewport || null;
+        var w = Math.max(280, Math.round((rv && rv.clientWidth) || (vv && vv.width) || window.innerWidth || 1024));
+        var h = Math.max(240, Math.round((rv && rv.clientHeight) || (vv && vv.height) || window.innerHeight || 768));
+        return { w: w, h: h };
+      }
+
+      function clampPanelPos(el, x, y) {
+        var b = getRoomBounds();
+        var margin = 8;
+        var rect = el.getBoundingClientRect();
+        var pw = Math.max(60, Math.round(rect.width || el.offsetWidth || 160));
+        var ph = Math.max(34, Math.round(rect.height || el.offsetHeight || 44));
+        var maxX = Math.max(margin, b.w - pw - margin);
+        var maxY = Math.max(margin, b.h - ph - margin);
+        return {
+          x: Math.max(margin, Math.min(maxX, Math.round(Number(x) || margin))),
+          y: Math.max(margin, Math.min(maxY, Math.round(Number(y) || margin)))
+        };
+      }
+
+      function applyHudPanelPosition(panelKey) {
+        var el = document.querySelector('[data-drag-panel="' + panelKey + '"]');
+        if (!el || el.classList.contains('hidden')) return;
+        var saved = hudPositions[panelKey];
+        if (!saved || !Number.isFinite(saved.x) || !Number.isFinite(saved.y)) {
+          el.style.left = '';
+          el.style.top = '';
+          el.style.right = '';
+          el.style.bottom = '';
+          el.style.transform = '';
+          return;
+        }
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+        el.style.transform = 'none';
+        var cl = clampPanelPos(el, saved.x, saved.y);
+        hudPositions[panelKey] = cl;
+        el.style.left = cl.x + 'px';
+        el.style.top = cl.y + 'px';
+      }
+
+      function applyAllHudPanelPositions() {
+        ['hudLeft', 'hudRight', 'island', 'dock'].forEach(applyHudPanelPosition);
+      }
+
+      function resetAllHudPositions() {
+        hudPositions = {};
+        try { localStorage.removeItem(HUD_POS_STORAGE_KEY); } catch (_) {}
+        applyAllHudPanelPositions();
+        renderRoomTopHud();
+        showToast(state.lang === 'en' ? '⊞ HUD layout reset to default.' : '⊞ จัดตำแหน่งกรอบทั้ง 3 ชุดกลับค่าเริ่มต้นแล้วค่ะ');
+      }
+
+      function wireDraggableHudPanel(el) {
+        if (!el || el.dataset.dragWired === '1') return;
+        el.dataset.dragWired = '1';
+        var panelKey = el.getAttribute('data-drag-panel') || '';
+        var dragging = false;
+        var pointerDown = false;
+        var activePtrId = null;
+        var downX = 0, downY = 0;
+        var startLeft = 0, startTop = 0;
+        var suppressClickUntil = 0;
+
+        // Prevent accidental button click when the user just finished dragging the panel
+        el.addEventListener('click', function (ev) {
+          if (Date.now() < suppressClickUntil) {
+            ev.preventDefault();
+            ev.stopPropagation();
+          }
+        }, true);
+
+        el.addEventListener('dblclick', function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest('.hud-drag-handle')) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            delete hudPositions[panelKey];
+            saveHudPositions();
+            applyHudPanelPosition(panelKey);
+            renderRoomTopHud();
+            showToast(state.lang === 'en' ? '⊞ Panel position reset.' : '⊞ คืนตำแหน่งกรอบนี้กลับค่าเริ่มต้นแล้วค่ะ');
+          }
+        });
+
+        el.addEventListener('pointerdown', function (ev) {
+          if (window.__RJ_EMBED_CARD) return;
+          if (ev.button !== undefined && ev.button !== 0) return;
+          // Allow normal typing / text selection inside inputs and scrollable log text
+          if (ev.target && ev.target.closest && ev.target.closest('input, textarea, select')) return;
+          ev.stopPropagation(); // Keep Three.js OrbitControls from rotating while touching HUD
+
+          var rv = document.getElementById('roomView');
+          var stageRect = rv ? rv.getBoundingClientRect() : { left: 0, top: 0 };
+          var rect = el.getBoundingClientRect();
+          pointerDown = true;
+          dragging = false;
+          activePtrId = ev.pointerId;
+          downX = ev.clientX;
+          downY = ev.clientY;
+          startLeft = rect.left - stageRect.left;
+          startTop = rect.top - stageRect.top;
+        });
+
+        window.addEventListener('pointermove', function (ev) {
+          if (!pointerDown || ev.pointerId !== activePtrId) return;
+          var dx = ev.clientX - downX;
+          var dy = ev.clientY - downY;
+          if (!dragging && Math.hypot(dx, dy) > 7) {
+            dragging = true;
+            el.classList.add('is-dragging-panel');
+            el.style.right = 'auto';
+            el.style.bottom = 'auto';
+            el.style.transform = 'none';
+          }
+          if (!dragging) return;
+          var cl = clampPanelPos(el, startLeft + dx, startTop + dy);
+          hudPositions[panelKey] = cl;
+          el.style.left = cl.x + 'px';
+          el.style.top = cl.y + 'px';
+        }, { passive: true });
+
+        function endDrag(ev) {
+          if (!pointerDown || (ev && ev.pointerId !== undefined && ev.pointerId !== activePtrId)) return;
+          pointerDown = false;
+          activePtrId = null;
+          if (dragging) {
+            dragging = false;
+            el.classList.remove('is-dragging-panel');
+            suppressClickUntil = Date.now() + 260;
+            saveHudPositions();
+            if (panelKey !== 'hudRight') renderRoomTopHud();
+            else {
+              var rstBtn = document.getElementById('btnResetHudLayout');
+              if (rstBtn) rstBtn.classList.remove('hidden');
+            }
+          }
+        }
+
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+      }
+
+      function initDraggableHudPanels() {
+        if (hudPanelsWired || window.__RJ_EMBED_CARD) return;
+        hudPanelsWired = true;
+        loadHudPositions();
+        document.querySelectorAll('[data-drag-panel]').forEach(wireDraggableHudPanel);
+        var onViewportAdjust = function () {
+          if (state.view === 'room') applyAllHudPanelPositions();
+        };
+        window.addEventListener('resize', onViewportAdjust, { passive: true });
+        window.addEventListener('orientationchange', function () { setTimeout(onViewportAdjust, 180); }, { passive: true });
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportAdjust, { passive: true });
+      }
 
       try {
         voiceEl = new Audio();
@@ -778,9 +1004,10 @@
         }
 
         wrap.innerHTML =
-          '<div id="oceanDialogueIsland" class="' + islandCls + '" role="button" tabindex="0" title="' + (isEn ? 'Tap to toggle history' : 'แตะเพื่อดูหรือซ่อนประวัติบทสนทนา') + '">' +
+          '<div id="oceanDialogueIsland" class="' + islandCls + '" role="button" tabindex="0" title="' + (isEn ? 'Drag to move anywhere • Tap to toggle history' : 'ลากย้ายไปวางที่ไหนของจอก็ได้ • แตะเพื่อดูประวัติ') + '">' +
             '<div class="flex items-center justify-between gap-2.5">' +
               '<div class="flex items-center gap-2 min-w-0">' +
+                '<span class="hud-drag-handle !w-4 !h-5 text-xs" title="' + (isEn ? 'Drag to move (double-click to reset)' : 'ลากเพื่อย้าย (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
                 '<span class="ocean-island-avatar">' + avatarIco + '</span>' +
                 '<span class="text-xs font-semibold tracking-wide truncate">' + esc(spkName) + '</span>' +
               '</div>' +
@@ -807,6 +1034,7 @@
             renderDialogueIsland();
           });
         }
+        applyHudPanelPosition('island');
       }
 
       /* ======================================================================
@@ -1858,31 +2086,34 @@
       }
 
       function renderRoomTopHud() {
-        var el = document.getElementById('roomTopHud');
-        if (!el || window.__RJ_EMBED_CARD) return;
+        var leftEl = document.getElementById('hudClusterLeft');
+        var rightEl = document.getElementById('hudClusterRight');
+        if (!leftEl || !rightEl || window.__RJ_EMBED_CARD) return;
         var isEn = state.lang === 'en';
         var tp = TIME_PRESETS[state.timeIdx];
         var cp = CAM_PRESETS[state.camIdx];
+        var anyMoved = hasCustomHudPosition();
 
-        el.innerHTML =
-          '<div class="vision-hud-cluster">' +
-            '<button id="btnRoomExit" type="button" class="vision-hud-btn">← ' + (isEn ? 'Exit' : 'ออก') + '</button>' +
-            '<span class="font-mono text-[11px] font-bold px-2 text-sky-200 stat-num">STEP ' + state.step + '/10</span>' +
-            '<span class="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-white/10 text-teal-200">Trust ' + state.trust + '%</span>' +
-          '</div>' +
-          '<div class="vision-hud-cluster">' +
-            '<button id="btnCycleRoomTime" type="button" class="vision-hud-btn">' + tp.icon + ' ' + tp.label + '</button>' +
-            '<button id="btnCycleRoomCam" type="button" class="vision-hud-btn">' + cp.icon + ' ' + cp.label + '</button>' +
-            '<button id="btnTriggerMotherCall" type="button" class="vision-hud-btn ' + (state.motherCallState === 'active' ? 'is-active' : '') + '">📞 ' + (isEn ? 'Mom Call' : 'สายคุณแม่') + '</button>' +
-            '<button id="btnRoomSilence" type="button" class="vision-hud-btn">🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
-            '<button id="btnRoomFinish" type="button" class="vision-hud-btn is-primary">✅ ' + (isEn ? 'Grade OSCE' : 'ประเมินผล') + '</button>' +
-          '</div>';
+        leftEl.innerHTML =
+          '<span class="hud-drag-handle" title="' + (isEn ? 'Drag to move (double-click to reset)' : 'ลากเพื่อย้าย (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
+          '<button id="btnRoomExit" type="button" class="vision-hud-btn">← ' + (isEn ? 'Exit' : 'ออก') + '</button>' +
+          '<span class="font-mono text-[11px] font-bold px-2 text-sky-200 stat-num">STEP ' + state.step + '/10</span>' +
+          '<span class="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-white/10 text-teal-200">Trust ' + state.trust + '%</span>';
 
-        el.querySelector('#btnRoomExit').addEventListener('click', function () {
+        rightEl.innerHTML =
+          '<span class="hud-drag-handle" title="' + (isEn ? 'Drag to move (double-click to reset)' : 'ลากเพื่อย้าย (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
+          '<button id="btnCycleRoomTime" type="button" class="vision-hud-btn">' + tp.icon + ' ' + tp.label + '</button>' +
+          '<button id="btnCycleRoomCam" type="button" class="vision-hud-btn">' + cp.icon + ' ' + cp.label + '</button>' +
+          '<button id="btnTriggerMotherCall" type="button" class="vision-hud-btn ' + (state.motherCallState === 'active' ? 'is-active' : '') + '">📞 ' + (isEn ? 'Mom Call' : 'สายคุณแม่') + '</button>' +
+          '<button id="btnRoomSilence" type="button" class="vision-hud-btn">🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
+          '<button id="btnResetHudLayout" type="button" class="vision-hud-btn ' + (anyMoved ? '' : 'hidden') + '" title="' + (isEn ? 'Reset HUD Layout' : 'คืนตำแหน่งกรอบทั้งหมด') + '">⊞</button>' +
+          '<button id="btnRoomFinish" type="button" class="vision-hud-btn is-primary">✅ ' + (isEn ? 'Grade OSCE' : 'ประเมินผล') + '</button>';
+
+        leftEl.querySelector('#btnRoomExit').addEventListener('click', function () {
           stopAllVoices(); stopRoomMicInternal(true); clearIslandTimers();
           state.view = 'briefing'; renderActiveView();
         });
-        el.querySelector('#btnCycleRoomTime').addEventListener('click', function () {
+        rightEl.querySelector('#btnCycleRoomTime').addEventListener('click', function () {
           state.timeIdx = (state.timeIdx + 1) % TIME_PRESETS.length;
           var nextTp = TIME_PRESETS[state.timeIdx];
           if (state.fxController && typeof state.fxController.setTimeOfDay === 'function') {
@@ -1890,25 +2121,30 @@
           }
           renderRoomTopHud();
         });
-        el.querySelector('#btnCycleRoomCam').addEventListener('click', function () {
+        rightEl.querySelector('#btnCycleRoomCam').addEventListener('click', function () {
           state.camIdx = (state.camIdx + 1) % CAM_PRESETS.length;
           if (state.fxController && typeof state.fxController.setCameraPreset === 'function') {
             state.fxController.setCameraPreset(CAM_PRESETS[state.camIdx].id);
           }
           renderRoomTopHud();
         });
-        el.querySelector('#btnTriggerMotherCall').addEventListener('click', function () {
+        rightEl.querySelector('#btnTriggerMotherCall').addEventListener('click', function () {
           if (state.motherCallState === 'idle') triggerMotherSpeakerphoneCall();
           else if (state.motherCallState === 'ringing') answerMotherSpeakerphone();
           else showToast(isEn ? 'Pat’s Mother is already on speakerphone.' : 'กำลังเปิดลำโพงคุยกับคุณแม่อยู่ในสายแล้วค่ะ');
         });
-        el.querySelector('#btnRoomSilence').addEventListener('click', function () {
+        rightEl.querySelector('#btnRoomSilence').addEventListener('click', function () {
           state.silenceCount += 1;
           state.trust = Math.min(100, state.trust + 5);
           renderRoomTopHud();
           showToast(isEn ? '🤫 Held compassionate silence (+5 Trust)' : '🤫 ใช้ความเงียบเยียวยาอย่างอบอุ่น (+5 ความไว้ใจ)');
         });
-        el.querySelector('#btnRoomFinish').addEventListener('click', finishAndGradeSession);
+        var rstBtn = rightEl.querySelector('#btnResetHudLayout');
+        if (rstBtn) rstBtn.addEventListener('click', resetAllHudPositions);
+        rightEl.querySelector('#btnRoomFinish').addEventListener('click', finishAndGradeSession);
+
+        applyHudPanelPosition('hudLeft');
+        applyHudPanelPosition('hudRight');
       }
 
       function renderMotherCallBanner() {
@@ -1963,6 +2199,7 @@
 
           '<div class="flex items-center justify-between gap-1.5 px-1">' +
             '<div class="flex items-center gap-1.5">' +
+              '<span class="hud-drag-handle !h-[28px] !w-[26px]" style="background:rgba(12,20,36,0.60);border:1px solid rgba(255,255,255,0.20);" title="' + (isEn ? 'Drag dock anywhere (double-click to reset)' : 'ลากย้ายแถบแชทได้ทั้งจอ (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
               '<button id="btnToggleQuickPrompts" type="button" class="vision-hud-btn !h-[28px] !px-3 text-[10.5px] ' + (state.showQuickPrompts ? 'is-active' : '') + '" style="background:rgba(12,20,36,0.60);">💡 ' + (isEn ? 'Suggestions' : 'ตัวอย่างคำพูด') + '</button>' +
               '<button id="btnToggleHandsFree" type="button" class="handsfree-pill-btn ' + (state.handsFree ? 'is-on' : '') + '">' +
                 '<span>🎧</span><span>' + (state.handsFree ? (isEn ? 'Hands-Free ON' : 'Hands-Free เปิดอยู่') : 'Hands-Free') + '</span>' +
@@ -2003,6 +2240,7 @@
           var v = inp ? inp.value.trim() : '';
           if (v) handleSendMessage(v, false);
         });
+        applyHudPanelPosition('dock');
       }
 
       function renderDebrief() {
@@ -2079,6 +2317,7 @@
           renderMotherCallBanner();
           renderDialogueIsland();
           renderRoomDock();
+          applyAllHudPanelPositions();
         } else if (state.view === 'debrief') renderDebrief();
       }
 
@@ -2113,6 +2352,7 @@
             });
             return;
           }
+          initDraggableHudPanels();
           renderActiveView();
         } catch (err) {
           console.error('AI Skill Lab boot error:', err);
