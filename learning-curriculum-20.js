@@ -23,7 +23,7 @@
       id: 1, unit: 'Unit 1', min: 24,
       th: 'ยุทธศาสตร์และเป้าหมายการพัฒนาระบบบริการสุขภาพ (Service plan)',
       en: 'National Health Service Plan Strategy & Executive Leadership',
-      speakerTH: 'พญ.กรทิพย์ พลโภค • เลขานุการ Service Plan สาขารับบริจาคและปลูกถ่ายอวัยวะ',
+      speakerTH: 'พญ.กรทิพย์ ผลโภค • เลขานุการ Service Plan สาขารับบริจาคและปลูกถ่ายอวัยวะ',
       speakerEN: 'Dr. Korntip Polpoke • Secretary, National Service Plan for Organ Donation',
       overviewTH: 'วิเคราะห์สถานการณ์ผู้ป่วยรอรับอวัยวะในประเทศไทยกว่า 8,000 ราย เป้าหมายยุทธศาสตร์ Service Plan ระดับชาติ เพื่อลดการตกหล่นของผู้ป่วยที่มีศักยภาพบริจาค (Missed Potential Donors) และบทบาทผู้บริหารโรงพยาบาลในการขับเคลื่อนระบบรับบริจาคและปลูกถ่ายอวัยวะครบวงจร',
       overviewEN: 'Overview of Thailand’s national transplant waiting list (>8,000 patients), Service Plan strategic targets to eliminate missed potential donors, and hospital executive sponsorship.',
