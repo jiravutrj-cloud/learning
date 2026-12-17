@@ -5,18 +5,14 @@
  * All Rights Reserved.
  *
  * Project: organ cloud 2.0 — AI Master Ultra 7.0 (Frameless Living Water Slime)
- * File   : clinical-mentor-master.js (Production Unified Edition • v2027.275)
+ * File   : clinical-mentor-master.js (Production Unified Edition • v2027.308)
  * Export : window.RJCLOUD_MENTOR_MASTER (aliases: RJMentorMaster, ClinicalMentorMaster)
  *
- * Production Upgrades (v2027.275):
- *   1. True Frameless Liquid-Mist Chat UI:
- *      - Zero hard borders on all chat bubbles, tabs, input bars & cards;
- *        uses soft ambient luminous water-mist backdrop with crisp text contrast.
- *   2. Ambient Light SVG Microphone Icon:
- *      - Replaces legacy mic emoji with a sleek minimalist SVG microphone
- *        wrapped in a breathing multi-hue ambient aura & live listening ripples.
- *   3. Unified "ผู้ช่วย AI น้องน้ำ" Identity + 10-Step Learner Navigation Guide:
- *      - Automatically suppresses the legacy blue widget from learning-core.js.
+ * Production Upgrades (v2027.308):
+ *   1. Clean Full-File Fix for suppressLegacyMentorWidgets() (TH & EN legacy
+ *      button suppression — hides "Mentor & Ask AI" & "พี่เลี้ยง & ถาม AI")
+ *   2. True Frameless Liquid-Mist Chat UI + Ambient Light SVG Microphone
+ *   3. Unified "ผู้ช่วย AI น้องน้ำ" Identity + 10-Step Learner Navigation Guide
  * ============================================================================
  */
 (function (global) {
@@ -24,9 +20,9 @@
 
   if (global.__RJ_AI_MASTER_SLIME_V273) return;
   global.__RJ_AI_MASTER_SLIME_V273 = true;
-  global.__RJ_AI_MASTER_SLIME_V272 = true; // Compatible with index.html watchdog
+  global.__RJ_AI_MASTER_SLIME_V272 = true;
 
-  var VERSION = '2027.307-water-slime-suppress-en-legacy';
+  var VERSION = '2027.308-water-slime-clean-th-en';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var POS_STORAGE_KEY = 'rjcloud_slime_pos_v1';
   var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -480,7 +476,7 @@
   }
 
   // ==========================================================================
-  // 5. LEGACY BLUE MENTOR WIDGET SUPPRESSOR (ZERO DUPLICATE ON MOBILE/DESKTOP)
+  // 5. LEGACY BLUE MENTOR WIDGET SUPPRESSOR (BOTH TH & EN — ZERO DUPLICATE)
   // ==========================================================================
   function suppressLegacyMentorWidgets() {
     try {
@@ -493,7 +489,13 @@
       ];
       legacySelectors.forEach(function (sel) {
         document.querySelectorAll(sel).forEach(function (el) {
-          if (el && el.id !== 'rjmFab' && !el.closest('#rjmLiquidChat')) {
+          if (el && el.id !== 'rjmFab' && (!el.closest || !el.closest('#rjmLiquidChat'))) {
+            el.style.setProperty('display', 'none', 'important');
+            el.setAttribute('aria-hidden', 'true');
+          }
+        });
+      });
+
       // Catch legacy floating blue pill rendered by learning-core.js via visible text (Both TH & EN)
       document.querySelectorAll('body > button, body > div > button, body > div').forEach(function (el) {
         if (!el || el.id === 'rjmFab' || el.id === 'rjmWhisper' || el.id === 'rjmLiquidChat' || el.id === 'rjmEdgeAura' || el.id === 'rjmMiniToast' || el.id === 'appRoot') return;
@@ -547,7 +549,6 @@
       '#rjmFab:active { cursor: grabbing; }',
       '#rjmSlimeCanvas { width: 100%; height: 100%; display: block; background: transparent; pointer-events: none; }',
 
-      /* Frameless Ethereal Water Whisper */
       '#rjmWhisper {',
       '  position: fixed; z-index: 147; max-width: min(64vw, 250px); padding: 8px 14px;',
       '  border-radius: 22px 22px 22px 6px; border: none; pointer-events: none; opacity: 0;',
@@ -574,7 +575,6 @@
 
       '.rjm-float-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; pointer-events: auto; }',
 
-      /* Frameless Floating Water Chips (Zero Border) */
       '.rjm-water-chip {',
       '  display: inline-flex; align-items: center; justify-content: center; gap: 4px;',
       '  min-height: 30px; padding: 4px 11px; border-radius: 9999px; border: none; cursor: pointer;',
@@ -603,7 +603,6 @@
       '}',
       '.rjm-stream::-webkit-scrollbar { display: none; }',
 
-      /* Frameless Ethereal Water-Drop Message Bubbles (Zero Border, High-Contrast Text) */
       '.rjm-water-msg {',
       '  position: relative; max-width: 92%; padding: 11px 15px; font-size: 13px; line-height: 1.58;',
       '  font-weight: 500; white-space: pre-wrap; word-break: break-word; border: none;',
@@ -628,7 +627,6 @@
       '  color: #ffffff; text-shadow: 0 1px 2px rgba(2, 44, 72, 0.35);',
       '}',
 
-      /* Frameless Floating Input Pill (Zero Border) */
       '.rjm-water-input-bar {',
       '  pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 5px 6px 5px 7px;',
       '  border-radius: 9999px; border: none;',
@@ -648,7 +646,6 @@
       '.rjm-water-inp::placeholder { color: #475569; }',
       'html[data-theme="dark"] .rjm-water-inp::placeholder { color: #94a3b8; }',
 
-      /* Ambient Light SVG Microphone Button (Soft Breathing Glow -> Aurora Pulse when Listening) */
       '.rjm-ambient-mic {',
       '  position: relative; width: 36px; height: 36px; border-radius: 9999px; border: none;',
       '  background: transparent; color: #0284c7; cursor: pointer; flex-shrink: 0;',
@@ -674,7 +671,6 @@
       '.rjm-ambient-mic:hover { transform: scale(1.08); }',
       '.rjm-ambient-mic svg { position: relative; z-index: 2; filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.55)); }',
 
-      /* Active Listening State: Intense Multi-Hue Ambient Aura + Expanding Wave Ring */
       '.rjm-ambient-mic.is-listening { color: #ffffff !important; transform: scale(1.06); }',
       '.rjm-ambient-mic.is-listening::before {',
       '  inset: -6px; filter: blur(9px); opacity: 1;',
@@ -700,7 +696,6 @@
       '.rjm-water-send:hover:not(:disabled) { transform: scale(1.06); }',
       '.rjm-water-send:disabled { opacity: 0.45; cursor: not-allowed; }',
 
-      /* Frameless Floating Liquid Mist Cards (Zero Border) */
       '.rjm-water-card {',
       '  pointer-events: auto; border-radius: 22px; padding: 12px 14px; border: none;',
       '  background: radial-gradient(ellipse at 18% 12%, rgba(255, 255, 255, 0.80) 0%, rgba(220, 244, 255, 0.56) 100%);',
@@ -713,7 +708,6 @@
       '  color: #f0f9ff; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.70), 0 0 24px -10px rgba(56, 189, 248, 0.22);',
       '}',
 
-      /* 10-Step Progress Bar & Frameless Step Pills */
       '.rjm-step-seg-row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 6px; }',
       '.rjm-step-seg { height: 5px; border-radius: 999px; background: rgba(2, 132, 199, 0.16); transition: background 0.25s ease; }',
       '.rjm-step-seg.is-done { background: #14b8a6; }',
@@ -837,7 +831,7 @@
   }
 
   // ==========================================================================
-  // 8. WATER SLIME PHYSICS & RENDERER (PURE CRYSTAL WATER, NO RAINBOW/MOUTH)
+  // 8. WATER SLIME PHYSICS & RENDERER (PURE CRYSTAL WATER)
   // ==========================================================================
   function showWhisper(text, ms) {
     var el = document.getElementById('rjmWhisper');
@@ -1148,7 +1142,7 @@
       });
     }
 
-    // 6. Pure Translucent Crystal Water Body (NO rainbow ribbon, NO mouth)
+    // 6. Pure Translucent Crystal Water Body
     ctx.save();
     if (Math.abs(state.spinAngle) > 0.005) {
       ctx.translate(cx, cy); ctx.rotate(state.spinAngle); ctx.translate(-cx, -cy);
@@ -1228,7 +1222,7 @@
     ctx.stroke();
     ctx.restore();
 
-    // 9. Iconic Rimuru Eyes-Only Expressions
+    // 9. Expressive Eyes-Only Face
     if (state.mitosisProgress < 0.55) {
       var faceAlpha = 1.0 - (state.mitosisProgress / 0.55);
       var fx = cx + state.lookX * (baseR * 0.15) * coreScale;
@@ -1318,8 +1312,8 @@
     }
 
     // 11. Orbiting Diamond Sparkles
-    for (var sIdx = 0; sIdx < sparkles.length; sIdx++) {
-      var sp = sparkles[sIdx];
+    for (var spI = 0; spI < sparkles.length; spI++) {
+      var sp = sparkles[spI];
       var ang = sp.angle + sec * sp.speed * (activeMood === 'thinking' ? 2.2 : 1.0);
       var sx = cx + Math.cos(ang) * (w * sp.dist);
       var sy = cy + Math.sin(ang) * (h * sp.dist * 0.86);
@@ -1328,21 +1322,21 @@
     }
 
     // 12. Splash Drops, Stars & Petting Hearts
-    for (var bIdx = waterBeads.length - 1; bIdx >= 0; bIdx--) {
-      var bd = waterBeads[bIdx];
+    for (var bdI = waterBeads.length - 1; bdI >= 0; bdI--) {
+      var bd = waterBeads[bdI];
       bd.x += bd.vx * dt * 0.22;
       bd.y += bd.vy * dt * 0.22;
       bd.vy += (bd.gravity !== undefined ? bd.gravity : 6.0) * dt;
       bd.life -= dt * (bd.kind === 'heart' ? 0.95 : 1.38);
-      if (bd.life <= 0) { waterBeads.splice(bIdx, 1); continue; }
-      var bx = bd.x * w, by = bd.y * h;
-      if (bd.kind === 'heart') drawWaterHeart(ctx, bx, by, bd.r * (0.7 + bd.life * 0.4), bd.life);
-      else if (bd.kind === 'star') drawDiamondStar(ctx, bx, by, bd.r * 1.6 * bd.life, '#ffffff', bd.life);
+      if (bd.life <= 0) { waterBeads.splice(bdI, 1); continue; }
+      var bx2 = bd.x * w, by2 = bd.y * h;
+      if (bd.kind === 'heart') drawWaterHeart(ctx, bx2, by2, bd.r * (0.7 + bd.life * 0.4), bd.life);
+      else if (bd.kind === 'star') drawDiamondStar(ctx, bx2, by2, bd.r * 1.6 * bd.life, '#ffffff', bd.life);
       else {
         ctx.save();
         ctx.globalAlpha = bd.life * 0.88;
-        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(bx, by, bd.r * bd.life, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx - bd.r * 0.25, by - bd.r * 0.25, bd.r * 0.34 * bd.life, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(bx2, by2, bd.r * bd.life, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx2 - bd.r * 0.25, by2 - bd.r * 0.25, bd.r * 0.34 * bd.life, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
     }
@@ -1459,7 +1453,6 @@
 
   function detectEcosystemCommand(q) {
     var low = String(q || '').toLowerCase();
-    // 3D Anatomy commands
     if (/(หมุนด้านหลัง|ดูไตด้านหลัง|rotate back|back view)/i.test(low)) {
       global.dispatchEvent(new CustomEvent('rjcloud:anatomy-command', { detail: { command: 'rotateBack' } }));
     } else if (/(ผ่าตัดขวาง|mri|slice)/i.test(low)) {
@@ -1470,7 +1463,6 @@
       global.dispatchEvent(new CustomEvent('rjcloud:anatomy-command', { detail: { command: 'setThermalMode', value: 'reperfuse' } }));
     }
 
-    // Learner navigation commands
     var modMatch = low.match(/(?:บทที่|บท\s*|module\s*)(\d{1,2})/i);
     if (modMatch) {
       var mNum = Math.max(1, Math.min(20, parseInt(modMatch[1], 10) || 1));
@@ -1604,7 +1596,6 @@
 
     var bodyHtml = '';
 
-    // TAB 1: 10-STEP LEARNER NAVIGATION GUIDE
     if (state.tab === 'guide') {
       var snap = getLearnerSnapshot();
       var viewN = Math.max(1, Math.min(10, Number(state.guideStepView) || snap.currentStep));
@@ -1672,10 +1663,7 @@
           '<input id="rjmGuideQuickInp" type="text" class="rjm-water-inp" placeholder="' + (isEn ? 'Ask AI or say “Open Module 12 / AI Skill Lab”...' : 'ถามผู้ช่วย AI หรือสั่งวาร์ป เช่น “เปิดบท 12” / “เข้า AI Skill Lab”...') + '" autocomplete="off" />' +
           '<button type="submit" class="rjm-water-send">➤</button>' +
         '</form>';
-    }
-
-    // TAB 2: AI ASSISTANT CHAT (24kHz + AMBIENT MIC + AUTO-NAVIGATE)
-    else if (state.tab === 'mentor') {
+    } else if (state.tab === 'mentor') {
       if (state.history.length === 0) {
         state.history.push({
           role: 'ai',
@@ -1711,10 +1699,7 @@
           '<input id="rjmLiquidInp" type="text" class="rjm-water-inp" placeholder="' + (isEn ? 'Ask Nong Nam AI Assistant...' : 'พิมพ์ถามผู้ช่วย AI น้องน้ำ...') + '" autocomplete="off" />' +
           '<button type="submit" class="rjm-water-send" ' + (state.busy ? 'disabled' : '') + '>➤</button>' +
         '</form>';
-    }
-
-    // TAB 3: ER/ICU DMGs & BRAIN DEATH CHECKLIST
-    else if (state.tab === 'tools') {
+    } else if (state.tab === 'tools') {
       var hCm = Number(state.calcHeight) || 168;
       var ibw = Math.max(35, (state.calcSex === 'male' ? 50 : 45.5) + 0.91 * (hCm - 152.4));
       var diRisk = Number(state.calcUrine) >= 250 || Number(state.calcNa) >= 150;
@@ -1745,10 +1730,7 @@
             }).join('') +
           '</div>' +
         '</div>';
-    }
-
-    // TAB 4: LIVE CIT COUNTDOWN
-    else if (state.tab === 'cit') {
+    } else if (state.tab === 'cit') {
       var elSec = state.citStartTs ? Math.max(0, Math.floor((Date.now() - state.citStartTs) / 1000)) : 0;
       var elH = elSec / 3600;
       var clk = String(Math.floor(elSec / 3600)).padStart(2, '0') + ':' + String(Math.floor((elSec % 3600) / 60)).padStart(2, '0') + ':' + String(elSec % 60).padStart(2, '0');
@@ -1771,10 +1753,7 @@
             '</div>';
           }).join('') +
         '</div>';
-    }
-
-    // TAB 5: ZERO-PII SBAR COMPOSER
-    else if (state.tab === 'sbar') {
+    } else if (state.tab === 'sbar') {
       var sb = state.sbar;
       var compiled = '[ZERO-PII SBAR — ORGAN CLOUD 2.0]\nS: ' + sb.ageSex + ' • ' + sb.dx + '\nB: ' + sb.gcs + ' • ABO: ' + sb.abo + '\nA: ' + sb.vitals + ' | ' + sb.labs + '\nR: ประสานทีม TC ประเมิน Potential Donor & DMGs';
       bodyHtml =
@@ -2189,7 +2168,6 @@
     applySlimeAndFloatingPositions();
     startPhysicsLoop();
 
-    // Watch for any late-mounted legacy mentor button from learning-core.js & hide it immediately
     if (typeof MutationObserver !== 'undefined' && document.body) {
       var mo = new MutationObserver(function () { suppressLegacyMentorWidgets(); });
       mo.observe(document.body, { childList: true });
