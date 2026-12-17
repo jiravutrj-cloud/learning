@@ -4,25 +4,29 @@
  * Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
  * All Rights Reserved.
  *
- * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CHARACTER & LEVEL 4 LIP-SYNC ENGINE
+ * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CHARACTER & 100% CINEMATIC MOVIE ENGINE
  * ----------------------------------------------------------------------------
- * File   : skilllab-fx-engine.js (Modular 3D Split — File 2/2 • v2027.293)
+ * File   : skilllab-fx-engine.js (Modular 3D Split — File 2/2 • v2027.320)
  * Export : window.RJCLOUD_SKILLLAB_FX
  * Depends: skilllab-room-env.js (window.RJCLOUD_SKILLLAB_ENV)
- * Role   : Complete zero-placeholder 3D character engine:
+ * Role   : Complete zero-placeholder 3D Cinematic Digital Human engine:
  *          1. RJ3D Shield (AES-256-GCM + PBKDF2 120,000 iters + Memory Zero-Wipe)
- *          2. Auto WebGPU / GPU Tier Detector + Adaptive Post-Processing + FPS Guard
- *          3. Level 4 Lip-Sync (4-Band FFT + Thai 15-Viseme + Bilabial Closure Lock
- *             + Soft Combined Mouth Aperture Limiter for natural speech)
- *          4. Full-Rig 100% (52 ARKit Micro-Expressions, Spine/Chest Breathing &
- *             Sob Heave, Proxemics Trust Lean, Neck Sharing, Ponytail Inertia,
- *             Finger Tension & Speakerphone Gaze Lock when Mother speaks)
+ *          2. Studio Corneal Eye Catchlights (Dual Pixar-style specular eye glints)
+ *             + Emotional Crying Skin Flush (SSS uFlushAmount) + Filmic Roll-off
+ *          3. Dynamic 50mm Cinema Optics (Distance-reactive Shallow DoF + Micro Grain)
+ *          4. Hybrid Auto-Director Camera (Emotional Dolly-In + Speakerphone Framing
+ *             + Instant Manual Override whenever the learner orbits/zooms)
+ *          5. Level 4 Lip-Sync (4-Band FFT + Thai 15-Viseme + Bilabial Closure Lock
+ *             + Soft Combined Mouth Aperture Limiter)
+ *          6. Full-Rig 100% Procedural Acting (52 ARKit, Spine/Chest Breathing &
+ *             Sob Heave, Upper-Arm/Forearm/Wrist Expressive Micro-Acting, Proxemics
+ *             Trust Lean, Neck Sharing, Ponytail Inertia & Phone Gaze Lock)
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.315';
+  const ENGINE_VERSION = '2027.320';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -125,17 +129,17 @@
   const VISEME_MAP = {};
   for (let vi = 0; vi < VRC_VISEMES.length; vi++) VISEME_MAP[VRC_VISEMES[vi].id] = VRC_VISEMES[vi];
 
-  // 9 Clinical Affective States (Balanced 52 ARKit Blendshapes)
+  // 9 Clinical Affective States (Balanced 52 ARKit Blendshapes + Crying Flush + Arm Acting)
   const EMOTIONS = {
-    NEUTRAL:   { headPitch: 0.00,  headYaw: 0.00,  headRoll: 0.00,  pupilClose: 0.20, tearWet: 0.04, fingerTension: 0.00, breathRate: 1.00, blinkDur: 0.175, defaultGaze: 'eye_contact', morphs: {} },
-    SHOCK:     { headPitch: -0.01, headYaw: 0.02,  headRoll: 0.015, pupilClose: 0.08, tearWet: 0.48, fingerTension: 0.12, breathRate: 1.45, blinkDur: 0.160, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.22, eyeWideLeft: 0.20, eyeWideRight: 0.18, browInnerUp: 0.44, 'Brow.sad.up': 0.20, jawOpen: 0.04, mouthFrownLeft: 0.28, mouthFrownRight: 0.24 } },
-    CONFUSED:  { headPitch: 0.02,  headYaw: 0.05,  headRoll: 0.045, pupilClose: 0.18, tearWet: 0.24, fingerTension: 0.06, breathRate: 1.15, blinkDur: 0.175, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.36, browDownLeft: 0.24, browDownRight: 0.10, browOuterUpRight: 0.30, eyeSquintLeft: 0.12, eyeSquintRight: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.14, mouthPressLeft: 0.14, mouthPressRight: 0.10 } },
-    GRIEF:     { headPitch: 0.10,  headYaw: -0.04, headRoll: -0.04, pupilClose: 0.10, tearWet: 0.94, fingerTension: 0.15, breathRate: 0.84, blinkDur: 0.260, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.36, browInnerUp: 0.48, browDownLeft: 0.08, browDownRight: 0.10, eyeSquintLeft: 0.22, eyeSquintRight: 0.20, eyeBlinkLeft: 0.08, eyeBlinkRight: 0.08, mouthFrownLeft: 0.52, mouthFrownRight: 0.46, mouthShrugLower: 0.30, mouthLowerDownLeft: 0.07, mouthLowerDownRight: 0.06, cheekSquintLeft: 0.14, cheekSquintRight: 0.12 } },
-    ANGRY:     { headPitch: -0.05, headYaw: -0.04, headRoll: -0.02, pupilClose: 0.42, tearWet: 0.18, fingerTension: 0.18, breathRate: 1.45, blinkDur: 0.145, defaultGaze: 'stare_intense', morphs: { 'Brow.angry': 0.42, browDownLeft: 0.38, browDownRight: 0.34, eyeSquintLeft: 0.18, eyeSquintRight: 0.16, noseSneerLeft: 0.22, noseSneerRight: 0.18, mouthFrownLeft: 0.40, mouthFrownRight: 0.36, mouthPressLeft: 0.34, mouthPressRight: 0.30, mouthShrugUpper: 0.12 } },
-    CALM:      { headPitch: 0.01,  headYaw: 0.01,  headRoll: 0.01,  pupilClose: 0.24, tearWet: 0.22, fingerTension: 0.02, breathRate: 0.92, blinkDur: 0.185, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.18, mouthSmileRight: 0.15, cheekSquintLeft: 0.08, cheekSquintRight: 0.06, browInnerUp: 0.06 } },
-    PEACEFUL:  { headPitch: 0.02,  headYaw: 0.02,  headRoll: 0.018, pupilClose: 0.20, tearWet: 0.40, fingerTension: 0.00, breathRate: 0.86, blinkDur: 0.200, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.42, mouthSmileRight: 0.38, cheekSquintLeft: 0.22, cheekSquintRight: 0.18, mouthDimpleLeft: 0.14, mouthDimpleRight: 0.12, browInnerUp: 0.10 } },
-    THINKING:  { headPitch: -0.01, headYaw: 0.04,  headRoll: 0.05,  pupilClose: 0.22, tearWet: 0.16, fingerTension: 0.04, breathRate: 0.95, blinkDur: 0.185, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.20, browDownLeft: 0.14, eyeSquintLeft: 0.10, eyeSquintRight: 0.08, mouthPressLeft: 0.26, mouthPressRight: 0.22, mouthRollLower: 0.18, mouthLeft: 0.10 } },
-    LISTENING: { headPitch: 0.02,  headYaw: 0.00,  headRoll: 0.025, pupilClose: 0.20, tearWet: 0.18, fingerTension: 0.02, breathRate: 0.94, blinkDur: 0.180, defaultGaze: 'listening',   morphs: { browInnerUp: 0.14, eyeWideLeft: 0.05, eyeWideRight: 0.05, mouthClose: 0.12 } }
+    NEUTRAL:   { headPitch: 0.00,  headYaw: 0.00,  headRoll: 0.00,  pupilClose: 0.20, tearWet: 0.04, flush: 0.00, armLift: 0.00, armIn: 0.00, fingerTension: 0.00, breathRate: 1.00, blinkDur: 0.175, defaultGaze: 'eye_contact', morphs: {} },
+    SHOCK:     { headPitch: -0.01, headYaw: 0.02,  headRoll: 0.015, pupilClose: 0.08, tearWet: 0.52, flush: 0.42, armLift: 0.055, armIn: 0.05, fingerTension: 0.14, breathRate: 1.45, blinkDur: 0.160, defaultGaze: 'eye_contact', morphs: { 'Eye.shock': 0.22, eyeWideLeft: 0.20, eyeWideRight: 0.18, browInnerUp: 0.44, 'Brow.sad.up': 0.20, jawOpen: 0.04, mouthFrownLeft: 0.28, mouthFrownRight: 0.24 } },
+    CONFUSED:  { headPitch: 0.02,  headYaw: 0.05,  headRoll: 0.045, pupilClose: 0.18, tearWet: 0.24, flush: 0.15, armLift: 0.020, armIn: 0.01, fingerTension: 0.06, breathRate: 1.15, blinkDur: 0.175, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.36, browDownLeft: 0.24, browDownRight: 0.10, browOuterUpRight: 0.30, eyeSquintLeft: 0.12, eyeSquintRight: 0.08, mouthFrownLeft: 0.22, mouthFrownRight: 0.14, mouthPressLeft: 0.14, mouthPressRight: 0.10 } },
+    GRIEF:     { headPitch: 0.10,  headYaw: -0.04, headRoll: -0.04, pupilClose: 0.10, tearWet: 0.96, flush: 0.88, armLift: 0.032, armIn: 0.075, fingerTension: 0.17, breathRate: 0.84, blinkDur: 0.260, defaultGaze: 'avert_down',  morphs: { 'Brow.sad.up': 0.36, browInnerUp: 0.48, browDownLeft: 0.08, browDownRight: 0.10, eyeSquintLeft: 0.22, eyeSquintRight: 0.20, eyeBlinkLeft: 0.08, eyeBlinkRight: 0.08, mouthFrownLeft: 0.52, mouthFrownRight: 0.46, mouthShrugLower: 0.30, mouthLowerDownLeft: 0.07, mouthLowerDownRight: 0.06, cheekSquintLeft: 0.14, cheekSquintRight: 0.12 } },
+    ANGRY:     { headPitch: -0.05, headYaw: -0.04, headRoll: -0.02, pupilClose: 0.42, tearWet: 0.20, flush: 0.58, armLift: 0.040, armIn: 0.04, fingerTension: 0.20, breathRate: 1.45, blinkDur: 0.145, defaultGaze: 'stare_intense', morphs: { 'Brow.angry': 0.42, browDownLeft: 0.38, browDownRight: 0.34, eyeSquintLeft: 0.18, eyeSquintRight: 0.16, noseSneerLeft: 0.22, noseSneerRight: 0.18, mouthFrownLeft: 0.40, mouthFrownRight: 0.36, mouthPressLeft: 0.34, mouthPressRight: 0.30, mouthShrugUpper: 0.12 } },
+    CALM:      { headPitch: 0.01,  headYaw: 0.01,  headRoll: 0.01,  pupilClose: 0.24, tearWet: 0.22, flush: 0.14, armLift: 0.005, armIn: 0.00, fingerTension: 0.02, breathRate: 0.92, blinkDur: 0.185, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.18, mouthSmileRight: 0.15, cheekSquintLeft: 0.08, cheekSquintRight: 0.06, browInnerUp: 0.06 } },
+    PEACEFUL:  { headPitch: 0.02,  headYaw: 0.02,  headRoll: 0.018, pupilClose: 0.20, tearWet: 0.40, flush: 0.26, armLift: 0.010, armIn: 0.01, fingerTension: 0.00, breathRate: 0.86, blinkDur: 0.200, defaultGaze: 'eye_contact', morphs: { mouthSmileLeft: 0.42, mouthSmileRight: 0.38, cheekSquintLeft: 0.22, cheekSquintRight: 0.18, mouthDimpleLeft: 0.14, mouthDimpleRight: 0.12, browInnerUp: 0.10 } },
+    THINKING:  { headPitch: -0.01, headYaw: 0.04,  headRoll: 0.05,  pupilClose: 0.22, tearWet: 0.16, flush: 0.08, armLift: 0.018, armIn: 0.02, fingerTension: 0.04, breathRate: 0.95, blinkDur: 0.185, defaultGaze: 'avert_side',  morphs: { browInnerUp: 0.20, browDownLeft: 0.14, eyeSquintLeft: 0.10, eyeSquintRight: 0.08, mouthPressLeft: 0.26, mouthPressRight: 0.22, mouthRollLower: 0.18, mouthLeft: 0.10 } },
+    LISTENING: { headPitch: 0.02,  headYaw: 0.00,  headRoll: 0.025, pupilClose: 0.20, tearWet: 0.18, flush: 0.10, armLift: 0.008, armIn: 0.01, fingerTension: 0.02, breathRate: 0.94, blinkDur: 0.180, defaultGaze: 'listening',   morphs: { browInnerUp: 0.14, eyeWideLeft: 0.05, eyeWideRight: 0.05, mouthClose: 0.12 } }
   };
 
   // Thai & English Phoneme-to-Viseme Parser with Bilabial Closure Lock
@@ -372,6 +376,8 @@
     let rafId = null;
 
     const normalizeGpuMode = function (val) { return val === 'ultra' || val === 'high' ? val : 'auto'; };
+    const initCam = opts.initialCam || 'auto';
+    const isCardEmbed = initCam === 'card';
 
     const state = {
       emotion: opts.initialEmotion || 'GRIEF',
@@ -396,7 +402,8 @@
       speaking: false,
       isDark: Boolean(opts.isDark),
       timeOverrideHour: typeof opts.timeOverrideHour === 'number' ? opts.timeOverrideHour : null,
-      camPreset: opts.initialCam || 'sit',
+      camPreset: isCardEmbed ? 'card' : (initCam === 'auto' ? 'auto' : initCam),
+      autoDirector: !isCardEmbed && (initCam === 'auto' || opts.autoDirector === true),
       gpuMode: normalizeGpuMode(opts.gpuQuality),
       effectiveGpuQuality: opts.gpuQuality === 'high' ? 'high' : 'ultra',
       gpuProfile: cachedGpuProfile || null,
@@ -408,6 +415,7 @@
 
     const apiRef = {
       setCameraPreset: null,
+      setAutoDirector: null,
       setGpuQuality: null,
       setTheme: null,
       setTimeOfDay: null,
@@ -427,7 +435,8 @@
         updateVoiceEnergy: noop, setAudioEnergy: noop, setAudioBands: noop, setViseme: noop,
         setSpeaking: noop, setTalking: noop, setActiveSpeaker: noop, setMotherSpeaking: noop, setPhoneRinging: noop,
         setTrust: noop, setCognitiveLoad: noop, triggerSob: noop, triggerSpeech: noop,
-        setCameraPreset: noop, setGpuQuality: noop, setTheme: noop, setTimeOfDay: noop,
+        setCameraPreset: noop, setAutoDirector: noop, isAutoDirectorActive: function () { return false; },
+        setGpuQuality: noop, setTheme: noop, setTimeOfDay: noop,
         getGpuProfile: function () { return null; }, lookAtProp: noop, triggerProp: noop,
         loadGlbFile: noop, getRigCapabilities: function () { return {}; }, destroy: noop
       };
@@ -483,10 +492,10 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x8db8e2);
 
-      // Softbox PMREM Environment
+      // Studio Softbox + Dual Corneal Catchlight PMREM Environment (Pixar-style living eye glints)
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0xc8dcf0);
+      envScene.background = new THREE.Color(0xb8cfe6);
       const addPanel = function (col, pos, rot, sx, sy) {
         const p = new THREE.Mesh(
           new THREE.PlaneGeometry(sx, sy),
@@ -496,15 +505,28 @@
         p.rotation.set(rot[0], rot[1], rot[2]);
         envScene.add(p);
       };
+      // Sculpted Key/Fill/Negative-Fill studio enclosure
       addPanel(0xfff4e0, [-6, 2.6, 1.5], [0, Math.PI / 2, 0], 10, 7);
-      addPanel(0xdceeff, [6, 3.0, 0], [0, -Math.PI / 2, 0], 10, 7);
+      addPanel(0xc8dff5, [6, 3.0, 0], [0, -Math.PI / 2, 0], 10, 7);
       addPanel(0xffffff, [0, 6.5, 0], [Math.PI / 2, 0, 0], 12, 12);
-      addPanel(0x6d5642, [0, -4.5, 0], [-Math.PI / 2, 0, 0], 12, 12);
-      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-      if ('environmentIntensity' in scene) scene.environmentIntensity = 0.78;
+      addPanel(0x523f2e, [0, -4.5, 0], [-Math.PI / 2, 0, 0], 12, 12);
+      // Dual Bright Studio Corneal Catchlights (10 o'clock window key + 2 o'clock warm lamp fill)
+      const catch1 = new THREE.Mesh(
+        new THREE.CircleGeometry(0.95, 24),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 3.55, 3.45), side: THREE.DoubleSide })
+      );
+      catch1.position.set(-2.6, 2.35, 4.8); catch1.lookAt(0, 1.15, 0); envScene.add(catch1);
+      const catch2 = new THREE.Mesh(
+        new THREE.CircleGeometry(0.48, 20),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.65, 2.05), side: THREE.DoubleSide })
+      );
+      catch2.position.set(2.4, 1.85, 4.9); catch2.lookAt(0, 1.15, 0); envScene.add(catch2);
+
+      scene.environment = pmrem.fromScene(envScene, 0.032).texture;
+      if ('environmentIntensity' in scene) scene.environmentIntensity = 0.80;
       pmrem.dispose();
 
-      // Perspective Cinema Camera & Smooth Orbit Controls
+      // Perspective 50mm Cinema Camera & Smooth Orbit Controls
       const camera = new THREE.PerspectiveCamera(34, sz0.w / sz0.h, 0.05, 420);
       camera.position.set(0.32, 1.12, 1.58);
 
@@ -512,7 +534,7 @@
       controls.enableDamping = true;
       controls.dampingFactor = 0.065;
       controls.enablePan = false;
-      controls.minDistance = 0.58;
+      controls.minDistance = 0.56;
       controls.maxDistance = 3.20;
       controls.minPolarAngle = Math.PI * 0.24;
       controls.maxPolarAngle = Math.PI * 0.62;
@@ -521,8 +543,8 @@
       controls.target.set(0.22, 0.94, 0.08);
       controls.update();
 
-      // Cinematic Lighting Rig (Synced 24h by skilllab-room-env.js)
-      const hemiLight = new THREE.HemisphereLight(0xf3f7fc, 0x5c4c3c, 0.56);
+      // Cinematic Three-Point + Motivated Lighting Rig (Synced 24h by skilllab-room-env.js)
+      const hemiLight = new THREE.HemisphereLight(0xf3f7fc, 0x4e3f32, 0.54);
       scene.add(hemiLight);
 
       const sunLight = new THREE.DirectionalLight(0xfff1dc, 1.72);
@@ -539,17 +561,23 @@
       sunLight.shadow.normalBias = 0.022;
       scene.add(sunLight);
 
-      const skyFill = new THREE.DirectionalLight(0xd2e7ff, 0.55);
+      const skyFill = new THREE.DirectionalLight(0xd2e7ff, 0.52);
       skyFill.position.set(-2.5, 2.2, 3.2);
       scene.add(skyFill);
 
-      const roomFill = new THREE.PointLight(0xffebd2, 0.48, 9.0, 1.6);
+      const roomFill = new THREE.PointLight(0xffebd2, 0.46, 9.0, 1.6);
       roomFill.position.set(1.2, 2.45, 1.4);
       scene.add(roomFill);
 
-      const rimLight = new THREE.DirectionalLight(0xffe4bc, 0.58);
-      rimLight.position.set(2.4, 2.2, -2.0);
+      // Dedicated Hair & Cheekbone Cinema Rim Light (Separates Nicha cleanly from background at night)
+      const rimLight = new THREE.DirectionalLight(0xffe4bc, 0.68);
+      rimLight.position.set(2.4, 2.25, -2.1);
       scene.add(rimLight);
+
+      // Subtle Soft Eye-Key Fill Light (Sculpts brow/cheekbone planes + creates live corneal catchlight)
+      const eyeKeyLight = new THREE.PointLight(0xfff8ee, 0.34, 3.4, 1.8);
+      eyeKeyLight.position.set(-0.62, 1.48, 1.24);
+      scene.add(eyeKeyLight);
 
       const lampLight = new THREE.PointLight(0xffcf94, 1.42, 7.5, 1.6);
       lampLight.position.set(2.15, 1.72, -1.70);
@@ -585,7 +613,8 @@
       const propTargets = (envRig && envRig.propTargets) || {
         tissuePos: new THREE.Vector3(0.22, 0.60, 0.88),
         coffeePos: new THREE.Vector3(-0.10, 0.58, 0.95),
-        waterPos: new THREE.Vector3(-0.10, 0.58, 0.95)
+        waterPos: new THREE.Vector3(-0.10, 0.58, 0.95),
+        phonePos: new THREE.Vector3(0.18, 0.52, 1.04)
       };
       const treeWorldPos = (envRig && envRig.treeWorldPos) || new THREE.Vector3(-1.68, 1.02, -1.36);
       const phoneWorldPos = (envRig && envRig.propTargets && envRig.propTargets.phonePos) || new THREE.Vector3(0.18, 0.52, 1.04);
@@ -597,9 +626,7 @@
       };
       apiRef.setPhoneCallActive(Boolean(state.motherSpeaking || state.phoneRinging || state.activeSpeaker === 'mother'));
 
-      apiRef.setTheme = function (isDark) {
-        state.isDark = Boolean(isDark);
-      };
+      apiRef.setTheme = function (isDark) { state.isDark = Boolean(isDark); };
       apiRef.setTimeOfDay = function (hourOrNull) {
         state.timeOverrideHour = (typeof hourOrNull === 'number' && Number.isFinite(hourOrNull)) ? hourOrNull : null;
         if (envRig && typeof envRig.forceRefreshTime === 'function') {
@@ -607,7 +634,7 @@
         }
       };
 
-      // Safe Cinematic Post-Processing Pipeline (50mm Soft-Focus + Filmic Grade + Micro Grain)
+      // Safe Cinematic Post-Processing Pipeline (50mm Dynamic Shallow DoF + Filmic Grade + Micro Grain)
       if (deps.post) {
         try {
           const rt = new THREE.WebGLRenderTarget(sz0.w, sz0.h, {
@@ -615,35 +642,36 @@
           });
           composer = new deps.post.EffectComposer(renderer, rt);
           composer.addPass(new deps.post.RenderPass(scene, camera));
-          bloomPass = new deps.post.UnrealBloomPass(new THREE.Vector2(sz0.w, sz0.h), 0.20, 0.72, 1.02);
+          bloomPass = new deps.post.UnrealBloomPass(new THREE.Vector2(sz0.w, sz0.h), 0.21, 0.72, 1.00);
           composer.addPass(bloomPass);
           cinemaPass = new deps.post.ShaderPass({
             uniforms: {
               tDiffuse: { value: null },
               uTime: { value: 0.0 },
-              uVignette: { value: 0.24 },
+              uVignette: { value: 0.25 },
               uSharpness: { value: 0.09 },
-              uLensSoft: { value: 0.88 },
+              uLensSoft: { value: 0.90 },
+              uFocusCenter: { value: new THREE.Vector2(0.48, 0.57) },
               uGrain: { value: 0.013 },
               uResolution: { value: new THREE.Vector2(sz0.w, sz0.h) }
             },
             vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
             fragmentShader:
-              'uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uSharpness; uniform float uLensSoft; uniform float uGrain; uniform vec2 uResolution; varying vec2 vUv;\n' +
+              'uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uSharpness; uniform float uLensSoft; uniform vec2 uFocusCenter; uniform float uGrain; uniform vec2 uResolution; varying vec2 vUv;\n' +
               'float randGrain(vec2 co) { return fract(sin(dot(co.xy, vec2(12.9898, 78.233)) + uTime * 19.7) * 43758.5453); }\n' +
               'void main() {\n' +
               '  vec2 texel = 1.0 / max(uResolution, vec2(1.0));\n' +
-              '  vec2 focusDelta = vUv - vec2(0.49, 0.56);\n' +
-              '  float radialDist = length(focusDelta * vec2(1.15, 0.95));\n' +
-              '  float edgeSoft = smoothstep(0.24, 0.82, radialDist) * uLensSoft;\n' +
-              '  // Ultra-subtle optical edge chromatic dispersion + 50mm radial lens softness\n' +
+              '  vec2 focusDelta = vUv - uFocusCenter;\n' +
+              '  float radialDist = length(focusDelta * vec2(1.15, 0.94));\n' +
+              '  float edgeSoft = smoothstep(0.22, 0.80, radialDist) * uLensSoft;\n' +
+              '  // Subtle anamorphic edge CA + 50mm f/1.8 radial periphery softness\n' +
               '  vec2 caShift = focusDelta * texel * (1.25 * edgeSoft);\n' +
               '  vec3 centerCol = vec3(\n' +
               '    texture2D(tDiffuse, vUv + caShift).r,\n' +
               '    texture2D(tDiffuse, vUv).g,\n' +
               '    texture2D(tDiffuse, vUv - caShift).b\n' +
               '  );\n' +
-              '  float tapR = 1.0 + edgeSoft * 2.15;\n' +
+              '  float tapR = 1.0 + edgeSoft * 2.45;\n' +
               '  vec3 softRing = (\n' +
               '    texture2D(tDiffuse, vUv + vec2(0.0, texel.y * tapR)).rgb +\n' +
               '    texture2D(tDiffuse, vUv - vec2(0.0, texel.y * tapR)).rgb +\n' +
@@ -654,18 +682,17 @@
               '    texture2D(tDiffuse, vUv + vec2(-texel.x, texel.y) * (tapR * 0.72)).rgb +\n' +
               '    texture2D(tDiffuse, vUv + vec2(texel.x, -texel.y) * (tapR * 0.72)).rgb\n' +
               '  ) * 0.125;\n' +
-              '  // Crisp portrait center (Nicha), silky soft-focus periphery\n' +
               '  vec3 sharpCol = max(centerCol + (centerCol - softRing) * (uSharpness * (1.0 - edgeSoft)), vec3(0.0));\n' +
-              '  vec3 rgb = mix(sharpCol, softRing, clamp(edgeSoft * 0.56, 0.0, 0.62));\n' +
-              '  // Filmic warm-highlight / cool-shadow split-tone & gentle highlight roll-off\n' +
+              '  vec3 rgb = mix(sharpCol, softRing, clamp(edgeSoft * 0.62, 0.0, 0.68));\n' +
+              '  // Filmic warm-highlight / cool-shadow color science & silky highlight roll-off\n' +
               '  float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));\n' +
-              '  rgb *= mix(vec3(0.955, 0.980, 1.025), vec3(1.030, 1.005, 0.965), smoothstep(0.12, 0.84, luma));\n' +
-              '  rgb = rgb / (vec3(1.0) + max(vec3(0.0), rgb - vec3(0.88)) * 0.22);\n' +
+              '  rgb *= mix(vec3(0.952, 0.978, 1.028), vec3(1.032, 1.006, 0.962), smoothstep(0.12, 0.84, luma));\n' +
+              '  rgb = rgb / (vec3(1.0) + max(vec3(0.0), rgb - vec3(0.86)) * 0.24);\n' +
               '  rgb = rgb * 0.982 + vec3(0.005, 0.005, 0.007);\n' +
-              '  // Delicate organic 35mm film grain & soft lens vignette\n' +
+              '  // Organic 35mm micro film grain & cinema vignette\n' +
               '  rgb += (randGrain(vUv) - 0.5) * uGrain;\n' +
               '  vec2 d = vUv - vec2(0.5);\n' +
-              '  rgb *= clamp(1.0 - dot(d, d) * uVignette, 0.74, 1.0);\n' +
+              '  rgb *= clamp(1.0 - dot(d, d) * uVignette, 0.72, 1.0);\n' +
               '  gl_FragColor = vec4(max(rgb, vec3(0.0)), 1.0);\n' +
               '}'
           });
@@ -689,12 +716,12 @@
         const positions = new Float32Array(count * 3);
         const seeds = new Float32Array(count * 3);
         for (let i = 0; i < count; i++) {
-          positions[i * 3]     = -2.10 + Math.random() * 4.30; // X across room from window inward
-          positions[i * 3 + 1] = 0.35 + Math.random() * 2.25;  // Y floor to ceiling beam
-          positions[i * 3 + 2] = -1.75 + Math.random() * 3.30; // Z depth
-          seeds[i * 3]     = Math.random() * 6.283;            // phase
-          seeds[i * 3 + 1] = 0.45 + Math.random() * 0.95;      // drift speed
-          seeds[i * 3 + 2] = 2.6 + Math.random() * 4.2;        // particle size
+          positions[i * 3]     = -2.10 + Math.random() * 4.30;
+          positions[i * 3 + 1] = 0.35 + Math.random() * 2.25;
+          positions[i * 3 + 2] = -1.75 + Math.random() * 3.30;
+          seeds[i * 3]     = Math.random() * 6.283;
+          seeds[i * 3 + 1] = 0.45 + Math.random() * 0.95;
+          seeds[i * 3 + 2] = 2.6 + Math.random() * 4.2;
         }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -742,7 +769,7 @@
         if (bloomPass) bloomPass.enabled = isUltra;
         if (cinemaPass) {
           cinemaPass.uniforms.uSharpness.value = isUltra ? 0.09 : 0.0;
-          cinemaPass.uniforms.uLensSoft.value = isUltra ? 0.88 : 0.0;
+          cinemaPass.uniforms.uLensSoft.value = isUltra ? 0.90 : 0.0;
           cinemaPass.uniforms.uGrain.value = isUltra ? 0.013 : 0.0;
         }
         if (dustMotes) dustMotes.visible = isUltra;
@@ -776,7 +803,7 @@
         }
       }).catch(function () {});
 
-      // --- Nicha Secure Model Loader & Safe Skin SSS ---
+      // --- Nicha Secure Model Loader & Safe Skin SSS + Emotional Crying Flush ---
       const loader = new GLTFLoader();
       const draco = new DRACOLoader();
       draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
@@ -784,7 +811,8 @@
 
       const sssUniforms = {
         uSssLightDir: { value: new THREE.Vector3(-0.6, 0.5, 0.5).normalize() },
-        uSssStrength: { value: 0.46 }
+        uSssStrength: { value: 0.48 },
+        uFlushAmount: { value: 0.0 }
       };
 
       function attachSafeSSS(phys) {
@@ -793,18 +821,20 @@
         phys.onBeforeCompile = function (shader) {
           shader.uniforms.uSssLightDir = sssUniforms.uSssLightDir;
           shader.uniforms.uSssStrength = sssUniforms.uSssStrength;
+          shader.uniforms.uFlushAmount = sssUniforms.uFlushAmount;
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform vec3 uSssLightDir;\nuniform float uSssStrength;')
+            .replace('#include <common>', '#include <common>\nuniform vec3 uSssLightDir;\nuniform float uSssStrength;\nuniform float uFlushAmount;')
             .replace('#include <lights_fragment_end>',
               '#include <lights_fragment_end>\n' +
               'if (uSssStrength > 0.001) {\n' +
               '  float sssNdl = dot(geometryNormal, normalize(uSssLightDir));\n' +
               '  float sssBand = smoothstep(-0.45, 0.25, sssNdl) * (1.0 - smoothstep(0.10, 0.72, sssNdl));\n' +
               '  float rimBase = clamp(1.0 - max(0.0, dot(geometryNormal, geometryViewDir)), 0.0001, 1.0);\n' +
-              '  reflectedLight.directDiffuse += material.diffuseColor * vec3(0.96, 0.44, 0.36) * (sssBand * 0.24 + pow(rimBase, 2.5) * 0.12) * uSssStrength;\n' +
+              '  vec3 skinScatter = vec3(0.96, 0.44, 0.36) + vec3(0.14, -0.10, -0.06) * clamp(uFlushAmount, 0.0, 1.0);\n' +
+              '  reflectedLight.directDiffuse += material.diffuseColor * skinScatter * (sssBand * (0.24 + uFlushAmount * 0.14) + pow(rimBase, 2.5) * 0.13) * uSssStrength;\n' +
               '}');
         };
-        phys.customProgramCacheKey = function () { return 'nicha_ultra_sss_v2'; };
+        phys.customProgramCacheKey = function () { return 'nicha_ultra_sss_flush_v3'; };
       }
 
       let activeRoot = null, activeMixer = null, activeClip = null;
@@ -816,6 +846,12 @@
         chest: null, chestRestQ: null, chestAxes: null,
         leftShoulder: null, leftShoulderRestQ: null, leftShoulderAxes: null,
         rightShoulder: null, rightShoulderRestQ: null, rightShoulderAxes: null,
+        leftUpperArm: null, leftUpperArmRestQ: null, leftUpperArmAxes: null,
+        rightUpperArm: null, rightUpperArmRestQ: null, rightUpperArmAxes: null,
+        leftForearm: null, leftForearmRestQ: null, leftForearmAxes: null,
+        rightForearm: null, rightForearmRestQ: null, rightForearmAxes: null,
+        leftHand: null, leftHandRestQ: null, leftHandAxes: null,
+        rightHand: null, rightHandRestQ: null, rightHandAxes: null,
         ponyRoot: null, ponyRelMat: null, ponyChain: [],
         fingerChains: [],
         headWorldPos: new THREE.Vector3(0, 1.16, 0.02)
@@ -829,6 +865,7 @@
         lookPropTarget: null, lookPropEndTs: 0,
         headPitch: 0, headYaw: 0, headRoll: 0,
         bodyLean: 0, breathPhase: 0,
+        armLiftCur: 0, armInCur: 0, flushCur: 0,
         gazeHoldSign: 0, smoothRms: 0,
         smoothBands: { low: 0, mid: 0, high: 0, sibilant: 0 },
         lastCamPos: new THREE.Vector3(), camMovedUntil: 0,
@@ -836,8 +873,63 @@
       };
 
       let camAnim = null;
+      const autoDirGoalPos = new THREE.Vector3();
+      const autoDirGoalTgt = new THREE.Vector3();
+      const headProjVec = new THREE.Vector3();
+
+      function notifyAutoDirectorChange() {
+        if (typeof opts.onAutoDirectorChange === 'function') {
+          try { opts.onAutoDirectorChange(Boolean(state.autoDirector)); } catch (_) {}
+        }
+      }
+
+      function computeAutoDirectorFraming(outPos, outTgt) {
+        const headY = tiaRig.headWorldPos.y || 1.16;
+        const s = getSize();
+        const isPortrait = s.h > s.w;
+        const baseShiftX = isPortrait ? 0.04 : 0.24;
+
+        // 1. Mother Speakerphone Framing: keep Nicha + glowing smartphone on table nicely balanced
+        if (state.motherSpeaking || state.phoneRinging) {
+          outTgt.set(baseShiftX * 0.72, headY - 0.24, 0.16);
+          outPos.set(baseShiftX * 0.75 + 0.18, headY - 0.04, isPortrait ? 1.72 : 1.48);
+          return;
+        }
+        // 2. Emotional Dolly-In during Shock, Grief, Sobbing or Deep Peace
+        const isIntimate = state.emotion === 'GRIEF' || state.emotion === 'SHOCK' || state.emotion === 'PEACEFUL' || (performance.now() < state.sobPulseUntil);
+        if (isIntimate) {
+          const dollyDepth = (state.emotion === 'GRIEF' || performance.now() < state.sobPulseUntil)
+            ? (isPortrait ? 1.44 : 1.14)
+            : (isPortrait ? 1.54 : 1.24);
+          outTgt.set(baseShiftX * 0.58, headY - 0.10, 0.06);
+          outPos.set(baseShiftX * 0.62 + 0.08, headY + 0.01, dollyDepth);
+          return;
+        }
+        // 3. Establishing Eye-Level Medium Shot (CALM / NEUTRAL / LISTENING)
+        outTgt.set(baseShiftX, headY - 0.20, 0.08);
+        outPos.set(baseShiftX + 0.14, headY - 0.04, isPortrait ? 1.78 : 1.50);
+      }
+
       function setCameraPreset(preset, instant) {
-        state.camPreset = preset || 'sit';
+        const p = preset || 'sit';
+        if (p === 'auto') {
+          state.camPreset = 'auto';
+          state.autoDirector = true;
+          camAnim = null;
+          notifyAutoDirectorChange();
+          if (instant) {
+            computeAutoDirectorFraming(autoDirGoalPos, autoDirGoalTgt);
+            camera.position.copy(autoDirGoalPos);
+            controls.target.copy(autoDirGoalTgt);
+            controls.update();
+          }
+          return;
+        }
+
+        state.camPreset = p;
+        state.autoDirector = false;
+        notifyAutoDirectorChange();
+
         const headY = tiaRig.headWorldPos.y || 1.16;
         const s = getSize();
         const isPortrait = s.h > s.w;
@@ -849,12 +941,11 @@
           goalPos = new THREE.Vector3(treeWorldPos.x + 1.05, 1.24, treeWorldPos.z + (isPortrait ? 1.50 : 1.15));
         } else if (state.camPreset === 'face') {
           goalTgt = new THREE.Vector3(shiftX * 0.35, headY + 0.02, 0.05);
-          goalPos = new THREE.Vector3(shiftX * 0.35 + 0.05, headY + 0.04, 0.72);
+          goalPos = new THREE.Vector3(shiftX * 0.35 + 0.05, headY + 0.04, 0.74);
         } else if (state.camPreset === 'room') {
           goalTgt = new THREE.Vector3(-0.35, 1.02, -0.25);
           goalPos = new THREE.Vector3(1.25, 1.32, 2.35);
         } else if (state.camPreset === 'card') {
-          // Wide Bento Card framing: Nicha positioned cleanly on right-center while Bangkok window & BTS sit behind left text
           const cardShiftX = isPortrait ? 0.0 : -0.40;
           goalTgt = new THREE.Vector3(cardShiftX, headY - 0.12, 0.05);
           goalPos = new THREE.Vector3(cardShiftX + 0.08, headY - 0.02, isPortrait ? 1.56 : 1.38);
@@ -870,12 +961,26 @@
         }
       }
       apiRef.setCameraPreset = setCameraPreset;
+      apiRef.setAutoDirector = function (enabled) {
+        if (state.camPreset === 'card') return;
+        const on = Boolean(enabled);
+        state.autoDirector = on;
+        if (on) { state.camPreset = 'auto'; camAnim = null; }
+        notifyAutoDirectorChange();
+      };
+
       let userDraggingCam = false;
       const prevBreathOffset = new THREE.Vector3();
       const curBreathOffset = new THREE.Vector3();
       controls.addEventListener('start', function () {
         camAnim = null;
         userDraggingCam = true;
+        // Hybrid Manual Override: immediately yield camera control to learner on touch/drag/zoom
+        if (state.autoDirector) {
+          state.autoDirector = false;
+          if (state.camPreset === 'auto') state.camPreset = 'sit';
+          notifyAutoDirectorChange();
+        }
         camera.position.sub(prevBreathOffset);
         prevBreathOffset.set(0, 0, 0);
       });
@@ -909,6 +1014,9 @@
             morphMeshes = []; corneaMats = [];
             tiaRig.head = tiaRig.neck = tiaRig.spine = tiaRig.chest = null;
             tiaRig.leftShoulder = tiaRig.rightShoulder = tiaRig.ponyRoot = null;
+            tiaRig.leftUpperArm = tiaRig.rightUpperArm = null;
+            tiaRig.leftForearm = tiaRig.rightForearm = null;
+            tiaRig.leftHand = tiaRig.rightHand = null;
             tiaRig.ponyChain = []; tiaRig.fingerChains = [];
 
             const root = gltf.scene;
@@ -946,25 +1054,30 @@
                   phys.side = m.side; phys.depthWrite = m.depthWrite;
                 }
                 if (phys.map) { phys.map.colorSpace = THREE.SRGBColorSpace; phys.map.anisotropy = Math.min(8, maxAniso); }
-                phys.envMapIntensity = 0.78;
+                phys.envMapIntensity = 0.80;
                 if (ml.includes('hed_clr') || ml.includes('cornea') || ml.includes('eyeclear') || ml.includes('tear')) {
-                  phys.transparent = true; phys.opacity = 0.035; phys.alphaTest = 0; phys.depthWrite = false;
-                  phys.roughness = 0.02; phys.metalness = 0; phys.clearcoat = 1; corneaMats.push(phys);
+                  // Crisp Wet Corneal Layer catching dual Pixar-style studio catchlights
+                  phys.transparent = true; phys.opacity = 0.042; phys.alphaTest = 0; phys.depthWrite = false;
+                  phys.roughness = 0.015; phys.metalness = 0; phys.clearcoat = 1.0; phys.clearcoatRoughness = 0.02;
+                  phys.envMapIntensity = 1.65;
+                  corneaMats.push(phys);
                 } else if (ml.includes('hed_eye') || (ml.includes('eye') && !ml.includes('brow') && !ml.includes('lash'))) {
-                  phys.metalness = 0; phys.roughness = Math.min(0.14, phys.roughness);
+                  // Glossy living iris with crisp corneal catchlight reflections
+                  phys.metalness = 0; phys.roughness = Math.min(0.08, phys.roughness);
+                  phys.clearcoat = 0.92; phys.clearcoatRoughness = 0.03; phys.envMapIntensity = 1.38;
                 } else if (all.includes('lash') || ml.includes('hed_las')) {
                   phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.55, phys.roughness);
                   if (phys.aoMap) phys.aoMapIntensity = 0.25;
                   if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.04; phys.depthWrite = false; }
                 } else if (all.includes('hair') || all.includes('pony') || all.includes('brow') || ml.includes('hed_brw')) {
-                  phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.46, phys.roughness);
+                  phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.44, phys.roughness);
                   if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.02; phys.depthWrite = false; }
                 } else if (/(tshi|shirt|jean|shoe|tenni|sneak|coat|dress|skirt|cloth)/.test(all)) {
                   phys.side = THREE.DoubleSide; if (!phys.metalnessMap) phys.metalness = 0; phys.roughness = Math.max(0.68, phys.roughness);
                 } else if (!/(teeth|tet|tongue)/.test(all)) {
-                  attachSafeSSS(phys); phys.metalness = 0; phys.roughness = THREE.MathUtils.clamp(phys.roughness, 0.56, 0.78);
+                  attachSafeSSS(phys); phys.metalness = 0; phys.roughness = THREE.MathUtils.clamp(phys.roughness, 0.54, 0.76);
                   if (phys.aoMap) phys.aoMapIntensity = Math.min(phys.aoMapIntensity || 1.0, 0.48);
-                  phys.envMapIntensity = 0.65; phys.specularIntensity = 0.34; phys.sheen = 0.22; phys.sheenRoughness = 0.74; phys.sheenColor = new THREE.Color(0xffd9ce);
+                  phys.envMapIntensity = 0.65; phys.specularIntensity = 0.36; phys.sheen = 0.22; phys.sheenRoughness = 0.74; phys.sheenColor = new THREE.Color(0xffd9ce);
                 }
                 phys.needsUpdate = true; seenMats.set(m, phys); return phys;
               });
@@ -1002,20 +1115,27 @@
             root.position.set(-ctr.x, -box.min.y, -ctr.z);
             root.updateMatrixWorld(true);
 
-            // Full-Rig 100% Skeleton Bone Discovery
+            // Full-Rig 100% Skeleton Bone Discovery (Including Upper-Arm, Forearm & Hand)
             let pelvis = null;
             const bones = [];
+            const notHelper = function (lo) { return !/(ctrl|wgt|ik|twist|roll|end|target|ref|pole)/.test(lo); };
             root.traverse(function (o) {
               if (!o.isBone) return;
               bones.push(o);
               const lo = (o.name || '').toLowerCase();
               if (!pelvis && /^(root\.x|root[_-]?x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
               if (!tiaRig.head && /^(c_)?(def[-_.]?)?head([._-]?x|x)?$/.test(lo)) tiaRig.head = o;
-              if (!tiaRig.neck && /(^|[._-])neck([._-]?0?1|x|[._-]x)?$/i.test(lo) && !/(ctrl|wgt|ik)/.test(lo)) tiaRig.neck = o;
-              if (!tiaRig.chest && /(spine[._-]?0?[23]|chest|upperchest)/i.test(lo) && !/(ctrl|wgt|ik)/.test(lo)) tiaRig.chest = o;
-              if (!tiaRig.spine && /(spine[._-]?0?1|spine([._-]?x)?$)/i.test(lo) && !/(ctrl|wgt|ik)/.test(lo)) tiaRig.spine = o;
-              if (!tiaRig.leftShoulder && /(shoulder|clavicle)[._-]?l|l[._-]?(shoulder|clavicle)|left.*(shoulder|clavicle)/i.test(lo) && !/(ctrl|wgt|ik)/.test(lo)) tiaRig.leftShoulder = o;
-              if (!tiaRig.rightShoulder && /(shoulder|clavicle)[._-]?r|r[._-]?(shoulder|clavicle)|right.*(shoulder|clavicle)/i.test(lo) && !/(ctrl|wgt|ik)/.test(lo)) tiaRig.rightShoulder = o;
+              if (!tiaRig.neck && /(^|[._-])neck([._-]?0?1|x|[._-]x)?$/i.test(lo) && notHelper(lo)) tiaRig.neck = o;
+              if (!tiaRig.chest && /(spine[._-]?0?[23]|chest|upperchest)/i.test(lo) && notHelper(lo)) tiaRig.chest = o;
+              if (!tiaRig.spine && /(spine[._-]?0?1|spine([._-]?x)?$)/i.test(lo) && notHelper(lo)) tiaRig.spine = o;
+              if (!tiaRig.leftShoulder && /(shoulder|clavicle)[._-]?l|l[._-]?(shoulder|clavicle)|left.*(shoulder|clavicle)/i.test(lo) && notHelper(lo)) tiaRig.leftShoulder = o;
+              if (!tiaRig.rightShoulder && /(shoulder|clavicle)[._-]?r|r[._-]?(shoulder|clavicle)|right.*(shoulder|clavicle)/i.test(lo) && notHelper(lo)) tiaRig.rightShoulder = o;
+              if (!tiaRig.leftUpperArm && /(upper[._-]?arm|arm[._-]?stretch|arm)[._-]?l$|left[._-]?upper[._-]?arm|l[._-]?upper[._-]?arm/i.test(lo) && !/forearm/.test(lo) && notHelper(lo)) tiaRig.leftUpperArm = o;
+              if (!tiaRig.rightUpperArm && /(upper[._-]?arm|arm[._-]?stretch|arm)[._-]?r$|right[._-]?upper[._-]?arm|r[._-]?upper[._-]?arm/i.test(lo) && !/forearm/.test(lo) && notHelper(lo)) tiaRig.rightUpperArm = o;
+              if (!tiaRig.leftForearm && /(forearm|lower[._-]?arm)[._-]?l$|left[._-]?(forearm|lower[._-]?arm)|l[._-]?(forearm|lower[._-]?arm)/i.test(lo) && notHelper(lo)) tiaRig.leftForearm = o;
+              if (!tiaRig.rightForearm && /(forearm|lower[._-]?arm)[._-]?r$|right[._-]?(forearm|lower[._-]?arm)|r[._-]?(forearm|lower[._-]?arm)/i.test(lo) && notHelper(lo)) tiaRig.rightForearm = o;
+              if (!tiaRig.leftHand && /(^|[._-])(hand|wrist)[._-]?l$|left[._-]?(hand|wrist)|l[._-]?(hand|wrist)/i.test(lo) && notHelper(lo)) tiaRig.leftHand = o;
+              if (!tiaRig.rightHand && /(^|[._-])(hand|wrist)[._-]?r$|right[._-]?(hand|wrist)|r[._-]?(hand|wrist)/i.test(lo) && notHelper(lo)) tiaRig.rightHand = o;
               if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
             });
             if (!tiaRig.head) {
@@ -1028,19 +1148,20 @@
 
             const hipPos = new THREE.Vector3(0, 0.52, 0);
             if (pelvis) pelvis.getWorldPosition(hipPos);
+            const cacheBone = function (key) {
+              const b = tiaRig[key];
+              if (!b) return;
+              tiaRig[key + 'RestQ'] = b.quaternion.clone();
+              tiaRig[key + 'Axes'] = computeBoneLocalAxes(b);
+            };
             if (tiaRig.head) {
               tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
-              tiaRig.headRestQ = tiaRig.head.quaternion.clone();
-              tiaRig.headAxes = computeBoneLocalAxes(tiaRig.head);
+              cacheBone('head');
               if (tiaRig.ponyRoot) {
                 tiaRig.ponyRelMat = new THREE.Matrix4().multiplyMatrices(tiaRig.head.matrixWorld.clone().invert(), tiaRig.ponyRoot.matrixWorld);
               }
             }
-            if (tiaRig.neck) { tiaRig.neckRestQ = tiaRig.neck.quaternion.clone(); tiaRig.neckAxes = computeBoneLocalAxes(tiaRig.neck); }
-            if (tiaRig.spine) { tiaRig.spineRestQ = tiaRig.spine.quaternion.clone(); tiaRig.spineAxes = computeBoneLocalAxes(tiaRig.spine); }
-            if (tiaRig.chest) { tiaRig.chestRestQ = tiaRig.chest.quaternion.clone(); tiaRig.chestAxes = computeBoneLocalAxes(tiaRig.chest); }
-            if (tiaRig.leftShoulder) { tiaRig.leftShoulderRestQ = tiaRig.leftShoulder.quaternion.clone(); tiaRig.leftShoulderAxes = computeBoneLocalAxes(tiaRig.leftShoulder); }
-            if (tiaRig.rightShoulder) { tiaRig.rightShoulderRestQ = tiaRig.rightShoulder.quaternion.clone(); tiaRig.rightShoulderAxes = computeBoneLocalAxes(tiaRig.rightShoulder); }
+            ['neck', 'spine', 'chest', 'leftShoulder', 'rightShoulder', 'leftUpperArm', 'rightUpperArm', 'leftForearm', 'rightForearm', 'leftHand', 'rightHand'].forEach(cacheBone);
 
             const fPosA = new THREE.Vector3(), fPosB = new THREE.Vector3(), fDirW = new THREE.Vector3();
             const fWorldQ = new THREE.Quaternion(), worldDown = new THREE.Vector3(0, -1, 0);
@@ -1133,8 +1254,11 @@
           hasSpine: Boolean(tiaRig.spine),
           hasChest: Boolean(tiaRig.chest),
           hasShoulders: Boolean(tiaRig.leftShoulder || tiaRig.rightShoulder),
+          hasArms: Boolean(tiaRig.leftUpperArm || tiaRig.rightUpperArm || tiaRig.leftForearm || tiaRig.rightForearm),
+          hasHands: Boolean(tiaRig.leftHand || tiaRig.rightHand),
           ponyBoneCount: tiaRig.ponyChain.length,
-          fingerBoneCount: tiaRig.fingerChains.length
+          fingerBoneCount: tiaRig.fingerChains.length,
+          autoDirector: Boolean(state.autoDirector)
         };
       };
 
@@ -1221,15 +1345,15 @@
         // 1. Update Room, 24-Hour Bangkok Sky/Lighting, BTS Trains & Victory Monument Traffic
         if (envRig && envRig.update) envRig.update(dt, t, state.timeOverrideHour);
 
-        // Update Volumetric Dust Motes color & opacity to match real-time 24h sunlight / lamp warmth
+        const sunPower = THREE.MathUtils.clamp((sunLight.intensity - 0.26) / 1.50, 0, 1);
+        eyeKeyLight.intensity = 0.26 + (1.0 - sunPower) * 0.22;
         if (dustMotes && dustMotes.visible) {
           dustMotesUniforms.uTime.value = t;
-          const sunPower = THREE.MathUtils.clamp((sunLight.intensity - 0.26) / 1.50, 0, 1);
           dustMotesUniforms.uOpacity.value = 0.24 + sunPower * 0.34;
           dustMotesUniforms.uColor.value.setHex(0xffd699).lerp(new THREE.Color(0xfff5e0), sunPower);
         }
 
-        // 2. Update Nicha Full-Rig 100% + Level 4 Soft-Aperture Lip-Sync
+        // 2. Update Nicha Full-Rig 100% + Level 4 Soft-Aperture Lip-Sync + Crying Flush
         if (activeRoot) {
           if (activeMixer && activeClip) activeMixer.update(dt);
 
@@ -1286,6 +1410,12 @@
 
           const griefPower = (state.emotion === 'GRIEF' ? priI : 0) + (state.secondaryEmotion === 'GRIEF' ? secI : 0);
           const sobBurst = (performance.now() < state.sobPulseUntil) ? 1.0 : 0.0;
+
+          // Smooth Emotional Crying Flush (subtle warm rosy blush in SSS skin shader)
+          const flushGoal = THREE.MathUtils.clamp(blendScalar('flush', 0.0) + sobBurst * 0.28, 0, 1.0);
+          sim.flushCur += (flushGoal - sim.flushCur) * (1 - Math.exp(-dt * 1.8));
+          sssUniforms.uFlushAmount.value = sim.flushCur;
+
           let griefSobPitch = 0;
           if (griefPower > 0.25 || sobBurst > 0) {
             const gClamp = Math.min(1.0, Math.max(griefPower, sobBurst * 0.85));
@@ -1302,7 +1432,7 @@
 
           target['Pupil.close'] = THREE.MathUtils.clamp(blendScalar('pupilClose', 0.20), 0.02, 0.55);
           if (corneaMats.length) {
-            const targetOp = 0.032 + THREE.MathUtils.clamp(blendScalar('tearWet', 0.10), 0.02, 1.0) * 0.058;
+            const targetOp = 0.038 + THREE.MathUtils.clamp(blendScalar('tearWet', 0.10), 0.02, 1.0) * 0.064;
             corneaMats.forEach(function (m) { m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4); });
           }
 
@@ -1489,7 +1619,6 @@
               speakEnergy = openAmt * 0.65;
             }
 
-            // Soft 4-Band Formant Coloration (Disabled during bilabial lock)
             if (!bilabialLock && bandsFresh && rmsGate > 0.08) {
               target.mouthPucker = Math.max(target.mouthPucker || 0, Math.min(0.32, sim.smoothBands.low * 0.36 * rmsGate));
               target.mouthFunnel = Math.max(target.mouthFunnel || 0, Math.min(0.28, sim.smoothBands.low * 0.28 * rmsGate));
@@ -1500,7 +1629,6 @@
               }
             }
 
-            // Co-articulation guard: attenuate conflicting emotion lip pulls while speaking
             if (speakEnergy > 0.03) {
               const duck = 1.0 - Math.min(0.78, speakEnergy * 1.10);
               ['mouthFrownLeft', 'mouthFrownRight', 'mouthShrugLower', 'mouthShrugUpper',
@@ -1510,7 +1638,6 @@
               });
             }
 
-            // Combined Mouth Aperture Limiter (Prevents scary wide-open mouth on loud Thai vowels!)
             const openVisSum = (target['vrc.v_aa'] || 0) + (target['vrc.v_oh'] || 0) * 0.85 + (target['vrc.v_ee'] || 0) * 0.5;
             const jawNow = target.jawOpen || 0;
             const totalAperture = openVisSum + jawNow * 1.4;
@@ -1523,7 +1650,6 @@
             }
             if (target.jawOpen !== undefined) target.jawOpen = Math.min(0.15, target.jawOpen);
           } else if (state.motherSpeaking) {
-            // Keep Nicha's mouth softly closed while Mom talks on speakerphone
             target.jawOpen = 0;
             target.mouthClose = Math.max(target.mouthClose || 0, 0.22);
           }
@@ -1543,15 +1669,14 @@
             }
           }
 
-          // 4. Full-Rig Upper-Body Breathing, Sob Heave, Proxemics Lean & Neck/Head/Ponytail
+          // 4. Full-Rig Upper-Body Breathing, Sob Heave, Arm/Hand Acting & Neck/Head/Ponytail
           const loadMul = 1.0 + THREE.MathUtils.clamp(state.cognitiveLoad, 0, 1) * 0.65;
           const breathRate = blendScalar('breathRate', 1.0) * loadMul;
           sim.breathPhase += dt * breathRate * 1.45;
           const breathWave = Math.sin(sim.breathPhase);
           const sobHeave = sobBurst > 0 ? Math.abs(Math.sin(t * 7.2)) * 0.045 : 0;
 
-          // Proxemics: lean slightly forward when Trust is high, pull slightly back when Trust is low
-          const goalLean = THREE.MathUtils.clamp((state.trust - 45) / 55, -1, 1) * 0.055;
+          const goalLean = THREE.MathUtils.clamp((state.trust - 45) / 55, -1, 1) * 0.055 + ((state.motherSpeaking || state.phoneRinging) ? 0.025 : 0);
           sim.bodyLean += (goalLean - sim.bodyLean) * (1 - Math.exp(-dt * 2.4));
 
           if (tiaRig.spine && tiaRig.spineRestQ && tiaRig.spineAxes) {
@@ -1566,13 +1691,58 @@
           }
           if (tiaRig.leftShoulder && tiaRig.leftShoulderRestQ && tiaRig.leftShoulderAxes) {
             tiaRig.leftShoulder.quaternion.copy(tiaRig.leftShoulderRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.leftShoulderAxes.fwd, -(breathWave * 0.014 + sobHeave * 1.2));
+            tmpQ.setFromAxisAngle(tiaRig.leftShoulderAxes.fwd, -(breathWave * 0.015 + sobHeave * 1.25));
             tiaRig.leftShoulder.quaternion.premultiply(tmpQ);
           }
           if (tiaRig.rightShoulder && tiaRig.rightShoulderRestQ && tiaRig.rightShoulderAxes) {
             tiaRig.rightShoulder.quaternion.copy(tiaRig.rightShoulderRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.rightShoulderAxes.fwd, (breathWave * 0.014 + sobHeave * 1.2));
+            tmpQ.setFromAxisAngle(tiaRig.rightShoulderAxes.fwd, (breathWave * 0.015 + sobHeave * 1.25));
             tiaRig.rightShoulder.quaternion.premultiply(tmpQ);
+          }
+
+          // Subtle Anatomically Clamped Arm, Forearm & Wrist Procedural Acting (Zero leg/table clipping)
+          const armLiftGoal = blendScalar('armLift', 0.0) + (nichaSpeakingNow ? speakEnergy * 0.032 : 0) + (sobBurst > 0 ? 0.028 : 0);
+          const armInGoal = blendScalar('armIn', 0.0) + (sobBurst > 0 ? 0.030 : 0);
+          const armLerp = 1 - Math.exp(-dt * 3.6);
+          sim.armLiftCur += (armLiftGoal - sim.armLiftCur) * armLerp;
+          sim.armInCur += (armInGoal - sim.armInCur) * armLerp;
+          const armSpeakPulse = nichaSpeakingNow ? Math.sin(t * 3.8) * 0.024 * speakEnergy : Math.sin(t * 0.9) * 0.008;
+          const phoneOrient = (state.motherSpeaking || state.phoneRinging) ? 0.035 : 0.0;
+
+          if (tiaRig.leftUpperArm && tiaRig.leftUpperArmRestQ && tiaRig.leftUpperArmAxes) {
+            tiaRig.leftUpperArm.quaternion.copy(tiaRig.leftUpperArmRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.leftUpperArmAxes.right, -(sim.armLiftCur * 0.55 + armSpeakPulse * 0.5));
+            tiaRig.leftUpperArm.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.leftUpperArmAxes.fwd, -(sim.armInCur * 0.65));
+            tiaRig.leftUpperArm.quaternion.premultiply(tmpQ);
+          }
+          if (tiaRig.rightUpperArm && tiaRig.rightUpperArmRestQ && tiaRig.rightUpperArmAxes) {
+            tiaRig.rightUpperArm.quaternion.copy(tiaRig.rightUpperArmRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.rightUpperArmAxes.right, -(sim.armLiftCur * 0.55 - armSpeakPulse * 0.4 + phoneOrient));
+            tiaRig.rightUpperArm.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.rightUpperArmAxes.fwd, (sim.armInCur * 0.65));
+            tiaRig.rightUpperArm.quaternion.premultiply(tmpQ);
+          }
+          if (tiaRig.leftForearm && tiaRig.leftForearmRestQ && tiaRig.leftForearmAxes) {
+            tiaRig.leftForearm.quaternion.copy(tiaRig.leftForearmRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.leftForearmAxes.right, -(sim.armLiftCur * 0.72 + armSpeakPulse));
+            tiaRig.leftForearm.quaternion.premultiply(tmpQ);
+          }
+          if (tiaRig.rightForearm && tiaRig.rightForearmRestQ && tiaRig.rightForearmAxes) {
+            tiaRig.rightForearm.quaternion.copy(tiaRig.rightForearmRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.rightForearmAxes.right, -(sim.armLiftCur * 0.72 - armSpeakPulse * 0.8 + phoneOrient * 1.1));
+            tiaRig.rightForearm.quaternion.premultiply(tmpQ);
+          }
+          const wristTremor = (griefPower > 0.35 || sobBurst > 0) ? Math.sin(t * 16.5) * 0.012 : 0;
+          if (tiaRig.leftHand && tiaRig.leftHandRestQ && tiaRig.leftHandAxes) {
+            tiaRig.leftHand.quaternion.copy(tiaRig.leftHandRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.leftHandAxes.right, -(armSpeakPulse * 1.4 + wristTremor));
+            tiaRig.leftHand.quaternion.premultiply(tmpQ);
+          }
+          if (tiaRig.rightHand && tiaRig.rightHandRestQ && tiaRig.rightHandAxes) {
+            tiaRig.rightHand.quaternion.copy(tiaRig.rightHandRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.rightHandAxes.right, (armSpeakPulse * 1.2 + wristTremor));
+            tiaRig.rightHand.quaternion.premultiply(tmpQ);
           }
 
           if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
@@ -1604,7 +1774,6 @@
             sim.headYaw += (gY - sim.headYaw) * hlr;
             sim.headRoll += (gR - sim.headRoll) * hlr;
 
-            // Natural Neck Sharing (32% neck / 68% head)
             let headShare = 1.0;
             if (tiaRig.neck && tiaRig.neckRestQ && tiaRig.neckAxes) {
               headShare = 0.68;
@@ -1661,9 +1830,15 @@
           }
         }
 
-        // Remove previous frame's millimeter camera breathing before OrbitControls update
+        // 5. Hybrid Auto-Director Camera + Manual Override + Cinema Camera Breathing
         camera.position.sub(prevBreathOffset);
-        if (camAnim) {
+        if (state.autoDirector && !userDraggingCam && !camAnim) {
+          computeAutoDirectorFraming(autoDirGoalPos, autoDirGoalTgt);
+          // Slow cinematic dolly glide (never jarring or dizzying)
+          const dirLerp = 1 - Math.exp(-dt * 1.15);
+          camera.position.lerp(autoDirGoalPos, dirLerp);
+          controls.target.lerp(autoDirGoalTgt, dirLerp);
+        } else if (camAnim) {
           const lr = 1 - Math.exp(-dt * 8.0);
           camera.position.lerp(camAnim.goalPos, lr);
           controls.target.lerp(camAnim.goalTgt, lr);
@@ -1671,7 +1846,6 @@
         }
         controls.update();
 
-        // Subtle Cinema Camera Breathing (paused cleanly during manual orbit/zoom)
         if (!userDraggingCam && !camAnim) {
           curBreathOffset.set(
             Math.sin(t * 0.42) * 0.0048 + Math.cos(t * 0.27) * 0.0022,
@@ -1687,8 +1861,18 @@
         tmpSun.copy(sunLight.position).normalize().transformDirection(camera.matrixWorldInverse);
         sssUniforms.uSssLightDir.value.copy(tmpSun);
 
-        if (cinemaPass && cinemaPass.uniforms && cinemaPass.uniforms.uTime) {
+        // Dynamic 50mm Cinema Lens Focus Center (tracks Nicha's eyes & softens background as camera dollies in!)
+        if (cinemaPass && cinemaPass.uniforms) {
           cinemaPass.uniforms.uTime.value = t;
+          if (state.effectiveGpuQuality === 'ultra') {
+            const camDist = camera.position.distanceTo(tiaRig.headWorldPos);
+            const closeness = THREE.MathUtils.clamp((1.75 - camDist) / 0.95, 0.0, 1.0);
+            cinemaPass.uniforms.uLensSoft.value = 0.78 + closeness * 0.44;
+            headProjVec.copy(tiaRig.headWorldPos).project(camera);
+            const fx = THREE.MathUtils.clamp(headProjVec.x * 0.5 + 0.5, 0.25, 0.75);
+            const fy = THREE.MathUtils.clamp(headProjVec.y * 0.5 + 0.5, 0.28, 0.76);
+            cinemaPass.uniforms.uFocusCenter.value.set(fx, fy);
+          }
         }
 
         if (useComposer && composer && state.effectiveGpuQuality === 'ultra') {
@@ -1819,6 +2003,8 @@
         state.speaking = true;
       },
       setCameraPreset: function (preset) { state.camPreset = preset || 'sit'; if (apiRef.setCameraPreset) apiRef.setCameraPreset(state.camPreset, false); },
+      setAutoDirector: function (enabled) { if (apiRef.setAutoDirector) apiRef.setAutoDirector(enabled); },
+      isAutoDirectorActive: function () { return Boolean(state.autoDirector); },
       setGpuQuality: function (mode) { state.gpuMode = normalizeGpuMode(mode); if (apiRef.setGpuQuality) apiRef.setGpuQuality(state.gpuMode); },
       setTheme: function (isDark) { state.isDark = Boolean(isDark); if (apiRef.setTheme) apiRef.setTheme(state.isDark); },
       setTimeOfDay: function (hourOrNull) { state.timeOverrideHour = (typeof hourOrNull === 'number' && Number.isFinite(hourOrNull)) ? hourOrNull : null; if (apiRef.setTimeOfDay) apiRef.setTimeOfDay(state.timeOverrideHour); },
@@ -1846,7 +2032,7 @@
     version: ENGINE_VERSION,
     copyrightTH: COPYRIGHT_NOTICE_TH,
     copyrightEN: COPYRIGHT_NOTICE_EN,
-    mode: 'rajavithi-ae-victory-monument-cinematic-archviz-level4-24h-modular',
+    mode: 'rajavithi-ae-victory-monument-100pct-cinematic-movie-engine',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
   };
