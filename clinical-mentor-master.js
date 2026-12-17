@@ -26,7 +26,7 @@
   global.__RJ_AI_MASTER_SLIME_V273 = true;
   global.__RJ_AI_MASTER_SLIME_V272 = true; // Compatible with index.html watchdog
 
-  var VERSION = '2027.275-water-slime-frameless-ambient-mic';
+  var VERSION = '2027.307-water-slime-suppress-en-legacy';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var POS_STORAGE_KEY = 'rjcloud_slime_pos_v1';
   var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -494,18 +494,18 @@
       legacySelectors.forEach(function (sel) {
         document.querySelectorAll(sel).forEach(function (el) {
           if (el && el.id !== 'rjmFab' && !el.closest('#rjmLiquidChat')) {
-            el.style.setProperty('display', 'none', 'important');
-          }
-        });
-      });
-
-      // Catch legacy floating blue pill rendered by learning-core.js via visible text
+      // Catch legacy floating blue pill rendered by learning-core.js via visible text (Both TH & EN)
       document.querySelectorAll('body > button, body > div > button, body > div').forEach(function (el) {
         if (!el || el.id === 'rjmFab' || el.id === 'rjmWhisper' || el.id === 'rjmLiquidChat' || el.id === 'rjmEdgeAura' || el.id === 'rjmMiniToast' || el.id === 'appRoot') return;
         if (el.closest && (el.closest('#appRoot') || el.closest('#rjmLiquidChat'))) return;
         var txt = String(el.textContent || '').trim();
-        if (txt.length > 0 && txt.length < 48 && /(พี่เลี้ยง\s*&\s*ถาม\s*AI|พี่เลี้ยงนำทาง\s*&\s*ถาม\s*AI)/i.test(txt)) {
+        if (
+          txt.length > 0 &&
+          txt.length < 64 &&
+          /(พี่เลี้ยง\s*&\s*ถาม\s*AI|พี่เลี้ยงนำทาง\s*&\s*ถาม\s*AI|Mentor\s*&\s*Ask\s*AI|Guide\s*&\s*Ask\s*AI|AI\s*Mentor\s*Guide)/i.test(txt)
+        ) {
           el.style.setProperty('display', 'none', 'important');
+          el.setAttribute('aria-hidden', 'true');
         }
       });
     } catch (_) {}
@@ -2200,6 +2200,9 @@
 
     global.addEventListener('rjcloud:lang-change', function (ev) {
       if (ev && ev.detail && ev.detail.lang) setLang(ev.detail.lang);
+      suppressLegacyMentorWidgets();
+      setTimeout(suppressLegacyMentorWidgets, 180);
+      setTimeout(suppressLegacyMentorWidgets, 650);
     });
     global.addEventListener('rjcloud:anatomy-context', function (ev) {
       state.anatomyCtx = (ev && ev.detail) || null;
