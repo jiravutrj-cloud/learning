@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (Khun Nicha & Mother Malee)
-  File   : aiskilllab.html (v2027.314 • Fixed HUD Syntax + Context Suggestions + SPIKES HUD)
+  File   : aiskilllab.html (v2027.320 • 100% Cinematic Movie Integration + Hybrid Auto-Director + Room Soundscape)
   Features:
     1. Ocean-Blue Apple Dynamic Island on the right side near the consultation door
        (Phases: Name/Processing -> Audio Wave -> Expanded Message -> Collapses to Name)
@@ -31,7 +31,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027314';
+      window.__RJ_UI_VER = '2027320';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -615,6 +615,7 @@
       ];
 
       var CAM_PRESETS = [
+        { id: 'auto', icon: '🎬', label: 'อัตโนมัติ' },
         { id: 'sit',  icon: '🪑', label: 'เต็มตัว' },
         { id: 'face', icon: '👤', label: 'ระยะใกล้' },
         { id: 'room', icon: '🏙️', label: 'มุมกว้าง' }
@@ -647,6 +648,8 @@
         emotion: 'GRIEF',
         timeIdx: 0,
         camIdx: 0,
+        autoDirectorActive: true,
+        roomAmbienceOn: true,
         history: [],
         usedQuickPrompts: [],
         inputDraft: '',
@@ -691,6 +694,140 @@
       var lipRafId = 0;
       var prosodyTracker = null;
       var fallbackCanvasMounted = false;
+
+      // ======================================================================
+      // CINEMATIC SOUND DESIGN (SECRET #7): 0 KB ROOM TONE + SMARTPHONE CHIME
+      // ======================================================================
+      var cinemaAudioCtx = null;
+      var roomAmbGain = null;
+      var roomAmbNoise = null;
+      var roomAmbHum = null;
+      var roomAmbActive = false;
+      var ringChimeTimer = null;
+
+      function ensureCinemaAudioCtx() {
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!cinemaAudioCtx) cinemaAudioCtx = new AC();
+          if (cinemaAudioCtx.state === 'suspended') cinemaAudioCtx.resume().catch(function () {});
+          return cinemaAudioCtx;
+        } catch (_) { return null; }
+      }
+
+      function startCinemaRoomTone() {
+        if (window.__RJ_EMBED_CARD || !state.roomAmbienceOn || roomAmbActive) return;
+        try {
+          var ctx = ensureCinemaAudioCtx();
+          if (!ctx) return;
+          // 2-second warm brown-noise buffer filtered down to quiet ICU lounge AC hush
+          var bufLen = ctx.sampleRate * 2;
+          var noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          var out = noiseBuf.getChannelData(0);
+          var lastOut = 0;
+          for (var i = 0; i < bufLen; i++) {
+            var white = Math.random() * 2 - 1;
+            out[i] = (lastOut + 0.02 * white) / 1.02;
+            lastOut = out[i];
+            out[i] *= 2.4;
+          }
+          var noiseSrc = ctx.createBufferSource();
+          noiseSrc.buffer = noiseBuf;
+          noiseSrc.loop = true;
+
+          var lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 210;
+
+          var humOsc = ctx.createOscillator();
+          humOsc.type = 'sine';
+          humOsc.frequency.value = 58;
+          var humGain = ctx.createGain();
+          humGain.gain.value = 0.0028;
+
+          var masterGain = ctx.createGain();
+          masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+          masterGain.gain.linearRampToValueAtTime(state.micListening ? 0.003 : 0.018, ctx.currentTime + 1.2);
+
+          noiseSrc.connect(lp);
+          lp.connect(masterGain);
+          humOsc.connect(humGain);
+          humGain.connect(masterGain);
+          masterGain.connect(ctx.destination);
+
+          noiseSrc.start();
+          humOsc.start();
+          roomAmbNoise = noiseSrc;
+          roomAmbHum = humOsc;
+          roomAmbGain = masterGain;
+          roomAmbActive = true;
+        } catch (_) {}
+      }
+
+      function duckCinemaRoomTone(isDucked) {
+        if (!roomAmbActive || !roomAmbGain || !cinemaAudioCtx) return;
+        try {
+          var target = isDucked ? 0.0025 : 0.018;
+          roomAmbGain.gain.cancelScheduledValues(cinemaAudioCtx.currentTime);
+          roomAmbGain.gain.linearRampToValueAtTime(target, cinemaAudioCtx.currentTime + 0.25);
+        } catch (_) {}
+      }
+
+      function stopCinemaRoomTone() {
+        roomAmbActive = false;
+        try {
+          if (roomAmbGain && cinemaAudioCtx) {
+            roomAmbGain.gain.cancelScheduledValues(cinemaAudioCtx.currentTime);
+            roomAmbGain.gain.linearRampToValueAtTime(0.0001, cinemaAudioCtx.currentTime + 0.25);
+          }
+          var nRef = roomAmbNoise, hRef = roomAmbHum;
+          roomAmbNoise = null; roomAmbHum = null; roomAmbGain = null;
+          setTimeout(function () {
+            try { if (nRef) nRef.stop(); } catch (_) {}
+            try { if (hRef) hRef.stop(); } catch (_) {}
+          }, 280);
+        } catch (_) {}
+      }
+
+      function playOneSmartphoneRingBurst() {
+        if (window.__RJ_EMBED_CARD) return;
+        try {
+          var ctx = ensureCinemaAudioCtx();
+          if (!ctx) return;
+          var t0 = ctx.currentTime + 0.02;
+          var notes = [659.25, 880.0, 783.99, 1046.5];
+          for (var i = 0; i < notes.length; i++) {
+            var osc = ctx.createOscillator();
+            var g = ctx.createGain();
+            var st = t0 + i * 0.14;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(notes[i], st);
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.linearRampToValueAtTime(0.032, st + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + 0.24);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(st);
+            osc.stop(st + 0.26);
+          }
+        } catch (_) {}
+      }
+
+      function stopPhoneRingtone() {
+        if (ringChimeTimer) { clearInterval(ringChimeTimer); ringChimeTimer = null; }
+      }
+
+      function startPhoneRingtone() {
+        stopPhoneRingtone();
+        playOneSmartphoneRingBurst();
+        ringChimeTimer = setInterval(function () {
+          if (state.view !== 'room' || state.motherCallState !== 'ringing') {
+            stopPhoneRingtone();
+            return;
+          }
+          playOneSmartphoneRingBurst();
+        }, 2400);
+      }
 
       // Draggable HUD Panel Positions (Persisted & Viewport-Clamped)
       var HUD_POS_STORAGE_KEY = 'rjcloud_skilllab_hud_pos_v1';
@@ -1215,6 +1352,7 @@
         }
         state.micListening = false;
         state.handsFreeLiveText = '';
+        duckCinemaRoomTone(false);
       }
 
       async function speakTurnSequence(clips) {
@@ -1234,8 +1372,33 @@
 
           if (state.fxController) {
             try {
-              if (typeof state.fxController.setEmotion === 'function') state.fxController.setEmotion(clip.emotion || state.emotion || 'GRIEF');
+              if (typeof state.fxController.setThinking === 'function') state.fxController.setThinking(false);
               if (typeof state.fxController.setActiveSpeaker === 'function') state.fxController.setActiveSpeaker(spk);
+              if (spk === 'nicha') {
+                if (typeof state.fxController.setAffectiveState === 'function') {
+                  state.fxController.setAffectiveState({
+                    emotion: clip.emotion || state.emotion || 'GRIEF',
+                    secondaryEmotion: clip.secondaryEmotion || null,
+                    intensity: typeof clip.intensity === 'number' ? clip.intensity : 0.94,
+                    gazeMode: clip.gazeMode || 'auto',
+                    headGesture: clip.headGesture || 'none',
+                    emotionBeats: Array.isArray(clip.emotionBeats) ? clip.emotionBeats : []
+                  });
+                } else if (typeof state.fxController.setEmotion === 'function') {
+                  state.fxController.setEmotion(clip.emotion || state.emotion || 'GRIEF');
+                }
+                if (typeof state.fxController.triggerSob === 'function' && (clip.emotion === 'GRIEF' || /(ฮึก|สะอื้น|ร้องไห้|น้ำตา|sob|cry|tears)/i.test(clip.text || ''))) {
+                  state.fxController.triggerSob(1.65);
+                }
+                if (typeof state.fxController.lookAtProp === 'function') {
+                  var combinedHint = (clip.cue || '') + ' ' + (clip.text || '');
+                  if (/(ทิชชู่|ซับน้ำตา|ปาดน้ำตา|tissue|wipe)/i.test(combinedHint)) {
+                    state.fxController.lookAtProp('tissue');
+                  } else if (/(โทรศัพท์|สายเข้า|คุณแม่|phone|mother|mom)/i.test(combinedHint)) {
+                    state.fxController.lookAtProp('phone');
+                  }
+                }
+              }
             } catch (_) {}
           }
 
@@ -1339,6 +1502,7 @@
           handsFreeRetryCount = 0;
           state.micListening = true;
           state.handsFreeLiveText = '';
+          duckCinemaRoomTone(true);
           if (state.fxController && typeof state.fxController.setListening === 'function') {
             try { state.fxController.setListening(true); } catch (_) {}
           }
@@ -1400,6 +1564,7 @@
           }
           state.micListening = false;
           state.handsFreeLiveText = '';
+          duckCinemaRoomTone(false);
           if (state.fxController && typeof state.fxController.setListening === 'function') {
             try { state.fxController.setListening(false); } catch (_) {}
           }
@@ -1593,7 +1758,17 @@
               lang: state.lang,
               initialEmotion: window.__RJ_EMBED_CARD ? 'CALM' : state.emotion,
               initialCam: window.__RJ_EMBED_CARD ? (window.__RJ_EMBED_CAM || 'card') : CAM_PRESETS[state.camIdx].id,
+              autoDirector: !window.__RJ_EMBED_CARD && CAM_PRESETS[state.camIdx].id === 'auto',
               gpuQuality: window.__RJ_EMBED_CARD ? 'high' : 'auto',
+              onAutoDirectorChange: function (isAuto) {
+                state.autoDirectorActive = Boolean(isAuto);
+                if (isAuto) {
+                  state.camIdx = 0;
+                } else if (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id === 'auto') {
+                  state.camIdx = 1;
+                }
+                if (state.view === 'room' && !window.__RJ_EMBED_CARD) renderRoomTopHud();
+              },
               onModelLoaded: function (ok) {
                 if (state.fxController && window.__RJ_EMBED_CARD) {
                   try { state.fxController.setEmotion('CALM'); } catch (_) {}
@@ -1644,6 +1819,11 @@
         var isEn = state.lang === 'en';
         var cm = getCultureMeta();
         state.motherCallState = 'ringing';
+        startPhoneRingtone();
+        if (state.fxController) {
+          try { if (typeof state.fxController.setPhoneRinging === 'function') state.fxController.setPhoneRinging(true); } catch (_) {}
+          try { if (typeof state.fxController.lookAtProp === 'function') state.fxController.lookAtProp('phone'); } catch (_) {}
+        }
         renderMotherCallBanner();
         showToast(isEn ? ('📞 Incoming call from ' + cm.momEN) : ('📞 สายเรียกเข้าจาก ' + cm.momTH));
       }
@@ -1655,9 +1835,15 @@
         var cm = getCultureMeta();
         var cp = (C && typeof C.getCulturalProfile === 'function') ? C.getCulturalProfile(state.cultureId) : null;
 
+        stopPhoneRingtone();
         state.motherCallState = 'active';
         if (state.brain8State) state.brain8State.motherAutoCallDone = true;
         state.busy = true;
+        if (state.fxController) {
+          try { if (typeof state.fxController.setPhoneRinging === 'function') state.fxController.setPhoneRinging(false); } catch (_) {}
+          try { if (typeof state.fxController.setThinking === 'function') state.fxController.setThinking(true); } catch (_) {}
+          try { if (typeof state.fxController.lookAtProp === 'function') state.fxController.lookAtProp('phone'); } catch (_) {}
+        }
         setDialogueIslandState({
           phase: 'processing',
           speaker: 'mother',
@@ -1697,6 +1883,9 @@
         state.history.push({ role: 'model', speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momFollow, motherThought: (cont && cont.motherThought) || '' });
 
         state.busy = false;
+        if (state.fxController && typeof state.fxController.setThinking === 'function') {
+          try { state.fxController.setThinking(false); } catch (_) {}
+        }
         renderRoomDock();
         speakTurnSequence([
           { speaker: 'mother', speakerLabel: isEn ? cm.momEN : cm.momTH, text: momOpening },
@@ -1720,6 +1909,9 @@
         state.history.push({ role: 'user', speaker: 'clinician', speakerLabel: isEn ? 'You' : 'ผู้เรียน', text: text, step: state.step });
         state.inputDraft = '';
         state.busy = true;
+        if (state.fxController && typeof state.fxController.setThinking === 'function') {
+          try { state.fxController.setThinking(true); } catch (_) {}
+        }
 
         // Phase 1: Show learner utterance briefly, then switch Dynamic Island to Processing (Name pill)
         setDialogueIslandState({
@@ -1827,6 +2019,10 @@
           cue: aiParsed.cue || '',
           thoughts: nichaThoughts,
           emotion: state.emotion,
+          secondaryEmotion: aiParsed.secondaryEmotion || null,
+          intensity: typeof aiParsed.intensity === 'number' ? aiParsed.intensity : 0.94,
+          gazeMode: aiParsed.gazeMode || 'auto',
+          headGesture: aiParsed.headGesture || 'none',
           emotionBeats: aiParsed.emotionBeats || []
         }];
 
@@ -1851,7 +2047,12 @@
         }
 
         if (state.fxController) {
+          var cogLoadNow = (state.dualState && state.dualState.cognitiveTunnelingActive)
+            ? 0.88
+            : (state.emotion === 'SHOCK' ? 0.84 : (state.emotion === 'ANGRY' ? 0.78 : (state.emotion === 'GRIEF' ? 0.56 : (state.emotion === 'CALM' || state.emotion === 'PEACEFUL' ? 0.22 : 0.40))));
+          try { if (typeof state.fxController.setThinking === 'function') state.fxController.setThinking(false); } catch (_) {}
           try { if (typeof state.fxController.setTrust === 'function') state.fxController.setTrust(state.trust); } catch (_) {}
+          try { if (typeof state.fxController.setCognitiveLoad === 'function') state.fxController.setCognitiveLoad(cogLoadNow); } catch (_) {}
         }
 
         state.busy = false;
@@ -1863,8 +2064,14 @@
 
       async function finishAndGradeSession() {
         stopAllVoices();
+        stopPhoneRingtone();
+        stopCinemaRoomTone();
         stopRoomMicInternal(true);
         clearIslandTimers();
+        if (state.fxController) {
+          try { if (typeof state.fxController.setPhoneRinging === 'function') state.fxController.setPhoneRinging(false); } catch (_) {}
+          try { if (typeof state.fxController.setThinking === 'function') state.fxController.setThinking(false); } catch (_) {}
+        }
         state.gradingBusy = true;
         state.view = 'debrief';
         renderActiveView();
@@ -1965,6 +2172,7 @@
           finished = true;
           cancelAnimationFrame(prepRafId);
           ov.classList.add('hidden');
+          if (state.roomAmbienceOn) startCinemaRoomTone();
           startOpeningTurn();
         }
         ov.querySelector('#btnSkipPrep').addEventListener('click', finishPrep);
@@ -2120,7 +2328,8 @@
         rightEl.innerHTML =
           '<span class="hud-drag-handle" title="' + (isEn ? 'Drag to move (double-click to reset)' : 'ลากเพื่อย้าย (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
           '<button id="btnRoomTime" type="button" class="vision-hud-btn">' + tp.icon + ' ' + esc(tp.label) + '</button>' +
-          '<button id="btnRoomCam" type="button" class="vision-hud-btn">' + cp.icon + ' ' + esc(cp.label) + '</button>' +
+          '<button id="btnRoomCam" type="button" class="vision-hud-btn ' + (cp.id === 'auto' ? 'is-active' : '') + '" title="' + (isEn ? 'Switch Camera Mode (Auto-Director / Manual)' : 'สลับมุมกล้อง (ผู้กำกับอัตโนมัติ / เต็มตัว / ระยะใกล้ / มุมกว้าง)') + '">' + cp.icon + ' ' + esc(cp.label) + '</button>' +
+          '<button id="btnRoomAmbience" type="button" class="vision-hud-btn ' + (state.roomAmbienceOn ? 'is-active' : '') + '" title="' + (isEn ? 'Toggle Room Soundscape' : 'เปิด/ปิดเสียงบรรยากาศห้องภาพยนตร์') + '">' + (state.roomAmbienceOn ? '🌬️' : '🔇') + '</button>' +
           '<button id="btnRoomMom" type="button" class="vision-hud-btn ' + (state.motherCallState === 'active' ? 'is-active' : '') + '">📞 ' + (state.motherCallState === 'active' ? (isEn ? 'Mom Live' : 'คุณแม่อยู่ในสาย') : (isEn ? 'Mother Call' : 'สายคุณแม่')) + '</button>' +
           '<button id="btnRoomSilence" type="button" class="vision-hud-btn">🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
           '<button id="btnResetHudLayout" type="button" class="vision-hud-btn ' + (anyMoved ? '' : 'hidden') + '" title="' + (isEn ? 'Reset HUD Layout' : 'จัดวางกรอบกลับตำแหน่งเดิม') + '">⊞</button>' +
@@ -2128,8 +2337,13 @@
 
         leftEl.querySelector('#btnRoomExit').addEventListener('click', function () {
           stopAllVoices();
+          stopPhoneRingtone();
+          stopCinemaRoomTone();
           stopRoomMicInternal(true);
           clearIslandTimers();
+          if (state.fxController && typeof state.fxController.setPhoneRinging === 'function') {
+            try { state.fxController.setPhoneRinging(false); } catch (_) {}
+          }
           state.view = 'briefing';
           renderActiveView();
         });
@@ -2146,8 +2360,21 @@
         rightEl.querySelector('#btnRoomCam').addEventListener('click', function () {
           state.camIdx = (state.camIdx + 1) % CAM_PRESETS.length;
           var nextCp = CAM_PRESETS[state.camIdx];
+          state.autoDirectorActive = (nextCp.id === 'auto');
           if (state.fxController && typeof state.fxController.setCameraPreset === 'function') {
             try { state.fxController.setCameraPreset(nextCp.id); } catch (_) {}
+          }
+          renderRoomTopHud();
+        });
+
+        rightEl.querySelector('#btnRoomAmbience').addEventListener('click', function () {
+          state.roomAmbienceOn = !state.roomAmbienceOn;
+          if (state.roomAmbienceOn) {
+            startCinemaRoomTone();
+            showToast(isEn ? '🌬️ Cinema room ambience ON' : '🌬️ เปิดเสียงบรรยากาศห้องรับรองแล้วค่ะ');
+          } else {
+            stopCinemaRoomTone();
+            showToast(isEn ? '🔇 Room ambience muted' : '🔇 ปิดเสียงบรรยากาศห้องแล้วค่ะ');
           }
           renderRoomTopHud();
         });
@@ -2163,8 +2390,15 @@
           state.trust = Math.min(100, state.trust + 4);
           state.emotion = 'CALM';
           if (state.fxController) {
-            try { if (typeof state.fxController.setEmotion === 'function') state.fxController.setEmotion('CALM'); } catch (_) {}
+            try {
+              if (typeof state.fxController.setAffectiveState === 'function') {
+                state.fxController.setAffectiveState({ emotion: 'CALM', gazeMode: 'eye_contact', headGesture: 'sigh_drop' });
+              } else if (typeof state.fxController.setEmotion === 'function') {
+                state.fxController.setEmotion('CALM');
+              }
+            } catch (_) {}
             try { if (typeof state.fxController.setTrust === 'function') state.fxController.setTrust(state.trust); } catch (_) {}
+            try { if (typeof state.fxController.setCognitiveLoad === 'function') state.fxController.setCognitiveLoad(0.18); } catch (_) {}
           }
           showToast(isEn ? '🤫 Therapeutic Silence held (+4 Trust)' : '🤫 ใช้ความเงียบเยียวยาอย่างอ่อนโยน (+4 Trust)');
           renderRoomTopHud();
@@ -2208,7 +2442,11 @@
 
         el.querySelector('#btnAcceptMomCall').addEventListener('click', answerMotherSpeakerphone);
         el.querySelector('#btnDeclineMomCall').addEventListener('click', function () {
+          stopPhoneRingtone();
           state.motherCallState = 'idle';
+          if (state.fxController && typeof state.fxController.setPhoneRinging === 'function') {
+            try { state.fxController.setPhoneRinging(false); } catch (_) {}
+          }
           renderMotherCallBanner();
         });
       }
