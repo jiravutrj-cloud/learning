@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — e-Learning Academy & AI Skill Lab (learn.coerj.com)
-  File   : index.html (Modular Set A Shell • v2027.313 • MOPH 13 Regions, Auto-ID, OTP Check & Nong Nam Guard)
+  File   : index.html (Modular Set A Shell • v2027.314 • SW Cache Purge & Welcome Gate Safety Guard)
   ============================================================================
 -->
 <html lang="th" data-theme="light">
@@ -25,7 +25,23 @@
   <script>
     (function () {
       window.__RJ_KEYNOTE_AUDIO_VER = '2027256';
-      window.__RJ_LEARN_VER = '2027313';
+      window.__RJ_LEARN_VER = '2027314';
+
+      // Auto-unregister any legacy Service Worker (sw.js) & clear Cache Storage that may serve stale learn-screens.js
+      try {
+        if ('serviceWorker' in navigator && typeof navigator.serviceWorker.getRegistrations === 'function') {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            if (!regs || !regs.length) return;
+            Promise.all(regs.map(function (r) { return r.unregister(); })).then(function () {
+              if (window.caches && typeof window.caches.keys === 'function') {
+                window.caches.keys().then(function (keys) {
+                  return Promise.all(keys.map(function (k) { return window.caches.delete(k); }));
+                }).catch(function () {});
+              }
+            }).catch(function () {});
+          }).catch(function () {});
+        }
+      } catch (_) {}
 
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
@@ -577,7 +593,7 @@
 
   <!-- Layer A: Data, Core, MOPH 13-Region Hospitals & Clinical Examination Bank (40 Questions KPI + 20 Modules) -->
   <script src="./data.js?v=2027251"></script>
-  <script src="./thailand-hospitals-moph.js?v=2027313"></script>
+  <script src="./thailand-hospitals-moph.js?v=2027314"></script>
   <script src="./learning-core.js?v=2027272"></script>
   <script src="./learning-curriculum-20.js?v=2027281"></script>
   <script src="./learning-exam-bank.js?v=2027251"></script>
@@ -587,8 +603,60 @@
   <script src="./learn-auth-cloud.js?v=2027253"></script>
   <script src="./cert-letter-suite.js?v=2027253"></script>
 
+  <!-- Global Fallback for renderWelcomeGateScreen (Prevents crash if CDN/Browser still serves an older cached learn-screens.js) -->
+  <script>
+    if (typeof window.renderWelcomeGateScreen !== 'function') {
+      window.renderWelcomeGateScreen = function () {
+        var isEn = document.documentElement.getAttribute('lang') === 'en';
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var strokeCol = isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(15, 118, 110, 0.24)';
+        var strokeGold = isDark ? 'rgba(253, 230, 138, 0.26)' : 'rgba(180, 138, 62, 0.28)';
+        return (
+          '<section class="screen-enter flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-8 text-center">' +
+            '<div class="w-full max-w-xl flex flex-col items-center gap-4">' +
+              '<div class="w-full flex items-center justify-between gap-2 px-1">' +
+                '<button id="btnGpuTier" type="button" class="neu-pill !min-h-[34px] !px-3 font-mono text-[10.5px]"><span id="gpuTierLabel">⚡ Auto Cosmos</span></button>' +
+                '<div class="flex items-center gap-2">' +
+                  '<div class="web-lang-switch" data-lang="' + (isEn ? 'en' : 'th') + '">' +
+                    '<span class="web-lang-thumb" aria-hidden="true"></span>' +
+                    '<button type="button" data-set-lang="th" class="web-lang-opt ' + (!isEn ? 'is-active' : '') + '">TH</button>' +
+                    '<button type="button" data-set-lang="en" class="web-lang-opt ' + (isEn ? 'is-active' : '') + '">EN</button>' +
+                  '</div>' +
+                  '<button id="btnThemeSwitch" type="button" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด"><span class="sw-thumb" aria-hidden="true"><span class="sw-icon-sun">☀</span><span class="sw-icon-moon">☾</span></span></button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="w-full liquid-card p-6 sm:p-9 space-y-5 overflow-hidden">' +
+                '<div class="ai-hero-stage w-full !py-2">' +
+                  '<svg class="ai-orbit-svg" viewBox="0 0 560 320" fill="none" aria-hidden="true">' +
+                    '<g class="ai-orbit-ring-1"><ellipse cx="280" cy="160" rx="236" ry="74" transform="rotate(-18 280 160)" stroke="' + strokeGold + '" stroke-width="1.15" /><circle cx="496" cy="96" r="4.2" fill="#d97706" /></g>' +
+                    '<g class="ai-orbit-ring-2"><ellipse cx="280" cy="160" rx="224" ry="72" transform="rotate(24 280 160)" stroke="' + strokeCol + '" stroke-width="1.15" /><circle cx="348" cy="128" r="3.8" fill="#0284c7" /></g>' +
+                    '<g class="ai-orbit-ring-3"><ellipse cx="280" cy="160" rx="186" ry="64" transform="rotate(84 280 160)" stroke="' + strokeCol + '" stroke-width="1.0" /><circle cx="280" cy="34" r="3.2" fill="#a855f7" /></g>' +
+                  '</svg>' +
+                  '<div class="relative z-10 font-mono text-[10.5px] font-semibold tracking-[0.26em] uppercase mb-2" style="color:var(--teal);">ORGAN CLOUD 2.0</div>' +
+                  '<h1 class="ai-intel-title text-4xl sm:text-6xl leading-none m-0">WELCOME</h1>' +
+                  '<p class="relative z-10 text-xs sm:text-sm font-medium mt-3 mb-4 max-w-md leading-relaxed" style="color:var(--sub);">' +
+                    (isEn ? 'Center of Excellence in Organ Transplantation • Rajavithi Hospital' : 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์') +
+                  '</p>' +
+                  '<div class="ai-ambient-bar"></div>' +
+                '</div>' +
+                '<div class="relative z-10 space-y-3 pt-1">' +
+                  '<button id="btnGateEnterVoice" type="button" class="ai-prism-cta w-full !rounded-full text-xs sm:text-sm">' +
+                    '<span>✦</span><span>' + (isEn ? 'Enter with Automatic AI Welcome Voice (24kHz) →' : 'แตะเข้าสู่ระบบพร้อมเสียง AI ต้อนรับอัตโนมัติ (24kHz) →') + '</span>' +
+                  '</button>' +
+                  '<div><button id="btnGateEnterSilent" type="button" class="bg-transparent border-0 text-xs font-medium underline cursor-pointer" style="color:var(--muted);">' +
+                    (isEn ? 'Enter without audio' : 'เข้าสู่ระบบแบบปิดเสียง') +
+                  '</button></div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</section>'
+        );
+      };
+    }
+  </script>
+
   <!-- Layer C: Main Screen Renderer & App Controller -->
-  <script src="./learn-screens.js?v=2027313"></script>
+  <script src="./learn-screens.js?v=2027314"></script>
 
   <!-- Layer D: Tactile Sound FX & AI Master Ultra 7.0 (Frameless Draggable Water Slime) -->
   <script src="./keynote-sound-fx.js?v=2027272"></script>
@@ -787,15 +855,20 @@
         try {
           if (window.RJCLOUD_LEARN_APP && typeof window.RJCLOUD_LEARN_APP.boot === 'function') {
             window.RJCLOUD_LEARN_APP.boot();
+            // Warn softly in console if GitHub still hosts an older learn-screens.js build
+            var loadedVer = String(window.RJCLOUD_LEARN_APP.version || '');
+            if (loadedVer && loadedVer.indexOf('2027.313') === -1 && loadedVer.indexOf('2027.314') === -1) {
+              console.warn('[organ cloud 2.0] Detected older learn-screens.js on server:', loadedVer, '— please upload learn-screens.js v2027.313+');
+            }
             return;
           }
           var root = document.getElementById('appRoot');
           if (!root || root.innerHTML.trim().length > 0) return;
           root.innerHTML =
             '<div style="margin:auto;max-width:520px;padding:28px 24px;border-radius:26px;background:rgba(255,255,255,0.74);border:1.25px solid rgba(14,116,144,0.18);box-shadow:0 16px 38px -16px rgba(14,52,88,0.16);text-align:center;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#0f172a;">' +
-              '<div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#0284c7;text-transform:uppercase;">ORGAN CLOUD 2.0 • v2027.313</div>' +
+              '<div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#0284c7;text-transform:uppercase;">ORGAN CLOUD 2.0 • v2027.314</div>' +
               '<h1 style="margin:8px 0 6px;font-size:22px;font-weight:600;">Pearl White &amp; Liquid Glass Shell Ready</h1>' +
-              '<p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">อัปโหลดไฟล์ <strong>index.html</strong> นี้คู่กับ <code>learn-screens.js</code>, <code>thailand-hospitals-moph.js</code> และ <code>clinical-mentor-master.js</code> บน <strong>learn.coerj.com</strong> ได้ทันทีค่ะ</p>' +
+              '<p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">อัปโหลดไฟล์ <strong>index.html</strong> นี้คู่กับ <code>learn-screens.js</code> (v2027.313+), <code>thailand-hospitals-moph.js</code> และ <code>clinical-mentor-master.js</code> บน <strong>learn.coerj.com</strong> ได้ทันทีค่ะ</p>' +
             '</div>';
         } catch (_) {}
       }
