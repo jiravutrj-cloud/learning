@@ -22,7 +22,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.293';
+  const ENGINE_VERSION = '2027.294';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -482,96 +482,7 @@
       scene.background = new THREE.Color(0x8db8e2);
 
       // Softbox PMREM Environment
-      (function setupEnv() {
-        const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(0x5a524a);
-        const addScrim = function (pos, look, w, h, c1, c2, mul) {
-          const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-          const g = cv.getContext('2d');
-          const gr = g.createRadialGradient(128, 128, 8, 128, 128, 128);
-          gr.addColorStop(0, c1); gr.addColorStop(1, c2);
-          g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-          const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-          const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(mul, mul, mul), side: THREE.DoubleSide }));
-          m.position.set(pos[0], pos[1], pos[2]); m.lookAt(look[0], look[1], look[2]);
-          envScene.add(m);
-        };
-        addScrim([-9.5, 4.2, 2.0], [0, 1, 0], 13, 9, '#fff7e8', '#9cb8d4', 1.78);
-        addScrim([-3.0, 9.5, 2.0], [0, 0, 0], 13, 10, '#e3f0ff', '#71839c', 1.32);
-        addScrim([8.5, 3.0, 3.2], [0, 1, 0], 10, 8, '#f5e4cd', '#6d5b4a', 1.06);
-        addScrim([-4.5, 5.2, -7.8], [0, 1.1, 0], 8.5, 5.2, '#ffe8c4', '#524438', 1.38);
-        addScrim([0, -5.5, 1.0], [0, 1, 0], 14, 14, '#846d57', '#3c3127', 0.78);
-        addScrim([0.4, 1.8, 5.8], [0, 1.1, 0], 6.5, 4.2, '#fff5e6', '#c8b8a6', 0.95);
-        const pmrem = new THREE.PMREMGenerator(renderer);
-        pmrem.compileEquirectangularShader();
-        scene.environment = pmrem.fromScene(envScene, 0.05).texture;
-        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.84;
-        pmrem.dispose();
-      })();
-
-      const camera = new THREE.PerspectiveCamera(34, sz0.w / sz0.h, 0.04, 240);
-      const controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.07;
-      controls.minDistance = 0.35;
-      controls.maxDistance = 4.6;
-      controls.maxPolarAngle = Math.PI * 0.56;
-
-      // 6-Point Dynamic Day/Night Lighting Rig
-      const hemiLight = new THREE.HemisphereLight(0xf3f7fc, 0x5c4c3c, 0.52); scene.add(hemiLight);
-      const sunLight = new THREE.DirectionalLight(0xfff1dc, 1.76);
-      sunLight.position.set(-5.2, 3.35, 1.95);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.set(shadowRes, shadowRes);
-      sunLight.shadow.camera.near = 0.5; sunLight.shadow.camera.far = 16.0;
-      sunLight.shadow.camera.left = -3.8; sunLight.shadow.camera.right = 3.8;
-      sunLight.shadow.camera.top = 3.4; sunLight.shadow.camera.bottom = -1.2;
-      sunLight.shadow.bias = -0.00025; sunLight.shadow.normalBias = 0.015; sunLight.shadow.radius = 4.8;
-      scene.add(sunLight);
-
-      const skyFill = new THREE.DirectionalLight(0xd2e7ff, 0.56); skyFill.position.set(-3.4, 2.5, 2.8); scene.add(skyFill);
-      const roomFill = new THREE.DirectionalLight(0xf5e0c6, 0.38); roomFill.position.set(3.2, 1.6, 2.2); scene.add(roomFill);
-      const rimLight = new THREE.DirectionalLight(0xffe4bc, 0.56); rimLight.position.set(-1.6, 2.2, -2.6); scene.add(rimLight);
-      const lampLight = new THREE.PointLight(0xffc985, 1.38, 6.4, 1.7); lampLight.position.set(2.15, 1.82, -1.68); scene.add(lampLight);
-      const artSpot = new THREE.PointLight(0xffddb0, 0.85, 3.8, 1.9); artSpot.position.set(2.95, 2.15, -0.35); scene.add(artSpot);
-
-      // Mount Modular Room & 24-Hour Bangkok Environment (File 1/2: skilllab-room-env.js)
-      let envRig = null;
-      if (global.RJCLOUD_SKILLLAB_ENV && typeof global.RJCLOUD_SKILLLAB_ENV.buildConsultationRoomAndVista === 'function') {
-        envRig = global.RJCLOUD_SKILLLAB_ENV.buildConsultationRoomAndVista({
-          THREE: THREE,
-          scene: scene,
-          renderer: renderer,
-          lights: { hemiLight: hemiLight, sunLight: sunLight, skyFill: skyFill, roomFill: roomFill, rimLight: rimLight, lampLight: lampLight, artSpot: artSpot },
-          maxAniso: maxAniso,
-          isUltra: state.effectiveGpuQuality === 'ultra',
-          timeOverrideHour: state.timeOverrideHour
-        });
-      } else {
-        // Minimal safe fallback floor if skilllab-room-env.js is missing
-        const fbFloor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ color: 0x6b5642, roughness: 0.7 }));
-        fbFloor.rotation.x = -Math.PI / 2; fbFloor.receiveShadow = true; scene.add(fbFloor);
-      }
-
-      const chairRig = (envRig && envRig.chairRig) ? envRig.chairRig : { group: null, seatGroup: null, stemMesh: null };
-      const propTargets = (envRig && envRig.propTargets) ? envRig.propTargets : {
-        tissuePos: new THREE.Vector3(0.22, 0.60, 0.88),
-        coffeePos: new THREE.Vector3(-0.10, 0.58, 0.95),
-        waterPos: new THREE.Vector3(-0.10, 0.58, 0.95)
-      };
-      const phoneWorldPos = new THREE.Vector3(0.18, 0.56, 0.84);
-      const treeWorldPos = (envRig && envRig.treeWorldPos) ? envRig.treeWorldPos : new THREE.Vector3(-1.66, 1.02, -1.36);
-
-      apiRef.setTheme = function (dark) {
-        state.isDark = Boolean(dark);
-        if (envRig && envRig.forceRefreshTime) envRig.forceRefreshTime(state.timeOverrideHour);
-      };
-      apiRef.setTimeOfDay = function (hourOrNull) {
-        state.timeOverrideHour = (typeof hourOrNull === 'number' && Number.isFinite(hourOrNull)) ? hourOrNull : null;
-        if (envRig && envRig.forceRefreshTime) envRig.forceRefreshTime(state.timeOverrideHour);
-      };
-
-      // Safe Post-Processing Pipeline
+      // Safe Cinematic Post-Processing Pipeline (50mm Soft-Focus + Filmic Grade + Micro Grain)
       if (deps.post) {
         try {
           const rt = new THREE.WebGLRenderTarget(sz0.w, sz0.h, {
@@ -579,30 +490,58 @@
           });
           composer = new deps.post.EffectComposer(renderer, rt);
           composer.addPass(new deps.post.RenderPass(scene, camera));
-          bloomPass = new deps.post.UnrealBloomPass(new THREE.Vector2(sz0.w, sz0.h), 0.16, 0.58, 1.08);
+          bloomPass = new deps.post.UnrealBloomPass(new THREE.Vector2(sz0.w, sz0.h), 0.20, 0.72, 1.02);
           composer.addPass(bloomPass);
           cinemaPass = new deps.post.ShaderPass({
             uniforms: {
               tDiffuse: { value: null },
-              uVignette: { value: 0.20 },
-              uSharpness: { value: 0.10 },
+              uTime: { value: 0.0 },
+              uVignette: { value: 0.24 },
+              uSharpness: { value: 0.09 },
+              uLensSoft: { value: 0.88 },
+              uGrain: { value: 0.013 },
               uResolution: { value: new THREE.Vector2(sz0.w, sz0.h) }
             },
             vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
             fragmentShader:
-              'uniform sampler2D tDiffuse; uniform float uVignette; uniform float uSharpness; uniform vec2 uResolution; varying vec2 vUv;\n' +
+              'uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uSharpness; uniform float uLensSoft; uniform float uGrain; uniform vec2 uResolution; varying vec2 vUv;\n' +
+              'float randGrain(vec2 co) { return fract(sin(dot(co.xy, vec2(12.9898, 78.233)) + uTime * 19.7) * 43758.5453); }\n' +
               'void main() {\n' +
               '  vec2 texel = 1.0 / max(uResolution, vec2(1.0));\n' +
-              '  vec4 col = texture2D(tDiffuse, vUv);\n' +
-              '  vec3 blur = (texture2D(tDiffuse, vUv + vec2(0.0, texel.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, texel.y)).rgb +\n' +
-              '               texture2D(tDiffuse, vUv + vec2(texel.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(texel.x, 0.0)).rgb) * 0.25;\n' +
-              '  vec3 rgb = max(col.rgb + (col.rgb - blur) * uSharpness, vec3(0.0));\n' +
+              '  vec2 focusDelta = vUv - vec2(0.49, 0.56);\n' +
+              '  float radialDist = length(focusDelta * vec2(1.15, 0.95));\n' +
+              '  float edgeSoft = smoothstep(0.24, 0.82, radialDist) * uLensSoft;\n' +
+              '  // Ultra-subtle optical edge chromatic dispersion + 50mm radial lens softness\n' +
+              '  vec2 caShift = focusDelta * texel * (1.25 * edgeSoft);\n' +
+              '  vec3 centerCol = vec3(\n' +
+              '    texture2D(tDiffuse, vUv + caShift).r,\n' +
+              '    texture2D(tDiffuse, vUv).g,\n' +
+              '    texture2D(tDiffuse, vUv - caShift).b\n' +
+              '  );\n' +
+              '  float tapR = 1.0 + edgeSoft * 2.15;\n' +
+              '  vec3 softRing = (\n' +
+              '    texture2D(tDiffuse, vUv + vec2(0.0, texel.y * tapR)).rgb +\n' +
+              '    texture2D(tDiffuse, vUv - vec2(0.0, texel.y * tapR)).rgb +\n' +
+              '    texture2D(tDiffuse, vUv + vec2(texel.x * tapR, 0.0)).rgb +\n' +
+              '    texture2D(tDiffuse, vUv - vec2(texel.x * tapR, 0.0)).rgb +\n' +
+              '    texture2D(tDiffuse, vUv + vec2(texel.x, texel.y) * (tapR * 0.72)).rgb +\n' +
+              '    texture2D(tDiffuse, vUv - vec2(texel.x, texel.y) * (tapR * 0.72)).rgb +\n' +
+              '    texture2D(tDiffuse, vUv + vec2(-texel.x, texel.y) * (tapR * 0.72)).rgb +\n' +
+              '    texture2D(tDiffuse, vUv + vec2(texel.x, -texel.y) * (tapR * 0.72)).rgb\n' +
+              '  ) * 0.125;\n' +
+              '  // Crisp portrait center (Nicha), silky soft-focus periphery\n' +
+              '  vec3 sharpCol = max(centerCol + (centerCol - softRing) * (uSharpness * (1.0 - edgeSoft)), vec3(0.0));\n' +
+              '  vec3 rgb = mix(sharpCol, softRing, clamp(edgeSoft * 0.56, 0.0, 0.62));\n' +
+              '  // Filmic warm-highlight / cool-shadow split-tone & gentle highlight roll-off\n' +
               '  float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));\n' +
-              '  rgb *= mix(vec3(0.97, 0.99, 1.02), vec3(1.02, 1.00, 0.97), smoothstep(0.14, 0.86, luma));\n' +
-              '  rgb = rgb * 0.978 + vec3(0.006, 0.006, 0.008);\n' +
+              '  rgb *= mix(vec3(0.955, 0.980, 1.025), vec3(1.030, 1.005, 0.965), smoothstep(0.12, 0.84, luma));\n' +
+              '  rgb = rgb / (vec3(1.0) + max(vec3(0.0), rgb - vec3(0.88)) * 0.22);\n' +
+              '  rgb = rgb * 0.982 + vec3(0.005, 0.005, 0.007);\n' +
+              '  // Delicate organic 35mm film grain & soft lens vignette\n' +
+              '  rgb += (randGrain(vUv) - 0.5) * uGrain;\n' +
               '  vec2 d = vUv - vec2(0.5);\n' +
-              '  rgb *= clamp(1.0 - dot(d, d) * uVignette, 0.78, 1.0);\n' +
-              '  gl_FragColor = vec4(rgb, col.a);\n' +
+              '  rgb *= clamp(1.0 - dot(d, d) * uVignette, 0.74, 1.0);\n' +
+              '  gl_FragColor = vec4(max(rgb, vec3(0.0)), 1.0);\n' +
               '}'
           });
           composer.addPass(cinemaPass);
@@ -613,6 +552,62 @@
         }
       }
 
+      // Volumetric Sunlit Dust Motes floating organically through the window beam & lamp glow
+      const dustMotesUniforms = {
+        uTime: { value: 0.0 },
+        uColor: { value: new THREE.Color(0xfff1d6) },
+        uOpacity: { value: 0.55 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.0) }
+      };
+      const dustMotes = (function buildCinemaDustMotes() {
+        const count = isMobile ? 64 : 112;
+        const positions = new Float32Array(count * 3);
+        const seeds = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          positions[i * 3]     = -2.10 + Math.random() * 4.30; // X across room from window inward
+          positions[i * 3 + 1] = 0.35 + Math.random() * 2.25;  // Y floor to ceiling beam
+          positions[i * 3 + 2] = -1.75 + Math.random() * 3.30; // Z depth
+          seeds[i * 3]     = Math.random() * 6.283;            // phase
+          seeds[i * 3 + 1] = 0.45 + Math.random() * 0.95;      // drift speed
+          seeds[i * 3 + 2] = 2.6 + Math.random() * 4.2;        // particle size
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
+        const mat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: dustMotesUniforms,
+          vertexShader:
+            'attribute vec3 aSeed; uniform float uTime; uniform float uPixelRatio; varying float vTwinkle;\n' +
+            'void main() {\n' +
+            '  vec3 p = position;\n' +
+            '  float ph = aSeed.x + uTime * aSeed.y * 0.32;\n' +
+            '  p.x += sin(ph) * 0.14;\n' +
+            '  p.y += mod(uTime * aSeed.y * 0.032 + aSeed.x * 0.2, 1.6) - 0.8;\n' +
+            '  p.z += cos(ph * 0.85) * 0.12;\n' +
+            '  vec4 mv = modelViewMatrix * vec4(p, 1.0);\n' +
+            '  gl_Position = projectionMatrix * mv;\n' +
+            '  gl_PointSize = clamp((aSeed.z * uPixelRatio) / max(0.6, -mv.z * 0.48), 1.5, 11.0);\n' +
+            '  float windowBoost = smoothstep(1.8, -2.1, p.x);\n' +
+            '  vTwinkle = (0.35 + 0.65 * sin(uTime * 1.45 + aSeed.x * 2.1)) * (0.42 + windowBoost * 0.58);\n' +
+            '}',
+          fragmentShader:
+            'uniform vec3 uColor; uniform float uOpacity; varying float vTwinkle;\n' +
+            'void main() {\n' +
+            '  float d = length(gl_PointCoord - vec2(0.5));\n' +
+            '  if (d > 0.5) discard;\n' +
+            '  float soft = pow(1.0 - d * 2.0, 2.2);\n' +
+            '  gl_FragColor = vec4(uColor, soft * max(0.0, vTwinkle) * uOpacity);\n' +
+            '}'
+        });
+        const pts = new THREE.Points(geo, mat);
+        pts.frustumCulled = false;
+        scene.add(pts);
+        return pts;
+      })();
+
       const fpsWatch = { elapsed: 0, frames: 0, checked: false };
 
       function applyEffectiveGpu(effLevel) {
@@ -620,7 +615,12 @@
         const isUltra = state.effectiveGpuQuality === 'ultra';
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isUltra ? (isMobile ? 1.75 : 2.0) : 1.15));
         if (bloomPass) bloomPass.enabled = isUltra;
-        if (cinemaPass) cinemaPass.uniforms.uSharpness.value = isUltra ? 0.10 : 0.0;
+        if (cinemaPass) {
+          cinemaPass.uniforms.uSharpness.value = isUltra ? 0.09 : 0.0;
+          cinemaPass.uniforms.uLensSoft.value = isUltra ? 0.88 : 0.0;
+          cinemaPass.uniforms.uGrain.value = isUltra ? 0.013 : 0.0;
+        }
+        if (dustMotes) dustMotes.visible = isUltra;
         if (envRig && envRig.setUltraVisible) envRig.setUltraVisible(isUltra);
         const s = getSize();
         renderer.setSize(s.w, s.h);
@@ -740,7 +740,18 @@
         }
       }
       apiRef.setCameraPreset = setCameraPreset;
-      controls.addEventListener('start', function () { camAnim = null; });
+      let userDraggingCam = false;
+      const prevBreathOffset = new THREE.Vector3();
+      const curBreathOffset = new THREE.Vector3();
+      controls.addEventListener('start', function () {
+        camAnim = null;
+        userDraggingCam = true;
+        camera.position.sub(prevBreathOffset);
+        prevBreathOffset.set(0, 0, 0);
+      });
+      controls.addEventListener('end', function () {
+        userDraggingCam = false;
+      });
 
       function wipeArrayBuffer(buf) {
         if (!buf) return;
@@ -1079,6 +1090,14 @@
 
         // 1. Update Room, 24-Hour Bangkok Sky/Lighting, BTS Trains & Victory Monument Traffic
         if (envRig && envRig.update) envRig.update(dt, t, state.timeOverrideHour);
+
+        // Update Volumetric Dust Motes color & opacity to match real-time 24h sunlight / lamp warmth
+        if (dustMotes && dustMotes.visible) {
+          dustMotesUniforms.uTime.value = t;
+          const sunPower = THREE.MathUtils.clamp((sunLight.intensity - 0.26) / 1.50, 0, 1);
+          dustMotesUniforms.uOpacity.value = 0.24 + sunPower * 0.34;
+          dustMotesUniforms.uColor.value.setHex(0xffd699).lerp(new THREE.Color(0xfff5e0), sunPower);
+        }
 
         // 2. Update Nicha Full-Rig 100% + Level 4 Soft-Aperture Lip-Sync
         if (activeRoot) {
@@ -1494,25 +1513,8 @@
                 tmpQ.setFromAxisAngle(p.fwd, sim.hairVelZ * w); p.bone.quaternion.premultiply(tmpQ);
                 tmpQ.setFromAxisAngle(p.right, sim.hairVelX * w); p.bone.quaternion.premultiply(tmpQ);
               }
-            }
-          }
-
-          if (tiaRig.fingerChains.length) {
-            const goalF = THREE.MathUtils.clamp(blendScalar('fingerTension', 0.0) + state.cognitiveLoad * 0.08, 0.0, 0.24);
-            sim.fingerCur += (goalF - sim.fingerCur) * (1 - Math.exp(-dt * 4.0));
-            for (let i = 0; i < tiaRig.fingerChains.length; i++) {
-              const f = tiaRig.fingerChains[i];
-              const micro = Math.sin(t * 1.35 + i * 0.45) * 0.008;
-              const ang = f.isPinky ? (micro * 0.3) : (f.isThumb ? (sim.fingerCur * 0.14 + micro * 0.5) : (f.seg === 1 ? (-0.032 + micro * 0.4) : (0.014 + sim.fingerCur * 0.14 + micro)));
-              f.bone.quaternion.copy(f.restQ);
-              if (Math.abs(ang) > 1e-4) {
-                tmpQ.setFromAxisAngle(f.curlAxis, ang);
-                f.bone.quaternion.premultiply(tmpQ);
-              }
-            }
-          }
-        }
-
+        // Remove previous frame's millimeter camera breathing before OrbitControls update
+        camera.position.sub(prevBreathOffset);
         if (camAnim) {
           const lr = 1 - Math.exp(-dt * 8.0);
           camera.position.lerp(camAnim.goalPos, lr);
@@ -1521,8 +1523,25 @@
         }
         controls.update();
 
+        // Subtle Cinema Camera Breathing (paused cleanly during manual orbit/zoom)
+        if (!userDraggingCam && !camAnim) {
+          curBreathOffset.set(
+            Math.sin(t * 0.42) * 0.0048 + Math.cos(t * 0.27) * 0.0022,
+            Math.sin(t * 0.62 + 0.8) * 0.0032,
+            Math.cos(t * 0.34) * 0.0024
+          );
+          camera.position.add(curBreathOffset);
+          prevBreathOffset.copy(curBreathOffset);
+        } else {
+          prevBreathOffset.set(0, 0, 0);
+        }
+
         tmpSun.copy(sunLight.position).normalize().transformDirection(camera.matrixWorldInverse);
         sssUniforms.uSssLightDir.value.copy(tmpSun);
+
+        if (cinemaPass && cinemaPass.uniforms && cinemaPass.uniforms.uTime) {
+          cinemaPass.uniforms.uTime.value = t;
+        }
 
         if (useComposer && composer && state.effectiveGpuQuality === 'ultra') {
           try { composer.render(); } catch (_) { useComposer = false; renderer.render(scene, camera); }
@@ -1673,7 +1692,7 @@
     version: ENGINE_VERSION,
     copyrightTH: COPYRIGHT_NOTICE_TH,
     copyrightEN: COPYRIGHT_NOTICE_EN,
-    mode: 'rajavithi-ae-victory-monument-level4-lipsync-fullrig-24h-modular',
+    mode: 'rajavithi-ae-victory-monument-cinematic-archviz-level4-24h-modular',
     detectDeviceGpuProfile: detectDeviceGpuProfile,
     mount: mount
   };
