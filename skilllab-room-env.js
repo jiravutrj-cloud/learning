@@ -24,7 +24,7 @@
 (function (global) {
   'use strict';
 
-  const ENV_VERSION = '2027.297-cinematic-archviz-complete';
+  const ENV_VERSION = '2027.315-archviz-phone-art-sill';
 
   function lerpHexColor(cA, cB, t) {
     const a = parseInt(cA.slice(1), 16), b = parseInt(cB.slice(1), 16);
@@ -49,7 +49,13 @@
     const propTargets = {
       tissuePos: new THREE.Vector3(0.22, 0.60, 0.88),
       coffeePos: new THREE.Vector3(-0.10, 0.58, 0.95),
-      waterPos: new THREE.Vector3(-0.10, 0.58, 0.95)
+      waterPos: new THREE.Vector3(-0.10, 0.58, 0.95),
+      phonePos: new THREE.Vector3(0.18, 0.52, 1.04)
+    };
+    const phoneRig = {
+      screenMat: null,
+      ringMat: null,
+      callActive: false
     };
     const chairRig = { group: null, seatGroup: null, stemMesh: null };
 
@@ -365,67 +371,49 @@
       return tex;
     }
 
-    function makeRajavithiCopyrightPlaqueTexture() {
-      const w = 1024, h = 640;
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
+    function makeWarmMinimalWallArtTexture() {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 512;
       const ctx = c.getContext('2d');
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = maxAniso;
+      const g = ctx.createLinearGradient(0, 0, 640, 512);
+      g.addColorStop(0, '#f4efe6'); g.addColorStop(0.55, '#e8dfd2'); g.addColorStop(1, '#d7cab8');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 512);
+      // Warm terracotta & sand organic abstract arches
+      ctx.fillStyle = 'rgba(180, 146, 114, 0.36)';
+      ctx.beginPath(); ctx.arc(210, 320, 155, Math.PI, 0); ctx.lineTo(365, 512); ctx.lineTo(55, 512); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(104, 128, 124, 0.30)';
+      ctx.beginPath(); ctx.arc(430, 290, 128, Math.PI, 0); ctx.lineTo(558, 512); ctx.lineTo(302, 512); ctx.closePath(); ctx.fill();
+      // Delicate gold-leaf horizon & sun circle
+      const sunG = ctx.createRadialGradient(420, 138, 6, 420, 138, 64);
+      sunG.addColorStop(0, 'rgba(212, 175, 104, 0.90)'); sunG.addColorStop(1, 'rgba(212, 175, 104, 0)');
+      ctx.fillStyle = sunG; ctx.beginPath(); ctx.arc(420, 138, 64, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(168, 132, 74, 0.55)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(72, 340); ctx.bezierCurveTo(220, 298, 410, 372, 568, 322); ctx.stroke();
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      return tex;
+    }
 
-      const renderPlaque = function (logoImg) {
-        const bg = ctx.createLinearGradient(0, 0, w, h);
-        bg.addColorStop(0, '#fdfcf8'); bg.addColorStop(0.55, '#f6f2e8'); bg.addColorStop(1, '#ede6d6');
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 10; ctx.strokeRect(28, 28, w - 56, h - 56);
-        ctx.strokeStyle = '#b48a3e'; ctx.lineWidth = 3; ctx.strokeRect(46, 46, w - 92, h - 92);
-
-        // Top Center: Official Rajavithi Hospital Pink Logo (with graceful fallback emblem while loading)
-        if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-          const maxBox = 148;
-          const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
-          const drawW = aspect >= 1 ? maxBox : maxBox * aspect;
-          const drawH = aspect >= 1 ? maxBox / aspect : maxBox;
-          ctx.drawImage(logoImg, (w - drawW) * 0.5, 124 - drawH * 0.5, drawW, drawH);
-        } else {
-          ctx.save(); ctx.translate(w / 2, 124);
-          ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(219, 39, 119, 0.12)'; ctx.fill();
-          ctx.strokeStyle = '#db2777'; ctx.lineWidth = 3.5; ctx.stroke();
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#be185d'; ctx.font = '700 18px "JetBrains Mono", monospace'; ctx.fillText('COE', 0, -6);
-          ctx.fillStyle = '#a16207'; ctx.font = '700 13px "JetBrains Mono", monospace'; ctx.fillText('RJ 2.0', 0, 14);
-          ctx.restore();
-        }
-
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#0f766e'; ctx.font = '700 22px "JetBrains Mono", monospace';
-        ctx.fillText('CENTER OF EXCELLENCE IN ORGAN TRANSPLANTATION', w / 2, 228);
-        ctx.fillStyle = '#0f172a'; ctx.font = '600 42px Anuphan, Prompt, sans-serif';
-        ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ', w / 2, 294);
-        ctx.fillStyle = '#334155'; ctx.font = '500 32px Anuphan, Prompt, sans-serif';
-        ctx.fillText('โรงพยาบาลราชวิถี กรมการแพทย์ กระทรวงสาธารณสุข', w / 2, 352);
-        ctx.strokeStyle = 'rgba(180, 138, 62, 0.55)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(190, 404); ctx.lineTo(w - 190, 404); ctx.stroke();
-        ctx.fillStyle = '#a16207'; ctx.font = '700 26px "JetBrains Mono", monospace';
-        ctx.fillText('ORGAN CLOUD 2.0  •  AI SKILL LAB 9.0', w / 2, 458);
-        ctx.fillStyle = '#475569'; ctx.font = '500 21px Anuphan, Prompt, sans-serif';
-        ctx.fillText('© 2026–2027 สงวนลิขสิทธิ์ • เพื่อการศึกษาและพัฒนาสมรรถนะบุคลากรทางการแพทย์', w / 2, 514);
-        ctx.fillStyle = '#64748b'; ctx.font = '500 17px "JetBrains Mono", monospace';
-        ctx.fillText('RAJAVITHI HOSPITAL, THAILAND  •  ALL RIGHTS RESERVED', w / 2, 558);
-
-        tex.needsUpdate = true;
-      };
-
-      // Draw immediately so plaque is never blank, then upgrade cleanly with official Rajavithi logo
-      renderPlaque(null);
-      try {
-        const logoImg = new Image();
-        logoImg.crossOrigin = 'anonymous';
-        logoImg.onload = function () { renderPlaque(logoImg); };
-        logoImg.src = 'https://res.cloudinary.com/djwclucoz/image/upload/v1796870258/loko-rachw-th-s-chmph_krpflo.png';
-      } catch (_) {}
-
+    function makeSmartphoneScreenTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 256, 512);
+      g.addColorStop(0, '#0a1f36'); g.addColorStop(0.55, '#0c3b5c'); g.addColorStop(1, '#0d5e66');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 512);
+      // Dynamic Island notch
+      ctx.fillStyle = '#040911';
+      ctx.beginPath(); ctx.roundRect(84, 18, 88, 22, 11); ctx.fill();
+      // Incoming call avatar glow & caller text
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath(); ctx.arc(128, 168, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.78)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(128, 168, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#e0f2fe'; ctx.font = '600 22px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Mom', 128, 248);
+      ctx.fillStyle = '#7dd3fc'; ctx.font = '500 13px Inter, sans-serif';
+      ctx.fillText('Speakerphone', 128, 274);
+      // Accept / speaker pills
+      ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(82, 412, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(174, 412, 24, 0, Math.PI * 2); ctx.fill();
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
@@ -809,6 +797,17 @@
     addWallMoldingRect(2.68, 0.58, -2.172, 1.75, 0.72, 0);
     addWallMoldingRect(windowX + floorW - 0.075, 1.62, -0.35, 1.48, 1.65, -Math.PI / 2);
 
+    // Warm Minimalist Framed Artwork centered inside the right back-wall molding
+    const backArtGrp = new THREE.Group();
+    const backArtFrame = new THREE.Mesh(createBeveledSlabGeo(1.12, 0.88, 0.036, 0.016, 0.006), brassMat);
+    backArtFrame.castShadow = true; backArtGrp.add(backArtFrame);
+    const backArtMatBoard = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.80, 0.038), new THREE.MeshStandardMaterial({ color: 0xf7f2ea, roughness: 0.88 }));
+    backArtGrp.add(backArtMatBoard);
+    const backArtCanvas = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.68), new THREE.MeshStandardMaterial({ map: makeWarmMinimalWallArtTexture(), roughness: 0.76 }));
+    backArtCanvas.position.z = 0.021; backArtGrp.add(backArtCanvas);
+    backArtGrp.position.set(2.68, 1.88, -2.148);
+    room.add(backArtGrp);
+
     // Travertine Feature Wall + Vertical Walnut Acoustic Slats with Rounded Caps
     const travPanel = new THREE.Mesh(createBeveledSlabGeo(1.78, 0.04, 2.86, 0.02, 0.008), travMat);
     travPanel.rotation.x = Math.PI / 2; travPanel.position.set(-0.45, 1.48, -2.16); travPanel.receiveShadow = true; room.add(travPanel);
@@ -869,11 +868,11 @@
       new THREE.Vector2(0.0, 0), new THREE.Vector2(0.068, 0.01), new THREE.Vector2(0.095, 0.11),
       new THREE.Vector2(0.048, 0.23), new THREE.Vector2(0.058, 0.27)
     ], 24), new THREE.MeshPhysicalMaterial({ color: 0xebe4d8, roughness: 0.38, clearcoat: 0.42 }));
-    vase.position.set(-0.34, 0.85, 0.02); vase.castShadow = true; credGrp.add(vase);
+    vase.position.set(-0.44, 0.85, 0.02); vase.castShadow = true; credGrp.add(vase);
     const stemMat = new THREE.MeshStandardMaterial({ color: 0x6f7c62, roughness: 0.72 });
     for (let s = 0; s < 5; s++) {
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.34 + (s % 3) * 0.06, 6), stemMat);
-      st.position.set(-0.34 + (s - 2) * 0.02, 1.12, 0.02 + ((s % 2) - 0.5) * 0.03);
+      st.position.set(-0.44 + (s - 2) * 0.02, 1.12, 0.02 + ((s % 2) - 0.5) * 0.03);
       st.rotation.set((s % 3 - 1) * 0.14, 0, (s - 2) * 0.12); credGrp.add(st);
     }
     const book1 = new THREE.Mesh(createBeveledSlabGeo(0.24, 0.032, 0.18, 0.012, 0.005), new THREE.MeshStandardMaterial({ color: 0x2d4a4c, roughness: 0.76 }));
@@ -881,11 +880,12 @@
     const book2 = new THREE.Mesh(createBeveledSlabGeo(0.21, 0.024, 0.16, 0.010, 0.004), new THREE.MeshStandardMaterial({ color: 0xc5b6a0, roughness: 0.80 }));
     book2.position.set(0.27, 0.894, 0.01); book2.rotation.y = -0.10; credGrp.add(book2);
 
+    // Digital Clock shifted left toward vase so Nicha's hair/shoulder never clips the 4 digits
     const clk = makeLiveClockTexture();
     bkkAnim.clockCtx = clk.ctx; bkkAnim.clockTex = clk.tex;
     drawLiveClock(clk.ctx, clk.tex, null);
     const clockBody = new THREE.Mesh(createBeveledSlabGeo(0.23, 0.115, 0.048, 0.016, 0.007), bronzeMat);
-    clockBody.position.set(-0.02, 0.905, -0.02); clockBody.rotation.y = 0.12;
+    clockBody.position.set(-0.19, 0.905, 0.03); clockBody.rotation.y = 0.16;
     const clockFace = new THREE.Mesh(new THREE.PlaneGeometry(0.195, 0.092), new THREE.MeshBasicMaterial({ map: clk.tex }));
     clockFace.position.z = 0.025; clockBody.add(clockFace); credGrp.add(clockBody);
     credGrp.position.set(-0.45, 0, -1.94); room.add(credGrp);
@@ -1014,6 +1014,24 @@
     room.add(accentChairGrp);
     addContactShadow(room, 2.42, -0.58, 0.88, 0.88, 0.62, 0.004);
 
+    // Small Round Travertine & Brass Side Table + Ceramic Candle next to Bouclé Chair
+    const sideTblGrp = new THREE.Group();
+    const stBase = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.155, 0.024, 28), brassMat);
+    stBase.position.y = 0.012; stBase.castShadow = true; stBase.receiveShadow = true; sideTblGrp.add(stBase);
+    const stStem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.49, 16), brassMat);
+    stStem.position.y = 0.26; stStem.castShadow = true; sideTblGrp.add(stStem);
+    const stTop = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.215, 0.028, 32), travMat);
+    stTop.position.y = 0.51; stTop.castShadow = true; stTop.receiveShadow = true; sideTblGrp.add(stTop);
+    const stRim = new THREE.Mesh(new THREE.TorusGeometry(0.224, 0.005, 10, 32), brassMat);
+    stRim.rotation.x = Math.PI / 2; stRim.position.y = 0.522; sideTblGrp.add(stRim);
+    const candleJar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.033, 0.068, 20), new THREE.MeshPhysicalMaterial({ color: 0xf4eee4, roughness: 0.34, clearcoat: 0.45 }));
+    candleJar.position.set(-0.04, 0.558, 0.02); candleJar.castShadow = true; sideTblGrp.add(candleJar);
+    const candleFlame = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), ledWarmMat);
+    candleFlame.scale.set(0.75, 1.45, 0.75); candleFlame.position.set(-0.04, 0.602, 0.02); sideTblGrp.add(candleFlame);
+    sideTblGrp.position.set(2.74, 0, -1.30);
+    room.add(sideTblGrp);
+    addContactShadow(room, 2.74, -1.30, 0.54, 0.54, 0.52, 0.004);
+
     // 3.8 Botanical Fiddle-Leaf Fig Tree + Contact AO
     const realTree = buildBotanicalTree(brassMat);
     realTree.position.set(treeWorldPos.x, 0, treeWorldPos.z); room.add(realTree);
@@ -1032,6 +1050,12 @@
     [0.04, 1.05, 3.04].forEach(function (yPos) {
       const hb = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.062, 7.0), mullMat); hb.position.set(windowX, yPos, 0.3); room.add(hb);
     });
+
+    // Architectural Low Window Sill & Exterior Parapet Ledge (hides lower-left exterior clipping edge)
+    const windowSill = new THREE.Mesh(createBeveledSlabGeo(0.24, 0.055, 7.1, 0.014, 0.006), travMat);
+    windowSill.position.set(windowX + 0.06, 0.028, 0.3); windowSill.receiveShadow = true; room.add(windowSill);
+    const extParapet = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.42, 7.6), new THREE.MeshStandardMaterial({ color: 0x353b42, roughness: 0.78, metalness: 0.12 }));
+    extParapet.position.set(windowX - 0.16, 0.08, 0.3); room.add(extParapet);
 
     const makePleatedDrape = function (w, col, op) {
       const geo = new THREE.PlaneGeometry(w, 2.98, 28, 8);
@@ -1139,6 +1163,40 @@
     coffeeServer.position.set(-0.23, 0.515, -0.04); coffeeServer.castShadow = true; tableGrp.add(coffeeServer);
     const serverFill = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.046, 0.056, 18), coffeeLiqMat); serverFill.position.set(-0.23, 0.545, -0.04); tableGrp.add(serverFill);
     const serverLid = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.034, 0.012, 18), bronzeMat); serverLid.position.set(-0.23, 0.642, -0.04); tableGrp.add(serverLid);
+
+    // Khun Nicha's Smartphone on Coffee Table (links visually with Mother Speakerphone Call)
+    const phoneGrp = new THREE.Group();
+    const phoneBodyMat = new THREE.MeshPhysicalMaterial({ color: 0x22272f, roughness: 0.24, metalness: 0.82, clearcoat: 0.45 });
+    const phoneChassis = new THREE.Mesh(createBeveledSlabGeo(0.074, 0.009, 0.150, 0.012, 0.0025), phoneBodyMat);
+    phoneChassis.castShadow = true; phoneChassis.receiveShadow = true; phoneGrp.add(phoneChassis);
+    const phoneScreenTex = makeSmartphoneScreenTexture();
+    const phoneScreenMat = new THREE.MeshStandardMaterial({
+      map: phoneScreenTex,
+      emissive: new THREE.Color(0x38bdf8),
+      emissiveMap: phoneScreenTex,
+      emissiveIntensity: 0.24,
+      roughness: 0.10,
+      metalness: 0.08
+    });
+    phoneRig.screenMat = phoneScreenMat;
+    const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.140), phoneScreenMat);
+    phoneScreen.rotation.x = -Math.PI / 2;
+    phoneScreen.position.y = 0.0052;
+    phoneGrp.add(phoneScreen);
+    const phoneRingMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false
+    });
+    phoneRig.ringMat = phoneRingMat;
+    const phoneGlowRing = new THREE.Mesh(new THREE.RingGeometry(0.088, 0.108, 32), phoneRingMat);
+    phoneGlowRing.rotation.x = -Math.PI / 2;
+    phoneGlowRing.position.y = 0.0025;
+    phoneGrp.add(phoneGlowRing);
+    phoneGrp.position.set(0.16, 0.509, 0.14);
+    phoneGrp.rotation.y = -0.34;
+    tableGrp.add(phoneGrp);
 
     tableGrp.position.set(0.02, 0, 0.90); room.add(tableGrp);
     addContactShadow(room, 0.02, 0.90, 1.05, 0.68, 0.58, 0.018);
@@ -1345,7 +1403,7 @@
     const skywalkY = gndY + 4.85;
     const skywalkDeck = new THREE.Mesh(new THREE.RingGeometry(21.4, 24.4, 42, 1, -Math.PI * 0.65, Math.PI * 1.42), concMat);
     skywalkDeck.rotation.x = -Math.PI / 2; skywalkDeck.position.set(vmX, skywalkY, vmZ); ultraExteriorGroup.add(skywalkDeck);
-    const skywalkRoof = new THREE.Mesh(new THREE.RingGeometry(21.7, 24.1, 42, 1, -Math.PI * 0.65, Math.PI * 1.42), new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.42, side: THREE.DoubleSide }));
+    const skywalkRoof = new THREE.Mesh(new THREE.RingGeometry(21.7, 24.1, 42, 1, -Math.PI * 0.65, Math.PI * 1.42), new THREE.MeshStandardMaterial({ color: 0x7b8591, roughness: 0.62, side: THREE.DoubleSide }));
     skywalkRoof.rotation.x = -Math.PI / 2; skywalkRoof.position.set(vmX, skywalkY + 2.65, vmZ); ultraExteriorGroup.add(skywalkRoof);
 
     const lampHeadMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.55, 1.25) });
@@ -1486,6 +1544,17 @@
         st.scale.setScalar(0.75 + ph * 0.9); st.material.opacity = Math.sin(ph * Math.PI) * 0.16;
       }
 
+      if (phoneRig.screenMat) {
+        if (phoneRig.callActive) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 6.2);
+          phoneRig.screenMat.emissiveIntensity = 0.72 + pulse * 0.65;
+          if (phoneRig.ringMat) phoneRig.ringMat.opacity = 0.25 + pulse * 0.45;
+        } else {
+          phoneRig.screenMat.emissiveIntensity = 0.18 + 0.06 * Math.sin(t * 1.6);
+          if (phoneRig.ringMat) phoneRig.ringMat.opacity = 0.0;
+        }
+      }
+
       if (bkkAnim.btsCurve && bkkAnim.trainA && bkkAnim.trainB) {
         bkkAnim.trainAU = (bkkAnim.trainAU + dt * 0.042) % 1.0;
         bkkAnim.btsCurve.getPointAt(bkkAnim.trainAU, tmpBtsPos);
@@ -1547,6 +1616,7 @@
       propTargets: propTargets,
       treeWorldPos: treeWorldPos,
       setUltraVisible: function (vis) { ultraExteriorGroup.visible = Boolean(vis); },
+      setPhoneCallActive: function (active) { phoneRig.callActive = Boolean(active); },
       forceRefreshTime: function (overrideHour) {
         dayNight.lastAppliedMinuteKey = '';
         const hNow = getEffectiveHourFloat(overrideHour);
