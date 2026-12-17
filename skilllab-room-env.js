@@ -24,7 +24,7 @@
 (function (global) {
   'use strict';
 
-  const ENV_VERSION = '2027.315-archviz-phone-art-sill';
+  const ENV_VERSION = '2027.316-archviz-plaque-fixed';
 
   function lerpHexColor(cA, cB, t) {
     const a = parseInt(cA.slice(1), 16), b = parseInt(cB.slice(1), 16);
@@ -414,6 +414,77 @@
       ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(82, 412, 24, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(174, 412, 24, 0, Math.PI * 2); ctx.fill();
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeRajavithiCopyrightPlaqueTexture() {
+      const w = 1024, h = 640;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      // Archival ivory parchment backdrop
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#fcfaf5');
+      bg.addColorStop(0.55, '#f6f1e6');
+      bg.addColorStop(1, '#ede5d5');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      // Prestigious double border (emerald-teal outer + brushed gold inner)
+      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 8; ctx.strokeRect(24, 24, w - 48, h - 48);
+      ctx.strokeStyle = '#b58d3d'; ctx.lineWidth = 3; ctx.strokeRect(40, 40, w - 80, h - 80);
+
+      // Subtle Rajavithi lotus emblem at top center
+      ctx.save();
+      ctx.translate(w * 0.5, 114);
+      ctx.fillStyle = 'rgba(236, 72, 153, 0.14)';
+      ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#be185d'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#db2777';
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.quadraticCurveTo(16, -4, 0, 20);
+      ctx.quadraticCurveTo(-16, -4, 0, -20);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Bilingual official header & institution lines
+      ctx.fillStyle = '#0f766e';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText('CENTER OF EXCELLENCE IN ORGAN TRANSPLANTATION', w * 0.5, 198);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 36px Anuphan, Sarabun, sans-serif';
+      ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ', w * 0.5, 266);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '500 26px Anuphan, Sarabun, sans-serif';
+      ctx.fillText('โรงพยาบาลราชวิถี กรมการแพทย์ กระทรวงสาธารณสุข', w * 0.5, 324);
+
+      // Decorative gold divider
+      ctx.strokeStyle = 'rgba(181, 141, 61, 0.65)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(190, 376); ctx.lineTo(w - 190, 376); ctx.stroke();
+
+      // Mission motto & platform mark
+      ctx.fillStyle = '#a16207';
+      ctx.font = '600 23px JetBrains Mono, Inter, monospace';
+      ctx.fillText('1 DONOR SAVES UP TO 8 LIVES  •  ORGAN CLOUD 2.0', w * 0.5, 434);
+
+      // Official copyright notice
+      ctx.fillStyle = '#475569';
+      ctx.font = '500 19px Inter, Anuphan, sans-serif';
+      ctx.fillText('© 2026–2027 Rajavithi Hospital COE • All Rights Reserved', w * 0.5, 502);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '400 16px Anuphan, sans-serif';
+      ctx.fillText('จัดทำเพื่อการศึกษา พัฒนาสมรรถนะบุคลากรทางการแพทย์ และงานวิจัย (Zero-PII)', w * 0.5, 546);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
       return tex;
     }
 
