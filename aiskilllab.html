@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (Khun Nicha & Mother Malee)
-  File   : aiskilllab.html (v2027.321 • 100% Cinematic Movie + Zero Stage-Direction Speech Leak Guard)
+  File   : aiskilllab.html (v2027.322 • Movie Director 6-Shot Camera + 2.39:1 Cinema Frame + Zero Speech Leak Guard)
   Features:
     1. Ocean-Blue Apple Dynamic Island on the right side near the consultation door
        (Phases: Name/Processing -> Audio Wave -> Expanded Message -> Collapses to Name)
@@ -31,7 +31,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027321';
+      window.__RJ_UI_VER = '2027322';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -236,6 +236,20 @@
       position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
     }
     #skilllab3DHost canvas { display: block; width: 100%; height: 100%; }
+
+    /* Cinema 2.39:1 Letterbox Matte Bars (Smooth Toggleable Theater Frame) */
+    .cinema-letterbox-bar {
+      position: absolute; left: 0; right: 0; height: 0; z-index: 14;
+      pointer-events: none; opacity: 0;
+      background: linear-gradient(180deg, rgba(4, 7, 14, 0.96) 0%, rgba(4, 7, 14, 0.88) 100%);
+      transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+    }
+    .cinema-letterbox-bar.is-top { top: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .cinema-letterbox-bar.is-bottom { bottom: 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+    .cinema-letterbox-bar.is-on {
+      height: clamp(28px, 6.2vh, 56px);
+      opacity: 1;
+    }
 
     #roomTopHud {
       position: absolute; inset: 0; z-index: 26;
@@ -544,6 +558,7 @@
     html.is-embed-card #dialogueIslandWrap,
     html.is-embed-card #roomChatDock,
     html.is-embed-card #skillToast,
+    html.is-embed-card .cinema-letterbox-bar,
     html.is-embed-card #rjmFab,
     html.is-embed-card #rjmWhisper,
     html.is-embed-card #rjmLiquidChat,
@@ -565,6 +580,8 @@
   <!-- VIEW 2: 3D CONSULTATION ROOM -->
   <div id="roomView" class="hidden">
     <div id="skilllab3DHost"></div>
+    <div id="cinemaBarTop" class="cinema-letterbox-bar is-top" aria-hidden="true"></div>
+    <div id="cinemaBarBottom" class="cinema-letterbox-bar is-bottom" aria-hidden="true"></div>
     <div id="roomTopHud">
       <div id="hudClusterLeft" class="vision-hud-cluster hud-draggable" data-drag-panel="hudLeft"></div>
       <div id="hudClusterRight" class="vision-hud-cluster hud-draggable" data-drag-panel="hudRight"></div>
@@ -649,6 +666,8 @@
         timeIdx: 0,
         camIdx: 0,
         autoDirectorActive: true,
+        cinemaLetterbox: true,
+        directorShotMeta: { id: 'opening', lens: '35mm', th: 'เปิดฉากห้องรับรอง', en: 'Establishing Push-In' },
         roomAmbienceOn: true,
         history: [],
         usedQuickPrompts: [],
@@ -1780,6 +1799,28 @@
         requestAnimationFrame(drawFrame);
       }
 
+      function syncCinemaLetterboxBars() {
+        var showBars = Boolean(!window.__RJ_EMBED_CARD && state.view === 'room' && state.cinemaLetterbox);
+        var topBar = document.getElementById('cinemaBarTop');
+        var botBar = document.getElementById('cinemaBarBottom');
+        if (topBar) topBar.classList.toggle('is-on', showBars);
+        if (botBar) botBar.classList.toggle('is-on', showBars);
+      }
+
+      function formatDirectorShotBadge() {
+        var isEn = state.lang === 'en';
+        if (!state.autoDirectorActive) {
+          return '📷 ' + (isEn ? 'Manual Cam' : 'หมุนกล้องเอง');
+        }
+        var m = state.directorShotMeta || { lens: '45mm', th: 'มุมสนทนาระดับสายตา', en: 'Dialogue Medium' };
+        return '🎬 ' + (m.lens || '45mm') + ' • ' + (isEn ? (m.en || 'Auto') : (m.th || 'อัตโนมัติ'));
+      }
+
+      function updateCinemaShotBadgeInPlace() {
+        var el = document.getElementById('cinemaShotBadge');
+        if (el) el.textContent = formatDirectorShotBadge();
+      }
+
       function mount3DRoomStage() {
         var host = document.getElementById('skilllab3DHost');
         if (!host || state.fxController) return;
@@ -1802,6 +1843,12 @@
                   state.camIdx = 1;
                 }
                 if (state.view === 'room' && !window.__RJ_EMBED_CARD) renderRoomTopHud();
+              },
+              onDirectorShotChange: function (meta) {
+                if (meta && typeof meta === 'object') {
+                  state.directorShotMeta = meta;
+                  updateCinemaShotBadgeInPlace();
+                }
               },
               onModelLoaded: function (ok) {
                 if (state.fxController && window.__RJ_EMBED_CARD) {
@@ -2232,7 +2279,11 @@
           finished = true;
           cancelAnimationFrame(prepRafId);
           ov.classList.add('hidden');
+          syncCinemaLetterboxBars();
           if (state.roomAmbienceOn) startCinemaRoomTone();
+          if (state.fxController && state.autoDirectorActive && typeof state.fxController.triggerOpeningShot === 'function') {
+            try { state.fxController.triggerOpeningShot(); } catch (_) {}
+          }
           startOpeningTurn();
         }
         ov.querySelector('#btnSkipPrep').addEventListener('click', finishPrep);
@@ -2383,12 +2434,14 @@
           '<button id="btnRoomExit" type="button" class="vision-hud-btn">← ' + (isEn ? 'Exit' : 'ออก') + '</button>' +
           '<span class="font-mono text-[11px] font-bold px-2 text-sky-200 stat-num">STEP ' + state.step + '/10</span>' +
           '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-100 hidden sm:inline">' + esc(isEn ? stepObj.en : stepObj.th) + '</span>' +
+          '<span id="cinemaShotBadge" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-300/15 text-amber-200 hidden md:inline">' + esc(formatDirectorShotBadge()) + '</span>' +
           '<span class="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-white/10 text-teal-200">Trust ' + state.trust + '%</span>';
 
         rightEl.innerHTML =
           '<span class="hud-drag-handle" title="' + (isEn ? 'Drag to move (double-click to reset)' : 'ลากเพื่อย้าย (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
           '<button id="btnRoomTime" type="button" class="vision-hud-btn">' + tp.icon + ' ' + esc(tp.label) + '</button>' +
           '<button id="btnRoomCam" type="button" class="vision-hud-btn ' + (cp.id === 'auto' ? 'is-active' : '') + '" title="' + (isEn ? 'Switch Camera Mode (Auto-Director / Manual)' : 'สลับมุมกล้อง (ผู้กำกับอัตโนมัติ / เต็มตัว / ระยะใกล้ / มุมกว้าง)') + '">' + cp.icon + ' ' + esc(cp.label) + '</button>' +
+          '<button id="btnRoomCinemaBar" type="button" class="vision-hud-btn ' + (state.cinemaLetterbox ? 'is-active' : '') + '" title="' + (isEn ? 'Toggle 2.39:1 Cinema Letterbox Frame' : 'เปิด/ปิดขอบดำจอภาพยนตร์ 2.39:1') + '">🎞️ ' + (isEn ? 'Cinema' : 'จอหนัง') + '</button>' +
           '<button id="btnRoomAmbience" type="button" class="vision-hud-btn ' + (state.roomAmbienceOn ? 'is-active' : '') + '" title="' + (isEn ? 'Toggle Room Soundscape' : 'เปิด/ปิดเสียงบรรยากาศห้องภาพยนตร์') + '">' + (state.roomAmbienceOn ? '🌬️' : '🔇') + '</button>' +
           '<button id="btnRoomMom" type="button" class="vision-hud-btn ' + (state.motherCallState === 'active' ? 'is-active' : '') + '">📞 ' + (state.motherCallState === 'active' ? (isEn ? 'Mom Live' : 'คุณแม่อยู่ในสาย') : (isEn ? 'Mother Call' : 'สายคุณแม่')) + '</button>' +
           '<button id="btnRoomSilence" type="button" class="vision-hud-btn">🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
@@ -2424,6 +2477,15 @@
           if (state.fxController && typeof state.fxController.setCameraPreset === 'function') {
             try { state.fxController.setCameraPreset(nextCp.id); } catch (_) {}
           }
+          renderRoomTopHud();
+        });
+
+        rightEl.querySelector('#btnRoomCinemaBar').addEventListener('click', function () {
+          state.cinemaLetterbox = !state.cinemaLetterbox;
+          syncCinemaLetterboxBars();
+          showToast(state.cinemaLetterbox
+            ? (isEn ? '🎞️ Cinema 2.39:1 letterbox ON' : '🎞️ เปิดกรอบจอภาพยนตร์ 2.39:1 แล้วค่ะ')
+            : (isEn ? '🖥️ Full-frame view ON' : '🖥️ ปิดขอบดำ กลับสู่โหมดเต็มหน้าจอแล้วค่ะ'));
           renderRoomTopHud();
         });
 
@@ -2821,6 +2883,7 @@
 
         if (state.view === 'briefing') renderBriefing();
         else if (state.view === 'room') {
+          syncCinemaLetterboxBars();
           renderRoomTopHud();
           renderMotherCallBanner();
           renderDialogueIsland();
