@@ -18,11 +18,68 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.241-learn-screens-kpi40';
+  var VERSION = '2027.309-learn-screens-cards-moph-otp';
 
   function getAuth() { return global.RJCLOUD_LEARN_AUTH_CLOUD || null; }
   function getMedia() { return global.RJCLOUD_LEARN_COSMOS_AUDIO || null; }
   function getCertSuite() { return global.RJCLOUD_CERT_LETTER_SUITE || null; }
+  function getMophDir() { return global.RJCLOUD_MOPH_HOSPITALS || null; }
+
+  // Empty initial registration form (zero pre-filled values or placeholder guides)
+  function createBlankRegForm() {
+    return {
+      name: '',
+      professionGroup: '',
+      license: '',
+      country: '',
+      region: '',
+      hospital: '',
+      hospitalCustom: '',
+      province: '',
+      workAreaCustom: '',
+      phone: '',
+      email: ''
+    };
+  }
+
+  function isValidEmailFormat(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim().toLowerCase());
+  }
+
+  // Deterministic auto-issued Learner ID for international clinicians (matches auth module when available)
+  function deriveIntlIdSafe(email) {
+    var clean = String(email || '').trim().toLowerCase();
+    if (!isValidEmailFormat(clean)) return '';
+    var auth = getAuth();
+    if (auth && typeof auth.deriveIntlIdFromEmail === 'function') {
+      try {
+        var authId = String(auth.deriveIntlIdFromEmail(clean) || '').trim();
+        if (authId) return authId;
+      } catch (_) {}
+    }
+    var hash = 0;
+    for (var i = 0; i < clean.length; i++) {
+      hash = ((hash << 5) - hash) + clean.charCodeAt(i);
+      hash |= 0;
+    }
+    return 'INT-2027-' + Math.abs(hash).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+  }
+
+  function copyTextSafe(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = String(text || '');
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;left:-9999px;';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
 
   var state = {
     screen: 'gate', // 'gate' | 'welcome' | 'login' | 'register' | 'classroom' | 'pretest' | 'posttest' | 'exam_result' | 'certificate'
@@ -38,17 +95,8 @@
     certDocTab: 'cert', // 'cert' | 'letter'
     loginInput: '',
     loginBusy: false,
-    regMode: 'thai',
-    regForm: {
-      name: '',
-      hospital: 'โรงพยาบาลราชวิถี',
-      professionGroup: 'พยาบาล',
-      workAreaSelect: 'พยาบาลผู้ประสานงานรับบริจาคอวัยวะ (TC)',
-      workAreaCustom: '',
-      license: '',
-      phone: '',
-      email: ''
-    },
+    regMode: global.__RJ_INIT_LANG === 'en' ? 'intl' : 'thai',
+    regForm: createBlankRegForm(),
     otpSent: false,
     otpCodeInput: '',
     otpBusy: false,
@@ -190,6 +238,8 @@
     if (lang === state.lang) return;
     stopVoices();
     state.lang = lang;
+    // Keep registration mode synchronized with active language toggle
+    state.regMode = lang === 'en' ? 'intl' : 'thai';
     document.documentElement.setAttribute('lang', lang);
     try { localStorage.setItem('rjcloud_lang_v2', lang); } catch (_) {}
     try { global.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang } })); } catch (_) {}
@@ -313,51 +363,39 @@
   }
 
   function renderConnectionStatusBar() {
-    // Kept silent for learners so internal gateway/Worker diagnostics never clutter sign-in
-    return '';
-  }
-
-  // ==========================================================================
-  // 3. SCREENS 0–2: GATE, WELCOME LANDING, LOGIN & REGISTER + 6-DIGIT OTP
-  // ==========================================================================
-  function renderWelcomeGateScreen() {
     var isEn = state.lang === 'en';
+    var c = state.conn || {};
+    var dotColor = '#94a3b8';
+    var statusText = '';
+
+    if (c.checking) {
+      dotColor = '#f59e0b';
+      statusText = isEn ? 'Checking OTP & Cloud connection...' : 'กำลังตรวจสอบการเชื่อมต่อระบบส่ง OTP 6 หลัก...';
+    } else if (!c.checked) {
+      dotColor = '#94a3b8';
+      statusText = isEn ? 'OTP & Cloud status pending' : 'รอตรวจสอบสถานะระบบส่ง OTP 6 หลัก';
+    } else if (c.workerOk) {
+      dotColor = '#10b981';
+      statusText = isEn
+        ? ('OTP Gateway Connected (' + (c.workerMs || 0) + ' ms)' + (c.firestoreOk === false ? ' • Cloud Standby' : ' • Cloud Live'))
+        : ('เชื่อมต่อระบบส่ง OTP สำเร็จ (' + (c.workerMs || 0) + ' ms)' + (c.firestoreOk === false ? ' • Cloud สำรอง' : ' • Cloud ปกติ'));
+    } else {
+      dotColor = '#f59e0b';
+      statusText = isEn
+        ? 'Primary OTP busy — Apps Script failover active'
+        : 'ระบบ OTP หลักขัดข้องชั่วคราว — สลับใช้ Apps Script สำรองอัตโนมัติ';
+    }
+
     return (
-      '<section class="screen-enter flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10 text-center">' +
-        '<div class="w-full max-w-xl flex flex-col items-center gap-5">' +
-          '<div class="w-full flex items-center justify-between gap-2 px-1">' +
-            '<button id="btnGpuTier" type="button" class="neu-pill !min-h-[32px] !px-3 font-mono text-[10px]"><span id="gpuTierLabel">' + esc(state.gpuActiveLabel) + '</span></button>' +
-            '<div class="flex items-center gap-2">' +
-              '<div class="web-lang-switch" data-lang="' + state.lang + '"><span class="web-lang-thumb" aria-hidden="true"></span>' +
-                '<button type="button" data-set-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
-                '<button type="button" data-set-lang="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
-              '</div>' +
-              '<button id="btnThemeSwitch" type="button" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด"><span class="sw-thumb" aria-hidden="true"><span class="sw-icon-sun">☀</span><span class="sw-icon-moon">☾</span></span></button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="w-full liquid-card px-6 py-8 sm:px-9 sm:py-10 space-y-6 text-center overflow-hidden">' +
-            '<div class="ai-hero-stage !py-4">' +
-              renderOrbitalRingsSvg() +
-              '<div class="relative z-10 font-mono text-[10.5px] sm:text-[11px] tracking-[0.26em] uppercase mb-2" style="color:var(--teal);">ORGAN CLOUD 2.0</div>' +
-              '<h1 class="ai-intel-title text-4xl sm:text-6xl leading-none m-0">WELCOME</h1>' +
-              '<p class="relative z-10 text-xs sm:text-sm font-medium mt-3 mb-4 max-w-md" style="color:var(--sub);">' +
-                (isEn ? 'Center of Excellence in Organ Transplantation • Rajavithi Hospital' : 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์') +
-              '</p>' +
-              '<div class="ai-ambient-bar"></div>' +
-            '</div>' +
-            '<div class="space-y-3 pt-1">' +
-              '<button id="btnGateEnterVoice" type="button" class="ai-prism-cta w-full">' +
-                '<span>✦</span>' +
-                '<span>' + (isEn ? 'Enter with Automatic AI Welcome Voice (24kHz) →' : 'แตะเข้าสู่ระบบพร้อมเสียง AI ต้อนรับอัตโนมัติ (24kHz) →') + '</span>' +
-              '</button>' +
-              '<button id="btnGateEnterSilent" type="button" class="bg-transparent border-0 text-xs font-medium underline cursor-pointer" style="color:var(--muted);">' +
-                (isEn ? 'Enter without audio' : 'เข้าสู่ระบบแบบปิดเสียง') +
-              '</button>' +
-            '</div>' +
-          '</div>' +
-          renderCopyrightAndAdminFooter() +
+      '<div class="otp-conn-badge">' +
+        '<div class="flex items-center gap-2 min-w-0">' +
+          '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + dotColor + ';box-shadow:0 0 8px ' + dotColor + ';"></span>' +
+          '<span class="truncate font-medium" style="color:var(--sub);">' + esc(statusText) + '</span>' +
         '</div>' +
-      '</section>'
+        '<button id="btnCheckConn" type="button" class="neu-pill !min-h-[28px] !px-2.5 text-[10.5px] shrink-0" ' + (c.checking ? 'disabled' : '') + '>' +
+          (c.checking ? '⏳' : '↻') + ' ' + (isEn ? 'Test OTP' : 'ตรวจการเชื่อมต่อ') +
+        '</button>' +
+      '</div>'
     );
   }
 
@@ -410,7 +448,7 @@
           '<h1 class="serif-emerald-gold text-4xl sm:text-5xl leading-none m-0">' + (isEn ? 'Sign In' : 'เข้าสู่ระบบ') + '</h1>' +
           '<p class="text-xs sm:text-sm m-0" style="color:var(--sub);">' +
             (isEn
-              ? 'Enter your clinician email address to verify your enrollment or create a Zero-Passport account.'
+              ? 'Enter your E-mail or auto-issued Learner ID (INT-2027-...) to resume studying.'
               : 'กรอกเลขที่ใบอนุญาตประกอบวิชาชีพเพื่อตรวจสอบสิทธิ์เข้าห้องเรียน หรือลงทะเบียนผู้เรียนใหม่ค่ะ') +
           '</p>' +
         '</div>' +
@@ -418,13 +456,12 @@
           renderConnectionStatusBar() +
           '<div class="space-y-1.5">' +
             '<label for="inpLoginCred" class="block text-xs font-semibold" style="color:var(--sub);">' +
-              (isEn ? 'Clinician Email Address *' : 'เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *') +
+              (isEn ? 'E-mail or Learner ID *' : 'เลขที่ใบอนุญาตประกอบวิชาชีพ / รหัสบุคลากร *') +
             '</label>' +
-            '<input id="inpLoginCred" required type="' + (isEn ? 'email' : 'text') + '" class="well-input text-sm ' + (isEn ? '' : 'font-mono') + '" ' +
-              'value="' + esc(state.loginInput) + '" placeholder="' + (isEn ? 'clinician@hospital.org' : 'เช่น 4511128901 หรือ รหัสบุคลากร') + '" autocomplete="off" />' +
+            '<input id="inpLoginCred" required type="text" class="well-input text-sm font-mono" value="' + esc(state.loginInput) + '" autocomplete="off" />' +
           '</div>' +
           '<button id="btnSubmitLoginCheck" type="submit" class="ivory-cta w-full py-3.5 text-sm" ' + (state.loginBusy ? 'disabled' : '') + '>' +
-            (state.loginBusy ? (isEn ? '⏳ Checking eligibility...' : '⏳ กำลังตรวจสอบสิทธิ์ในระบบ...') : (isEn ? 'Verify Email & Sign In →' : 'ตรวจสอบสิทธิ์และเข้าสู่ระบบ →')) +
+            (state.loginBusy ? (isEn ? '⏳ Checking eligibility...' : '⏳ กำลังตรวจสอบสิทธิ์ในระบบ...') : (isEn ? 'Verify & Sign In →' : 'ตรวจสอบสิทธิ์และเข้าสู่ระบบ →')) +
           '</button>' +
           (savedU
             ? '<div class="pt-2 border-t text-center space-y-2" style="border-color:var(--hairline);">' +
@@ -446,7 +483,143 @@
     var isEn = state.lang === 'en';
     var isIntl = state.regMode === 'intl' || isEn;
     var f = state.regForm;
-    var workAreas = (getAuth() && getAuth().WORK_AREAS) || ['พยาบาลผู้ประสานงานรับบริจาคอวัยวะ (TC)', 'หอผู้ป่วยวิกฤต (ICU / CCU / NICU)', 'งานอุบัติเหตุและฉุกเฉิน (ER)', 'อื่นๆ (ระบุเอง)'];
+    var moph = getMophDir();
+    var otherVal = (moph && moph.OTHER_VALUE) ? moph.OTHER_VALUE : '__OTHER__';
+
+    // Selectable Profession Group Cards (TH & EN)
+    var profCards = [
+      {
+        val: 'พยาบาล',
+        icon: '🩺',
+        titleTH: 'พยาบาลวิชาชีพ / TC',
+        subTH: 'ได้รับหน่วยคะแนน CNEU',
+        titleEN: 'Registered Nurse / TC',
+        subEN: 'CNEU Credits Track'
+      },
+      {
+        val: 'แพทย์',
+        icon: '⚕️',
+        titleTH: 'แพทย์',
+        subTH: 'รับรอง 8 ชม. วิชาการ',
+        titleEN: 'Physician',
+        subEN: '8 Clinical Hours'
+      },
+      {
+        val: 'บุคลากรสหวิชาชีพ',
+        icon: '🤝',
+        titleTH: 'บุคลากรสหวิชาชีพ',
+        subTH: 'MDT • รับรอง 8 ชม.',
+        titleEN: 'Multidisciplinary Team',
+        subEN: 'MDT • 8 Hours'
+      }
+    ];
+
+    var profCardsHtml =
+      '<div class="sm:col-span-2 space-y-1.5">' +
+        '<label class="block font-medium" style="color:var(--sub);">' + (isEn ? 'Profession Group *' : 'กลุ่มวิชาชีพ *') + '</label>' +
+        '<div class="prof-card-grid" role="radiogroup" aria-label="' + (isEn ? 'Profession Group' : 'กลุ่มวิชาชีพ') + '">' +
+          profCards.map(function (c) {
+            var sel = f.professionGroup === c.val;
+            return '<button type="button" role="radio" aria-checked="' + (sel ? 'true' : 'false') + '" data-pick-prof="' + esc(c.val) + '" class="prof-card-btn ' + (sel ? 'is-selected' : '') + '">' +
+              '<span class="prof-card-check" aria-hidden="true">✓</span>' +
+              '<span class="text-lg leading-none">' + c.icon + '</span>' +
+              '<div class="mt-1 space-y-0.5">' +
+                '<div class="text-xs sm:text-[13px] font-semibold leading-snug">' + esc(isEn ? c.titleEN : c.titleTH) + '</div>' +
+                '<div class="text-[10.5px] leading-tight" style="color:var(--muted);">' + esc(isEn ? c.subEN : c.subTH) + '</div>' +
+              '</div>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    // Thai Hospital & Province cascading options from thailand-hospitals-moph.js (Regions 1–12 & Bangkok)
+    var regionOptionsHtml = '<option value="">-- เลือกเขตสุขภาพ --</option>';
+    var hospitalOptionsHtml = '<option value="">-- เลือกโรงพยาบาล / หน่วยงาน --</option>';
+    var allProvinces = (moph && Array.isArray(moph.ALL_PROVINCES)) ? moph.ALL_PROVINCES : ['กรุงเทพมหานคร'];
+
+    if (moph && Array.isArray(moph.REGIONS)) {
+      moph.REGIONS.forEach(function (reg) {
+        var displayLbl = reg.id === 'R13'
+          ? 'กรุงเทพมหานคร (กรมการแพทย์ / สำนักการแพทย์ / ศบส. 1–69)'
+          : reg.label;
+        regionOptionsHtml += '<option value="' + esc(reg.id) + '" ' + (f.region === reg.id ? 'selected' : '') + '>' + esc(displayLbl) + '</option>';
+      });
+
+      if (f.region) {
+        var groups = moph.getGroupsForRegion(f.region) || [];
+        groups.forEach(function (grp) {
+          hospitalOptionsHtml += '<optgroup label="' + esc(grp.groupLabel) + '">';
+          (grp.items || []).forEach(function (it) {
+            hospitalOptionsHtml += '<option value="' + esc(it.name) + '" ' + (f.hospital === it.name ? 'selected' : '') + '>' + esc(it.name) + '</option>';
+          });
+          hospitalOptionsHtml += '</optgroup>';
+        });
+        hospitalOptionsHtml += '<optgroup label="หน่วยงานอื่นๆ">' +
+          '<option value="' + esc(otherVal) + '" ' + (f.hospital === otherVal ? 'selected' : '') + '>อื่นๆ (ระบุชื่อโรงพยาบาล / หน่วยงานเอง)</option>' +
+        '</optgroup>';
+      }
+    }
+
+    var isOtherHosp = f.hospital === otherVal;
+    var autoIntlId = isIntl ? deriveIntlIdSafe(f.email) : '';
+
+    var formFieldsHtml = isIntl
+      ? (
+          '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">Full Name (with Title) *</label>' +
+            '<input id="inpName" required type="text" class="well-input text-sm" value="' + esc(f.name) + '" autocomplete="off" /></div>' +
+          profCardsHtml +
+          '<div><label class="block font-medium mb-1" style="color:var(--sub);">Country *</label>' +
+            '<input id="inpCountry" required type="text" class="well-input text-sm" value="' + esc(f.country) + '" autocomplete="off" /></div>' +
+          '<div><label class="block font-medium mb-1" style="color:var(--sub);">Hospital / Institution *</label>' +
+            '<input id="inpHospitalIntl" required type="text" class="well-input text-sm" value="' + esc(f.hospital) + '" autocomplete="off" /></div>' +
+          '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">Clinical Department *</label>' +
+            '<input id="inpWorkAreaText" required type="text" class="well-input text-sm" value="' + esc(f.workAreaCustom) + '" autocomplete="off" /></div>' +
+          '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">E-mail *</label>' +
+            '<input id="inpEmailIntl" required type="email" class="well-input text-sm" value="' + esc(f.email) + '" autocomplete="off" /></div>' +
+          '<div id="autoIntlIdWrap" class="sm:col-span-2 ' + (autoIntlId ? '' : 'hidden') + '">' +
+            '<div class="auto-id-box">' +
+              '<div class="space-y-0.5">' +
+                '<div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--ocean-primary);">AUTO-ISSUED LEARNER ID (SAVE FOR NEXT LOGIN)</div>' +
+                '<div id="autoIntlIdVal" class="stat-num text-base font-bold" style="color:var(--text);">' + esc(autoIntlId) + '</div>' +
+              '</div>' +
+              '<button id="btnCopyAutoId" type="button" class="neu-pill !min-h-[34px] !px-3.5 text-xs">📋 Copy ID</button>' +
+            '</div>' +
+          '</div>'
+        )
+      : (
+          '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">คำนำหน้า ชื่อ–นามสกุล *</label>' +
+            '<input id="inpName" required type="text" class="well-input text-sm" value="' + esc(f.name) + '" autocomplete="off" /></div>' +
+          profCardsHtml +
+          '<div><label class="block font-medium mb-1" style="color:var(--sub);">เลขที่ใบอนุญาตประกอบวิชาชีพ *</label>' +
+            '<input id="inpLicense" required type="text" class="well-input text-sm font-mono" value="' + esc(f.license) + '" autocomplete="off" /></div>' +
+          '<div><label class="block font-medium mb-1" style="color:var(--sub);">ปฏิบัติงานด้าน / หอผู้ป่วย *</label>' +
+            '<input id="inpWorkAreaText" required type="text" class="well-input text-sm" value="' + esc(f.workAreaCustom) + '" autocomplete="off" /></div>' +
+          '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">เขตสุขภาพ (1–12 และกรุงเทพฯ) *</label>' +
+            (moph
+              ? '<select id="inpRegion" required class="well-input text-sm">' + regionOptionsHtml + '</select>'
+              : '<input id="inpRegionText" required type="text" class="well-input text-sm" value="' + esc(f.region) + '" autocomplete="off" />') +
+          '</div>' +
+          '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">โรงพยาบาล / หน่วยงาน *</label>' +
+            (moph
+              ? '<select id="inpHospitalSelect" required class="well-input text-sm" ' + (!f.region ? 'disabled style="opacity:0.65;"' : '') + '>' + hospitalOptionsHtml + '</select>'
+              : '<input id="inpHospitalCustom" required type="text" class="well-input text-sm" value="' + esc(f.hospitalCustom) + '" autocomplete="off" />') +
+          '</div>' +
+          (moph && isOtherHosp
+            ? '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">ระบุชื่อโรงพยาบาล / หน่วยงาน *</label>' +
+                '<input id="inpHospitalCustom" required type="text" class="well-input text-sm" value="' + esc(f.hospitalCustom) + '" autocomplete="off" /></div>'
+            : '') +
+          '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">จังหวัด ' + (isOtherHosp || !moph ? '*' : '(ระบุให้อัตโนมัติ)') + '</label>' +
+            (moph && isOtherHosp
+              ? '<select id="inpProvinceSelect" required class="well-input text-sm"><option value="">-- เลือกจังหวัด --</option>' +
+                  allProvinces.map(function (pv) { return '<option value="' + esc(pv) + '" ' + (f.province === pv ? 'selected' : '') + '>' + esc(pv) + '</option>'; }).join('') +
+                '</select>'
+              : '<input id="inpProvince" ' + (moph ? 'readonly' : 'required') + ' type="text" class="well-input text-sm font-medium" value="' + esc(f.province) + '" ' + (moph ? 'style="opacity:0.92;cursor:default;"' : '') + ' autocomplete="off" />') +
+          '</div>' +
+          '<div><label class="block font-medium mb-1" style="color:var(--sub);">เบอร์โทรศัพท์ *</label>' +
+            '<input id="inpPhone" required type="tel" class="well-input text-sm font-mono" value="' + esc(f.phone) + '" autocomplete="off" /></div>' +
+          '<div><label class="block font-medium mb-1" style="color:var(--sub);">อีเมลสำหรับรับรหัส OTP 6 หลัก *</label>' +
+            '<input id="inpEmail" required type="email" class="well-input text-sm" value="' + esc(f.email) + '" autocomplete="off" /></div>'
+        );
 
     return (
       renderGlassHeader({ showBack: true }) +
@@ -458,14 +631,7 @@
         '<form id="regFormEl" class="liquid-card p-5 sm:p-7 space-y-4">' +
           renderConnectionStatusBar() +
           '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">' +
-            '<div class="sm:col-span-2"><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Full Name (with Title) *' : 'คำนำหน้า ชื่อ–นามสกุล *') + '</label><input id="inpName" required type="text" class="well-input text-sm" value="' + esc(f.name) + '" placeholder="' + (isEn ? 'e.g., Dr. Sarah Lin / Ms. Jane Doe, RN' : 'เช่น พว.สมหญิง ใจดี หรือ นพ.สมชาย รักไทย') + '" /></div>' +
-            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Profession Group *' : 'กลุ่มวิชาชีพ *') + '</label><select id="inpProf" class="well-input text-sm"><option value="พยาบาล" ' + (f.professionGroup === 'พยาบาล' ? 'selected' : '') + '>' + (isEn ? 'Registered Nurse / TC (CNEU)' : 'พยาบาลวิชาชีพ / TC (ได้รับหน่วยคะแนน CNEU)') + '</option><option value="แพทย์" ' + (f.professionGroup === 'แพทย์' ? 'selected' : '') + '>' + (isEn ? 'Physician (8 Clinical Hours)' : 'แพทย์ (รับรอง 8 ชม. วิชาการ)') + '</option><option value="บุคลากรสหวิชาชีพ" ' + (f.professionGroup === 'บุคลากรสหวิชาชีพ' ? 'selected' : '') + '>' + (isEn ? 'Multidisciplinary Team (MDT)' : 'สหวิชาชีพ (รับรอง 8 ชม. สมรรถนะ)') + '</option></select></div>' +
-            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isIntl ? 'Clinician Email (Zero-Passport ID) *' : 'เลขที่ใบอนุญาตประกอบวิชาชีพ *') + '</label>' + (isIntl ? '<input id="inpEmailIntl" required type="email" class="well-input text-sm" value="' + esc(f.email) + '" placeholder="clinician@hospital.org" />' : '<input id="inpLicense" required type="text" class="well-input text-sm font-mono" value="' + esc(f.license) + '" placeholder="เช่น 4511128901" />') + '</div>' +
-            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Hospital / Institution *' : 'โรงพยาบาล / หน่วยงาน *') + '</label><input id="inpHospital" required type="text" class="well-input text-sm" value="' + esc(f.hospital) + '" /></div>' +
-            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Clinical Department *' : 'ปฏิบัติงานด้าน / หอผู้ป่วย *') + '</label><select id="inpWorkArea" class="well-input text-sm">' + workAreas.map(function (w) { return '<option value="' + esc(w) + '" ' + (f.workAreaSelect === w ? 'selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></div>' +
-            (f.workAreaSelect === 'อื่นๆ (ระบุเอง)' ? '<div class="sm:col-span-2"><input id="inpWorkCustom" required type="text" class="well-input text-sm" value="' + esc(f.workAreaCustom) + '" placeholder="ระบุหน่วยงานหรือแผนกที่ปฏิบัติงาน" /></div>' : '') +
-            '<div><label class="block font-medium mb-1" style="color:var(--sub);">' + (isEn ? 'Phone Number *' : 'เบอร์โทรศัพท์ *') + '</label><input id="inpPhone" required type="tel" class="well-input text-sm font-mono" value="' + esc(f.phone) + '" placeholder="08X-XXX-XXXX" /></div>' +
-            (!isIntl ? '<div><label class="block font-medium mb-1" style="color:var(--sub);">อีเมลสำหรับรับรหัส OTP 6 หลัก *</label><input id="inpEmail" required type="email" class="well-input text-sm" value="' + esc(f.email) + '" placeholder="name@hospital.go.th" /></div>' : '') +
+            formFieldsHtml +
           '</div>' +
           (state.otpStatusMsg ? '<div class="text-xs font-medium px-3.5 py-2.5 rounded-2xl" style="background:' + (state.otpStatusError ? 'rgba(190,18,60,0.10)' : 'rgba(15,118,110,0.10)') + ';color:' + (state.otpStatusError ? 'var(--rose)' : 'var(--teal)') + ';">' + esc(state.otpStatusMsg) + '</div>' : '') +
           (state.otpSent
@@ -475,7 +641,7 @@
                   '<button id="btnResendOtp" type="button" class="bg-transparent border-0 text-[11px] underline cursor-pointer font-semibold" style="color:var(--sky);" ' + (state.otpResendSec > 0 || state.otpBusy ? 'disabled' : '') + '>' + (state.otpResendSec > 0 ? (isEn ? ('Resend (' + state.otpResendSec + 's)') : ('ส่งรหัสใหม่ (' + state.otpResendSec + ' วิ)')) : (isEn ? 'Resend OTP' : 'ส่งรหัส OTP ใหม่')) + '</button>' +
                 '</div>' +
                 '<div class="flex gap-2">' +
-                  '<input id="inpOtpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="well-input font-mono text-center tracking-[0.35em] text-base" value="' + esc(state.otpCodeInput) + '" placeholder="000000" autocomplete="one-time-code" />' +
+                  '<input id="inpOtpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="well-input font-mono text-center tracking-[0.35em] text-base" value="' + esc(state.otpCodeInput) + '" autocomplete="one-time-code" />' +
                   '<button id="btnVerifyOtp" type="button" class="ivory-cta shrink-0 text-xs sm:text-sm" ' + (state.otpVerifyBusy ? 'disabled' : '') + '>' + (state.otpVerifyBusy ? (isEn ? '⏳ Verifying...' : '⏳ กำลังตรวจ...') : (isEn ? 'Verify 6-Digit OTP →' : 'ยืนยัน OTP 6 หลัก →')) + '</button>' +
                 '</div>' +
               '</div>'
@@ -913,14 +1079,35 @@
 
   async function runConnectionCheck(showFeedback) {
     var auth = getAuth();
-    if (!auth || state.conn.checking) return;
+    if (state.conn.checking) return;
     state.conn.checking = true;
     if (state.screen === 'login' || state.screen === 'register') renderApp();
-    state.conn = await auth.checkSystemConnections();
+
+    var nextConn = { checking: false, checked: true, workerOk: false, workerMs: 0, firestoreOk: null, detail: '' };
+    if (auth && typeof auth.checkSystemConnections === 'function') {
+      try {
+        var r = await auth.checkSystemConnections();
+        if (r && typeof r === 'object') {
+          nextConn = Object.assign(nextConn, r, { checking: false, checked: true });
+        }
+      } catch (_) {}
+    } else {
+      var gwUrl = ((global.RJCLOUD_CONFIG && global.RJCLOUD_CONFIG.gatewayUrl) || 'https://organ-cloud-api.jiravut-rj.workers.dev').replace(/\/+$/, '');
+      var t0 = performance.now();
+      try {
+        var res = await fetch(gwUrl + '/health', { method: 'GET', cache: 'no-store' });
+        nextConn.workerMs = Math.round(performance.now() - t0);
+        nextConn.workerOk = Boolean(res && res.ok);
+      } catch (_) {
+        nextConn.workerOk = false;
+      }
+    }
+
+    state.conn = nextConn;
     if (showFeedback) {
       showToast(state.conn.workerOk
-        ? (state.lang === 'en' ? ('Connection OK (' + state.conn.workerMs + 'ms)') : ('เชื่อมต่อระบบ OTP & Cloud ปกติ (' + state.conn.workerMs + 'ms)'))
-        : (state.lang === 'en' ? 'Connection issue — failover ready.' : 'พบปัญหา Worker ระบบจะสลับใช้ Apps Script สำรองอัตโนมัติค่ะ'));
+        ? (state.lang === 'en' ? ('✓ OTP Gateway connected (' + (state.conn.workerMs || 0) + ' ms)') : ('✓ เชื่อมต่อระบบส่ง OTP สำเร็จ (' + (state.conn.workerMs || 0) + ' ms)'))
+        : (state.lang === 'en' ? '⚠️ Worker unavailable — Apps Script failover ready.' : '⚠️ Worker หลักขัดข้องชั่วคราว — สลับใช้ Apps Script สำรองอัตโนมัติค่ะ'));
     }
     if (state.screen === 'login' || state.screen === 'register') renderApp();
   }
@@ -1041,6 +1228,7 @@
           showToast(isEn ? ('Welcome back, ' + res.foundUser.name) : ('ตรวจสอบสิทธิ์ผ่าน ยินดีต้อนรับค่ะ ' + res.foundUser.name));
         } else {
           state.regMode = isEn ? 'intl' : 'thai';
+          state.regForm = createBlankRegForm();
           if (isEn) state.regForm.email = val; else state.regForm.license = res.lookupId;
           state.otpSent = false; state.otpStatusMsg = ''; state.screen = 'register';
           showToast(isEn ? 'New clinician — please complete registration.' : 'ยังไม่พบเลขที่ใบอนุญาตนี้ในระบบ กรุณาลงทะเบียนครั้งแรกค่ะ');
@@ -1050,34 +1238,196 @@
       var rl = root.querySelector('#btnResumeLocalSaved');
       if (rl) rl.addEventListener('click', function () { var u = auth.getSavedUser(); if (u) { state.user = u; state.screen = 'classroom'; syncCloudNow(); renderApp(); } });
       var gn = root.querySelector('#btnGoNewRegister');
-      if (gn) gn.addEventListener('click', function () { state.regMode = isEn ? 'intl' : 'thai'; state.otpSent = false; state.screen = 'register'; renderApp(); });
+      if (gn) gn.addEventListener('click', function () {
+        state.regMode = isEn ? 'intl' : 'thai';
+        state.regForm = createBlankRegForm();
+        state.otpSent = false;
+        state.otpStatusMsg = '';
+        state.screen = 'register';
+        renderApp();
+      });
       var sw = root.querySelector('#btnSwapLoginLang');
       if (sw) sw.addEventListener('click', function () { state.loginInput = ''; setLanguage(isEn ? 'th' : 'en'); });
       return;
     }
 
     if (state.screen === 'register') {
-      var bv = function (id, k) { var el = root.querySelector('#' + id); if (el) el.addEventListener('input', function () { state.regForm[k] = el.value; }); };
-      bv('inpName', 'name'); bv('inpLicense', 'license'); bv('inpHospital', 'hospital'); bv('inpWorkCustom', 'workAreaCustom'); bv('inpPhone', 'phone'); bv('inpEmail', 'email'); bv('inpEmailIntl', 'email');
-      var pe = root.querySelector('#inpProf'); if (pe) pe.addEventListener('change', function () { state.regForm.professionGroup = pe.value; });
-      var we = root.querySelector('#inpWorkArea'); if (we) we.addEventListener('change', function () { state.regForm.workAreaSelect = we.value; renderApp(); });
+      var moph = getMophDir();
+      var otherVal = (moph && moph.OTHER_VALUE) ? moph.OTHER_VALUE : '__OTHER__';
+      var isIntlMode = state.regMode === 'intl' || isEn;
+
+      var bv = function (id, k) {
+        var el = root.querySelector('#' + id);
+        if (el) el.addEventListener('input', function () { state.regForm[k] = el.value; });
+      };
+      bv('inpName', 'name');
+      bv('inpLicense', 'license');
+      bv('inpCountry', 'country');
+      bv('inpHospitalIntl', 'hospital');
+      bv('inpHospitalCustom', 'hospitalCustom');
+      bv('inpWorkAreaText', 'workAreaCustom');
+      bv('inpRegionText', 'region');
+      bv('inpProvince', 'province');
+      bv('inpPhone', 'phone');
+      bv('inpEmail', 'email');
+
+      // Live auto-issue Learner ID when International clinician enters E-mail (in-place DOM update)
+      var emIntlEl = root.querySelector('#inpEmailIntl');
+      if (emIntlEl) {
+        emIntlEl.addEventListener('input', function () {
+          state.regForm.email = emIntlEl.value;
+          var newId = deriveIntlIdSafe(emIntlEl.value);
+          var wrap = root.querySelector('#autoIntlIdWrap');
+          var valEl = root.querySelector('#autoIntlIdVal');
+          if (wrap && valEl) {
+            if (newId) {
+              valEl.textContent = newId;
+              wrap.classList.remove('hidden');
+            } else {
+              valEl.textContent = '';
+              wrap.classList.add('hidden');
+            }
+          }
+        });
+      }
+
+      var copyIdBtn = root.querySelector('#btnCopyAutoId');
+      if (copyIdBtn) {
+        copyIdBtn.addEventListener('click', function () {
+          var liveId = deriveIntlIdSafe(state.regForm.email);
+          if (!liveId) return;
+          copyTextSafe(liveId);
+          showToast('✓ Copied Learner ID: ' + liveId);
+        });
+      }
+
+      // Profession Group Cards Selection (in-place highlight update)
+      root.querySelectorAll('[data-pick-prof]').forEach(function (cardBtn) {
+        cardBtn.addEventListener('click', function () {
+          var picked = cardBtn.getAttribute('data-pick-prof') || '';
+          state.regForm.professionGroup = picked;
+          root.querySelectorAll('[data-pick-prof]').forEach(function (b) {
+            var act = b.getAttribute('data-pick-prof') === picked;
+            b.classList.toggle('is-selected', act);
+            b.setAttribute('aria-checked', act ? 'true' : 'false');
+          });
+        });
+      });
+
+      // Health Region 1–12 & Bangkok Dropdown
+      var regSel = root.querySelector('#inpRegion');
+      if (regSel) {
+        regSel.addEventListener('change', function () {
+          state.regForm.region = regSel.value;
+          state.regForm.hospital = '';
+          state.regForm.hospitalCustom = '';
+          state.regForm.province = regSel.value === 'R13' ? 'กรุงเทพมหานคร' : '';
+          renderApp();
+        });
+      }
+
+      // Hospital Dropdown -> Auto-Fill Province immediately from thailand-hospitals-moph.js
+      var hospSel = root.querySelector('#inpHospitalSelect');
+      if (hospSel) {
+        hospSel.addEventListener('change', function () {
+          var hv = hospSel.value;
+          state.regForm.hospital = hv;
+          if (!hv) {
+            state.regForm.hospitalCustom = '';
+            state.regForm.province = state.regForm.region === 'R13' ? 'กรุงเทพมหานคร' : '';
+          } else if (hv === otherVal) {
+            state.regForm.province = state.regForm.region === 'R13' ? 'กรุงเทพมหานคร' : '';
+          } else {
+            state.regForm.hospitalCustom = '';
+            var autoProv = (moph && typeof moph.findProvinceByHospital === 'function')
+              ? moph.findProvinceByHospital(hv, state.regForm.region)
+              : '';
+            state.regForm.province = autoProv || (state.regForm.region === 'R13' ? 'กรุงเทพมหานคร' : '');
+          }
+          renderApp();
+        });
+      }
+
+      var provSel = root.querySelector('#inpProvinceSelect');
+      if (provSel) {
+        provSel.addEventListener('change', function () { state.regForm.province = provSel.value; });
+      }
+
+      function resolveRegHospitalName(fObj) {
+        if (isIntlMode) return String(fObj.hospital || '').trim();
+        if (!moph) return String(fObj.hospitalCustom || fObj.hospital || '').trim();
+        return fObj.hospital === otherVal
+          ? String(fObj.hospitalCustom || '').trim()
+          : String(fObj.hospital || '').trim();
+      }
+
+      function resolveRegRegionLabel(fObj) {
+        if (isIntlMode) return String(fObj.country || '').trim();
+        if (moph && typeof moph.getRegionByLabel === 'function' && fObj.region) {
+          var rObj = moph.getRegionByLabel(fObj.region);
+          if (rObj && rObj.label) return rObj.label;
+        }
+        return String(fObj.region || '').trim();
+      }
 
       var sendOtpFlow = async function () {
-        var f = state.regForm, email = String(f.email || '').trim().toLowerCase(), name = String(f.name || '').trim();
-        if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast(isEn ? 'Please enter name and valid email.' : 'กรุณากรอกชื่อและอีเมลให้ถูกต้องค่ะ'); return; }
-        state.otpBusy = true; state.otpStatusMsg = ''; state.otpStatusError = false; renderApp();
-        var r = await auth.sendOtpEmail({ email: email, name: name, license: f.license, lang: state.lang });
+        var f = state.regForm;
+        var name = String(f.name || '').trim();
+        var email = String(f.email || '').trim().toLowerCase();
+        var prof = String(f.professionGroup || '').trim();
+        var workArea = String(f.workAreaCustom || '').trim();
+        var hospName = resolveRegHospitalName(f);
+
+        if (!prof) {
+          showToast(isEn ? 'Please select your profession group.' : 'กรุณากดเลือกกลุ่มวิชาชีพค่ะ');
+          return;
+        }
+        if (!name || !workArea || !hospName || !isValidEmailFormat(email)) {
+          showToast(isEn ? 'Please fill in all required fields and a valid E-mail.' : 'กรุณากรอกข้อมูลที่จำเป็นและอีเมลให้ครบถ้วนถูกต้องค่ะ');
+          return;
+        }
+
+        if (isIntlMode) {
+          if (!String(f.country || '').trim()) {
+            showToast('Please enter your country.');
+            return;
+          }
+        } else {
+          if (!String(f.license || '').trim() || !String(f.region || '').trim() || !String(f.province || '').trim() || !String(f.phone || '').trim()) {
+            showToast('กรุณากรอกเลขที่ใบอนุญาต เขตสุขภาพ โรงพยาบาล จังหวัด และเบอร์โทรศัพท์ให้ครบถ้วนค่ะ');
+            return;
+          }
+        }
+
+        var assignedLic = isIntlMode
+          ? deriveIntlIdSafe(email)
+          : String(f.license || '').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase();
+
+        state.otpBusy = true;
+        state.otpStatusMsg = '';
+        state.otpStatusError = false;
+        renderApp();
+
+        var r = await auth.sendOtpEmail({ email: email, name: name, license: assignedLic, lang: state.lang });
         state.otpBusy = false;
         if (r.ok) {
-          state.otpSent = true; state.otpExpectedCode = r.expectedCode; state.otpExpiresAt = r.expiresAt; state.otpCodeInput = '';
+          state.otpSent = true;
+          state.otpExpectedCode = r.expectedCode;
+          state.otpExpiresAt = r.expiresAt;
+          state.otpCodeInput = '';
           state.otpStatusError = false;
           state.otpStatusMsg = r.demoMode
-            ? (isEn ? 'Preview Demo OTP: 202788' : 'โหมดพรีวิวทดสอบ: ใช้รหัส OTP 202788 ค่ะ')
-            : (isEn ? ('✓ 6-digit OTP sent to ' + email + ' via ' + r.channel) : ('✓ ส่งรหัส OTP 6 หลักไปยัง ' + email + ' ผ่าน ' + r.channel + ' แล้วค่ะ (อายุ 5 นาที)'));
+            ? (isEn
+                ? ('Preview Demo OTP: 202788 • Auto-issued ID: ' + assignedLic)
+                : ('โหมดพรีวิวทดสอบ: ใช้รหัส OTP 202788 ค่ะ'))
+            : (isEn
+                ? ('✓ 6-digit OTP sent to ' + email + ' via ' + r.channel + ' • Learner ID: ' + assignedLic)
+                : ('✓ ส่งรหัส OTP 6 หลักไปยัง ' + email + ' ผ่าน ' + r.channel + ' แล้วค่ะ (อายุ 5 นาที)'));
           startOtpResendCountdown();
-          showToast(isEn ? '✓ 6-digit OTP sent.' : '✓ ส่งรหัส OTP 6 หลักแล้วค่ะ');
+          showToast(isEn ? ('✓ 6-digit OTP sent. ID: ' + assignedLic) : '✓ ส่งรหัส OTP 6 หลักแล้วค่ะ');
         } else {
-          state.otpSent = false; state.otpStatusError = true;
+          state.otpSent = false;
+          state.otpStatusError = true;
           state.otpStatusMsg = isEn ? ('⚠️ Failed: ' + r.error) : ('⚠️ ส่ง OTP ไม่สำเร็จ (' + r.error + ')');
         }
         renderApp();
@@ -1097,18 +1447,30 @@
           renderApp(); return;
         }
         clearInterval(otpResendTimer);
-        var f = state.regForm, isIntl = state.regMode === 'intl' || isEn;
-        var cleanLic = isIntl ? auth.deriveIntlIdFromEmail(f.email) : (String(f.license || '').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || ('RJ-' + Date.now().toString(36).slice(-5).toUpperCase()));
+        var f = state.regForm;
+        var cleanEmail = String(f.email || '').trim().toLowerCase();
+        var cleanLic = isIntlMode
+          ? deriveIntlIdSafe(cleanEmail)
+          : (String(f.license || '').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || ('RJ-' + Date.now().toString(36).slice(-5).toUpperCase()));
+        var regLabel = resolveRegRegionLabel(f);
+        var hospName = resolveRegHospitalName(f);
+        var provName = isIntlMode ? String(f.country || '').trim() : String(f.province || '').trim();
+        var prof = f.professionGroup || 'พยาบาล';
+
         var u = {
           id: cleanLic,
           license: cleanLic,
           name: String(f.name || '').trim() || 'ผู้เรียนคลินิก',
-          professionGroup: f.professionGroup || 'พยาบาล',
-          cneuEligible: (f.professionGroup || 'พยาบาล') === 'พยาบาล',
-          hospital: String(f.hospital || '').trim() || 'โรงพยาบาลราชวิถี',
-          workArea: f.workAreaSelect === 'อื่นๆ (ระบุเอง)' ? f.workAreaCustom : f.workAreaSelect,
-          phone: String(f.phone || '').trim(),
-          email: String(f.email || '').trim().toLowerCase(),
+          professionGroup: prof,
+          cneuEligible: prof === 'พยาบาล',
+          country: isIntlMode ? String(f.country || '').trim() : 'Thailand',
+          region: regLabel,
+          department: regLabel,
+          hospital: hospName,
+          province: provName,
+          workArea: String(f.workAreaCustom || '').trim(),
+          phone: isIntlMode ? '' : String(f.phone || '').trim(),
+          email: cleanEmail,
           completedLessons: [],
           studySeconds: 0,
           pretest: '-',
@@ -1122,7 +1484,9 @@
         state.otpSent = false;
         state.screen = 'pretest';
         state.examAnswers = {};
-        showToast(isEn ? '✓ Registration complete! Starting Pre-test.' : '✓ ลงทะเบียนและยืนยัน OTP สำเร็จ เริ่มทำ Pre-test ได้เลยค่ะ');
+        showToast(isEn
+          ? ('✓ Registered! Your Learner ID is ' + cleanLic + ' — starting Pre-test.')
+          : '✓ ลงทะเบียนและยืนยัน OTP สำเร็จ เริ่มทำ Pre-test ได้เลยค่ะ');
         renderApp();
       });
       return;
