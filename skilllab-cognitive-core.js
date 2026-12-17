@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.282-gen9-complete-self-contained';
+  var VERSION = '2027.283-gen9-slow-gentle-voice-pacing';
 
   var CULTURAL_PROFILES = {
     buddhist: {
@@ -535,14 +535,14 @@
     if (speaker === 'mother') {
       var fear = (motherBrain && typeof motherBrain.momDignityFear === 'number') ? motherBrain.momDignityFear : 0.75;
       var trust = (motherBrain && typeof motherBrain.momTrust === 'number') ? motherBrain.momTrust : 0.28;
-      if (fear >= 0.65) return 'Anxious, protective elderly mother speaking on speakerphone, trembling voice with deep maternal worry';
-      if (trust >= 0.65) return 'Warm, softened elderly mother sighing with quiet relief and gratitude on speakerphone';
-      return 'Gently concerned elderly mother on speakerphone, thoughtful and tender pacing';
+      if (fear >= 0.65) return 'Speak slowly and deliberately with natural emotional pauses; anxious, protective elderly mother speaking on speakerphone with trembling maternal worry';
+      if (trust >= 0.65) return 'Speak slowly, warmly, and gently with soft sighs of relief; softened elderly mother feeling calmer and grateful on speakerphone';
+      return 'Speak slowly and unhurriedly with thoughtful pauses; gently concerned elderly mother on speakerphone';
     }
-    if (emo === 'SHOCK' || load >= 0.72) return 'Young Thai wife overwhelmed in shock, shaky breathy voice, uneven hesitant pacing';
-    if (emo === 'ANGRY') return 'Distressed, defensive young wife holding back tears, tense pleading tone';
-    if (emo === 'PEACEFUL' || emo === 'CALM') return 'Soft, calmer tearful young wife finding gentle peace and sincere gratitude';
-    return 'Tearful, vulnerable young Thai wife speaking softly through quiet grief';
+    if (emo === 'SHOCK' || load >= 0.72) return 'Speak slowly and hesitantly with shaky breaths and pauses between phrases; young Thai wife overwhelmed in shock';
+    if (emo === 'ANGRY') return 'Speak at a measured, emotional pace without rushing; distressed young wife holding back tears, pleading softly';
+    if (emo === 'PEACEFUL' || emo === 'CALM') return 'Speak very slowly, softly, and warmly with calm pauses; tearful young wife finding gentle peace and sincere gratitude';
+    return 'Speak slowly, softly, and unhurriedly with tender emotional pauses; tearful vulnerable young Thai wife in quiet grief';
   }
 
   function buildDualHemispherePrompt(lang, dualTelemetry, stepNum, difficulty, motherCallActive, extra) {
