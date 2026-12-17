@@ -1894,6 +1894,9 @@
             tiaRig.shoulderL = null; tiaRig.shoulderR = null;
             tiaRig.ponyRoot = null; tiaRig.ponyChain = []; tiaRig.fingerChains = [];
             tiaRig.morphCount = 0; tiaRig.boneCount = 0;
+
+            const root = gltf.scene;
+            const seenMats = new Map();
             root.traverse(function (obj) {
               if (!obj.isMesh) return;
               const low = (obj.name || '').toLowerCase();
@@ -2060,6 +2063,42 @@
             if (tiaRig.chest) { tiaRig.chestRestQ = tiaRig.chest.quaternion.clone(); tiaRig.chestAxes = captureLocalAxes(tiaRig.chest); }
             if (tiaRig.shoulderL) { tiaRig.shoulderLRestQ = tiaRig.shoulderL.quaternion.clone(); tiaRig.shoulderLAxes = captureLocalAxes(tiaRig.shoulderL); }
             if (tiaRig.shoulderR) { tiaRig.shoulderRRestQ = tiaRig.shoulderR.quaternion.clone(); tiaRig.shoulderRAxes = captureLocalAxes(tiaRig.shoulderR); }
+
+            const fPosA = new THREE.Vector3();
+            const fPosB = new THREE.Vector3();
+            const fDirW = new THREE.Vector3();
+            const fWorldQ = new THREE.Quaternion();
+            const worldDown = new THREE.Vector3(0, -1, 0);
+            bones.forEach(function (b) {
+              const lo = (b.name || '').toLowerCase();
+              const invP = new THREE.Quaternion();
+              if (b.parent) b.parent.getWorldQuaternion(invP).invert();
+              if (/(spline|pony|bang|strand)/.test(lo) && !/(ctrl|wgt|ik|centerweight)/.test(lo)) {
+                tiaRig.ponyChain.push({ bone: b, restQ: b.quaternion.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(), fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize() });
+              } else if (/(thumb|index|middle|ring|pinky)/.test(lo) && !/(base|ctrl|wgt|ik|ref)/.test(lo)) {
+                b.getWorldPosition(fPosA);
+                const childBone = (b.children || []).find(function (ch) { return ch && ch.isBone; });
+                let hasDir = false;
+                if (childBone) {
+                  childBone.getWorldPosition(fPosB);
+                  fDirW.subVectors(fPosB, fPosA);
+                  if (fDirW.lengthSq() > 1e-6) { fDirW.normalize(); hasDir = true; }
+                }
+                if (!hasDir) {
+                  b.getWorldQuaternion(fWorldQ);
+                  fDirW.set(0, 1, 0).applyQuaternion(fWorldQ).normalize();
+                }
+                const matchRightName = /(?:[._-]|\d)r(?:$|[._-])|(?:^r[._-])|right/i.test(lo);
+                const matchLeftName  = /(?:[._-]|\d)l(?:$|[._-])|(?:^l[._-])|left/i.test(lo);
+                const isRight = matchRightName ? true : (matchLeftName ? false : (fPosA.x < hipPos.x));
+
+                const fingerKind = lo.includes('thumb') ? 'thumb'
+                  : (lo.includes('index') ? 'index'
+                  : (lo.includes('middle') ? 'middle'
+                  : (lo.includes('ring') ? 'ring' : 'pinky')));
+
+                const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
+                if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
                 else curlAxisW.normalize();
 
                 const toCenterW = new THREE.Vector3(hipPos.x - fPosA.x, 0, 0);
@@ -2645,25 +2684,6 @@
             });
           }
 
-          if (state.emotion !== 'NEUTRAL') {
-            const asymBreath = Math.sin(t * 0.65) * 0.035;
-            if (target.mouthFrownLeft && target.mouthFrownRight) {
-              target.mouthFrownLeft = THREE.MathUtils.clamp(target.mouthFrownLeft * (1.04 + asymBreath), 0, 1);
-              target.mouthFrownRight = THREE.MathUtils.clamp(target.mouthFrownRight * (0.94 - asymBreath), 0, 1);
-            }
-            if (target.browDownLeft && target.browDownRight) {
-              target.browDownLeft = THREE.MathUtils.clamp(target.browDownLeft * 1.05, 0, 1);
-              target.browDownRight = THREE.MathUtils.clamp(target.browDownRight * 0.93, 0, 1);
-            }
-          }
-
-          target['Pupil.close'] = THREE.MathUtils.clamp(blendScalar('pupilClose', 0.20), 0.02, 0.55);
-          if (corneaMats.length) {
-            const wetVal = THREE.MathUtils.clamp(blendScalar('tearWet', 0.10), 0.02, 1.0);
-            const targetOp = 0.032 + wetVal * 0.058;
-            corneaMats.forEach(function (m) { m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4); });
-          }
-
           const blinkDur = blendScalar('blinkDur', 0.175);
           if (t >= sim.nextBlinkTs) {
             const db = t - sim.nextBlinkTs;
@@ -2729,6 +2749,15 @@
               eyeOnlyOffsetYaw = sim.avertDirX * 0.85 * avMul;
               eyeOnlyOffsetPitch = sim.avertDirY * 0.80 * avMul;
             }
+          } else {
+            sim.avertActive = false;
+          }
+
+          let headGoalYaw = 0, headGoalPitch = 0, eyeYawTarget = 0, eyePitchTarget = 0;
+          const HEAD_MAX_YAW = 0.76;
+          const HEAD_MAX_PITCH_UP = -0.32;
+          const HEAD_MAX_PITCH_DN = 0.36;
+
           if (state.motherSpeaking && !state.speaking) {
             // Look gently toward the speakerphone on the table while Mother is talking
             tmpToCam.copy(propTargets.phonePos).sub(tiaRig.headWorldPos);
@@ -2747,6 +2776,27 @@
             eyeYawTarget = THREE.MathUtils.clamp(propYaw - sim.headYaw, -0.60, 0.60);
             eyePitchTarget = THREE.MathUtils.clamp(propPitch - sim.headPitch, -0.45, 0.50);
           } else if (state.eyeContact) {
+            tmpToCam.copy(camera.position).sub(tiaRig.headWorldPos);
+            let rawYaw = Math.atan2(tmpToCam.x, tmpToCam.z);
+            const rawPitch = -Math.atan2(tmpToCam.y, Math.max(0.15, Math.hypot(tmpToCam.x, tmpToCam.z)));
+            if (Math.abs(rawYaw) < 2.35) {
+              if (Math.abs(rawYaw) > 0.12) sim.gazeHoldSign = rawYaw > 0 ? 1 : -1;
+            } else if (sim.gazeHoldSign !== 0) {
+              rawYaw = sim.gazeHoldSign * Math.abs(rawYaw);
+            }
+            headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.86 + gazeOffsetYaw, -HEAD_MAX_YAW, HEAD_MAX_YAW);
+            headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.72 + gazeOffsetPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
+            eyeYawTarget = THREE.MathUtils.clamp((rawYaw - sim.headYaw) + eyeOnlyOffsetYaw, -0.82, 0.82);
+            eyePitchTarget = THREE.MathUtils.clamp((rawPitch - sim.headPitch) + eyeOnlyOffsetPitch, -0.58, 0.58);
+          }
+
+          const eyeX = THREE.MathUtils.clamp(eyeYawTarget * 1.05 + sim.saccadeX, -0.85, 0.85);
+          const eyeY = THREE.MathUtils.clamp(-eyePitchTarget * 1.05 + sim.saccadeY, -0.62, 0.58);
+          if (eyeX > 0.02) { target.eyeLookOutLeft = Math.min(0.85, eyeX * 0.92); target.eyeLookInRight = Math.min(0.85, eyeX * 0.92); }
+          else if (eyeX < -0.02) { target.eyeLookInLeft = Math.min(0.85, -eyeX * 0.92); target.eyeLookOutRight = Math.min(0.85, -eyeX * 0.92); }
+          if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
+          else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
+
           // 3.7 LEVEL 4 LIP-SYNC: 4-Band Spectral FFT + Thai 15-Viseme + Bilabial Lock + Emotional Co-Articulation
           let speakEnergy = 0;
           let liveRms = -1;
@@ -2897,6 +2947,27 @@
               target.browOuterUpRight = Math.min(0.7, (target.browOuterUpRight || 0) + accent * 0.55);
             }
           }
+
+          const mlr = 1 - Math.exp(-dt * 16.0);
+          const keys = new Set(Object.keys(sim.weights).concat(Object.keys(target)));
+          keys.forEach(function (k) {
+            const n = (sim.weights[k] || 0) + ((target[k] || 0) - (sim.weights[k] || 0)) * mlr;
+            if (Math.abs(n) < 1e-4 && !target[k]) delete sim.weights[k]; else sim.weights[k] = n;
+          });
+          for (let i = 0; i < morphMeshes.length; i++) {
+            const mesh = morphMeshes[i], dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences;
+            const baseInf = mesh.userData.__baseMorphs;
+            for (const name in dict) {
+              const idx = dict[name];
+              const animVal = sim.weights[name];
+              if (animVal !== undefined) {
+                inf[idx] = animVal;
+              } else {
+                inf[idx] = (baseInf && baseInf[idx] !== undefined) ? baseInf[idx] : 0;
+              }
+            }
+          }
+
           // 3.8 Full Upper-Body Rig: Physiological Breathing, Proxemic Lean, Shoulders, Neck Sharing, Head & Ponytail
           const breathRate = blendScalar('breathRate', 1.0) * (1.0 + THREE.MathUtils.clamp(state.cognitiveLoad || 0.25, 0, 1) * 0.38);
           sim.breathPhase += dt * (1.55 * breathRate);
@@ -3102,6 +3173,62 @@
         } else {
           renderer.render(scene, camera);
         }
+      }
+
+      rafId = requestAnimationFrame(tick);
+
+      apiRef.cleanup = function () {
+        window.removeEventListener('resize', onResize);
+        renderer.domElement.removeEventListener('contextmenu', onPreventSave, false);
+        renderer.domElement.removeEventListener('dragstart', onPreventSave, false);
+        renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+        if (rafId) cancelAnimationFrame(rafId);
+        if (activeMixer) activeMixer.stopAllAction();
+        try { draco.dispose(); } catch (_) {}
+        if (composer && composer.dispose) try { composer.dispose(); } catch (_) {}
+        controls.dispose();
+        renderer.dispose();
+        if (renderer.domElement && renderer.domElement.parentNode) {
+          renderer.domElement.parentNode.removeChild(renderer.domElement);
+        }
+      };
+    }).catch(function (err) {
+      console.error('SkillLab 3D Engine failed to load Three.js:', err);
+      if (statusEl && statusEl.parentNode) {
+        statusEl.style.color = '#fda4af';
+        statusEl.textContent = 'ไม่สามารถแสดงฉาก 3 มิติได้ชั่วคราว: ' + (err && err.message ? err.message : String(err));
+      }
+      if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
+    });
+
+    const setAffectiveStateFn = function (cfg) {
+      if (!cfg || typeof cfg !== 'object') return;
+      if (cfg.emotion && EMOTIONS[cfg.emotion]) state.emotion = cfg.emotion;
+      state.secondaryEmotion = (cfg.secondaryEmotion && EMOTIONS[cfg.secondaryEmotion]) ? cfg.secondaryEmotion : null;
+      if (typeof cfg.intensity === 'number') state.intensity = Math.max(0.2, Math.min(1.15, cfg.intensity));
+      else state.intensity = 1.0;
+      if (typeof cfg.secondaryIntensity === 'number') state.secondaryIntensity = Math.max(0.0, Math.min(0.85, cfg.secondaryIntensity));
+      else state.secondaryIntensity = state.secondaryEmotion ? 0.38 : 0.0;
+      if (cfg.gazeMode) state.gazeMode = cfg.gazeMode;
+      if (Array.isArray(cfg.emotionBeats)) {
+        state.emotionBeats = cfg.emotionBeats.slice();
+        state.activeBeatIndex = -1;
+      }
+      if (cfg.headGesture && cfg.headGesture !== 'none') {
+        state.pendingGesture = { type: cfg.headGesture, dur: cfg.gestureDur || 1.65 };
+      }
+    };
+
+    const setVoiceLevelFn = function (lvl) {
+      if (typeof lvl === 'number' && Number.isFinite(lvl)) {
+        state.directVoiceLevel = Math.max(0, Math.min(1.5, lvl));
+      }
+    };
+
+    const triggerPropFn = function (propKey) {
+      if (apiRef.lookAtProp) apiRef.lookAtProp(propKey);
+    };
+
     const setGazeFn = function (gazeMode) {
       state.gazeMode = gazeMode || 'auto';
     };
