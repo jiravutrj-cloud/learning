@@ -22,7 +22,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.302';
+  const ENGINE_VERSION = '2027.315';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -384,6 +384,7 @@
       thinking: false,
       listening: false,
       motherSpeaking: false,
+      phoneRinging: false,
       activeSpeaker: null,
       trust: 42,
       cognitiveLoad: 0.25,
@@ -410,6 +411,7 @@
       setGpuQuality: null,
       setTheme: null,
       setTimeOfDay: null,
+      setPhoneCallActive: null,
       loadGlbBuffer: null,
       lookAtProp: null,
       getRigCapabilities: null,
@@ -423,7 +425,7 @@
         setEmotionBeats: noop, triggerHeadGesture: noop, setHeadGesture: noop, setThinking: noop, setListening: noop,
         setVoiceLevelProvider: noop, setVoiceLevel: noop, setLipSync: noop, setLipSyncLevel: noop,
         updateVoiceEnergy: noop, setAudioEnergy: noop, setAudioBands: noop, setViseme: noop,
-        setSpeaking: noop, setTalking: noop, setActiveSpeaker: noop, setMotherSpeaking: noop,
+        setSpeaking: noop, setTalking: noop, setActiveSpeaker: noop, setMotherSpeaking: noop, setPhoneRinging: noop,
         setTrust: noop, setCognitiveLoad: noop, triggerSob: noop, triggerSpeech: noop,
         setCameraPreset: noop, setGpuQuality: noop, setTheme: noop, setTimeOfDay: noop,
         getGpuProfile: function () { return null; }, lookAtProp: noop, triggerProp: noop,
@@ -586,7 +588,14 @@
         waterPos: new THREE.Vector3(-0.10, 0.58, 0.95)
       };
       const treeWorldPos = (envRig && envRig.treeWorldPos) || new THREE.Vector3(-1.68, 1.02, -1.36);
-      const phoneWorldPos = new THREE.Vector3(0.18, 0.54, 0.84);
+      const phoneWorldPos = (envRig && envRig.propTargets && envRig.propTargets.phonePos) || new THREE.Vector3(0.18, 0.52, 1.04);
+
+      apiRef.setPhoneCallActive = function (active) {
+        if (envRig && typeof envRig.setPhoneCallActive === 'function') {
+          envRig.setPhoneCallActive(Boolean(active));
+        }
+      };
+      apiRef.setPhoneCallActive(Boolean(state.motherSpeaking || state.phoneRinging || state.activeSpeaker === 'mother'));
 
       apiRef.setTheme = function (isDark) {
         state.isDark = Boolean(isDark);
@@ -1365,7 +1374,7 @@
           let headGoalYaw = 0, headGoalPitch = 0, eyeYawTarget = 0, eyePitchTarget = 0;
           const HEAD_MAX_YAW = 0.76, HEAD_MAX_PITCH_UP = -0.32, HEAD_MAX_PITCH_DN = 0.36;
 
-          if (state.motherSpeaking) {
+          if (state.motherSpeaking || state.phoneRinging) {
             tmpToCam.copy(phoneWorldPos).sub(tiaRig.headWorldPos);
             const phYaw = Math.atan2(tmpToCam.x, Math.max(0.15, tmpToCam.z));
             const phPitch = -Math.atan2(tmpToCam.y, Math.hypot(tmpToCam.x, tmpToCam.z));
@@ -1755,6 +1764,11 @@
 
     const triggerPropFn = function (propKey) { if (apiRef.lookAtProp) apiRef.lookAtProp(propKey); };
 
+    const syncPhoneLightFn = function () {
+      const lit = Boolean(state.motherSpeaking || state.phoneRinging || state.activeSpeaker === 'mother');
+      if (apiRef.setPhoneCallActive) apiRef.setPhoneCallActive(lit);
+    };
+
     return {
       setEmotion: function (emoKey) {
         if (EMOTIONS[emoKey]) {
@@ -1781,8 +1795,9 @@
       setViseme: function (visObj) { if (visObj && typeof visObj.rms === 'number') state.directVoiceLevel = visObj.rms; },
       setSpeaking: setSpeakingFn,
       setTalking: setSpeakingFn,
-      setActiveSpeaker: function (spk) { state.activeSpeaker = spk || null; },
-      setMotherSpeaking: function (active) { state.motherSpeaking = Boolean(active); },
+      setActiveSpeaker: function (spk) { state.activeSpeaker = spk || null; syncPhoneLightFn(); },
+      setMotherSpeaking: function (active) { state.motherSpeaking = Boolean(active); syncPhoneLightFn(); },
+      setPhoneRinging: function (active) { state.phoneRinging = Boolean(active); syncPhoneLightFn(); },
       setTrust: function (val) { if (typeof val === 'number' && Number.isFinite(val)) state.trust = Math.max(0, Math.min(100, val)); },
       setCognitiveLoad: function (val) { if (typeof val === 'number' && Number.isFinite(val)) state.cognitiveLoad = Math.max(0, Math.min(1, val)); },
       triggerSob: function (durSec) { state.sobPulseUntil = performance.now() + Math.max(400, (Number(durSec) || 1.4) * 1000); },
