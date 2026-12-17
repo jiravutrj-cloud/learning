@@ -6,9 +6,9 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (learn.coerj.com/aiskilllab.html)
-  Version: v2027.299 (100% Complete Full-File Rebuild — Zero Diff Corruption)
+  Version: v2027.300 (Silent Live-3D Bento Card Embed ?embed=card + Full Gen 9.0)
            - Preview-Safe Conditional Three.js 0.170.0 Import Map & Module Loader
-           - Cache Sync ?v=2027299 (Loads skilllab-room-env.js v2027.297 + fx-engine v2027.295)
+           - Cache Sync ?v=2027300 (Loads skilllab-room-env.js v2027.297 + fx-engine v2027.295)
            - 5.00-Second Animated Preparation Countdown with Centiseconds (60fps SVG Ring)
            - Real-Time 24h Bangkok Sky + Live Clock + Time-of-Day Preview Toggle
            - Level 4 Lip-Sync (4-Band FFT + Thai 15-Viseme + Soft Aperture + 0.87x Pacing)
@@ -29,7 +29,7 @@
   <!-- 1. Instant Theme, Language, Config & Preview-Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027299';
+      window.__RJ_UI_VER = '2027302';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -48,6 +48,11 @@
 
       try {
         var qp = new URLSearchParams(window.location.search);
+        window.__RJ_EMBED_CARD = String(qp.get('embed') || '').toLowerCase() === 'card';
+        window.__RJ_EMBED_CAM = String(qp.get('cam') || (window.__RJ_EMBED_CARD ? 'card' : 'sit')).toLowerCase();
+        if (window.__RJ_EMBED_CARD) {
+          document.documentElement.classList.add('is-embed-card');
+        }
         var pTheme = qp.get('theme');
         var savedTheme = pTheme || localStorage.getItem('rjcloud_theme_v3') || localStorage.getItem('rjcloud_theme_v2') || 'light';
         var mode = savedTheme === 'dark' ? 'dark' : 'light';
@@ -60,8 +65,12 @@
         lang = lang === 'en' ? 'en' : 'th';
         document.documentElement.setAttribute('lang', lang);
         window.__RJ_INIT_LANG = lang;
+        window.__RJ_EMBED_INTERACTIVE = String(qp.get('interactive') || '') === '1';
       } catch (_) {
         window.__RJ_INIT_LANG = 'th';
+        window.__RJ_EMBED_CARD = false;
+        window.__RJ_EMBED_CAM = 'sit';
+        window.__RJ_EMBED_INTERACTIVE = false;
       }
 
       try {
@@ -533,6 +542,37 @@
     #rjmEdgeAura { z-index: 190 !important; }
     #rjmLiquidChat, #rjmModal { z-index: 196 !important; }
     #rjmMiniToast { z-index: 210 !important; }
+
+    /* Silent Live-3D Bento Card Embed Mode (?embed=card) */
+    html.is-embed-card, html.is-embed-card body {
+      overflow: hidden !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #141c28 !important;
+    }
+    html.is-embed-card #briefingView,
+    html.is-embed-card #debriefView,
+    html.is-embed-card #prepCountdownOverlay,
+    html.is-embed-card #roomTopHud,
+    html.is-embed-card #motherIslandBanner,
+    html.is-embed-card #roomChatDock,
+    html.is-embed-card #skillToast,
+    html.is-embed-card .ai-edge-aura,
+    html.is-embed-card #rjmFab,
+    html.is-embed-card #rjmWhisper,
+    html.is-embed-card #rjmLiquidChat {
+      display: none !important;
+    }
+    html.is-embed-card #roomView {
+      display: block !important;
+    }
+    html.is-embed-card #skilllab3DHost,
+    html.is-embed-card #skilllab3DHost canvas {
+      pointer-events: none !important;
+    }
+
     @media print { #rjmFab, #rjmWhisper, #rjmLiquidChat, #rjmEdgeAura, #prepCountdownOverlay, .no-print { display: none !important; } }
   </style>
 </head>
@@ -568,7 +608,7 @@
     (function () {
       'use strict';
 
-      var UI_VER = window.__RJ_UI_VER || '2027299';
+      var UI_VER = window.__RJ_UI_VER || '2027300';
       var WORKER_URL = (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.gatewayUrl) || 'https://organ-cloud-api.jiravut-rj.workers.dev';
       var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
       var SKILLLAB_HIST_KEY = 'rjcloud_skilllab_history_v2';
@@ -584,19 +624,24 @@
         './keynote-sound-fx.js?v=' + UI_VER,
         './clinical-mentor-master.js?v=' + UI_VER
       ];
+      var EMBED_ONLY_MODULES = [
+        './skilllab-room-env.js?v=' + UI_VER,
+        './skilllab-fx-engine.js?v=' + UI_VER
+      ];
 
       function loadRealHostModulesThenBoot(doneFn) {
         if (!window.__RJ_IS_REAL_HOST) {
           doneFn();
           return;
         }
+        var list = window.__RJ_EMBED_CARD ? EMBED_ONLY_MODULES : COMPANION_MODULES;
         var idx = 0;
         function next() {
-          if (idx >= COMPANION_MODULES.length) {
+          if (idx >= list.length) {
             doneFn();
             return;
           }
-          var src = COMPANION_MODULES[idx++];
+          var src = list[idx++];
           try {
             var sc = document.createElement('script');
             sc.src = src;
@@ -1293,7 +1338,17 @@
         var fxApi = window.RJCLOUD_SKILLLAB_FX || window.RJSkillLabFX || null;
         if (fxApi && typeof fxApi.mount === 'function') {
           try {
-            state.fxController = fxApi.mount({ hostEl: host, isDark: state.isDark, lang: state.lang });
+            var mountOpts = {
+              hostEl: host,
+              isDark: state.isDark,
+              lang: state.lang
+            };
+            if (window.__RJ_EMBED_CARD) {
+              mountOpts.initialEmotion = 'CALM';
+              mountOpts.initialCam = window.__RJ_EMBED_CAM || 'card';
+              mountOpts.gpuQuality = 'high';
+            }
+            state.fxController = fxApi.mount(mountOpts);
             return;
           } catch (_) { state.fxController = null; }
         }
@@ -2513,6 +2568,27 @@
       }
 
       function boot() {
+        if (window.__RJ_EMBED_CARD) {
+          state.view = 'room';
+          state.emotion = 'CALM';
+          state.trust = 72;
+          document.getElementById('briefingView').classList.add('hidden');
+          document.getElementById('debriefView').classList.add('hidden');
+          document.getElementById('roomView').classList.remove('hidden');
+          mount3DRoomStage();
+          if (state.fxController) {
+            try { if (typeof state.fxController.setEmotion === 'function') state.fxController.setEmotion('CALM'); } catch (_) {}
+            try { if (typeof state.fxController.setTrust === 'function') state.fxController.setTrust(72); } catch (_) {}
+            try { if (typeof state.fxController.setSpeaking === 'function') state.fxController.setSpeaking(false); } catch (_) {}
+          }
+          window.addEventListener('message', function (ev) {
+            var d = ev && ev.data;
+            if (d && d.type === 'rjcloud:embed-time' && state.fxController && typeof state.fxController.setTimeOfDay === 'function') {
+              state.fxController.setTimeOfDay(typeof d.hour === 'number' ? d.hour : null);
+            }
+          });
+          return;
+        }
         renderActiveView();
         emitSkillLabContext();
       }
