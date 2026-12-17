@@ -6,10 +6,11 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (learn.coerj.com/aiskilllab.html)
-  Version: v2027.291 (100% Complete Clean Full-File Rebuild)
-           - Safe Real-Host Conditional Module Loader (Zero 404/SyntaxError in Preview)
-           - Three.js 0.170.0 Import Map aligned with skilllab-fx-engine.js (v2027.287)
+  Version: v2027.299 (100% Complete Full-File Rebuild — Zero Diff Corruption)
+           - Preview-Safe Conditional Three.js 0.170.0 Import Map & Module Loader
+           - Cache Sync ?v=2027299 (Loads skilllab-room-env.js v2027.297 + fx-engine v2027.295)
            - 5.00-Second Animated Preparation Countdown with Centiseconds (60fps SVG Ring)
+           - Real-Time 24h Bangkok Sky + Live Clock + Time-of-Day Preview Toggle
            - Level 4 Lip-Sync (4-Band FFT + Thai 15-Viseme + Soft Aperture + 0.87x Pacing)
            - VisionOS Mobile-First UX + Apple Dynamic Island Mother Call + Blind ICU Start
            - Clinician Name/Role Recognition + 4 Cultural Profiles + OSCE Mind Replay
@@ -25,10 +26,10 @@
   <meta name="author" content="ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์" />
   <title>AI Skill Lab 3D Gen 9.0 (คุณฌิชา &amp; คุณแม่) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. Instant Theme, Language, Config & Real-Host Environment Detection -->
+  <!-- 1. Instant Theme, Language, Config & Preview-Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027296';
+      window.__RJ_UI_VER = '2027299';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -74,20 +75,25 @@
       } catch (_) {
         window.__RJ_IS_REAL_HOST = false;
       }
+
+      // Inject Three.js 0.170.0 Import Map ONLY on real host so Sandbox Preview never throws an ImportMap-after-module error
+      if (window.__RJ_IS_REAL_HOST) {
+        try {
+          var im = document.createElement('script');
+          im.type = 'importmap';
+          im.textContent = JSON.stringify({
+            imports: {
+              'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
+              'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/'
+            }
+          });
+          document.head.appendChild(im);
+        } catch (_) {}
+      }
     })();
   </script>
 
-  <!-- 2. Three.js 0.170.0 Import Map (Matched 100% with skilllab-fx-engine.js v2027.287) -->
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }
-  }
-  </script>
-
-  <!-- 3. Tailwind CSS & Typography -->
+  <!-- 2. Tailwind CSS & Typography -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -112,7 +118,7 @@
     }
   </script>
 
-  <!-- 4. Complete Embedded Pearl Liquid Glass, VisionOS 3D Room & 5.00s Countdown CSS -->
+  <!-- 3. Complete Embedded Pearl Liquid Glass, VisionOS 3D Room & 5.00s Countdown CSS -->
   <style>
     :root, html[data-theme="light"] {
       --bg: #eef4fa;
@@ -557,12 +563,12 @@
     </div>
   </div>
 
-  <!-- 5. AI SKILL LAB GEN 9.0 COMPLETE RUNTIME CONTROLLER (WITH REAL-HOST MODULE LOADER) -->
+  <!-- 4. AI SKILL LAB GEN 9.0 COMPLETE RUNTIME CONTROLLER (WITH REAL-HOST MODULE LOADER) -->
   <script>
     (function () {
       'use strict';
 
-      var UI_VER = window.__RJ_UI_VER || '2027291';
+      var UI_VER = window.__RJ_UI_VER || '2027299';
       var WORKER_URL = (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.gatewayUrl) || 'https://organ-cloud-api.jiravut-rj.workers.dev';
       var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
       var SKILLLAB_HIST_KEY = 'rjcloud_skilllab_history_v2';
@@ -1298,6 +1304,7 @@
         cv.style.cssText = 'display:block;width:100%;height:100%;';
         host.appendChild(cv);
         var ctx = cv.getContext('2d');
+        if (!ctx) return;
 
         function drawFallbackRoom(now) {
           if (state.view !== 'room' || state.fxController) return;
