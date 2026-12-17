@@ -5,14 +5,23 @@
  * All Rights Reserved.
  *
  * Project: organ cloud 2.0 — AI Master Ultra 7.0 (Frameless Living Water Slime)
- * File   : clinical-mentor-master.js (Production Unified Edition • v2027.308)
+ * File   : clinical-mentor-master.js (100% Complete Full-File Build • v2027.311)
  * Export : window.RJCLOUD_MENTOR_MASTER (aliases: RJMentorMaster, ClinicalMentorMaster)
  *
- * Production Upgrades (v2027.308):
- *   1. Clean Full-File Fix for suppressLegacyMentorWidgets() (TH & EN legacy
- *      button suppression — hides "Mentor & Ask AI" & "พี่เลี้ยง & ถาม AI")
- *   2. True Frameless Liquid-Mist Chat UI + Ambient Light SVG Microphone
- *   3. Unified "ผู้ช่วย AI น้องน้ำ" Identity + 10-Step Learner Navigation Guide
+ * Production Features (v2027.311):
+ *   1. Strict Viewport Boundary Guard (`getSafeViewport` + `clampSlimePos` +
+ *      `enforceSlimeInBounds`) — prevents dragging Nong Nam, Whisper Bubble, or
+ *      Liquid Chat off-screen across desktop resize, mobile rotation & keyboard.
+ *   2. Bilingual Legacy Widget Suppression (`suppressLegacyMentorWidgets`) —
+ *      hides old floating "พี่เลี้ยง & ถาม AI" and "Mentor & Ask AI" buttons cleanly.
+ *   3. True Frameless Liquid-Mist 5-Tab Workspace:
+ *      - 🧭 10-Step Learner Guide (with 24kHz voice guidance & direct navigation)
+ *      - 💧 Ask AI (Clinical Q&A + Ecosystem 3D/Lesson Commands + Ambient Mic)
+ *      - 🩺 ER/ICU Tools (IBW Tidal Volume, Central DI Alert & Brain Death Checklist)
+ *      - ⏱️ CIT Live Countdown Timer (2–4°C Cold Chain Golden Windows)
+ *      - 📞 Zero-PII SBAR Handover Composer & AI Audit
+ *   4. 24-Node Soft-Body Water Slime Physics (Breathing, Petting Hearts,
+ *      Double-Tap Mitosis Vortex, Puddle Sleep, Great Sage Mandala & 24kHz TTS)
  * ============================================================================
  */
 (function (global) {
@@ -22,7 +31,7 @@
   global.__RJ_AI_MASTER_SLIME_V273 = true;
   global.__RJ_AI_MASTER_SLIME_V272 = true;
 
-  var VERSION = '2027.310-water-slime-viewport-guard';
+  var VERSION = '2027.311-water-slime-full-viewport-guard';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var POS_STORAGE_KEY = 'rjcloud_slime_pos_v1';
   var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -30,7 +39,535 @@
   var NODE_COUNT = 24;
 
   // ==========================================================================
-  // 7. POSITIONING ENGINE (DRAG ANYWHERE + STRICT VIEWPORT GUARD + AUTO-ANCHOR)
+  // 1. CLINICAL DATA CONSTANTS (10-STEP GUIDE, BRAIN DEATH CHECKLIST, CIT)
+  // ==========================================================================
+  var GUIDE_STEPS_10 = [
+    {
+      n: 1,
+      shortTH: 'เข้าสู่ระบบ', shortEN: 'Sign In',
+      titleTH: 'ลงทะเบียนหรือตรวจสอบสิทธิ์เข้าเรียน', titleEN: 'Register or Verify Clinician Account',
+      doTH: 'กรอกเลขที่ใบอนุญาตประกอบวิชาชีพ (ไทย) หรืออีเมล/รหัสผู้เรียน INT-2027 (อังกฤษ) แล้วยืนยันรหัส OTP 6 หลักทางอีเมล',
+      doEN: 'Sign in with your clinician license (TH) or E-mail / auto-issued Learner ID (EN) and verify the 6-digit email OTP.',
+      tipTH: 'หากลงทะเบียนภาษาอังกฤษ ระบบจะออกเลขที่ผู้เรียน INT-2027 ให้อัตโนมัติทันทีที่กรอกอีเมล กด Copy เก็บไว้เข้าเรียนต่อได้เลยค่ะ',
+      tipEN: 'International registrants automatically receive an INT-2027 Learner ID as soon as a valid email is entered.',
+      actionLabelTH: 'เปิดหน้าเข้าสู่ระบบ ↗', actionLabelEN: 'Open Sign In ↗',
+      navAction: 'classroom'
+    },
+    {
+      n: 2,
+      shortTH: 'Pre-test', shortEN: 'Pre-test',
+      titleTH: 'ทำแบบทดสอบก่อนเรียน (Pre-test 40 ข้อ)', titleEN: 'Complete 40-Item Baseline Pre-test',
+      doTH: 'ทำแบบทดสอบวัดความรู้พื้นฐาน 40 ข้อให้ครบทุกข้อเพื่อเปิดประตูเข้าสู่ห้องเรียน 20 บทเรียน',
+      doEN: 'Complete all 40 baseline questions to unlock the 20-module clinical classroom.',
+      tipTH: 'Pre-test ไม่มีเกณฑ์ตกค่ะ ทำตามความรู้จริงเพื่อใช้เปรียบเทียบ KPI Learning Gain หลังเรียนจบ',
+      tipEN: 'Pre-test has no pass/fail penalty—it establishes your baseline for KPI Learning Gain.',
+      actionLabelTH: 'ไปทำ Pre-test →', actionLabelEN: 'Go to Pre-test →',
+      navAction: 'pretest'
+    },
+    {
+      n: 3,
+      shortTH: 'เรียนบท 1–10', shortEN: 'Mods 1–10',
+      titleTH: 'ศึกษาบทเรียนคลินิก บทที่ 1–10', titleEN: 'Study Clinical Modules 1–10',
+      doTH: 'รับชมวิดีโอหรือฟังเสียงบรรยายละเอียด 24kHz ตั้งแต่ยุทธศาสตร์ Service Plan, ดวงตา, จริยธรรม, คัดกรองผู้บริจาค และ Cold Chain 2–4°C',
+      doEN: 'Watch videos or listen to 24kHz study guides covering Service Plan, Eye Donation, Bioethics, Donor Identification & Cold Chain.',
+      tipTH: 'ระบบนับเวลาเรียนสะสมต่อเนื่องแม้เปิดวิดีโอเต็มจอแท็บใหม่ และบันทึกขึ้น Cloud อัตโนมัติค่ะ',
+      tipEN: 'Study time counts continuously even when opening videos in a new tab and syncs automatically to the Cloud.',
+      actionLabelTH: 'เปิดบทที่ 1 →', actionLabelEN: 'Open Module 1 →',
+      navAction: 'lesson:1'
+    },
+    {
+      n: 4,
+      shortTH: 'เรียนบท 11–14', shortEN: 'Mods 11–14',
+      titleTH: 'เจาะลึกหัวใจคลินิก บทที่ 11–14', titleEN: 'Core Critical Care Modules 11–14',
+      doTH: 'เน้นความเข้าใจเรื่อง Family Approach (SPIKES & Decoupling), เกณฑ์สมองตาย & Apnea Test, ICU DMGs และการจัดเก็บอวัยวะ',
+      doEN: 'Master Family Approach (SPIKES & Decoupling), Brain Death & Apnea Testing, ICU DMGs, and Surgical Procurement.',
+      tipTH: 'บทที่ 11–14 ออกข้อสอบ Post-test เยอะที่สุด และใช้ตรงๆ ในห้องฝึก 3 มิติคุณฌิชาค่ะ',
+      tipEN: 'Modules 11–14 carry the highest exam weight and directly prepare you for the 3D Khun Nicha simulation.',
+      actionLabelTH: 'เปิดบทที่ 11 →', actionLabelEN: 'Open Module 11 →',
+      navAction: 'lesson:11'
+    },
+    {
+      n: 5,
+      shortTH: 'เรียนบท 15–20', shortEN: 'Mods 15–20',
+      titleTH: 'การดูแลหลังปลูกถ่ายไตครบวงจร บทที่ 15–20', titleEN: 'Post-Transplant Care Modules 15–20',
+      doTH: 'ศึกษาการดูแลหลังผ่าตัด การใช้ยากดภูมิ C0 Trough โภชนาการปลอดภัย คลินิกปลูกถ่ายไต และการดูแลระยะยาวให้ครบ 80% ขึ้นไป',
+      doEN: 'Complete post-op recovery, immunosuppression C0 trough safety, clinical nutrition, and phased follow-up to reach ≥80%.',
+      tipTH: 'อย่าลืมกดปุ่ม “บันทึกว่าเรียนจบบทนี้ ✓” เมื่อศึกษาจบแต่ละบท หรือใช้สิทธิ์เทียบโอน Onsite 100% หากอบรมหน้างานแล้ว',
+      tipEN: 'Remember to tap “Mark Module Complete ✓” after each module, or use Onsite 100% credit transfer if eligible.',
+      actionLabelTH: 'เปิดบทที่ 15 →', actionLabelEN: 'Open Module 15 →',
+      navAction: 'lesson:15'
+    },
+    {
+      n: 6,
+      shortTH: 'คุณฌิชา 3D', shortEN: 'Nicha 3D',
+      titleTH: 'เข้าฝึกสื่อสาร 3 มิติ AI Skill Lab (คุณฌิชา)', titleEN: 'Enter 3D AI Skill Lab (Khun Nicha)',
+      doTH: 'ฝึกสื่อสารกับคุณฌิชาในห้องรับรองญาติ รพ.ราชวิถี แนะนำชื่อ–ตำแหน่ง อธิบายสมองตายด้วยภาษาคนทั่วไป และแยกช่วง Decoupling',
+      doEN: 'Practice SPIKES & Decoupling with Khun Nicha in the 3D Rajavithi lounge—introduce yourself and explain brain death plainly.',
+      tipTH: 'เปิดโหมด 🎧 Hands-Free เพื่อพูดคุยต่อเนื่องได้โดยไม่ต้องคอยกดไมค์ และลองใช้ปุ่ม “🤫 เงียบ” เพื่อโอบรับความเศร้าค่ะ',
+      tipEN: 'Toggle 🎧 Hands-Free to speak naturally without holding the mic, and use “🤫 Silence” to hold compassionate space.',
+      actionLabelTH: 'เข้าห้องฝึก 3 มิติ →', actionLabelEN: 'Enter 3D Skill Lab →',
+      navAction: 'skilllab'
+    },
+    {
+      n: 7,
+      shortTH: 'สายคุณแม่', shortEN: 'Mom Call',
+      titleTH: 'รับสายเปิดลำโพง & ไกล่เกลี่ยคุณแม่พี่ภัทร', titleEN: '3rd-Party Speakerphone Mediation (Mother)',
+      doTH: 'เมื่อคุณแม่โทรเข้ามาระหว่างสนทนา ให้ตอบคำถามเรื่องการตกแต่งร่างสมเกียรติ ไม่มีค่าผ่าตัดเพิ่ม และเคารพความเชื่อของครอบครัว',
+      doEN: 'When Pat’s mother calls on speakerphone, address her directly with dignity reassurance, zero extra cost, and cultural respect.',
+      tipTH: 'อย่าลืมเรียกทักทายคุณแม่โดยตรงในบทสนทนา และยืนยันว่าจะเคารพการตัดสินใจของครอบครัวทุกทางค่ะ',
+      tipEN: 'Address Mother directly on speakerphone and affirm unconditional respect for whatever decision the family chooses.',
+      actionLabelTH: 'ฝึกในห้อง 3 มิติ →', actionLabelEN: 'Practice in 3D Lab →',
+      navAction: 'skilllab'
+    },
+    {
+      n: 8,
+      shortTH: 'Post-test', shortEN: 'Post-test',
+      titleTH: 'สอบวัดผลหลังเรียน (Post-test ≥ 80%)', titleEN: 'Pass Post-test Assessment (≥ 80%)',
+      doTH: 'ทำข้อสอบ Post-test 40 ข้อให้ได้คะแนนตั้งแต่ 80% (32/40 ข้อ) ขึ้นไป สามารถสอบใหม่และทบทวนเฉลยคลินิกได้ตลอด',
+      doEN: 'Score at least 80% (32/40) on the Post-test; review detailed clinical rationales and retake anytime if needed.',
+      tipTH: 'ดูสรุปจุดเน้นออกสอบในแต่ละบทเรียน หรือถามผู้ช่วย AI น้องน้ำในแท็บ “💧 ถาม AI” ก่อนเข้าสอบได้เลยค่ะ',
+      tipEN: 'Review the exam focus boxes or ask Nong Nam in the “💧 Ask AI” tab before attempting the Post-test.',
+      actionLabelTH: 'ไปสอบ Post-test →', actionLabelEN: 'Go to Post-test →',
+      navAction: 'posttest'
+    },
+    {
+      n: 9,
+      shortTH: 'ประเมิน CSAT', shortEN: 'CSAT Survey',
+      titleTH: 'ประเมินความพึงพอใจเพื่อปลดล็อกเอกสาร', titleEN: 'Complete Satisfaction Survey to Unlock',
+      doTH: 'ให้คะแนนความพึงพอใจ 1–5 ดาว และข้อเสนอแนะสั้นๆ ในหน้า Step 5 เพื่อปลดล็อกปุ่มดาวน์โหลดเอกสารทั้ง 2 ฉบับ',
+      doEN: 'Submit your 1–5 star evaluation on Step 5 to unlock both your QR Certificate and Official A4 Letter.',
+      tipTH: 'ข้อมูลประเมินช่วยพัฒนาหลักสูตรระดับชาติของ รพ.ราชวิถี และบันทึกแยกแบบ Zero-PII ค่ะ',
+      tipEN: 'Your feedback improves national training standards under strict Zero-PII privacy.',
+      actionLabelTH: 'ไปหน้าเอกสาร →', actionLabelEN: 'Open Documents →',
+      navAction: 'certificate'
+    },
+    {
+      n: 10,
+      shortTH: 'ใบประกาศฯ/A4', shortEN: 'Cert & A4',
+      titleTH: 'ดาวน์โหลดใบประกาศฯ QR & หนังสือรับรอง A4', titleEN: 'Download QR Certificate & A4 Letter',
+      doTH: 'ดาวน์โหลดไฟล์ PNG ใบประกาศนียบัตรดิจิทัลพร้อม QR ตรวจสอบตัวตน และสั่งพิมพ์/บันทึก PDF หนังสือรับรองการผ่านการอบรม A4',
+      doEN: 'Download your bilingual QR Digital Certificate (PNG) and print or save your Official A4 Confirmation Letter (PDF).',
+      tipTH: 'QR Code บนเอกสารสามารถสแกนยืนยันความถูกต้องได้ทันทีผ่านหน้า learn.coerj.com/verify.html ค่ะ',
+      tipEN: 'Anyone can scan the QR code to authenticate both credentials via learn.coerj.com/verify.html.',
+      actionLabelTH: 'รับใบประกาศฯ/A4 →', actionLabelEN: 'Claim Cert & A4 →',
+      navAction: 'certificate'
+    }
+  ];
+
+  var BD_PREREQS = [
+    { id: 'etiology', th: 'ทราบสาเหตุสมองเสียหายถาวรชัดเจน (Imaging ยืนยัน)', en: 'Known irreversible neuroimaging etiology' },
+    { id: 'temp',     th: 'อุณหภูมิกาย ≥ 35–36°C (ไม่มี Hypothermia)',        en: 'Core temperature ≥ 35–36°C' },
+    { id: 'bp',       th: 'ความดันโลหิตคงที่ (SBP ≥ 90–100 / MAP ≥ 65 mmHg)', en: 'Hemodynamic stability (SBP ≥ 90–100 / MAP ≥ 65)' },
+    { id: 'drugs',    th: 'ปลอดฤทธิ์ยากดประสาท / ยาหย่อนกล้ามเนื้อ',        en: 'Complete washout of sedatives & paralytics' },
+    { id: 'metab',    th: 'ไม่มีความผิดปกติเกลือแร่/กรด-ด่าง/น้ำตาลรุนแรง',  en: 'No severe electrolyte/acid-base/endocrine disorder' },
+    { id: 'apnea',    th: 'Apnea Test: ไม่หายใจเองเมื่อ PaCO₂ ≥ 60 mmHg (2 ครั้ง ≥ 6 ชม.)', en: 'Apnea Test: no breathing at PaCO₂ ≥ 60 mmHg (2 exams ≥ 6h)' }
+  ];
+
+  var CIT_ORGANS = [
+    { icon: '❤️', th: 'หัวใจ (Heart)',        en: 'Heart',           minH: 4,  maxH: 6 },
+    { icon: '🫁', th: 'ปอด (Lungs)',          en: 'Lungs',           minH: 4,  maxH: 6 },
+    { icon: '🩹', th: 'ลำไส้เล็ก (Intestine)', en: 'Small Intestine', minH: 6,  maxH: 8 },
+    { icon: '🫀', th: 'ตับ (Liver)',          en: 'Liver',           minH: 8,  maxH: 12 },
+    { icon: '🧬', th: 'ตับอ่อน (Pancreas)',    en: 'Pancreas',        minH: 12, maxH: 18 },
+    { icon: '🫘', th: 'ไต (Kidneys)',         en: 'Kidneys',         minH: 24, maxH: 36 }
+  ];
+
+  // ==========================================================================
+  // 2. RUNTIME STATE & PHYSICS BUFFERS
+  // ==========================================================================
+  var state = {
+    open: false,
+    tab: 'guide', // 'guide' | 'mentor' | 'tools' | 'cit' | 'sbar'
+    lang: 'th',
+    guideStepView: 1,
+    history: [],
+    busy: false,
+    speaking: false,
+    listening: false,
+    mood: 'happy',
+    aiOverrideMood: null,
+    nextAutoMoodAt: 6.0,
+    posX: 12,
+    posY: 420,
+    dragging: false,
+    dragMoved: 0,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+    moveVelX: 0,
+    moveVelY: 0,
+    hovering: false,
+    lastPetX: 0,
+    petScore: 0,
+    lastTapTs: 0,
+    lookX: 0,
+    lookY: 0,
+    targetLookX: 0,
+    targetLookY: 0,
+    squish: 0,
+    squishVel: 0,
+    hopY: 0,
+    hopVel: 0,
+    spinAngle: 0,
+    spinVel: 0,
+    meltAmount: 0,
+    blush: 0,
+    mitosisActive: false,
+    mitosisPhase: 0,
+    mitosisProgress: 0,
+    blinkTimer: 0,
+    blinking: false,
+    sleepBubblePhase: 0,
+    calcSex: 'male',
+    calcHeight: 168,
+    calcUrine: 120,
+    calcNa: 142,
+    bdChecks: {},
+    citRunning: false,
+    citStartTs: 0,
+    sbar: {
+      ageSex: 'ชาย 32 ปี (Zero-PII)',
+      abo: 'O+',
+      dx: 'Severe TBI • Suspected Brain Death',
+      gcs: 'GCS E1V1M1 (3T), Pupils 5mm fixed',
+      vitals: 'MAP 72 mmHg, HR 86, Temp 36.8°C',
+      labs: 'Na+ 143, Cr 0.9, UO 110 mL/hr'
+    },
+    anatomyCtx: null,
+    skillLabCtx: null
+  };
+
+  var nodes = [];
+  for (var ni = 0; ni < NODE_COUNT; ni++) nodes.push({ rOff: 0, rVel: 0 });
+
+  var internalBubbles = [];
+  for (var bi = 0; bi < 8; bi++) {
+    internalBubbles.push({
+      ox: (Math.random() - 0.5) * 1.1,
+      oy: (Math.random() - 0.5) * 1.1,
+      r: 1.2 + Math.random() * 2.2,
+      spd: 0.24 + Math.random() * 0.34,
+      wob: Math.random() * Math.PI * 2
+    });
+  }
+
+  var sparkles = [];
+  for (var si = 0; si < 7; si++) {
+    sparkles.push({
+      angle: (si / 7) * Math.PI * 2,
+      dist: 0.34 + (si % 3) * 0.045,
+      size: 3.6 + (si % 3) * 1.8,
+      speed: (0.45 + si * 0.08) * (si % 2 === 0 ? 1 : -1),
+      phase: si * 1.15
+    });
+  }
+
+  var waterBeads = [];
+  var floorRipples = [];
+  var dripPhase = 0;
+  var whisperTimer = null;
+  var toastTimer = null;
+  var citInterval = null;
+  var voiceAudio = null;
+  var voiceToken = 0;
+  var speechRec = null;
+  var sfxCtx = null;
+
+  try {
+    voiceAudio = new Audio();
+    voiceAudio.playsInline = true;
+  } catch (_) {}
+
+  // ==========================================================================
+  // 3. CORE UTILITIES, SOUND FX & LEARNER SNAPSHOT
+  // ==========================================================================
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function detectLang() {
+    try {
+      var dl = String(document.documentElement.getAttribute('lang') || '').toLowerCase();
+      if (dl === 'en' || dl === 'th') return dl;
+      var saved = String(localStorage.getItem('rjcloud_lang_v2') || '').toLowerCase();
+      if (saved === 'en' || saved === 'th') return saved;
+    } catch (_) {}
+    return 'th';
+  }
+
+  function isDarkTheme() {
+    return (document.documentElement.getAttribute('data-theme') || 'light') === 'dark';
+  }
+
+  function getWorkerUrl() {
+    var cfg = global.RJCLOUD_CONFIG || {};
+    return String(cfg.gatewayUrl || DEFAULT_WORKER_URL).trim();
+  }
+
+  function copyTextSafe(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = String(text || '');
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;left:-9999px;';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getSfxCtx() {
+    var AC = global.AudioContext || global.webkitAudioContext;
+    if (!AC) return null;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(function () {});
+    return sfxCtx;
+  }
+
+  function playWaterBloop(pitch) {
+    try {
+      var ctx = getSfxCtx();
+      if (!ctx) return;
+      var t0 = ctx.currentTime + 0.004;
+      var m = Number(pitch) || 1.0;
+      var osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(300 * m, t0);
+      osc.frequency.exponentialRampToValueAtTime(820 * m, t0 + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(540 * m, t0 + 0.14);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.032, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + 0.16);
+    } catch (_) {}
+  }
+
+  function playVortexSfx() {
+    try {
+      var ctx = getSfxCtx();
+      if (!ctx) return;
+      var t0 = ctx.currentTime + 0.005;
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (hz, idx) {
+        var osc = ctx.createOscillator(), g = ctx.createGain();
+        var st = t0 + idx * 0.045;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(hz, st);
+        osc.frequency.exponentialRampToValueAtTime(hz * 1.12, st + 0.13);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.022, st + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.16);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(st); osc.stop(st + 0.18);
+      });
+    } catch (_) {}
+  }
+
+  function playSageChimeSfx() {
+    try {
+      var ctx = getSfxCtx();
+      if (!ctx) return;
+      var t0 = ctx.currentTime + 0.005;
+      [880, 1318.5].forEach(function (hz, idx) {
+        var osc = ctx.createOscillator(), g = ctx.createGain();
+        var st = t0 + idx * 0.055;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(hz, st);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.018, st + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.28);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(st); osc.stop(st + 0.30);
+      });
+    } catch (_) {}
+  }
+
+  function getLearnerSnapshot() {
+    var u = null;
+    try {
+      var raw = localStorage.getItem('rjcloud_user_v2') || localStorage.getItem('rjcloud_user');
+      if (raw) u = JSON.parse(raw);
+      if (!u) {
+        var stRaw = localStorage.getItem('rjcloud_organ_state_v2027');
+        if (stRaw) {
+          var parsed = JSON.parse(stRaw);
+          if (parsed && parsed.user) u = parsed.user;
+        }
+      }
+    } catch (_) {}
+
+    if (!u || typeof u !== 'object') {
+      return { signedIn: false, license: '', currentStep: 1, studyPct: 0 };
+    }
+
+    var doneLen = Array.isArray(u.completedLessons) ? u.completedLessons.length : 0;
+    var isExempt = Boolean(u.studyHoursExempt || u.isExemptHours || u.userType === 'เทียบโอน');
+    var studyPct = isExempt ? 100 : Math.min(100, Math.round((doneLen / 20) * 100));
+    var preDone = Boolean(u.pretest && u.pretest !== '-');
+    var labDone = Boolean(u.skillLabPassed || Number(u.skillLabLastScore || u.skillLabBestScore || 0) > 0);
+    var postDone = Boolean(u.passed || u.status === 'ผ่าน' || Number(u.posttestPercent || 0) >= 80);
+    var csatDone = Number(u.satisfactionScore || 0) >= 1;
+
+    var curStep = 1;
+    if (!preDone) curStep = 2;
+    else if (studyPct < 50) curStep = 3;
+    else if (studyPct < 70) curStep = 4;
+    else if (studyPct < 80) curStep = 5;
+    else if (!labDone) curStep = 6;
+    else if (!postDone) curStep = 8;
+    else if (!csatDone) curStep = 9;
+    else curStep = 10;
+
+    return {
+      signedIn: true,
+      license: String(u.license || u.id || '').trim(),
+      currentStep: curStep,
+      studyPct: studyPct
+    };
+  }
+
+  function executeGuideNavigation(navAction) {
+    var act = String(navAction || '');
+    if (!act) return;
+    if (act === 'skilllab') {
+      if (String(global.location.pathname || '').toLowerCase().indexOf('aiskilllab') === -1) {
+        global.location.href = './aiskilllab.html?lang=' + encodeURIComponent(state.lang);
+      } else {
+        close();
+      }
+      return;
+    }
+    if (act.indexOf('lesson:') === 0) {
+      var num = parseInt(act.split(':')[1], 10) || 1;
+      global.dispatchEvent(new CustomEvent('rjcloud:mentor-navigate', { detail: { action: 'lesson', lessonId: num } }));
+      if (String(global.location.pathname || '').toLowerCase().indexOf('aiskilllab') !== -1) {
+        global.location.href = './index.html?return=classroom&lang=' + encodeURIComponent(state.lang);
+      }
+      close();
+      return;
+    }
+    if (act === 'pretest' || act === 'posttest' || act === 'certificate' || act === 'classroom') {
+      global.dispatchEvent(new CustomEvent('rjcloud:mentor-navigate', { detail: { action: act } }));
+      if (String(global.location.pathname || '').toLowerCase().indexOf('aiskilllab') !== -1) {
+        global.location.href = './index.html?return=' + encodeURIComponent(act) + '&lang=' + encodeURIComponent(state.lang);
+      }
+      close();
+    }
+  }
+
+  // ==========================================================================
+  // 4. BILINGUAL LEGACY MENTOR WIDGET SUPPRESSION (TH & EN)
+  // ==========================================================================
+  function suppressLegacyMentorWidgets() {
+    try {
+      var legacySelectors = [
+        '#rjAiMasterOrb',
+        '#rjAiMasterBackdrop',
+        '#rjMentorFab',
+        '.rj-mentor-fab',
+        '#clinicalMentorFab',
+        '.clinical-mentor-fab',
+        '#rjLegacyMentorBtn',
+        '.rj-legacy-mentor-fab',
+        '#rjmLegacyLauncher'
+      ];
+      legacySelectors.forEach(function (sel) {
+        document.querySelectorAll(sel).forEach(function (el) {
+          if (!el || el.id === 'rjmFab' || el.id === 'rjmLiquidChat' || el.id === 'rjmWhisper') return;
+          el.style.setProperty('display', 'none', 'important');
+        });
+      });
+
+      // Also hide any floating fixed legacy button injected by learning-core.js in TH or EN
+      var legacyLabelRe = /^(?:พี่เลี้ยง\s*&\s*ถาม\s*AI|ถาม\s*AI|Mentor\s*&\s*Ask\s*AI|Guide\s*&\s*Ask\s*AI|Ask\s*AI\s*Mentor)$/i;
+      document.querySelectorAll('body > button, body > div > button, [id*="mentor" i], [class*="mentor" i]').forEach(function (el) {
+        if (!el || !el.isConnected) return;
+        if (el.id === 'rjmFab' || el.closest && (el.closest('#rjmLiquidChat') || el.closest('#rjmFab') || el.closest('header') || el.closest('nav'))) return;
+        var cs = global.getComputedStyle ? global.getComputedStyle(el) : null;
+        if (!cs || cs.position !== 'fixed') return;
+        var txt = String(el.textContent || '').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (legacyLabelRe.test(txt) || /Mentor\s*&\s*Ask\s*AI|พี่เลี้ยง\s*&\s*ถาม\s*AI/i.test(txt)) {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+    } catch (_) {}
+  }
+
+  // ==========================================================================
+  // 5. FRAMELESS LIQUID-MIST STYLESHEET INJECTION
+  // ==========================================================================
+  function injectStyles() {
+    if (document.getElementById('rjmUltraSlimeStyles')) return;
+    var css = [
+      '#rjmFab{position:fixed;left:10px;top:auto;width:' + HOST_SIZE + 'px;height:' + HOST_SIZE + 'px;padding:0;margin:0;border:none;background:transparent;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:148;display:flex;align-items:center;justify-content:center;outline:none;}',
+      '#rjmFab:active{cursor:grabbing;}',
+      '#rjmSlimeCanvas{width:' + HOST_SIZE + 'px;height:' + HOST_SIZE + 'px;display:block;background:transparent;pointer-events:none;}',
+      '#rjmWhisper{position:fixed;z-index:147;max-width:min(64vw,250px);padding:8px 13px;border-radius:20px 20px 20px 6px;background:rgba(255,255,255,0.88);backdrop-filter:blur(22px) saturate(195%);-webkit-backdrop-filter:blur(22px) saturate(195%);border:1.25px solid rgba(14,116,144,0.20);box-shadow:0 14px 32px -10px rgba(14,52,88,0.22);color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;font-size:11.5px;font-weight:500;line-height:1.42;pointer-events:none;opacity:0;transform:translateY(6px) scale(0.95);transition:opacity 0.28s ease,transform 0.28s cubic-bezier(0.22,1,0.36,1);}',
+      '#rjmWhisper.is-show{opacity:1;transform:translateY(0) scale(1);}',
+      'html[data-theme="dark"] #rjmWhisper{background:rgba(14,24,42,0.90);border-color:rgba(125,211,252,0.28);color:#f8fafc;box-shadow:0 16px 36px -10px rgba(0,0,0,0.72);}',
+      '#rjmEdgeAura{position:fixed;inset:0;z-index:190;pointer-events:none;opacity:0;padding:4px;background:linear-gradient(120deg,#0284c7,#38bdf8,#06b6d4,#14b8a6,#22d3ee,#0284c7);background-size:300% 300%;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 18px rgba(56,189,248,0.55));transition:opacity 0.4s ease;}',
+      '@keyframes rjmEdgeFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}',
+      'body.rjm-ai-active #rjmEdgeAura{opacity:0.92;animation:rjmEdgeFlow 3.2s ease infinite;}',
+      '#rjmLiquidChat{position:fixed;z-index:196;width:min(94vw,412px);max-height:min(74dvh,560px);display:flex;flex-direction:column;gap:7px;padding:0;margin:0;background:transparent;border:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Anuphan",sans-serif;color:#0f172a;animation:rjmPopIn 0.24s cubic-bezier(0.22,1,0.36,1) both;}',
+      '#rjmLiquidChat.hidden{display:none !important;}',
+      'html[data-theme="dark"] #rjmLiquidChat{color:#f8fafc;}',
+      '@keyframes rjmPopIn{from{opacity:0;transform:translateY(10px) scale(0.96)}to{opacity:1;transform:translateY(0) scale(1)}}',
+      '.rjm-float-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}',
+      '.rjm-stream{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:2px 2px 4px;scrollbar-width:none;}',
+      '.rjm-stream::-webkit-scrollbar{display:none;}',
+      '.rjm-water-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:4px 10px;border-radius:9999px;background:rgba(255,255,255,0.84);backdrop-filter:blur(22px) saturate(195%);-webkit-backdrop-filter:blur(22px) saturate(195%);border:1.25px solid rgba(14,116,144,0.20);box-shadow:0 6px 16px -6px rgba(14,52,88,0.18),inset 0 1px 0 rgba(255,255,255,0.96);color:#0f172a;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:transform 0.14s ease,border-color 0.18s ease,background 0.18s ease,color 0.18s ease;}',
+      '.rjm-water-chip:hover:not(:disabled){transform:translateY(-1px);border-color:#0284c7;color:#0284c7;}',
+      '.rjm-water-chip.is-active{background:linear-gradient(135deg,#0284c7 0%,#06b6d4 58%,#14b8a6 100%);border-color:rgba(255,255,255,0.55);color:#ffffff !important;box-shadow:0 8px 20px -6px rgba(2,132,199,0.50);}',
+      'html[data-theme="dark"] .rjm-water-chip{background:rgba(16,28,48,0.82);border-color:rgba(125,211,252,0.24);color:#e2e8f0;box-shadow:0 8px 18px -6px rgba(0,0,0,0.56);}',
+      '.rjm-water-card{border-radius:20px;padding:12px 14px;background:rgba(255,255,255,0.88);backdrop-filter:blur(24px) saturate(200%);-webkit-backdrop-filter:blur(24px) saturate(200%);border:1.25px solid rgba(14,116,144,0.20);box-shadow:0 14px 32px -12px rgba(14,52,88,0.20),inset 0 1px 0 rgba(255,255,255,0.98);color:#0f172a;}',
+      'html[data-theme="dark"] .rjm-water-card{background:rgba(14,24,42,0.88);border-color:rgba(125,211,252,0.24);color:#f8fafc;box-shadow:0 16px 36px -10px rgba(0,0,0,0.70);}',
+      '.rjm-water-msg{max-width:88%;padding:9px 13px;border-radius:18px;font-size:12.5px;line-height:1.52;white-space:pre-wrap;word-break:break-word;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);}',
+      '.rjm-msg-ai{background:rgba(255,255,255,0.90);border:1.25px solid rgba(14,116,144,0.20);color:#0f172a;border-bottom-left-radius:6px;box-shadow:0 10px 24px -10px rgba(14,52,88,0.18);}',
+      'html[data-theme="dark"] .rjm-msg-ai{background:rgba(14,24,42,0.90);border-color:rgba(125,211,252,0.24);color:#f8fafc;}',
+      '.rjm-msg-user{background:linear-gradient(135deg,#0284c7 0%,#06b6d4 55%,#14b8a6 100%);color:#ffffff;border:1px solid rgba(255,255,255,0.40);border-bottom-right-radius:6px;box-shadow:0 10px 24px -8px rgba(2,132,199,0.45);}',
+      '.rjm-water-input-bar{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:9999px;background:rgba(255,255,255,0.90);backdrop-filter:blur(24px) saturate(200%);-webkit-backdrop-filter:blur(24px) saturate(200%);border:1.25px solid rgba(14,116,144,0.24);box-shadow:0 12px 28px -10px rgba(14,52,88,0.22);}',
+      'html[data-theme="dark"] .rjm-water-input-bar{background:rgba(14,24,42,0.90);border-color:rgba(125,211,252,0.28);}',
+      '.rjm-water-inp{flex:1;min-width:0;border:none;background:transparent;color:inherit;font-size:13px;padding:6px 6px;outline:none;}',
+      '.rjm-water-send{width:36px;height:36px;border-radius:9999px;border:none;background:linear-gradient(135deg,#0284c7,#06b6d4,#14b8a6);color:#ffffff;font-size:14px;font-weight:700;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 16px -4px rgba(2,132,199,0.48);}',
+      '.rjm-mini-field{width:100%;padding:7px 10px;border-radius:12px;border:1px solid rgba(14,116,144,0.22);background:rgba(241,245,249,0.85);color:#0f172a;font-size:12px;outline:none;}',
+      'html[data-theme="dark"] .rjm-mini-field{background:rgba(22,36,58,0.88);border-color:rgba(125,211,252,0.24);color:#f8fafc;}',
+      '@keyframes rjmMicSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}',
+      '@keyframes rjmMicRipple{0%{transform:scale(0.92);opacity:0.86}100%{transform:scale(1.68);opacity:0}}',
+      '.rjm-ambient-mic{position:relative;width:36px;height:36px;border-radius:9999px;border:none;background:transparent;color:#0284c7;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;isolation:isolate;transition:transform 0.16s ease,color 0.2s ease;}',
+      '.rjm-ambient-mic::before{content:"";position:absolute;inset:-4px;border-radius:9999px;z-index:-2;background:conic-gradient(from 0deg,#0284c7,#38bdf8,#06b6d4,#2dd4bf,#0284c7);filter:blur(7px);opacity:0;transition:opacity 0.25s ease;}',
+      '.rjm-ambient-mic::after{content:"";position:absolute;inset:0;border-radius:9999px;z-index:-1;background:#ffffff;box-shadow:0 4px 12px -3px rgba(15,23,42,0.24);transition:background 0.22s ease;}',
+      '.rjm-ambient-mic.is-listening{color:#ffffff;transform:scale(1.06);}',
+      '.rjm-ambient-mic.is-listening::before{opacity:1;animation:rjmMicSpin 1.6s linear infinite;}',
+      '.rjm-ambient-mic.is-listening::after{background:linear-gradient(135deg,#0284c7,#06b6d4,#14b8a6);box-shadow:0 0 18px rgba(56,189,248,0.72);}',
+      '.rjm-mic-ring{position:absolute;inset:0;border-radius:9999px;pointer-events:none;opacity:0;box-shadow:0 0 0 2px rgba(56,189,248,0.82);}',
+      '.rjm-ambient-mic.is-listening .rjm-mic-ring{animation:rjmMicRipple 1.2s cubic-bezier(0.16,1,0.3,1) infinite;}',
+      '.rjm-step-seg-row{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;}',
+      '.rjm-step-seg{height:5px;border-radius:999px;background:rgba(148,163,184,0.32);}',
+      '.rjm-step-seg.is-done{background:#10b981;}',
+      '.rjm-step-seg.is-cur{background:linear-gradient(90deg,#0284c7,#14b8a6);box-shadow:0 0 8px rgba(6,182,212,0.65);}',
+      '.rjm-step-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}',
+      '.rjm-step-pill{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:12px;border:1px solid rgba(14,116,144,0.18);background:rgba(241,245,249,0.68);color:inherit;font-size:10.5px;font-weight:500;cursor:pointer;text-align:left;min-width:0;}',
+      '.rjm-step-pill.is-view{background:linear-gradient(135deg,rgba(2,132,199,0.16),rgba(20,184,166,0.18));border-color:#0284c7;font-weight:700;}',
+      'html[data-theme="dark"] .rjm-step-pill{background:rgba(22,36,58,0.72);border-color:rgba(125,211,252,0.20);}',
+      '#rjmMiniToast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,14px);z-index:210;padding:8px 16px;border-radius:9999px;background:rgba(15,23,42,0.92);color:#e0f2fe;font-size:12px;font-weight:600;box-shadow:0 12px 28px rgba(0,0,0,0.4);opacity:0;pointer-events:none;transition:all 0.22s ease;}',
+      '#rjmMiniToast.is-show{opacity:1;transform:translate(-50%,0);}',
+      '@media print{#rjmFab,#rjmWhisper,#rjmLiquidChat,#rjmEdgeAura,#rjmMiniToast{display:none !important;}}'
+    ].join('');
+
+    var st = document.createElement('style');
+    st.id = 'rjmUltraSlimeStyles';
+    st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  // ==========================================================================
+  // 6. POSITIONING ENGINE (DRAG ANYWHERE + STRICT VIEWPORT GUARD + AUTO-ANCHOR)
   // ==========================================================================
   function getSafeViewport() {
     var vv = global.visualViewport || null;
@@ -146,7 +683,7 @@
   }
 
   // ==========================================================================
-  // 8. WATER SLIME PHYSICS & RENDERER (PURE CRYSTAL WATER)
+  // 7. WATER SLIME PHYSICS & RENDERER (PURE CRYSTAL WATER)
   // ==========================================================================
   function showWhisper(text, ms) {
     var el = document.getElementById('rjmWhisper');
@@ -658,7 +1195,7 @@
   }
 
   // ==========================================================================
-  // 9. 24kHz VOICE TTS, MICROPHONE & ULTRA 7.0 AI MENTOR ENGINE
+  // 8. 24kHz VOICE TTS, MICROPHONE & ULTRA 7.0 AI MENTOR ENGINE
   // ==========================================================================
   function syncEdgeAura() {
     document.body.classList.toggle('rjm-ai-active', Boolean(state.busy || state.speaking || state.listening));
@@ -848,7 +1385,7 @@
           : '• Cold Chain: ถุงปลอดเชื้อ 3 ชั้น แช่ UW/HTK ในน้ำแข็งบดละลาย 2–4°C (ห้ามใช้น้ำแข็งแห้ง)\n• เวลาทอง CIT: หัวใจ–ปอด 4–6 ชม. | ตับ 8–12 ชม. | ตับอ่อน 12–18 ชม. | ไต 24–36 ชม. ค่ะ';
       } else {
         reply = isEn
-          ? '• SPIKES & Decoupling: Separate brain-death notification from organ donation discussion.\n• Tip: Switch to the “🧭 Guide” tab anytime to follow all 10 learner steps with 24kHz voice guidance.'
+          ? '• SPIKES & Decoupling: Separate brain-death notification from organ donation discussion.\n• Tip: Switch to the “🧭 10 Steps” tab anytime to follow all 10 learner steps with 24kHz voice guidance.'
           : '• หลัก SPIKES & Decoupling: แยกช่วงแจ้งข่าวสมองตายออกจากการเปิดประเด็นบริจาคเสมอ ใช้ความเงียบเยียวยา และเคารพการตัดสินใจของครอบครัวค่ะ\n• สามารถกดแท็บ “🧭 นำทาง” เพื่อดูไกด์ผู้เรียนครบทั้ง 10 ขั้นตอนได้ทุกเมื่อนะคะ';
       }
     }
@@ -872,7 +1409,7 @@
   }
 
   // ==========================================================================
-  // 10. FRAMELESS LIQUID-MIST UI RENDERER (5 UNIFIED TABS + AMBIENT MIC)
+  // 9. FRAMELESS LIQUID-MIST UI RENDERER (5 UNIFIED TABS + AMBIENT MIC)
   // ==========================================================================
   function renderAmbientMicBtnHtml(isEn) {
     var titleTxt = state.listening
@@ -1213,7 +1750,7 @@
   }
 
   // ==========================================================================
-  // 11. DOM MOUNT, FREE 2D DRAG INTERACTION & ANIMATION LOOP
+  // 10. DOM MOUNT, FREE 2D DRAG INTERACTION & VIEWPORT BOUNDARY GUARD
   // ==========================================================================
   function ensureDom() {
     suppressLegacyMentorWidgets();
@@ -1441,7 +1978,7 @@
   }
 
   // ==========================================================================
-  // 12. PUBLIC API & ECOSYSTEM EVENT BRIDGES
+  // 11. PUBLIC API & ECOSYSTEM EVENT BRIDGES
   // ==========================================================================
   function open(tabName) {
     ensureDom();
@@ -1456,6 +1993,7 @@
     playWaterBloop(1.16);
     var chat = document.getElementById('rjmLiquidChat');
     if (chat) chat.classList.remove('hidden');
+    enforceSlimeInBounds(false);
     renderLiquidChat();
     setTimeout(function () { if (!state.aiOverrideMood) state.mood = 'happy'; }, 900);
   }
@@ -1484,47 +2022,52 @@
   }
 
   function boot() {
-    state.lang = detectLang();
-    state.guideStepView = getLearnerSnapshot().currentStep;
-    injectStyles();
-    loadInitialPosition();
-    ensureDom();
-    applySlimeAndFloatingPositions();
-    startPhysicsLoop();
+    try {
+      state.lang = detectLang();
+      state.guideStepView = getLearnerSnapshot().currentStep;
+      injectStyles();
+      loadInitialPosition();
+      ensureDom();
+      enforceSlimeInBounds(true);
+      startPhysicsLoop();
 
-    if (typeof MutationObserver !== 'undefined' && document.body) {
-      var mo = new MutationObserver(function () { suppressLegacyMentorWidgets(); });
-      mo.observe(document.body, { childList: true });
-      setTimeout(function () { try { mo.disconnect(); } catch (_) {} }, 12000);
+      if (typeof MutationObserver !== 'undefined' && document.body) {
+        var mo = new MutationObserver(function () { suppressLegacyMentorWidgets(); });
+        mo.observe(document.body, { childList: true });
+        setTimeout(function () { try { mo.disconnect(); } catch (_) {} }, 12000);
+      }
+      setTimeout(suppressLegacyMentorWidgets, 450);
+      setTimeout(suppressLegacyMentorWidgets, 1800);
+
+      global.addEventListener('rjcloud:lang-change', function (ev) {
+        if (ev && ev.detail && ev.detail.lang) setLang(ev.detail.lang);
+        suppressLegacyMentorWidgets();
+        setTimeout(suppressLegacyMentorWidgets, 180);
+        setTimeout(suppressLegacyMentorWidgets, 650);
+      });
+      global.addEventListener('rjcloud:anatomy-context', function (ev) {
+        state.anatomyCtx = (ev && ev.detail) || null;
+      });
+      global.addEventListener('rjcloud:skilllab-context', function (ev) {
+        state.skillLabCtx = (ev && ev.detail) || null;
+        if (ev && ev.detail && ev.detail.lang) setLang(ev.detail.lang);
+      });
+
+      setTimeout(function () {
+        var snap = getLearnerSnapshot();
+        enforceSlimeInBounds(false);
+        impulseWaterSurface(6.5, 7, false);
+        emitFloorRipple(0.75);
+        showWhisper(
+          state.lang === 'en'
+            ? ('Hi! Step ' + snap.currentStep + '/10 guide & Nong Nam AI ready — tap or drag me 💧')
+            : ('สวัสดีค่ะ! ผู้ช่วย AI น้องน้ำ (ขั้น ' + snap.currentStep + '/10) แตะคุยหรือลากย้ายได้เลยนะคะ 💧'),
+          3600
+        );
+      }, 1100);
+    } catch (err) {
+      console.error('Nong Nam AI boot error:', err);
     }
-    setTimeout(suppressLegacyMentorWidgets, 450);
-    setTimeout(suppressLegacyMentorWidgets, 1800);
-
-    global.addEventListener('rjcloud:lang-change', function (ev) {
-      if (ev && ev.detail && ev.detail.lang) setLang(ev.detail.lang);
-      suppressLegacyMentorWidgets();
-      setTimeout(suppressLegacyMentorWidgets, 180);
-      setTimeout(suppressLegacyMentorWidgets, 650);
-    });
-    global.addEventListener('rjcloud:anatomy-context', function (ev) {
-      state.anatomyCtx = (ev && ev.detail) || null;
-    });
-    global.addEventListener('rjcloud:skilllab-context', function (ev) {
-      state.skillLabCtx = (ev && ev.detail) || null;
-      if (ev && ev.detail && ev.detail.lang) setLang(ev.detail.lang);
-    });
-
-    setTimeout(function () {
-      var snap = getLearnerSnapshot();
-      impulseWaterSurface(6.5, 7, false);
-      emitFloorRipple(0.75);
-      showWhisper(
-        state.lang === 'en'
-          ? ('Hi! Step ' + snap.currentStep + '/10 guide & Nong Nam AI ready — tap or drag me 💧')
-          : ('สวัสดีค่ะ! ผู้ช่วย AI น้องน้ำ (ขั้น ' + snap.currentStep + '/10) แตะคุยหรือลากย้ายได้เลยนะคะ 💧'),
-        3600
-      );
-    }, 1100);
   }
 
   var API = { version: VERSION, open: open, close: close, toggle: toggle, ask: ask, setLang: setLang };
