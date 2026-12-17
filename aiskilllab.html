@@ -4,16 +4,11 @@
   © 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์
   Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
   All Rights Reserved.
+
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (learn.coerj.com/aiskilllab.html)
-  File   : aiskilllab.html (v2027.277 • Gen 9.0 Cognitive Digital Human + Water Slime AI Master 7.0)
-  Features:
-    1. 3D Rajavithi Hospital Family Lounge & Khun Nicha Avatar (skilllab-fx-engine.js)
-    2. Gen 9.0 Dual-Agent Mind (skilllab-cognitive-core.js + skilllab-ai-brain.js)
-       - 4 Cultural & Religious Profiles (Buddhist, Muslim, Thai-Chinese, Christian)
-       - Closed-Loop Hybrid Semantic (70/30) + Real-Time `emotionBeats` 3D Sync
-       - WebAudio Acoustic Affect Sensing (RMS/WPM/Barge-in) + Autonomous Triadic Cross-Talk
-    3. 5-Axis OSCE + Mother Mediation + Cultural Competence + Acoustic Tone + R2R CSV
-    4. Full AI Master Ultra 7.0 Co-Pilot Integration (HUD button + Context & Lang Sync)
+  Version: v2027.280 (Complete Self-Contained Rebuild — Zero Blank Screen)
+  Modules: skilllab-cognitive-core.js + skilllab-ai-brain.js + skilllab-fx-engine.js
+           + clinical-mentor-master.js (Frameless Nong Nam AI Assistant)
   ============================================================================
 -->
 <html lang="th" data-theme="light">
@@ -24,15 +19,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="author" content="ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์" />
-  <meta name="description" content="AI Skill Lab Ultra — ห้องฝึกสื่อสารคลินิก 3 มิติกรณีศึกษาคุณฌิชา 10 สเต็ป พร้อมสายคุณแม่พี่ภัทร และระบบประเมิน OSCE — โรงพยาบาลราชวิถี" />
-  <title>AI Skill Lab Ultra 3D — ห้องฝึกสื่อสารคลินิกคุณฌิชา | โรงพยาบาลราชวิถี</title>
+  <title>AI Skill Lab 3D Gen 9.0 (คุณฌิชา &amp; คุณแม่) — organ cloud 2.0 | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. Instant Theme, Language & Baseline Config Boot Sync -->
+  <!-- 1. Instant Theme, Language & Config Boot Sync -->
   <script>
     (function () {
-      window.__RJ_MODULE_VER = '2027277';
-      window.__RJ_UI_VER = '2027277';
-
+      window.__RJ_UI_VER = '2027280';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -50,15 +42,15 @@
       };
 
       try {
-        var params = new URLSearchParams(window.location.search);
-        var pTheme = params.get('theme');
+        var qp = new URLSearchParams(window.location.search);
+        var pTheme = qp.get('theme');
         var savedTheme = pTheme || localStorage.getItem('rjcloud_theme_v3') || localStorage.getItem('rjcloud_theme_v2') || 'light';
         var mode = savedTheme === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', mode);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', mode === 'dark' ? '#0c121a' : '#eef4fa');
 
-        var pLang = String(params.get('lang') || '').toLowerCase();
+        var pLang = String(qp.get('lang') || '').toLowerCase();
         var lang = (pLang === 'en' || pLang === 'th') ? pLang : (localStorage.getItem('rjcloud_lang_v2') || 'th');
         lang = lang === 'en' ? 'en' : 'th';
         document.documentElement.setAttribute('lang', lang);
@@ -81,7 +73,7 @@
     })();
   </script>
 
-  <!-- 2. Three.js ESM Import Map (Used by skilllab-fx-engine.js) -->
+  <!-- 2. Three.js Import Map (for Real-Host 3D Avatar & Rajavithi Room Engine) -->
   <script type="importmap">
   {
     "imports": {
@@ -96,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Sarabun:wght@300;400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
   <script>
@@ -108,7 +100,7 @@
             fontFamily: {
               serifRoyal: ['Cormorant Garamond', 'Georgia', 'serif'],
               display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Thonburi', 'Inter', 'Anuphan', 'sans-serif'],
-              sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Thonburi', 'Inter', 'Anuphan', 'Sarabun', 'sans-serif'],
+              sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Thonburi', 'Inter', 'Anuphan', 'sans-serif'],
               mono: ['SF Mono', 'JetBrains Mono', 'ui-monospace', 'monospace']
             }
           }
@@ -120,338 +112,320 @@
   <!-- 4. Embedded Pearl White + Ultra-Clear Crystal Liquid Glass Theme -->
   <style>
     :root, html[data-theme="light"] {
-      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Thonburi", "Inter", "Anuphan", sans-serif;
-      --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Thonburi", "Inter", "Anuphan", "Sarabun", sans-serif;
       --bg: #eef4fa;
-      --bg-pearl-1: #f7fafe;
-      --bg-pearl-2: #edf4fa;
-      --bg-pearl-3: #e4eff8;
-      --well: rgba(212, 228, 244, 0.64);
-      --glass-grad: linear-gradient(155deg, rgba(255, 255, 255, 0.80) 0%, rgba(246, 251, 255, 0.54) 100%);
+      --bg-grad:
+        radial-gradient(ellipse 68% 52% at 12% 10%, rgba(125, 211, 252, 0.34) 0%, transparent 60%),
+        radial-gradient(ellipse 66% 52% at 88% 18%, rgba(153, 246, 228, 0.32) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 48% at 52% 92%, rgba(254, 243, 199, 0.44) 0%, transparent 62%),
+        linear-gradient(160deg, #f7fafe 0%, #edf4fa 48%, #e4eff8 100%);
+      --glass-grad: linear-gradient(155deg, rgba(255, 255, 255, 0.80) 0%, rgba(244, 250, 255, 0.54) 100%);
       --glass-strong: rgba(255, 255, 255, 0.84);
       --glass-pill: rgba(255, 255, 255, 0.78);
-      --modal-glass: rgba(250, 253, 255, 0.94);
-      --hairline: rgba(15, 35, 65, 0.11);
+      --well: rgba(212, 228, 244, 0.62);
       --border: rgba(14, 116, 144, 0.18);
-      --border-outer: rgba(14, 116, 144, 0.22);
+      --hairline: rgba(15, 35, 65, 0.10);
       --text: #0f172a;
       --sub: #334155;
       --muted: #52647a;
-      --ocean-primary: #0284c7;
-      --ocean-cyan: #06b6d4;
-      --ocean-teal: #0d9488;
-      --ocean-tint: linear-gradient(135deg, rgba(14, 165, 233, 0.15) 0%, rgba(20, 184, 166, 0.18) 100%);
-      --ocean-border: rgba(2, 132, 199, 0.64);
-      --ocean-glow: 0 0 0 2px rgba(56, 189, 248, 0.25), 0 10px 26px -6px rgba(2, 132, 199, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-      --emerald: #059669;
+      --ocean: #0284c7;
+      --teal: #0d9488;
       --gold: #a16207;
       --rose: #be123c;
-      --shadow-in-sm: inset 0 1.5px 4px rgba(15, 35, 65, 0.08), 0 1px 0 rgba(255, 255, 255, 0.96);
-      --shadow-glass: 0 16px 38px -16px rgba(14, 52, 88, 0.16), 0 3px 10px -4px rgba(14, 52, 88, 0.07), inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
-      --shadow-pill: 0 4px 14px -6px rgba(14, 52, 88, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-      --shadow-btn: 0 10px 24px -6px rgba(2, 132, 199, 0.44);
+      --emerald: #059669;
+      --ocean-tint: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(20, 184, 166, 0.18) 100%);
+      --ocean-border: rgba(2, 132, 199, 0.64);
+      --ocean-glow: 0 0 0 2px rgba(56, 189, 248, 0.25), 0 10px 26px -6px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      --shadow-glass: 0 18px 40px -16px rgba(14, 52, 88, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
     }
 
     html[data-theme="dark"] {
       --bg: #0c121a;
-      --bg-pearl-1: #111923;
-      --bg-pearl-2: #0f1721;
-      --bg-pearl-3: #0c121a;
-      --well: rgba(14, 24, 38, 0.52);
-      --glass-grad: linear-gradient(155deg, rgba(28, 44, 66, 0.62) 0%, rgba(14, 24, 38, 0.44) 100%);
-      --glass-strong: rgba(20, 34, 52, 0.72);
-      --glass-pill: rgba(20, 34, 52, 0.60);
-      --modal-glass: rgba(14, 24, 38, 0.90);
+      --bg-grad:
+        radial-gradient(ellipse 70% 56% at 18% 14%, rgba(14, 165, 233, 0.18) 0%, transparent 62%),
+        radial-gradient(ellipse 64% 52% at 84% 24%, rgba(20, 184, 166, 0.16) 0%, transparent 60%),
+        linear-gradient(165deg, #111923 0%, #0f1721 52%, #0c121a 100%);
+      --glass-grad: linear-gradient(155deg, rgba(24, 38, 58, 0.68) 0%, rgba(12, 21, 35, 0.50) 100%);
+      --glass-strong: rgba(20, 34, 52, 0.78);
+      --glass-pill: rgba(18, 32, 50, 0.68);
+      --well: rgba(14, 24, 38, 0.54);
+      --border: rgba(224, 242, 254, 0.20);
       --hairline: rgba(186, 230, 253, 0.12);
-      --border: rgba(224, 242, 254, 0.22);
-      --border-outer: rgba(186, 230, 253, 0.18);
       --text: #f8fafc;
       --sub: #cbd5e1;
       --muted: #94a3b8;
-      --ocean-primary: #38bdf8;
-      --ocean-cyan: #22d3ee;
-      --ocean-teal: #2dd4bf;
-      --ocean-tint: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(20, 184, 166, 0.22) 100%);
-      --ocean-border: rgba(34, 211, 238, 0.72);
-      --ocean-glow: 0 0 0 2.5px rgba(34, 211, 238, 0.24), 0 10px 28px -4px rgba(14, 165, 233, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      --emerald: #34d399;
+      --ocean: #38bdf8;
+      --teal: #2dd4bf;
       --gold: #fde68a;
       --rose: #fda4af;
-      --shadow-in-sm: inset 0 2px 6px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-      --shadow-glass: 0 20px 44px -14px rgba(0, 0, 0, 0.58), inset 0 1.5px 0 rgba(255, 255, 255, 0.18);
-      --shadow-pill: 0 10px 24px -10px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-      --shadow-btn: 0 12px 26px -6px rgba(14, 165, 233, 0.46);
+      --emerald: #34d399;
+      --ocean-tint: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(20, 184, 166, 0.22) 100%);
+      --ocean-border: rgba(34, 211, 238, 0.70);
+      --ocean-glow: 0 0 0 2.5px rgba(34, 211, 238, 0.24), 0 10px 28px -4px rgba(14, 165, 233, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+      --shadow-glass: 0 22px 48px -14px rgba(0, 0, 0, 0.65), inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
     }
 
-    .hidden { display: none !important; }
     *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html { scroll-behavior: smooth; overflow-x: clip; -webkit-text-size-adjust: 100%; }
-
-    body {
-      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-      color: var(--text); font-family: var(--font-body); font-weight: 400; letter-spacing: -0.008em;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(ellipse 68% 52% at 12% 10%, rgba(125, 211, 252, 0.34) 0%, transparent 60%),
-        radial-gradient(ellipse 66% 52% at 88% 18%, rgba(153, 246, 228, 0.32) 0%, transparent 60%),
-        radial-gradient(ellipse 60% 48% at 52% 92%, rgba(254, 243, 199, 0.44) 0%, transparent 62%),
-        linear-gradient(160deg, var(--bg-pearl-1) 0%, var(--bg-pearl-2) 48%, var(--bg-pearl-3) 100%);
-      -webkit-font-smoothing: antialiased;
-    }
-    html[data-theme="dark"] body {
-      background-image:
-        radial-gradient(ellipse 70% 56% at 18% 14%, rgba(14, 165, 233, 0.18) 0%, transparent 62%),
-        radial-gradient(ellipse 64% 52% at 84% 24%, rgba(20, 184, 166, 0.16) 0%, transparent 60%),
-        linear-gradient(165deg, var(--bg-pearl-1) 0%, var(--bg-pearl-2) 52%, var(--bg-pearl-3) 100%);
+    .hidden { display: none !important; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh; overflow-x: clip;
+      background-color: var(--bg); background-image: var(--bg-grad); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Thonburi", "Inter", "Anuphan", sans-serif;
+      -webkit-font-smoothing: antialiased; transition: background-color 0.3s ease, color 0.3s ease;
     }
 
-    h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.018em; }
-    .stat-num { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "JetBrains Mono", system-ui, sans-serif !important; font-variant-numeric: tabular-nums lining-nums; font-weight: 600; }
-    @media (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
-
-    .serif-emerald-gold {
-      font-family: var(--font-display); font-weight: 600 !important; letter-spacing: -0.02em;
-      background: linear-gradient(96deg, #0369a1 0%, #0284c7 42%, #06b6d4 78%, #14b8a6 100%);
+    .serif-ocean {
+      font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600;
+      background: linear-gradient(96deg, #0369a1 0%, #0284c7 44%, #06b6d4 78%, #0d9488 100%);
       -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
     }
-    html[data-theme="dark"] .serif-emerald-gold {
-      background: linear-gradient(96deg, #7dd3fc 0%, #38bdf8 45%, #22d3ee 80%, #5eead4 100%);
+    html[data-theme="dark"] .serif-ocean {
+      background: linear-gradient(96deg, #7dd3fc 0%, #38bdf8 46%, #22d3ee 80%, #5eead4 100%);
       -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
     }
-
-    .ai-edge-aura {
-      position: fixed; inset: 0; z-index: 95; pointer-events: none; opacity: 0;
-      transition: opacity 0.4s ease; padding: 4px;
-      background: linear-gradient(120deg, #0284c7, #38bdf8, #06b6d4, #14b8a6, #0284c7); background-size: 300% 300%;
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-    }
-    body.is-ai-speaking .ai-edge-aura { opacity: 0.92; animation: edgeFlow 3s ease infinite; }
-    @keyframes edgeFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 
     .liquid-card {
-      position: relative; border-radius: 26px; background: var(--glass-grad);
+      border-radius: 26px; background: var(--glass-grad);
       backdrop-filter: blur(22px) saturate(195%); -webkit-backdrop-filter: blur(22px) saturate(195%);
-      border: 1.25px solid var(--border); box-shadow: var(--shadow-glass); isolation: isolate;
+      border: 1.25px solid var(--border); box-shadow: var(--shadow-glass);
     }
-    .study-section-box {
-      border-radius: 20px; padding: 13px 15px; background: var(--glass-strong);
-      border: 1.25px solid var(--border); box-shadow: var(--shadow-pill);
+    .glass-pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 6px 13px; border-radius: 9999px;
+      background: var(--glass-pill); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1.25px solid var(--border); color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; text-decoration: none; transition: all 0.18s ease; touch-action: manipulation;
     }
+    .glass-pill:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--ocean-border); color: var(--ocean); }
+    .glass-pill.is-active { background: var(--ocean-tint); border-color: var(--ocean-border); color: var(--ocean); box-shadow: var(--ocean-glow); }
+    .glass-pill:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .well-input {
-      width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 16px;
-      background: var(--glass-strong); border: 1.25px solid var(--border-outer); box-shadow: var(--shadow-in-sm);
-      color: var(--text); outline: none; transition: border-color 0.2s ease, box-shadow 0.22s ease;
-    }
-    .well-input:focus { border-color: var(--ocean-border); background: var(--ocean-tint); box-shadow: var(--ocean-glow); }
-
-    .ivory-cta {
-      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      min-height: 48px; padding: 11px 22px; border-radius: 18px;
-      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 60%, #14b8a6 100%);
-      color: #ffffff !important; border: 1px solid rgba(255, 255, 255, 0.55);
+    .cta-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 10px 22px; border-radius: 18px;
+      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 58%, #14b8a6 100%);
+      color: #ffffff !important; border: 1px solid rgba(255, 255, 255, 0.48);
       font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; touch-action: manipulation;
-      box-shadow: var(--shadow-btn); transition: transform 0.16s ease, filter 0.16s ease;
+      box-shadow: 0 12px 26px -6px rgba(2, 132, 199, 0.44); transition: transform 0.16s ease, filter 0.16s ease;
     }
-    .ivory-cta:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.04); }
-    .ivory-cta:disabled { opacity: 0.46; cursor: not-allowed; }
+    .cta-btn:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.05); }
+    .cta-btn:disabled { opacity: 0.48; cursor: not-allowed; }
 
-    .neu-pill {
-      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      min-height: 36px; padding: 6px 13px; border-radius: 16px;
-      background: var(--glass-pill); color: var(--text); border: 1.25px solid var(--border); box-shadow: var(--shadow-pill);
-      font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; touch-action: manipulation;
-      transition: transform 0.16s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
+    /* Speaking Viewport Edge Aura */
+    .ai-edge-aura {
+      position: fixed; inset: 0; z-index: 120; pointer-events: none; opacity: 0; padding: 4px;
+      background: linear-gradient(120deg, #0284c7, #38bdf8, #06b6d4, #14b8a6, #38bdf8); background-size: 300% 300%;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      transition: opacity 0.35s ease;
     }
-    .neu-pill:hover:not(:disabled) { transform: translateY(-1px); color: var(--ocean-primary); border-color: var(--ocean-border); }
-    .neu-pill.is-active { background: var(--ocean-tint); color: var(--ocean-primary) !important; border-color: var(--ocean-border); box-shadow: var(--ocean-glow); }
+    body.is-ai-speaking .ai-edge-aura { opacity: 0.92; animation: auraSlide 3s ease infinite; }
+    @keyframes auraSlide { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 
-    .brief-voice-pill {
-      display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 12px; border-radius: 9999px;
-      background: var(--glass-pill); color: var(--ocean-primary); border: 1.25px solid var(--border-outer);
-      font-size: 11.5px; font-weight: 600; cursor: pointer;
+    /* Room Layout */
+    #roomView { position: fixed; inset: 0; z-index: 20; overflow: hidden; }
+    #skilllab3DHost { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    #roomTopHud { position: absolute; top: 10px; left: 12px; right: 12px; z-index: 20; pointer-events: none; }
+    #roomTopHud > * { pointer-events: auto; }
+
+    #motherIslandBanner {
+      position: absolute; top: 68px; left: 50%; transform: translateX(-50%); z-index: 22;
+      width: min(94vw, 520px); pointer-events: auto;
     }
-    .brief-voice-pill.is-playing { background: var(--ocean-tint); border-color: var(--ocean-border); box-shadow: var(--ocean-glow); }
-    .brief-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
-    .brief-eq span { width: 2px; height: 4px; border-radius: 999px; background: currentColor; }
-    .brief-voice-pill.is-playing .brief-eq span { animation: eqJump 0.65s ease-in-out infinite; }
-    .brief-voice-pill.is-playing .brief-eq span:nth-child(2) { animation-delay: 0.15s; }
-    .brief-voice-pill.is-playing .brief-eq span:nth-child(3) { animation-delay: 0.30s; }
-    @keyframes eqJump { 0%, 100% { height: 4px; } 50% { height: 11px; } }
 
-    .web-lang-switch {
-      position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; align-items: center;
-      padding: 3px; min-height: 34px; min-width: 76px; border-radius: 9999px;
-      background: var(--well); border: 1.25px solid var(--border-outer); box-shadow: var(--shadow-in-sm); user-select: none;
+    #roomChatDock {
+      position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      transform: translateX(-50%); z-index: 24;
+      width: min(95vw, 760px); display: flex; flex-direction: column; gap: 8px;
+      transition: all 0.25s ease;
     }
-    .web-lang-thumb {
-      position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9999px;
-      background: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
-      transform: translate3d(0%, 0, 0); transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; z-index: 1;
+    #roomChatStream {
+      max-height: min(34dvh, 270px); overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
+      padding: 4px 2px; scrollbar-width: thin;
     }
-    .web-lang-switch[data-lang="en"] .web-lang-thumb { transform: translate3d(100%, 0, 0); }
-    .web-lang-opt { position: relative; z-index: 2; border: none; background: transparent; padding: 2px 7px; font-family: var(--font-display); font-size: 10.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
-    .web-lang-opt.is-active { color: #ffffff; }
-
-    /* 3D Room Stage & Dock */
-    #roomView { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
-    #fx3dHost { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: auto; }
-    .room-hud-top { pointer-events: auto; padding: max(10px, env(safe-area-inset-top, 10px)) 12px 6px; z-index: 25; }
-    .room-hud-bottom { pointer-events: auto; padding: 8px 12px max(12px, env(safe-area-inset-bottom, 12px)); z-index: 25; }
-
-    .mic-pulse {
-      background: linear-gradient(135deg, #e11d48, #be123c) !important;
-      color: #ffffff !important; border-color: #fda4af !important;
-      animation: micBeat 1s ease-in-out infinite;
+    .msg-bubble {
+      max-width: 88%; padding: 10px 14px; font-size: 13px; line-height: 1.52;
+      backdrop-filter: blur(22px) saturate(195%); -webkit-backdrop-filter: blur(22px) saturate(195%);
+      border: none;
     }
-    @keyframes micBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    .msg-user {
+      align-self: flex-end; border-radius: 20px 20px 6px 20px;
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.90), rgba(13, 148, 136, 0.88)); color: #ffffff;
+      box-shadow: 0 8px 22px -6px rgba(2, 132, 199, 0.42);
+    }
+    .msg-nicha {
+      align-self: flex-start; border-radius: 20px 20px 20px 6px;
+      background: var(--glass-strong); color: var(--text);
+      box-shadow: 0 10px 26px -10px rgba(14, 52, 88, 0.24);
+    }
+    .msg-mother {
+      align-self: flex-start; border-radius: 20px 20px 20px 6px;
+      background: linear-gradient(145deg, rgba(254, 243, 199, 0.92), rgba(253, 230, 138, 0.78)); color: #451a03;
+      box-shadow: 0 10px 26px -10px rgba(180, 83, 9, 0.28);
+    }
+    html[data-theme="dark"] .msg-mother {
+      background: linear-gradient(145deg, rgba(92, 45, 12, 0.86), rgba(66, 32, 6, 0.78)); color: #fef3c7;
+    }
 
-    #labToast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 16px); z-index: 160; opacity: 0; pointer-events: none; transition: opacity 0.22s ease, transform 0.22s ease; }
-    #labToast.is-show { opacity: 1; transform: translate(-50%, 0); }
+    /* Ambient Mic Pulse */
+    .ambient-mic-btn {
+      position: relative; width: 42px; height: 42px; border-radius: 9999px; border: none;
+      background: var(--glass-pill); color: var(--ocean); cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; transition: transform 0.16s ease;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.34);
+    }
+    .ambient-mic-btn.is-listening {
+      background: linear-gradient(135deg, #0284c7, #a855f7, #f43f5e); color: #ffffff;
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.65); transform: scale(1.06);
+    }
 
-    /* Guaranteed top stacking for Frameless Draggable Water Slime & Liquid Chat (AI Master Ultra 7.0) */
-    #rjmFab, .rjm-fab, #rjmLauncher, .rjm-launcher, #rjMentorFab, .rj-mentor-fab, #clinicalMentorFab, .clinical-mentor-fab { z-index: 148 !important; }
+    #skillToast {
+      position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 16px); z-index: 220;
+      opacity: 0; pointer-events: none; transition: all 0.22s ease;
+    }
+    #skillToast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Guaranteed top stacking for Frameless Water Slime Nong Nam AI Assistant */
+    #rjmFab, .rjm-fab { z-index: 148 !important; }
     #rjmWhisper { z-index: 147 !important; }
     #rjmEdgeAura { z-index: 190 !important; }
-    #rjmLiquidChat, #rjmModal, .rjm-modal, #rjmBackdrop, .rjm-backdrop, #rjMentorModal, .rj-mentor-modal { z-index: 196 !important; }
+    #rjmLiquidChat, #rjmModal { z-index: 196 !important; }
     #rjmMiniToast { z-index: 210 !important; }
-
-    .screen-enter { animation: screenFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    @keyframes screenFadeUp { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
-
-    @media print {
-      .no-print, .ai-edge-aura, #labToast, #fx3dHost, #rjmFab, #rjmWhisper, #rjmLiquidChat, #rjmEdgeAura, #rjmMiniToast { display: none !important; }
-      body { background: #ffffff !important; color: #0f172a !important; }
-      .liquid-card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
-    }
+    @media print { #rjmFab, #rjmWhisper, #rjmLiquidChat, #rjmEdgeAura, .no-print { display: none !important; } }
   </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-dvh flex flex-col">
   <div class="ai-edge-aura" aria-hidden="true"></div>
 
-  <!-- VIEW 1: BRIEFING & ROLE SETUP -->
+  <!-- VIEW 1: BRIEFING VIEW -->
   <div id="briefingView" class="relative z-10 flex-1 flex flex-col"></div>
 
-  <!-- VIEW 2: 3D INTERACTIVE ROOM STAGE -->
+  <!-- VIEW 2: 3D CONSULTATION ROOM VIEW -->
   <div id="roomView" class="hidden">
-    <div id="fx3dHost"></div>
-    <div id="roomTopHud" class="room-hud-top"></div>
-    <div id="motherBannerHost" class="px-3 max-w-2xl w-full mx-auto pointer-events-auto z-30"></div>
-    <div id="roomDockPanel" class="room-hud-bottom"></div>
+    <div id="skilllab3DHost"></div>
+    <div id="roomTopHud"></div>
+    <div id="motherIslandBanner" class="hidden"></div>
+    <div id="roomChatDock"></div>
   </div>
 
-  <!-- VIEW 3: OSCE DEBRIEF & GLASS-BOX MIND REPLAY -->
-  <div id="resultView" class="hidden relative z-10 flex-1 flex flex-col"></div>
+  <!-- VIEW 3: OSCE DEBRIEF & GLASS-BOX MIND REPLAY VIEW -->
+  <div id="debriefView" class="hidden relative z-10 flex-1 flex flex-col"></div>
 
   <!-- FLOATING TOAST (ZERO alert() / confirm()) -->
-  <div id="labToast" role="status" aria-live="polite">
-    <div class="neu-pill px-5 py-2.5 text-xs font-medium" style="color:var(--ocean-primary);">
-      <span id="labToastText"></span>
+  <div id="skillToast" role="status" aria-live="polite">
+    <div class="glass-pill px-5 py-2.5 text-xs" style="color:var(--ocean);border-color:var(--ocean-border);">
+      <span id="skillToastText"></span>
     </div>
   </div>
 
-  <!-- Ordered Synchronous Module Stack (Zero `defer` race conditions) -->
-  <script src="./learning-core.js?v=2027277"></script>
-  <script src="./skilllab-cognitive-core.js?v=2027277"></script>
-  <script src="./skilllab-ai-brain.js?v=2027277"></script>
-  <script src="./skilllab-fx-engine.js?v=2027277"></script>
-  <script src="./keynote-sound-fx.js?v=2027277"></script>
-  <script src="./clinical-mentor-master.js?v=2027275"></script>
+  <!-- 5. Ordered Synchronous Modules (Cognitive Core Gen 9.0 -> AI Brain -> 3D FX -> Sound FX -> Nong Nam AI) -->
+  <script src="./learning-core.js?v=2027280" onerror="void(0)"></script>
+  <script src="./skilllab-cognitive-core.js?v=2027280" onerror="void(0)"></script>
+  <script src="./skilllab-ai-brain.js?v=2027280" onerror="void(0)"></script>
+  <script src="./skilllab-fx-engine.js?v=2027280" onerror="void(0)"></script>
+  <script src="./keynote-sound-fx.js?v=2027280" onerror="void(0)"></script>
+  <script src="./clinical-mentor-master.js?v=2027280" onerror="void(0)"></script>
 
-  <!-- Main AI Skill Lab Gen 9.0 Controller (v2027.277) -->
+  <!-- 6. AI SKILL LAB GEN 9.0 COMPLETE RUNTIME CONTROLLER -->
   <script>
     (function () {
       'use strict';
 
-      var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
+      var WORKER_URL = (window.RJCLOUD_CONFIG && window.RJCLOUD_CONFIG.gatewayUrl) || 'https://organ-cloud-api.jiravut-rj.workers.dev';
       var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-      var USER_STORAGE_KEY = 'rjcloud_user_v2';
       var SKILLLAB_HIST_KEY = 'rjcloud_skilllab_history_v2';
+      var USER_STORAGE_KEY = 'rjcloud_user_v2';
 
-      var STEPS_10 = [
-        { n: 1, th: 'สร้างสัมพันธภาพ', en: 'Setting & Rapport' },
-        { n: 2, th: 'สำรวจความเข้าใจเดิม', en: 'Perception Check' },
-        { n: 3, th: 'อธิบายสมองตาย', en: 'Plain Brain Death' },
-        { n: 4, th: 'โอบรับความโศกเศร้า', en: 'Empathy & Silence' },
-        { n: 5, th: 'แยกประเด็นบริจาค', en: 'Decoupling Offer' },
-        { n: 6, th: 'ความสมเกียรติของร่าง', en: 'Body Dignity & Funeral' },
-        { n: 7, th: 'ความโปร่งใสสภากาชาด', en: 'Red Cross & Zero Cost' },
-        { n: 8, th: 'ปรึกษาคุณแม่พี่ภัทร', en: 'Mother Mediation' },
-        { n: 9, th: 'เคารพสิทธิ์ครอบครัว', en: 'Family Autonomy' },
-        { n: 10, th: 'กล่าวลาอย่างอบอุ่น', en: 'Compassionate Closure' }
-      ];
-
-      var QUICK_REPLIES = {
-        th: [
-          'สวัสดีค่ะคุณฌิชา ดิฉัน/ผมเป็นทีมดูแลจาก รพ.ราชวิถี ขอแสดงความเสียใจอย่างสุดซึ้งนะคะ ตอนนี้คุณหมอแจ้งอาการไว้อย่างไรบ้างคะ?',
-          'เข้าใจเลยค่ะว่าภาพหน้าอกที่ขยับทำให้ทำใจเชื่อได้ยาก เครื่องช่วยหายใจกำลังเป่าลมแทน แต่สมองและก้านสมองหยุดทำงานถาวรแล้วค่ะ',
-          'ขออนุญาตแบ่งปันทางเลือกในการสร้างกุศลครั้งสุดท้ายของพี่ภัทร โดยไม่เร่งรัดการตัดสินใจนะคะ',
-          'คุณแม่คะ ทีมศัลยแพทย์จะเย็บตกแต่งร่างพี่ภัทรอย่างประณีตสมเกียรติ จัดพิธีตามหลักศาสนาได้ปกติ และไม่มีค่าผ่าตัดเพิ่มค่ะ',
-          'ไม่ว่าครอบครัวจะตัดสินใจอย่างไร ทีมแพทย์พยาบาลเคารพและดูแลพี่ภัทรอย่างดีที่สุดเสมอค่ะ'
-        ],
-        en: [
-          'Hello Khun Nicha, I am part of the Rajavithi care team. I am so sorry for what happened. Could you share what the ICU doctor told you?',
-          'I completely understand why seeing his chest move feels confusing. The ventilator is pushing air, while Pat’s brain has permanently stopped.',
-          'Whenever you feel ready, I would gently like to share an option for Pat to help save other lives, with zero pressure.',
-          'Mom, surgeons will restore Pat’s body with utmost dignity for your religious funeral rites, and there is zero extra surgical cost.',
-          'Whatever your family decides, we will honor your choice and care for Pat with complete respect.'
-        ]
+      var FALLBACK_CULTURES = {
+        buddhist: {
+          id: 'buddhist', labelTH: 'ไทยพุทธ (มาตรฐาน)', labelEN: 'Thai Buddhist (Default)',
+          momNameTH: 'คุณแม่มาลี (61 ปี)', momNameEN: 'Mother Malee (61)',
+          momFearTH: 'ห่วงพิธีรดน้ำศพ ความสมบูรณ์ของร่าง และชาติหน้าไม่ครบ 32',
+          momFearEN: 'Fears funeral disfigurement and bodily completeness in the next life.',
+          momOpeningTH: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุอยู่ห้อง ICU แม่กำลังรีบเดินทางไปโรงพยาบาล... ตอนนี้ลูกแม่เป็นยังไงบ้างลูก ปลอดภัยแล้วใช่ไหม?',
+          momOpeningEN: 'Hello Nicha, it’s Mom! I just heard Pat was in an accident and is in the ICU—I’m rushing to the hospital right now. How is my son? Is he going to be okay?'
+        },
+        muslim: {
+          id: 'muslim', labelTH: 'ไทยมุสลิม (อิสลาม)', labelEN: 'Thai Muslim (Islamic)',
+          momNameTH: 'มะห์ฮาลีมะห์ (60 ปี)', momNameEN: 'Mother Halimah (60)',
+          momFearTH: 'กังวลเรื่องต้องประกอบพิธีฝังศพ (ญะนาซะห์) ภายใน 24 ชม. และหลักศาสนาอิสลาม',
+          momFearEN: 'Worries about Janazah burial within 24 hours and Islamic Fatwa permissibility.',
+          momOpeningTH: 'อัสสลามุอะลัยกุม ฌิชา! มะห์เองนะลูก มะห์เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุอยู่ห้อง ICU มะห์ตกใจมากกำลังรีบไปโรงพยาบาล... ตอนนี้ตาภัทรเป็นยังไงบ้างลูก?',
+          momOpeningEN: 'Assalamu Alaikum Nicha, it’s Mom! I just heard Pat had an accident and is in the ICU—I’m rushing over right now. Please tell me how my son is doing!'
+        },
+        chinese: {
+          id: 'chinese', labelTH: 'ไทยเชื้อสายจีน', labelEN: 'Thai-Chinese Family',
+          momNameTH: 'ม้าเหม่ยหลิง (63 ปี)', momNameEN: 'Mother Meiling (63)',
+          momFearTH: 'กังวลเรื่องความกตัญญู การรักษาสรีระ และการปรึกษาอากงอาม่า',
+          momFearEN: 'Concerned about filial piety and consulting senior family elders.',
+          momOpeningTH: 'ฮัลโหลฌิชา! ม้าเองนะลูก ม้าเพิ่งรู้ข่าวว่าอาภัทรประสบอุบัติเหตุเข้าห้อง ICU ม้ากำลังนั่งรถรีบไปโรงพยาบาล... ตอนนี้อาภัทรอาการเป็นยังไงบ้างลูก หมอว่ายังไงบ้าง?',
+          momOpeningEN: 'Hello Nicha, it’s Mom! I just heard Pat had an accident and is in the ICU—I’m on my way to the hospital. How is Pat doing?'
+        },
+        christian: {
+          id: 'christian', labelTH: 'สากล / คริสต์', labelEN: 'International / Christian',
+          momNameTH: 'คุณแม่มาเรีย (61 ปี)', momNameEN: 'Mother Maria (61)',
+          momFearTH: 'ห่วงความเจ็บปวด พิธีไว้อาลัยเปิดโลง และการเคารพเจตนารมณ์ลูกชาย',
+          momFearEN: 'Worries about pain, open-casket memorial dignity, and honoring his wishes.',
+          momOpeningTH: 'ฮัลโหลฌิชา แม่เองนะลูก แม่เพิ่งทราบข่าวว่าพี่ภัทรประสบอุบัติเหตุอยู่ห้อง ICU แม่กำลังอธิษฐานและรีบเดินทางไปหา... ตอนนี้พี่ภัทรเป็นยังไงบ้างลูก?',
+          momOpeningEN: 'Hello Nicha, it’s Mom! I just heard Pat was in an accident and is in the ICU—I’m praying and rushing to the hospital right now. How is Pat doing?'
+        }
       };
 
-      var FALLBACK_CULTURES = [
-        { id: 'buddhist',  icon: '🪷', labelTH: 'ไทยพุทธ (คุณแม่มาลี)',      labelEN: 'Thai Buddhist (Mom Malee)' },
-        { id: 'muslim',    icon: '☪️', labelTH: 'ไทยมุสลิม (ฝัง 24 ชม.)',     labelEN: 'Thai Muslim (24h Janazah)' },
-        { id: 'chinese',   icon: '🏮', labelTH: 'ไทยเชื้อสายจีน (ญาติผู้ใหญ่)', labelEN: 'Thai-Chinese (Elders)' },
-        { id: 'christian', icon: '🕊️', labelTH: 'สากล / คริสต์ (Gift of Life)', labelEN: 'International / Christian' }
+      var ROLES = [
+        { id: 'nurse_tc', th: 'พยาบาล / ผู้ประสานงาน (TC)', en: 'Transplant Coordinator / RN' },
+        { id: 'physician', th: 'แพทย์ ER / ICU / ศัลยแพทย์', en: 'ER / ICU Physician' },
+        { id: 'mdt', th: 'บุคลากรสหวิชาชีพ (MDT)', en: 'Multidisciplinary Team' }
+      ];
+
+      var OSCE_AXES_META = [
+        { key: 'empathy', th: 'ความเห็นอกเห็นใจ (Empathy)', en: 'Empathetic Validation' },
+        { key: 'clarity', th: 'ความชัดเจนทางคลินิก (Clarity)', en: 'Plain-Language Clarity' },
+        { key: 'decoupling', th: 'การแยกประเด็น (Decoupling)', en: 'SPIKES & Decoupling' },
+        { key: 'ethics', th: 'จริยธรรม & ความโปร่งใส (Ethics)', en: 'Ethics & Transparency' },
+        { key: 'autonomy', th: 'เคารพสิทธิ์ครอบครัว (Autonomy)', en: 'Family Autonomy' }
       ];
 
       var state = {
+        view: 'briefing', // 'briefing' | 'room' | 'debrief'
         lang: window.__RJ_INIT_LANG === 'en' ? 'en' : 'th',
         isDark: (document.documentElement.getAttribute('data-theme') || 'light') === 'dark',
-        view: 'briefing', // 'briefing' | 'room' | 'result'
         roleId: 'nurse_tc',
-        difficulty: 'normal', // 'normal' | 'hard'
+        difficulty: 'normal',
         cultureId: 'buddhist',
         preConfidence: 3,
         postConfidence: 4,
         step: 1,
-        trust: 44,
+        trust: 42,
         emotion: 'GRIEF',
-        busy: false,
-        chatOpen: true,
-        inputDraft: '',
-        micListening: false,
-        briefingVoicePlaying: false,
-        speaking: false,
-        silenceCount: 0,
-        triggerTotal: 0,
-        recentSilence: false,
-        motherCallState: 'idle', // 'idle' | 'ringing' | 'active'
-        motherAutoAnswered: false,
-        acousticHistory: [],
-        bargeInCount: 0,
-        lastAcousticTone: '',
-        lastCrossTalkTurn: -1,
+        motherCallState: 'idle', // 'idle' | 'active'
         history: [],
+        inputDraft: '',
+        busy: false,
+        speaking: false,
+        briefingVoicePlaying: false,
+        micListening: false,
+        chatCollapsed: false,
+        showLiveThoughts: false,
+        silenceCount: 0,
+        recentSilence: false,
+        triggerTotal: 0,
+        lastCrossTalkTurn: -1,
         brain8State: null,
         dualState: null,
         fxController: null,
-        judgeResult: null,
-        judging: false
+        debrief: null,
+        debriefBusy: false,
+        timeTravelQuote: '',
+        timeTravelResult: null,
+        timeTravelBusy: false
       };
 
       var voiceAudioEl = null;
       var voiceToken = 0;
       var preloadedUrls = {};
-      var speechRec = null;
-      var micAutoSendTimer = null;
-      var motherRingTimer = null;
-      var crossTalkTimer = null;
       var toastTimer = null;
-      var previewCanvasRaf = 0;
+      var crossTalkTimer = null;
       var prosodyTracker = null;
-
-      // WebAudio Real-Time Acoustic Affect Meter (Zero-PII RMS Loudness & Duration)
+      var speechRec = null;
       var micStream = null;
       var micAudioCtx = null;
       var micAnalyser = null;
@@ -460,60 +434,41 @@
 
       try { voiceAudioEl = new Audio(); voiceAudioEl.playsInline = true; } catch (_) {}
 
+      function getCogCore() { return window.RJCLOUD_COGNITIVE_CORE || null; }
+      function getBrain() { return window.RJCLOUD_SKILLLAB_BRAIN || null; }
+
+      function getAllCultures() {
+        var C = getCogCore();
+        if (C && C.CULTURAL_PROFILES) return C.CULTURAL_PROFILES;
+        return FALLBACK_CULTURES;
+      }
+
+      function getActiveCultureProfile() {
+        var map = getAllCultures();
+        return map[state.cultureId] || map.buddhist || FALLBACK_CULTURES.buddhist;
+      }
+
       function esc(s) {
         return String(s == null ? '' : s)
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
       function showToast(msg) {
-        var el = document.getElementById('labToast');
-        var tx = document.getElementById('labToastText');
+        var el = document.getElementById('skillToast');
+        var tx = document.getElementById('skillToastText');
         if (!el || !tx) return;
         tx.textContent = String(msg || '');
         el.classList.add('is-show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3000);
+        toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3200);
       }
 
-      function getSavedUser() {
+      function getSavedLearner() {
         try {
           var raw = localStorage.getItem(USER_STORAGE_KEY);
           if (raw) return JSON.parse(raw);
         } catch (_) {}
-        return { name: 'ผู้เรียนคลินิก', license: 'GUEST', professionGroup: 'พยาบาล' };
-      }
-
-      function getBrain() { return window.RJCLOUD_SKILLLAB_BRAIN || null; }
-      function getCogCore() { return window.RJCLOUD_COGNITIVE_CORE || null; }
-
-      function getActiveCultureProfile() {
-        var C = getCogCore();
-        if (C && typeof C.getCulturalProfile === 'function') {
-          return C.getCulturalProfile(state.cultureId);
-        }
-        return {
-          id: state.cultureId || 'buddhist',
-          labelTH: 'ไทยพุทธ (มาตรฐาน)',
-          labelEN: 'Thai Buddhist (Default)',
-          momNameTH: 'คุณแม่มาลี (อายุ 61 ปี)',
-          momNameEN: 'Mother Malee (61)',
-          momFearTH: 'ห่วงเรื่องพิธีรดน้ำศพและความสมเกียรติของร่างลูกชาย',
-          momFearEN: 'Worries about funeral dignity and her only son',
-          momOpeningTH: 'ฮัลโหลฌิชา! แม่เองนะลูก แม่กำลังรีบมาโรงพยาบาล... ตาภัทรเป็นยังไงบ้างลูก แล้วร่างลูกแม่จะครบสามสิบสองจัดพิธีรดน้ำศพได้ปกติไหม?',
-          momOpeningEN: 'Hello Nicha, it’s Mom! I’m rushing to the hospital... How is Pat, and will his body remain whole for his funeral?'
-        };
-      }
-
-      function initBrainStates() {
-        var B = getBrain();
-        var C = getCogCore();
-        prosodyTracker = (B && typeof B.createProsodyTracker === 'function') ? B.createProsodyTracker() : null;
-        state.brain8State = (B && typeof B.createBrain8State === 'function')
-          ? B.createBrain8State()
-          : { valence: -0.78, arousal: 0.62, cognitiveLoad: 0.24, motherAlignment: 0.22, beliefGraph: { bd: 0.12, dignity: 0.18, fair: 0.20, family: 0.15, ready: 0.10 }, consentProbability: 0.18, pendingQuestionTopic: 'why_happened', resolvedDoubts: [], commitments: [] };
-        state.dualState = (C && typeof C.createDualHemisphereState === 'function')
-          ? C.createDualHemisphereState({ cultureId: state.cultureId })
-          : null;
+        return null;
       }
 
       function emitSkillLabContext() {
@@ -522,11 +477,9 @@
             detail: {
               view: state.view,
               step: state.step,
-              emotion: state.emotion,
               trust: state.trust,
-              difficulty: state.difficulty,
               cultureId: state.cultureId,
-              motherCallActive: state.motherCallState === 'active',
+              motherActive: state.motherCallState === 'active',
               lang: state.lang
             }
           }));
@@ -541,153 +494,44 @@
             if (typeof api.open === 'function') { api.open(tab || 'mentor'); return; }
             if (typeof api.toggle === 'function') { api.toggle(); return; }
           }
-          var fab = document.querySelector('#rjmFab, .rjm-fab, #rjmLauncher, .rjm-launcher, #rjMentorFab, .rj-mentor-fab');
+          var fab = document.querySelector('#rjmFab, .rjm-fab');
           if (fab) { fab.click(); return; }
         } catch (_) {}
-        showToast(state.lang === 'en' ? 'Nong Nam AI Assistant connects automatically on learn.coerj.com' : 'ผู้ช่วย AI น้องน้ำ พร้อมใช้งานอัตโนมัติบน learn.coerj.com ค่ะ');
+        showToast(state.lang === 'en' ? 'Nong Nam AI Assistant activates automatically on learn.coerj.com' : 'ผู้ช่วย AI น้องน้ำ พร้อมใช้งานอัตโนมัติบน learn.coerj.com ค่ะ');
+      }
+
+      function toggleTheme() {
+        state.isDark = !state.isDark;
+        var mode = state.isDark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', mode);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', state.isDark ? '#0c121a' : '#eef4fa');
+        try { localStorage.setItem('rjcloud_theme_v3', mode); localStorage.setItem('rjcloud_theme_v2', mode); } catch (_) {}
+        renderActiveView();
+      }
+
+      function setLanguage(nextLang) {
+        var lang = nextLang === 'en' ? 'en' : 'th';
+        if (lang === state.lang) return;
+        stopAllVoices();
+        state.lang = lang;
+        document.documentElement.setAttribute('lang', lang);
+        try { localStorage.setItem('rjcloud_lang_v2', lang); } catch (_) {}
+        try { window.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang } })); } catch (_) {}
+        emitSkillLabContext();
+        renderActiveView();
       }
 
       // ======================================================================
-      // WEBAUDIO REAL-TIME ACOUSTIC AFFECT METER (ZERO-PII RMS LOUDNESS)
+      // VOICE 24kHz ENGINE + WEBAUDIO ACOUSTIC METER + AUTONOMOUS CROSS-TALK
       // ======================================================================
-      async function startMicAcousticMeter() {
-        micStats = { startTs: Date.now(), rmsPeak: 0, rmsSum: 0, rmsCount: 0 };
-        if (prosodyTracker && typeof prosodyTracker.startMicMeter === 'function') {
-          prosodyTracker.startMicMeter();
-        }
-        try {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          micAudioCtx = new AC();
-          var src = micAudioCtx.createMediaStreamSource(micStream);
-          micAnalyser = micAudioCtx.createAnalyser();
-          micAnalyser.fftSize = 512;
-          src.connect(micAnalyser);
-          var buf = new Float32Array(micAnalyser.fftSize);
-          function sampleRms() {
-            if (!state.micListening || !micAnalyser) return;
-            micMeterRaf = requestAnimationFrame(sampleRms);
-            micAnalyser.getFloatTimeDomainData(buf);
-            var sumSq = 0;
-            for (var i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
-            var rms = Math.sqrt(sumSq / buf.length);
-            if (rms > micStats.rmsPeak) micStats.rmsPeak = rms;
-            micStats.rmsSum += rms;
-            micStats.rmsCount += 1;
-          }
-          micMeterRaf = requestAnimationFrame(sampleRms);
-        } catch (_) {}
-      }
-
-      function stopMicAcousticMeter() {
-        cancelAnimationFrame(micMeterRaf);
-        micMeterRaf = 0;
-        var out = {
-          durationSec: micStats.startTs ? Math.max(0.4, (Date.now() - micStats.startTs) / 1000) : 0,
-          rmsPeak: micStats.rmsPeak || 0,
-          rmsAvg: micStats.rmsCount > 0 ? (micStats.rmsSum / micStats.rmsCount) : 0
-        };
-        if (micStream) {
-          try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {}
-          micStream = null;
-        }
-        if (micAudioCtx) {
-          try { micAudioCtx.close(); } catch (_) {}
-          micAudioCtx = null;
-        }
-        micAnalyser = null;
-        return out;
-      }
-
-      // ======================================================================
-      // AUTONOMOUS TRIADIC CROSS-TALK (WHEN SILENT >9.5s ON SPEAKERPHONE)
-      // ======================================================================
-      function cancelAutonomousCrossTalk() {
-        clearTimeout(crossTalkTimer);
-        crossTalkTimer = null;
-      }
-
-      function scheduleAutonomousCrossTalk() {
-        cancelAutonomousCrossTalk();
-        if (state.view !== 'room' || state.motherCallState !== 'active' || state.busy || state.micListening) return;
-        var curTurn = state.history.length;
-        if (state.lastCrossTalkTurn === curTurn) return;
-
-        crossTalkTimer = setTimeout(function () {
-          if (state.view !== 'room' || state.motherCallState !== 'active' || state.busy || state.speaking || state.micListening || state.inputDraft.trim().length > 0) return;
-          var C = getCogCore();
-          if (!C || typeof C.generateAutonomousCrossTalk !== 'function') return;
-          var ct = C.generateAutonomousCrossTalk(state.dualState, state.lang);
-          if (!ct || !ct.text) return;
-
-          state.lastCrossTalkTurn = state.history.length + 1;
-          if (state.dualState) state.dualState.crossTalkCount = (state.dualState.crossTalkCount || 0) + 1;
-          var isEn = state.lang === 'en';
-          var cp = getActiveCultureProfile();
-          var clips = [];
-
-          state.history.push({
-            role: 'assistant',
-            speaker: ct.speaker,
-            speakerLabel: ct.speaker === 'mother'
-              ? (isEn ? cp.momNameEN : cp.momNameTH)
-              : (isEn ? 'Khun Nicha (to Mom)' : 'คุณฌิชา (พูดกับคุณแม่)'),
-            text: ct.text,
-            step: state.step
-          });
-          clips.push({ speaker: ct.speaker, text: ct.text, emotion: ct.speaker === 'nicha' ? 'CALM' : 'LISTENING' });
-
-          if (ct.motherFollow) {
-            state.history.push({
-              role: 'assistant',
-              speaker: 'mother',
-              speakerLabel: isEn ? cp.momNameEN : cp.momNameTH,
-              text: ct.motherFollow,
-              step: state.step
-            });
-            clips.push({ speaker: 'mother', text: ct.motherFollow });
-          }
-
-          renderRoomTopHud();
-          renderRoomDock();
-          showToast(isEn ? '💬 Mom & Khun Nicha are talking to each other on speakerphone...' : '💬 คุณฌิชาและคุณแม่กำลังพูดคุยปรึกษากันเองบนสายลำโพง...');
-          speakTurnSequence(clips, { skipCrossTalkAfter: true });
-        }, 9500);
-      }
-
-      // ======================================================================
-      // 24kHz VOICE ENGINE + REAL-TIME `emotionBeats` 3D MICRO-EXPRESSION SYNC
-      // ======================================================================
-      function apply3DExpressionBeat(beat) {
-        if (!beat || !state.fxController) return;
-        try {
-          if (beat.emotion && typeof state.fxController.setEmotion === 'function') {
-            state.fxController.setEmotion(beat.emotion, beat.intensity || 0.85, beat.secondaryEmotion || null);
-          }
-          if (beat.gazeMode && typeof state.fxController.setGaze === 'function') {
-            state.fxController.setGaze(beat.gazeMode);
-          }
-          if (beat.headGesture && beat.headGesture !== 'none' && typeof state.fxController.triggerGesture === 'function') {
-            state.fxController.triggerGesture(beat.headGesture);
-          }
-        } catch (_) {}
-      }
-
       function stopAllVoices() {
         voiceToken += 1;
-        state.briefingVoicePlaying = false;
         state.speaking = false;
+        state.briefingVoicePlaying = false;
         document.body.classList.remove('is-ai-speaking');
         if (voiceAudioEl) {
-          try {
-            voiceAudioEl.onended = null;
-            voiceAudioEl.onerror = null;
-            voiceAudioEl.ontimeupdate = null;
-            voiceAudioEl.pause();
-            voiceAudioEl.currentTime = 0;
-          } catch (_) {}
+          try { voiceAudioEl.onended = null; voiceAudioEl.onerror = null; voiceAudioEl.pause(); voiceAudioEl.currentTime = 0; } catch (_) {}
         }
         if ('speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
@@ -728,24 +572,23 @@
         }
       }
 
-      async function fetchVoiceAudioUrl(opts) {
-        var o = opts || {};
-        var file = o.file ? String(o.file) : '';
-        var text = o.text ? String(o.text).trim() : '';
-        var voiceName = o.voiceName || 'Sulafat';
-        var style = o.style || '';
-        var key = file || (voiceName + '_' + style.slice(0, 20) + '_' + text.slice(0, 40));
-        if (preloadedUrls[key]) return preloadedUrls[key];
+      async function fetchVoiceAudioUrl(clip) {
+        if (!clip) return '';
+        var file = clip.file ? String(clip.file) : '';
+        var text = clip.text ? String(clip.text).trim() : '';
+        var voiceName = clip.voiceName || (clip.speaker === 'mother' ? 'Gacrux' : 'Sulafat');
+        var cacheKey = file || (voiceName + '_' + text.slice(0, 48));
+        if (preloadedUrls[cacheKey]) return preloadedUrls[cacheKey];
 
         if (file && window.__RJ_IS_REAL_HOST) {
           try {
-            var r = await fetch('./audio/' + encodeURIComponent(file) + '?v=' + window.__RJ_MODULE_VER, { cache: 'force-cache' });
+            var r = await fetch('./audio/' + encodeURIComponent(file) + '?v=' + window.__RJ_UI_VER, { cache: 'no-cache' });
             if (r.ok && String(r.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
               var b = await r.blob();
               if (b && b.size > 2000) {
-                var u = URL.createObjectURL(b);
-                preloadedUrls[key] = u;
-                return u;
+                var staticUrl = URL.createObjectURL(b);
+                preloadedUrls[cacheKey] = staticUrl;
+                return staticUrl;
               }
             }
           } catch (_) {}
@@ -754,95 +597,170 @@
         if (!text) return '';
         try {
           var res = await fetch(WORKER_URL, {
-            method: 'POST',
-            redirect: 'follow',
+            method: 'POST', redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'callGeminiTTS',
-              text: text,
-              voiceName: voiceName,
-              style: style
-            })
+            body: JSON.stringify({ action: 'callGeminiTTS', text: text, voiceName: voiceName, style: clip.style || '' })
           });
           if (res.ok) {
             var d = JSON.parse((await res.text()) || '{}');
             var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
             if (b64) {
               var wav = pcmBase64ToWavUrl(b64, 24000);
-              if (wav) { preloadedUrls[key] = wav; return wav; }
+              if (wav) { preloadedUrls[cacheKey] = wav; return wav; }
             }
           }
         } catch (_) {}
         return '';
       }
 
-      async function speakTurnSequence(clips, opts) {
-        var o = opts || {};
+      function startMicAcousticMeter() {
+        micStats = { startTs: Date.now(), rmsPeak: 0, rmsSum: 0, rmsCount: 0 };
+        if (prosodyTracker && typeof prosodyTracker.startMicMeter === 'function') prosodyTracker.startMicMeter();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+          if (!state.micListening) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+          micStream = stream;
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          micAudioCtx = new AC();
+          var src = micAudioCtx.createMediaStreamSource(stream);
+          micAnalyser = micAudioCtx.createAnalyser();
+          micAnalyser.fftSize = 512;
+          src.connect(micAnalyser);
+          var buf = new Float32Array(micAnalyser.fftSize);
+          function sample() {
+            if (!state.micListening || !micAnalyser) return;
+            micMeterRaf = requestAnimationFrame(sample);
+            micAnalyser.getFloatTimeDomainData(buf);
+            var sumSq = 0;
+            for (var i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
+            var rms = Math.sqrt(sumSq / buf.length);
+            if (rms > micStats.rmsPeak) micStats.rmsPeak = rms;
+            micStats.rmsSum += rms;
+            micStats.rmsCount += 1;
+          }
+          sample();
+        }).catch(function () {});
+      }
+
+      function stopMicAcousticMeter() {
+        cancelAnimationFrame(micMeterRaf);
+        micMeterRaf = 0;
+        if (micStream) { try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} micStream = null; }
+        if (micAudioCtx) { try { micAudioCtx.close(); } catch (_) {} micAudioCtx = null; }
+        micAnalyser = null;
+        var durSec = micStats.startTs > 0 ? Math.max(0.3, (Date.now() - micStats.startTs) / 1000) : 1.0;
+        return { durationSec: durSec, rmsPeak: micStats.rmsPeak, rmsAvg: micStats.rmsCount > 0 ? (micStats.rmsSum / micStats.rmsCount) : 0 };
+      }
+
+      function cancelAutonomousCrossTalk() {
+        clearTimeout(crossTalkTimer);
+        crossTalkTimer = null;
+      }
+
+      function scheduleAutonomousCrossTalk() {
         cancelAutonomousCrossTalk();
+        if (state.view !== 'room' || state.motherCallState !== 'active' || state.busy || state.micListening) return;
+        var curTurn = state.history.length;
+        if (curTurn === state.lastCrossTalkTurn) return;
+
+        crossTalkTimer = setTimeout(function () {
+          if (state.view !== 'room' || state.motherCallState !== 'active' || state.busy || state.speaking || state.micListening) return;
+          if (state.inputDraft && state.inputDraft.trim().length > 0) return;
+          var C = getCogCore();
+          if (!C || typeof C.generateAutonomousCrossTalk !== 'function') return;
+          state.lastCrossTalkTurn = state.history.length;
+          var ct = C.generateAutonomousCrossTalk(state.dualState, state.lang);
+          if (!ct || !ct.text) return;
+
+          var isEn = state.lang === 'en';
+          var cp = getActiveCultureProfile();
+          var clips = [];
+          state.history.push({
+            role: 'assistant', speaker: ct.speaker,
+            speakerLabel: ct.speaker === 'mother'
+              ? (isEn ? (cp.momNameEN + ' (Cross-Talk)') : (cp.momNameTH + ' (คุยกับฌิชา)'))
+              : (isEn ? 'Khun Nicha (To Mom)' : 'คุณฌิชา (ปลอบคุณแม่)'),
+            text: ct.text, step: state.step
+          });
+          clips.push({ speaker: ct.speaker, text: ct.text, emotion: 'GRIEF' });
+          if (ct.motherFollow) {
+            state.history.push({
+              role: 'assistant', speaker: 'mother',
+              speakerLabel: isEn ? (cp.momNameEN + ' (Speakerphone)') : (cp.momNameTH + ' (เปิดลำโพง)'),
+              text: ct.motherFollow, step: state.step
+            });
+            clips.push({ speaker: 'mother', text: ct.motherFollow });
+          }
+          if (state.dualState) state.dualState.crossTalkCount = Number(state.dualState.crossTalkCount || 0) + 1;
+          renderRoomDock();
+          speakTurnSequence(clips, { skipCrossTalkAfter: true });
+        }, 9500);
+      }
+
+      async function speakTurnSequence(clips, opts) {
+        var list = Array.isArray(clips) ? clips.filter(function (c) { return c && c.text; }) : [];
+        if (list.length === 0) return;
+        var o = opts || {};
         stopAllVoices();
         if (voiceAudioEl) { try { voiceAudioEl.src = SILENT_WAV; voiceAudioEl.play().catch(function () {}); } catch (_) {} }
+
         var myTok = ++voiceToken;
         state.speaking = true;
         document.body.classList.add('is-ai-speaking');
 
-        for (var i = 0; i < clips.length; i++) {
+        for (var i = 0; i < list.length; i++) {
           if (voiceToken !== myTok) return;
-          var clip = clips[i];
-          var isNicha = clip.speaker !== 'mother';
-          var beats = Array.isArray(clip.emotionBeats) ? clip.emotionBeats : [];
-          var firedBeatIdx = -1;
+          var clip = list[i];
+          var isMom = clip.speaker === 'mother';
 
           if (state.fxController) {
             try {
-              if (typeof state.fxController.setSpeaking === 'function') state.fxController.setSpeaking(isNicha);
-              if (isNicha) {
-                if (beats[0]) { apply3DExpressionBeat(beats[0]); firedBeatIdx = 0; }
-                else if (typeof state.fxController.setEmotion === 'function') state.fxController.setEmotion(clip.emotion || state.emotion);
-              } else {
-                // While Mother Malee speaks on speakerphone, Nicha listens and glances toward phone
-                apply3DExpressionBeat({ emotion: 'LISTENING', gazeMode: 'avert_side', headGesture: 'tilt' });
-              }
+              if (!isMom && clip.emotion && typeof state.fxController.setEmotion === 'function') state.fxController.setEmotion(clip.emotion);
+              if (typeof state.fxController.setSpeaking === 'function') state.fxController.setSpeaking(!isMom);
+              if (isMom && typeof state.fxController.setGaze === 'function') state.fxController.setGaze('avert_side');
             } catch (_) {}
           }
 
-          var url = await fetchVoiceAudioUrl({
-            file: clip.file || '',
-            text: clip.text,
-            voiceName: isNicha ? 'Sulafat' : 'Gacrux',
-            style: clip.style || ''
-          });
+          var url = await fetchVoiceAudioUrl(clip);
           if (voiceToken !== myTok) return;
+
+          var beatIdx = 0;
+          var beats = (!isMom && Array.isArray(clip.emotionBeats)) ? clip.emotionBeats : [];
+
           if (url && voiceAudioEl) {
             await new Promise(function (resolve) {
-              voiceAudioEl.ontimeupdate = function () {
-                if (!isNicha || !beats.length || !voiceAudioEl.duration) return;
+              var onTime = function () {
+                if (!beats.length || !voiceAudioEl.duration || voiceToken !== myTok) return;
                 var frac = voiceAudioEl.currentTime / voiceAudioEl.duration;
-                for (var bi = firedBeatIdx + 1; bi < beats.length; bi++) {
-                  if (frac >= (beats[bi].at || 0)) {
-                    firedBeatIdx = bi;
-                    apply3DExpressionBeat(beats[bi]);
+                while (beatIdx < beats.length && frac >= Number(beats[beatIdx].at || 0)) {
+                  var bt = beats[beatIdx++];
+                  if (state.fxController) {
+                    try {
+                      if (bt.emotion && typeof state.fxController.setEmotion === 'function') state.fxController.setEmotion(bt.emotion);
+                      if (bt.gazeMode && typeof state.fxController.setGaze === 'function') state.fxController.setGaze(bt.gazeMode);
+                      if (bt.headGesture && typeof state.fxController.triggerGesture === 'function') state.fxController.triggerGesture(bt.headGesture);
+                    } catch (_) {}
                   }
                 }
               };
-              voiceAudioEl.onended = function () { voiceAudioEl.ontimeupdate = null; resolve(); };
-              voiceAudioEl.onerror = function () { voiceAudioEl.ontimeupdate = null; resolve(); };
-              voiceAudioEl.src = url;
-              voiceAudioEl.play().catch(resolve);
+              var cleanup = function () {
+                voiceAudioEl.removeEventListener('timeupdate', onTime);
+                voiceAudioEl.onended = null; voiceAudioEl.onerror = null; resolve();
+              };
+              voiceAudioEl.addEventListener('timeupdate', onTime);
+              voiceAudioEl.onended = cleanup; voiceAudioEl.onerror = cleanup;
+              voiceAudioEl.src = url; voiceAudioEl.play().catch(cleanup);
             });
-          } else if ('speechSynthesis' in window && clip.text) {
+          } else if ('speechSynthesis' in window) {
             await new Promise(function (resolve) {
-              var beatTimer = null;
-              if (isNicha && beats.length > 1) {
-                beatTimer = setTimeout(function () { if (voiceToken === myTok) apply3DExpressionBeat(beats[1]); }, 1800);
-              }
               try {
                 var u = new SpeechSynthesisUtterance(clip.text);
                 u.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
-                u.pitch = isNicha ? 1.12 : 0.78;
-                u.rate = isNicha ? 0.98 : 0.90;
-                u.onend = u.onerror = function () { clearTimeout(beatTimer); resolve(); };
+                u.pitch = isMom ? 0.78 : 1.12; u.rate = isMom ? 0.90 : 0.98;
+                u.onend = u.onerror = resolve;
                 window.speechSynthesis.speak(u);
-              } catch (_) { clearTimeout(beatTimer); resolve(); }
+              } catch (_) { resolve(); }
             });
           }
         }
@@ -853,365 +771,411 @@
           if (state.fxController && typeof state.fxController.setSpeaking === 'function') {
             try { state.fxController.setSpeaking(false); } catch (_) {}
           }
-          if (prosodyTracker && typeof prosodyTracker.markNichaFinished === 'function') {
-            prosodyTracker.markNichaFinished();
-          }
+          if (prosodyTracker && typeof prosodyTracker.markNichaFinished === 'function') prosodyTracker.markNichaFinished();
           if (!o.skipCrossTalkAfter) scheduleAutonomousCrossTalk();
         }
       }
 
       async function toggleBriefingVoice() {
-        if (state.briefingVoicePlaying) {
-          stopAllVoices();
-          renderBriefing();
-          return;
-        }
-        stopAllVoices();
-        if (voiceAudioEl) { try { voiceAudioEl.src = SILENT_WAV; voiceAudioEl.play().catch(function () {}); } catch (_) {} }
-        var myTok = ++voiceToken;
-        state.briefingVoicePlaying = true;
-        document.body.classList.add('is-ai-speaking');
-        renderBriefing();
-
+        if (state.briefingVoicePlaying) { stopAllVoices(); renderBriefing(); return; }
         var isEn = state.lang === 'en';
-        var clip = {
-          file: isEn ? 'skilllab-brief-en.wav' : 'skilllab-brief-th.wav',
-          voiceName: 'Sulafat',
-          text: isEn
-            ? 'Welcome to the 3D AI Skill Lab, developed by the Center of Excellence in Organ Transplantation, Rajavithi Hospital. Practice ten steps of SPIKES and Decoupling with Khun Nicha and a live speakerphone call from Pat’s mother across cultural profiles.'
-            : 'ยินดีต้อนรับสู่ห้องฝึกสื่อสารคลินิกสามมิติ เอไอ สกิล แล็บ โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ ในกรณีศึกษานี้ ท่านจะได้ฝึกการสื่อสารแบบสไปค์และดีคัปปลิ้งครบสิบขั้นตอน พร้อมรับมือสายโทรเข้าเปิดลำโพงจากคุณแม่พี่ภัทรตามบริบทความเชื่อที่เลือกได้ค่ะ'
-        };
-
-        var url = await fetchVoiceAudioUrl(clip);
-        if (voiceToken !== myTok) return;
-        if (url && voiceAudioEl) {
-          await new Promise(function (resolve) { voiceAudioEl.onended = resolve; voiceAudioEl.onerror = resolve; voiceAudioEl.src = url; voiceAudioEl.play().catch(resolve); });
-        } else if ('speechSynthesis' in window) {
-          await new Promise(function (resolve) {
-            try { var u = new SpeechSynthesisUtterance(clip.text); u.lang = isEn ? 'en-US' : 'th-TH'; u.onend = u.onerror = resolve; window.speechSynthesis.speak(u); }
-            catch (_) { resolve(); }
-          });
-        }
-        if (voiceToken === myTok) {
-          state.briefingVoicePlaying = false;
-          document.body.classList.remove('is-ai-speaking');
-          if (state.view === 'briefing') renderBriefing();
-        }
+        state.briefingVoicePlaying = true;
+        renderBriefing();
+        var text = isEn
+          ? 'Welcome to the 3D AI Skill Lab by the Center of Excellence in Organ Transplantation, Rajavithi Hospital. Select your clinical role, challenge mode, and family cultural profile, then enter the 3D lounge.'
+          : 'ยินดีต้อนรับสู่ห้องฝึกสื่อสารคลินิกสามมิติ เอไอ สกิล แล็บ โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ กรุณาเลือกบทบาท ระดับความท้าทาย และบริบทความเชื่อของครอบครัว แล้วกดเข้าห้องรับรองญาติสามมิติได้เลยนะคะ';
+        await speakTurnSequence([{ speaker: 'nicha', file: isEn ? 'skilllab-brief-en.wav' : 'skilllab-brief-th.wav', text: text }], { skipCrossTalkAfter: true });
+        state.briefingVoicePlaying = false;
+        if (state.view === 'briefing') renderBriefing();
       }
 
       // ======================================================================
-      // 3D STAGE MOUNTING (REAL THREE.JS ENGINE + SANDBOX PREVIEW FALLBACK)
+      // 3D STAGE MOUNTING (REAL skilllab-fx-engine.js + INTERACTIVE SANDBOX PREVIEW)
       // ======================================================================
-      function mountSandboxRoomVisual(host) {
-        if (!host) return;
+      function mountFallback3DStage(host) {
+        if (!host) return null;
         host.innerHTML = '';
         var cv = document.createElement('canvas');
         cv.style.cssText = 'display:block;width:100%;height:100%;';
         host.appendChild(cv);
         var ctx = cv.getContext('2d');
+        var curEmo = 'GRIEF', isSpk = false, alive = true;
 
-        function frame(now) {
-          if (state.view !== 'room' || state.fxController) return;
-          previewCanvasRaf = requestAnimationFrame(frame);
+        function draw(now) {
+          if (!alive) return;
+          requestAnimationFrame(draw);
+          if (document.hidden || state.view !== 'room') return;
           var dpr = Math.min(window.devicePixelRatio || 1, 2);
-          var w = host.clientWidth || 800;
-          var h = host.clientHeight || 600;
+          var w = host.clientWidth || window.innerWidth || 960;
+          var h = host.clientHeight || window.innerHeight || 640;
           if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-            cv.width = Math.round(w * dpr);
-            cv.height = Math.round(h * dpr);
+            cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
           }
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ctx.clearRect(0, 0, w, h);
-
           var t = (now || 0) * 0.001;
-          var cx = w * 0.5;
-          var cy = h * 0.42;
-          var breath = Math.sin(t * 1.8) * 5;
-          var speakWave = state.speaking ? (Math.sin(t * 16) * 8) : 0;
 
-          var g = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.min(w, h) * 0.36);
-          g.addColorStop(0, state.isDark ? 'rgba(56,189,248,0.28)' : 'rgba(2,132,199,0.20)');
-          g.addColorStop(0.55, state.isDark ? 'rgba(20,184,166,0.12)' : 'rgba(20,184,166,0.10)');
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(cx, cy, Math.min(w, h) * 0.36, 0, Math.PI * 2); ctx.fill();
+          // Rajavithi Family Lounge Daylight / Dusk Sky + Victory Monument Silhouette
+          var sky = ctx.createLinearGradient(0, 0, 0, h);
+          if (state.isDark) {
+            sky.addColorStop(0, '#0b1528'); sky.addColorStop(0.55, '#132640'); sky.addColorStop(1, '#0a1220');
+          } else {
+            sky.addColorStop(0, '#dbeafe'); sky.addColorStop(0.5, '#f0f9ff'); sky.addColorStop(1, '#e2e8f0');
+          }
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
 
-          ctx.save();
-          ctx.translate(cx, cy + breath);
-          ctx.fillStyle = state.isDark ? 'rgba(30,46,68,0.85)' : 'rgba(255,255,255,0.88)';
-          ctx.strokeStyle = state.isDark ? 'rgba(56,189,248,0.55)' : 'rgba(2,132,199,0.45)';
-          ctx.lineWidth = 2;
+          // Window Frame & Victory Monument Obelisk Silhouette
+          ctx.fillStyle = state.isDark ? 'rgba(56,189,248,0.12)' : 'rgba(2,132,199,0.12)';
           ctx.beginPath();
-          ctx.arc(0, 0, 66 + speakWave * 0.35, 0, Math.PI * 2);
+          ctx.moveTo(w * 0.72, h * 0.54); ctx.lineTo(w * 0.735, h * 0.18); ctx.lineTo(w * 0.75, h * 0.54); ctx.closePath();
           ctx.fill();
-          ctx.stroke();
 
-          ctx.font = '56px sans-serif';
+          // BTS Skytrain gentle glide across horizon
+          var btsX = ((t * 48) % (w + 260)) - 130;
+          ctx.fillStyle = state.isDark ? 'rgba(94,234,212,0.28)' : 'rgba(14,116,144,0.22)';
+          ctx.fillRect(btsX, h * 0.44, 110, 10);
+
+          // Khun Nicha Stylized 3D-Shaded Avatar Silhouette in Center Lounge
+          var cx = w * 0.5, cy = h * 0.39 + Math.sin(t * 2.1) * 4;
+          var auraR = isSpk ? (118 + Math.sin(t * 9) * 14) : 96;
+          var aura = ctx.createRadialGradient(cx, cy, 12, cx, cy, auraR);
+          var emoHex = curEmo === 'PEACEFUL' || curEmo === 'CALM' ? 'rgba(20,184,166,0.34)' : (curEmo === 'ANGRY' || curEmo === 'SHOCK' ? 'rgba(244,63,94,0.32)' : 'rgba(56,189,248,0.32)');
+          aura.addColorStop(0, emoHex); aura.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(cx, cy, auraR, 0, Math.PI * 2); ctx.fill();
+
+          // Shoulders & Head
+          ctx.fillStyle = state.isDark ? '#1e3a5f' : '#cbd5e1';
+          ctx.beginPath(); ctx.ellipse(cx, cy + 78, 72, 48, 0, Math.PI, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = state.isDark ? '#334155' : '#ffffff';
+          ctx.strokeStyle = state.isDark ? 'rgba(125,211,252,0.45)' : 'rgba(2,132,199,0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, cy - 4, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          // Soft Emotion Label & Lip-Sync Wave
+          ctx.fillStyle = state.isDark ? '#e0f2fe' : '#0f172a';
+          ctx.font = '600 13px Anuphan, sans-serif';
           ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('👩🏻', 0, -2);
+          ctx.fillText(state.lang === 'en' ? 'Khun Nicha • 3D Lounge Preview' : 'คุณฌิชา • ห้องรับรองญาติ รพ.ราชวิถี', cx, cy + 106);
 
-          ctx.font = '600 12px -apple-system, sans-serif';
-          ctx.fillStyle = state.isDark ? '#7dd3fc' : '#0369a1';
-          ctx.fillText(state.lang === 'en' ? 'Khun Nicha • Gen 9.0 Cognitive Lounge' : 'คุณฌิชา • ห้องรับรองญาติ รพ.ราชวิถี (Gen 9.0)', 0, 92);
-          ctx.restore();
-        }
-        cancelAnimationFrame(previewCanvasRaf);
-        previewCanvasRaf = requestAnimationFrame(frame);
-      }
-
-      function mountRoomStage() {
-        var host = document.getElementById('fx3dHost');
-        if (!host) return;
-        var FX = window.RJCLOUD_SKILLLAB_FX;
-        if (FX && typeof FX.mount === 'function' && !state.fxController) {
-          try {
-            state.fxController = FX.mount({
-              hostEl: host,
-              isDark: state.isDark,
-              lang: state.lang
-            });
-            return;
-          } catch (_) {
-            state.fxController = null;
+          if (isSpk) {
+            ctx.strokeStyle = state.isDark ? '#38bdf8' : '#0284c7';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            for (var x = -48; x <= 48; x += 4) {
+              var vy = Math.sin(x * 0.25 + t * 14) * (6 + Math.cos(x * 0.08) * 6);
+              if (x === -48) ctx.moveTo(cx + x, cy + 124 + vy);
+              else ctx.lineTo(cx + x, cy + 124 + vy);
+            }
+            ctx.stroke();
           }
         }
-        if (!state.fxController) mountSandboxRoomVisual(host);
+        requestAnimationFrame(draw);
+
+        return {
+          setEmotion: function (e) { curEmo = e || 'GRIEF'; },
+          setSpeaking: function (s) { isSpk = Boolean(s); },
+          setGaze: function () {},
+          triggerGesture: function () {},
+          dispose: function () { alive = false; }
+        };
+      }
+
+      function mount3DRoomStage() {
+        var host = document.getElementById('skilllab3DHost');
+        if (!host) return;
+        if (state.fxController && typeof state.fxController.dispose === 'function') {
+          try { state.fxController.dispose(); } catch (_) {}
+          state.fxController = null;
+        }
+        if (window.RJCLOUD_SKILLLAB_FX && typeof window.RJCLOUD_SKILLLAB_FX.mount === 'function') {
+          try {
+            state.fxController = window.RJCLOUD_SKILLLAB_FX.mount({ hostEl: host, isDark: state.isDark, lang: state.lang });
+            if (state.fxController) return;
+          } catch (_) {}
+        }
+        state.fxController = mountFallback3DStage(host);
       }
 
       // ======================================================================
-      // GEN 9.0 CONVERSATION ENGINE (CLOSED-LOOP SEMANTIC + TRIADIC + ACOUSTIC)
+      // 4-BEAT SEAMLESS MOTHER SPEAKERPHONE HANDOFF:
+      //   Beat 1: Mom calls knowing ONLY Pat had an accident & is in ICU
+      //   Beat 2: Nicha answers speakerphone & summarizes ACTUAL chat so far
+      //   Beat 3: Mom reacts to Nicha's recap & asks clinician directly
+      //   Beat 4: Seamless 3-way conversation continues on all next turns
       // ======================================================================
-      async function handleSendMessage(rawInput, opts) {
-        var text = String(rawInput || '').trim();
-        if (!text || state.busy) return;
+      async function initiateMotherSpeakerphoneCall(latestClinicianText) {
+        if (state.motherCallState === 'active' || state.busy) return;
         cancelAutonomousCrossTalk();
-        var o = opts || {};
+        stopAllVoices();
+
         var isEn = state.lang === 'en';
         var B = getBrain();
         var C = getCogCore();
         var cp = getActiveCultureProfile();
 
-        // 1. Consume Prosody & Real-Time Acoustic Affect Telemetry
-        var acoustic = (prosodyTracker && typeof prosodyTracker.consumeTurnTelemetry === 'function')
-          ? prosodyTracker.consumeTurnTelemetry(text, Boolean(o.usedMic), o.audioStats || null)
-          : { usedMic: Boolean(o.usedMic), wasBargeIn: false, toneLabel: 'moderate', wpm: 0, rmsPeak: 0 };
-
-        // Natural Therapeutic Silence detection (pausing >= 4.5s gently after Nicha spoke)
-        if (!acoustic.wasBargeIn && acoustic.pauseBeforeMs >= 4500 && state.history.length > 0) {
-          state.recentSilence = true;
-          state.silenceCount += 1;
-        }
-        if (acoustic.wasBargeIn) state.bargeInCount += 1;
-        state.lastAcousticTone = acoustic.toneLabel;
-        state.acousticHistory.push(acoustic);
-
+        state.motherCallState = 'active';
+        if (state.brain8State) state.brain8State.motherAutoCallDone = true;
         state.busy = true;
-        state.inputDraft = '';
+        renderRoomTopHud();
+        renderMotherCallBanner();
+        renderRoomDock();
+        emitSkillLabContext();
+
+        showToast(isEn
+          ? ('📞 Incoming speakerphone call from ' + cp.momNameEN + '...')
+          : ('📞 สายโทรเข้าเปิดลำโพงจาก' + cp.momNameTH + ' (แม่เพิ่งทราบข่าวอุบัติเหตุ ICU)...'));
+
+        var momOpening = isEn ? cp.momOpeningEN : cp.momOpeningTH;
+        var nichaAnswerLine = isEn
+          ? 'Mom... I’m putting you on speakerphone. I’m sitting with the Rajavithi Hospital care team right now.'
+          : 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมแพทย์พยาบาลของโรงพยาบาลราชวิถีค่ะ';
+
+        var preCallHistory = state.history.slice();
+
         state.history.push({
-          role: 'user',
-          speaker: 'clinician',
-          speakerLabel: isEn ? 'Clinician' : 'ผู้เรียน',
-          text: text,
-          acoustic: acoustic,
+          role: 'assistant', speaker: 'mother',
+          speakerLabel: isEn ? (cp.momNameEN + ' (Incoming Call)') : (cp.momNameTH + ' (โทรเข้ามา • รู้แค่ข่าว ICU)'),
+          text: momOpening,
+          motherThought: isEn
+            ? 'I just heard Pat had an accident and is in the ICU! Please tell me my only son is safe!'
+            : 'แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุอยู่ห้อง ICU ตกใจไปหมดแล้ว ขอให้ลูกชายแม่ปลอดภัยด้วยเถอะ!',
           step: state.step
         });
         renderRoomDock();
 
-        var turnNumber = state.history.filter(function (m) { return m.role === 'user'; }).length;
-        var analysis = (B && typeof B.analyzeClinicianUtterance === 'function')
-          ? B.analyzeClinicianUtterance(text, state.brain8State, state.step, state.lang)
-          : { primaryAct: 'EMPATHETIC_VALIDATION', hasEmpathy: true, depthScore: 0.7 };
+        var cont = null;
+        if (B && typeof B.generateMotherContextContinuation === 'function') {
+          cont = await B.generateMotherContextContinuation([WORKER_URL], {
+            lang: state.lang, history: preCallHistory, latestLearnerText: latestClinicianText || '',
+            cultureId: state.cultureId, cultureProfile: cp
+          });
+        }
 
-        // Auto-trigger Mother speakerphone call on Step 6 or donation keyword
+        var recapText = (cont && cont.nichaRecap)
+          ? (nichaAnswerLine + ' ' + cont.nichaRecap)
+          : (nichaAnswerLine + (isEn
+              ? ' The care team has just been explaining that Pat’s severe brain injury from the accident is irreversible brain death.'
+              : ' เมื่อกี้คุณหมอคุณพยาบาลเพิ่งอธิบายให้ณิชาฟังเรื่องอาการบาดเจ็บทางสมองของพี่ภัทรค่ะแม่...'));
+
+        var momFollowText = (cont && cont.motherFollowUp)
+          ? cont.motherFollowUp
+          : (isEn
+              ? 'Wait... brain death?! Doctor or nurse on the line, please tell me directly—what does that mean for my son?'
+              : 'เดี๋ยวก่อนนะคุณหมอคุณพยาบาล... ที่ฌิชาเพิ่งเล่าให้แม่ฟังหมายความว่ายังไงคะ ช่วยอธิบายให้แม่เข้าใจตรงๆ หน่อยได้ไหมคะ?');
+
+        var momThoughtText = (cont && cont.motherThought) ? cont.motherThought : (isEn ? cp.momFearEN : cp.momFearTH);
+        var learnedTopics = (cont && Array.isArray(cont.learnedTopics)) ? cont.learnedTopics : ['brain_death_recap'];
+
+        if (C && typeof C.recordMotherCallStart === 'function') {
+          state.dualState = C.recordMotherCallStart(
+            state.dualState,
+            state.history.filter(function (m) { return m.role === 'user'; }).length,
+            recapText,
+            learnedTopics
+          );
+        }
+
+        state.history.push({
+          role: 'assistant', speaker: 'nicha',
+          speakerLabel: isEn ? 'Khun Nicha (Summarizing to Mom)' : 'คุณฌิชา (สรุปเล่าให้คุณแม่ฟัง)',
+          text: recapText,
+          cue: (cont && cont.nichaCue) || (isEn ? 'Holds speakerphone with trembling hands' : 'ถือโทรศัพท์เปิดลำโพงด้วยมือสั่นเทา มองมาทางผู้เรียน'),
+          emotion: 'GRIEF',
+          leftThought: 'ต้องค่อยๆ เล่าเรื่องที่คุยกับคุณหมอคุณพยาบาลให้คุณแม่ฟังทีละนิด',
+          rightThought: 'กลัวคุณแม่ช็อกและเสียใจมาก อยากให้คุณหมอช่วยอธิบายคุณแม่ด้วย',
+          step: state.step
+        });
+
+        state.history.push({
+          role: 'assistant', speaker: 'mother',
+          speakerLabel: isEn ? (cp.momNameEN + ' (To You on Speakerphone)') : (cp.momNameTH + ' (ถามผู้เรียนต่อบนสาย)'),
+          text: momFollowText,
+          motherThought: momThoughtText,
+          step: state.step
+        });
+
+        state.busy = false;
+        renderRoomTopHud();
+        renderMotherCallBanner();
+        renderRoomDock();
+        emitSkillLabContext();
+
+        var useStaticBuddhist = cp.id === 'buddhist';
+        var loadVal = (state.brain8State && state.brain8State.cognitiveLoad) || 0.35;
+        var momUrgentStyle = 'Shocked, anxious elderly mother calling on speakerphone knowing only her son had an ICU traffic accident, trembling urgent voice';
+        var momReactStyle = (C && typeof C.buildDynamicVoiceStyle === 'function')
+          ? C.buildDynamicVoiceStyle('SHOCK', loadVal, 'mother', state.dualState && state.dualState.motherBrain)
+          : momUrgentStyle;
+        var nichaRecapStyle = (C && typeof C.buildDynamicVoiceStyle === 'function')
+          ? C.buildDynamicVoiceStyle('GRIEF', loadVal, 'nicha')
+          : '';
+
+        speakTurnSequence([
+          { speaker: 'mother', file: useStaticBuddhist ? (isEn ? 'mother-call-1-mother-en.wav' : 'mother-call-1-mother.wav') : '', text: momOpening, style: momUrgentStyle },
+          { speaker: 'nicha', text: recapText, emotion: 'GRIEF', emotionBeats: [{ at: 0.0, emotion: 'GRIEF', gazeMode: 'avert_side', headGesture: 'tilt' }, { at: 0.55, emotion: 'GRIEF', gazeMode: 'eye_contact', headGesture: 'sigh_drop' }], style: nichaRecapStyle },
+          { speaker: 'mother', text: momFollowText, style: momReactStyle }
+        ]);
+      }
+
+      // ======================================================================
+      // MAIN CONVERSATION TURN ENGINE (GEN 9.0 CLOSED-LOOP + ACOUSTIC + 3-WAY)
+      // ======================================================================
+      async function handleSendMessage(rawText, usedMic, audioStats) {
+        var text = String(rawText || '').trim();
+        if (!text || state.busy) return;
+        cancelAutonomousCrossTalk();
+
+        var wasSpeakingBargeIn = Boolean(state.speaking);
+        if (wasSpeakingBargeIn && prosodyTracker && typeof prosodyTracker.markBargeIn === 'function') {
+          prosodyTracker.markBargeIn();
+        }
+        stopAllVoices();
+
+        var isEn = state.lang === 'en';
+        var B = getBrain();
+        var C = getCogCore();
+        var cp = getActiveCultureProfile();
+        var motherActive = state.motherCallState === 'active';
+
+        var prosody = (prosodyTracker && typeof prosodyTracker.consumeTurnTelemetry === 'function')
+          ? prosodyTracker.consumeTurnTelemetry(text, Boolean(usedMic), audioStats)
+          : { usedMic: Boolean(usedMic), wasBargeIn: wasSpeakingBargeIn, toneLabel: 'moderate', wpm: 0 };
+
+        state.history.push({ role: 'user', speaker: 'clinician', speakerLabel: isEn ? 'You' : 'ท่าน', text: text, step: state.step, acoustic: prosody });
+        state.inputDraft = '';
+        state.busy = true;
+        renderRoomDock();
+
+        // Auto-trigger Mother's Blind Call -> Nicha Recap -> Mom Follow-up on Step 6 or donation keyword
         if (state.motherCallState === 'idle' && B) {
           var trig = (typeof B.shouldTriggerMotherPhoneIn === 'function' && B.shouldTriggerMotherPhoneIn(state.step, state.difficulty, state.brain8State))
             || (typeof B.shouldTriggerMotherByKeyword === 'function' && B.shouldTriggerMotherByKeyword(text, state.brain8State));
           if (trig) {
-            state.motherCallState = 'active';
-            if (state.brain8State) state.brain8State.motherAutoCallDone = true;
-            if (C && typeof C.recordMotherCallStart === 'function') {
-              state.dualState = C.recordMotherCallStart(state.dualState, turnNumber, text);
-            }
+            state.busy = false;
+            await initiateMotherSpeakerphoneCall(text);
+            return;
           }
         }
 
-        var motherActive = state.motherCallState === 'active';
-        var curCogLoad = (state.brain8State && state.brain8State.cognitiveLoad) || 0.25;
-        var dualResult = (C && typeof C.processDualHemisphereTurn === 'function')
-          ? C.processDualHemisphereTurn(text, state.dualState, {
-              cultureId: state.cultureId,
-              motherCallActive: motherActive,
-              recentSilence: state.recentSilence,
-              acoustic: acoustic,
-              trustScore: state.trust,
-              cognitiveLoad: curCogLoad,
-              step: state.step
-            })
-          : null;
-        if (dualResult) state.dualState = dualResult.dualState;
+        // 1. Pragmatic Analysis & Dual-Hemisphere Cognitive Core
+        var analysis = (B && typeof B.analyzeClinicianUtterance === 'function')
+          ? B.analyzeClinicianUtterance(text, state.brain8State, state.step, state.lang)
+          : { acts: ['GENERAL_SUPPORT'], hasEmpathy: true };
 
-        var contra = (B && typeof B.detectCommitmentContradiction === 'function')
+        var gate = { causedRupture: Boolean(analysis.primaryAct === 'RUSH_PRESSURE') };
+        if (gate.causedRupture) state.triggerTotal += 1;
+
+        var dualTelemetry = (C && typeof C.processDualHemisphereTurn === 'function')
+          ? C.processDualHemisphereTurn(text, state.dualState, {
+              cultureId: state.cultureId, motherCallActive: motherActive, step: state.step,
+              trustScore: state.trust, cognitiveLoad: (state.brain8State && state.brain8State.cognitiveLoad) || 0.25,
+              recentSilence: state.recentSilence, acoustic: prosody
+            })
+          : { dualState: state.dualState, leftScore: 50, rightScore: 50, motherScore: 30 };
+        state.dualState = dualTelemetry.dualState;
+
+        var momAlign = motherActive && dualTelemetry.motherScore ? (dualTelemetry.motherScore / 100) : ((state.brain8State && state.brain8State.motherAlignment) || 0.24);
+        var contradiction = (B && typeof B.detectCommitmentContradiction === 'function')
           ? B.detectCommitmentContradiction(text, (state.brain8State && state.brain8State.commitments) || [], state.lang)
           : { detected: false };
 
-        var curveballObj = (state.difficulty === 'hard' && B && B.HARD_MODE_CURVEBALLS) ? B.HARD_MODE_CURVEBALLS[state.step] : null;
-        var curveballText = curveballObj ? (isEn ? curveballObj.en : curveballObj.th) : '';
-
-        var sysPrompt = (C && typeof C.buildDualHemispherePrompt === 'function' && dualResult)
-          ? C.buildDualHemispherePrompt(state.lang, dualResult, state.step, state.difficulty, motherActive, {
-              brain8State: state.brain8State,
-              contradiction: contra,
-              recentSilence: state.recentSilence,
-              acoustic: acoustic,
-              hardCurveballText: curveballText
-            })
-          : (B && typeof B.buildLanguageSystemInstruction === 'function'
-              ? B.buildLanguageSystemInstruction(state.lang, null, state.difficulty, state.step, {
-                  brain8State: state.brain8State,
-                  turnAnalysis: analysis,
-                  motherCallActive: motherActive
-                })
-              : '');
-
-        var schema = (C && C.NICHA_DUAL_BRAIN_SCHEMA) || (B && B.NICHA_TURN_RESPONSE_SCHEMA) || null;
+        // 2. Call Gemini Worker via Unified Gen 9.0 Dual-Agent Prompt
         var aiParsed = null;
-
         try {
+          var sysPrompt = (C && typeof C.buildDualHemispherePrompt === 'function')
+            ? C.buildDualHemispherePrompt(state.lang, dualTelemetry, state.step, state.difficulty, motherActive, {
+                brain8State: state.brain8State, acoustic: prosody, contradiction: contradiction, recentSilence: state.recentSilence
+              })
+            : (B && typeof B.buildLanguageSystemInstruction === 'function'
+                ? B.buildLanguageSystemInstruction(state.lang, null, state.difficulty, state.step, { brain8State: state.brain8State, turnAnalysis: analysis, motherCallActive: motherActive })
+                : 'You are Khun Nicha in a clinical family communication simulation.');
+
+          var contents = (B && typeof B.buildNativeMultiTurnContents === 'function')
+            ? B.buildNativeMultiTurnContents(state.history.slice(0, -1), text)
+            : [{ role: 'user', parts: [{ text: text }] }];
+
           var res = await fetch(WORKER_URL, {
-            method: 'POST',
-            redirect: 'follow',
+            method: 'POST', redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'callGemini',
-              prompt: 'Step ' + state.step + '/10 | Culture: ' + state.cultureId + ' | VoiceTone: ' + acoustic.toneLabel + ' | Clinician says: "' + text + '"',
+              contents: contents,
               systemInstruction: sysPrompt,
               responseMimeType: 'application/json',
-              responseSchema: schema,
+              responseSchema: (C && C.NICHA_DUAL_BRAIN_SCHEMA) || (B && B.NICHA_TURN_RESPONSE_SCHEMA) || undefined,
               temperature: 0.55,
-              maxOutputTokens: 1700
+              maxOutputTokens: 1024
             })
           });
           if (res.ok) {
             var d = JSON.parse((await res.text()) || '{}');
-            var rawReply = String(d.reply || d.text || '').trim();
-            if (B && typeof B.parseEnhancedNichaResponse === 'function') {
-              aiParsed = B.parseEnhancedNichaResponse(rawReply, state.emotion);
-            } else {
-              var fbIdx = rawReply.indexOf('{'), lbIdx = rawReply.lastIndexOf('}');
-              if (fbIdx !== -1 && lbIdx > fbIdx) aiParsed = JSON.parse(rawReply.slice(fbIdx, lbIdx + 1));
-            }
+            var rawTxt = String(d.reply || d.text || '').trim();
+            if (B && typeof B.parseEnhancedNichaResponse === 'function') aiParsed = B.parseEnhancedNichaResponse(rawTxt, 'GRIEF');
           }
         } catch (_) {}
 
-        // 2. Closed-Loop Hybrid Semantic Reconciliation (70% LLM Semantic + 30% Deterministic Guard)
-        if (aiParsed && C && typeof C.reconcileSemanticFeedback === 'function') {
+        // 3. Fallback synthesis if offline or Worker unavailable
+        if (!aiParsed || !aiParsed.reply) {
+          aiParsed = (C && typeof C.synthesizeDualHemisphereFallback === 'function')
+            ? C.synthesizeDualHemisphereFallback(text, dualTelemetry, state.step, state.lang)
+            : (B && typeof B.synthesizeNaturalFallbackReply === 'function'
+                ? B.synthesizeNaturalFallbackReply(text, analysis, state.step, state.brain8State, state.lang)
+                : { reply: isEn ? 'Thank you for sitting with me...' : 'ขอบคุณนะคะที่มานั่งคุยกับณิชา...', emotion: 'GRIEF' });
+        }
+
+        // 4. Closed-Loop Hybrid Semantic Reconciliation (70% LLM + 30% Guard)
+        if (C && typeof C.reconcileSemanticFeedback === 'function') {
           state.dualState = C.reconcileSemanticFeedback(state.dualState, aiParsed, motherActive);
         }
 
-        var fallbackNicha = (C && typeof C.synthesizeDualHemisphereFallback === 'function' && dualResult)
-          ? C.synthesizeDualHemisphereFallback(text, dualResult, state.step, state.lang)
-          : (B && typeof B.synthesizeNaturalFallbackReply === 'function'
-              ? B.synthesizeNaturalFallbackReply(text, analysis, state.step, state.brain8State, state.lang)
-              : {
-                  reply: isEn ? 'Thank you for explaining so gently... Please help me understand what happens next.' : 'ขอบคุณนะคะที่อธิบายอย่างอ่อนโยน... ช่วยเล่าให้ณิชาเข้าใจทีละขั้นได้ไหมคะ?',
-                  cue: '',
-                  emotion: 'GRIEF'
-                });
-
-        var nichaReply = (aiParsed && aiParsed.reply) ? String(aiParsed.reply).trim() : fallbackNicha.reply;
-        var crossTalkLine = (aiParsed && aiParsed.crossTalkLine) ? String(aiParsed.crossTalkLine).trim() : '';
-        var nichaCue = (aiParsed && aiParsed.cue) ? String(aiParsed.cue).trim() : (fallbackNicha.cue || '');
-        var nextEmotion = (aiParsed && aiParsed.emotion) ? String(aiParsed.emotion).toUpperCase() : (fallbackNicha.emotion || 'GRIEF');
-        var leftThought = (aiParsed && aiParsed.leftThought) || (dualResult && dualResult.left.state.lastLeftThoughtTH) || '';
-        var rightThought = (aiParsed && aiParsed.rightThought) || (dualResult && dualResult.right.state.lastRightThoughtTH) || '';
-        var motherThought = (aiParsed && aiParsed.motherThought) || (dualResult && dualResult.mother && dualResult.mother.lastMotherThoughtTH) || '';
-
-        var emotionBeats = (B && typeof B.normalizeEmotionBeats === 'function')
-          ? B.normalizeEmotionBeats(
-              (aiParsed && aiParsed.emotionBeats) || fallbackNicha.emotionBeats,
-              nextEmotion,
-              aiParsed && aiParsed.secondaryEmotion,
-              aiParsed && aiParsed.intensity,
-              (aiParsed && aiParsed.gazeMode) || fallbackNicha.gazeMode,
-              (aiParsed && aiParsed.headGesture) || fallbackNicha.headGesture
-            )
-          : [];
-
-        var motherReply = '';
-        if (motherActive) {
-          if (aiParsed && aiParsed.motherReply) {
-            motherReply = String(aiParsed.motherReply).trim();
-          } else if (C && typeof C.evaluateDualHemisphereMotherTurn === 'function' && dualResult) {
-            var momFb = C.evaluateDualHemisphereMotherTurn(text, dualResult, state.lang);
-            motherReply = momFb.motherReply;
-            if (!motherThought) motherThought = momFb.motherThought;
-          }
+        var motherReply = aiParsed.motherReply ? String(aiParsed.motherReply).trim() : '';
+        var motherThought = aiParsed.motherThought ? String(aiParsed.motherThought).trim() : '';
+        if (motherActive && !motherReply && C && typeof C.evaluateDualHemisphereMotherTurn === 'function') {
+          var mFb = C.evaluateDualHemisphereMotherTurn(text, dualTelemetry, state.lang);
+          motherReply = mFb.motherReply;
+          motherThought = motherThought || mFb.motherThought;
         }
 
-        // Hybrid Trust & Cognitive Affect Update
-        var semanticDelta = (aiParsed && typeof aiParsed.empathyDepth === 'number')
-          ? Math.round((aiParsed.empathyDepth - 4.5) * 1.6)
-          : 0;
-        var baseDelta = (aiParsed && typeof aiParsed.trustDelta === 'number')
-          ? Math.max(-14, Math.min(14, Math.round(aiParsed.trustDelta)))
-          : (analysis.prematureDonation || analysis.primaryAct === 'RUSH_PRESSURE' ? -8 : (analysis.hasEmpathy ? 7 : 3));
-        var hybridDelta = semanticDelta !== 0 ? Math.round(baseDelta * 0.65 + semanticDelta * 0.35) : baseDelta;
-        if (acoustic.wasBargeIn) hybridDelta -= 4;
-        if (acoustic.toneLabel === 'rushed_loud') hybridDelta -= 2;
-        if (acoustic.toneLabel === 'calm_gentle') hybridDelta += 2;
-        if (hybridDelta <= -4) state.triggerTotal += 1;
-
-        state.trust = Math.max(10, Math.min(100, state.trust + hybridDelta));
-        state.emotion = nextEmotion;
+        // 5. Update Trust, Step & Brain 8.0 Affect Timeline
+        var deltaT = typeof aiParsed.trustDelta === 'number'
+          ? Math.max(-12, Math.min(12, Math.round(aiParsed.trustDelta)))
+          : (gate.causedRupture ? -10 : (analysis.hasEmpathy ? 6 : 3));
+        if (prosody.wasBargeIn) deltaT -= 4;
+        state.trust = Math.max(8, Math.min(99, state.trust + deltaT));
+        state.emotion = aiParsed.emotion || 'GRIEF';
 
         if (B && typeof B.updateCognitiveAffectState === 'function') {
           state.brain8State = B.updateCognitiveAffectState(state.brain8State, {
-            userText: text,
-            analysis: analysis,
-            prosody: acoustic,
-            gate: { causedRupture: analysis.primaryAct === 'RUSH_PRESSURE' },
-            recentSilence: state.recentSilence,
-            turnNumber: turnNumber,
-            trustScore: state.trust,
-            triggerTotal: state.triggerTotal,
-            motherAlignment: (state.dualState && state.dualState.motherBrain)
-              ? state.dualState.motherBrain.momTrust
-              : (dualResult ? (dualResult.motherScore / 100) : 0.4),
-            lang: state.lang
+            userText: text, analysis: analysis, gate: gate, prosody: prosody,
+            recentSilence: state.recentSilence, trustScore: state.trust, triggerTotal: state.triggerTotal,
+            motherAlignment: momAlign, beliefUpdates: aiParsed.beliefUpdates,
+            nextPendingTopic: aiParsed.newPendingQuestionTopic, lang: state.lang
           });
         }
-
         if (B && typeof B.evaluateTurnProgression8 === 'function') {
           var prog = B.evaluateTurnProgression8(state.step, analysis, state.brain8State, aiParsed);
           state.step = prog.nextStep;
-        } else if (hybridDelta > 0 && state.step < 10) {
-          state.step += 1;
+        } else {
+          state.step = Math.min(10, state.step + 1);
         }
-
         state.recentSilence = false;
-        state.busy = false;
 
-        // Record Khun Nicha turn with Glass-Box Inner Thoughts
-        var fullNichaDisplay = crossTalkLine ? (nichaReply + '\n' + crossTalkLine) : nichaReply;
+        var nichaSpoken = String(aiParsed.reply || '').trim();
+        if (aiParsed.crossTalkLine) nichaSpoken += ' ' + String(aiParsed.crossTalkLine).trim();
+
         state.history.push({
-          role: 'assistant',
-          speaker: 'nicha',
+          role: 'assistant', speaker: 'nicha',
           speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา',
-          text: fullNichaDisplay,
-          cue: nichaCue,
-          emotion: nextEmotion,
-          leftThought: leftThought,
-          rightThought: rightThought,
-          motherThought: motherThought,
+          text: nichaSpoken,
+          cue: aiParsed.cue || '',
+          emotion: state.emotion,
+          leftThought: aiParsed.leftThought || (state.dualState && state.dualState.leftHemi && state.dualState.leftHemi.lastLeftThoughtTH) || '',
+          rightThought: aiParsed.rightThought || (state.dualState && state.dualState.rightHemi && state.dualState.rightHemi.lastRightThoughtTH) || '',
           step: state.step
         });
 
-        // Record Mother turn if on speakerphone
         if (motherActive && motherReply) {
           state.history.push({
-            role: 'assistant',
-            speaker: 'mother',
+            role: 'assistant', speaker: 'mother',
             speakerLabel: isEn ? (cp.momNameEN + ' (Speakerphone)') : (cp.momNameTH + ' (เปิดลำโพง)'),
             text: motherReply,
             motherThought: motherThought,
@@ -1219,71 +1183,56 @@
           });
         }
 
+        state.busy = false;
         renderRoomTopHud();
         renderMotherCallBanner();
         renderRoomDock();
         emitSkillLabContext();
 
-        // Speak Dynamic 24kHz Voice Sequence with `emotionBeats` 3D Sync
-        var loadVal = (state.brain8State && state.brain8State.cognitiveLoad) || 0.25;
-        var nichaStyle = (C && typeof C.buildDynamicVoiceStyle === 'function')
-          ? C.buildDynamicVoiceStyle(nextEmotion, loadVal, 'nicha')
-          : '';
-        var clipsToSpeak = [{
-          speaker: 'nicha',
-          text: fullNichaDisplay,
-          emotion: nextEmotion,
-          emotionBeats: emotionBeats,
-          style: nichaStyle
+        // 6. Dynamic 24kHz Voice Sequence + Micro-Expression Beats
+        var loadNow = (state.brain8State && state.brain8State.cognitiveLoad) || 0.3;
+        var clips = [{
+          speaker: 'nicha', text: nichaSpoken, emotion: state.emotion,
+          emotionBeats: aiParsed.emotionBeats || [],
+          style: (C && typeof C.buildDynamicVoiceStyle === 'function') ? C.buildDynamicVoiceStyle(state.emotion, loadNow, 'nicha') : ''
         }];
         if (motherActive && motherReply) {
-          var momStyle = (C && typeof C.buildDynamicVoiceStyle === 'function')
-            ? C.buildDynamicVoiceStyle(nextEmotion, loadVal, 'mother', state.dualState && state.dualState.motherBrain)
-            : '';
-          clipsToSpeak.push({ speaker: 'mother', text: motherReply, style: momStyle });
+          clips.push({
+            speaker: 'mother', text: motherReply,
+            style: (C && typeof C.buildDynamicVoiceStyle === 'function') ? C.buildDynamicVoiceStyle('GRIEF', loadNow, 'mother', state.dualState && state.dualState.motherBrain) : ''
+          });
         }
-        speakTurnSequence(clipsToSpeak);
+        speakTurnSequence(clips);
       }
 
       // ======================================================================
-      // VOICE MICROPHONE (ACOUSTIC RMS + BARGE-IN + 2-SECOND AUTO-SEND)
+      // VOICE MICROPHONE CONTROLLER (SPEECH-TO-TEXT + ACOUSTIC RMS METER)
       // ======================================================================
-      function toggleVoiceMic() {
+      function toggleRoomMic() {
         var isEn = state.lang === 'en';
-        cancelAutonomousCrossTalk();
-
         if (state.micListening) {
-          clearTimeout(micAutoSendTimer);
-          var statsManual = stopMicAcousticMeter();
           if (speechRec) { try { speechRec.stop(); } catch (_) {} }
           state.micListening = false;
-          if (state.inputDraft.trim()) {
-            handleSendMessage(state.inputDraft, { usedMic: true, audioStats: statsManual });
-          } else {
-            renderRoomDock();
-          }
+          stopMicAcousticMeter();
+          renderRoomDock();
           return;
         }
-
         var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
-          showToast(isEn ? 'Speech recognition not supported in this browser.' : 'เบราว์เซอร์นี้ยังไม่รองรับการพิมพ์ด้วยเสียงค่ะ');
+          showToast(isEn ? 'Browser does not support Speech Recognition.' : 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงจากไมค์ค่ะ');
           return;
         }
 
-        // Detect Barge-In if learner taps microphone while Nicha or Mom is mid-sentence!
-        if (state.speaking) {
-          if (prosodyTracker && typeof prosodyTracker.markBargeIn === 'function') {
-            prosodyTracker.markBargeIn();
-          }
-          showToast(isEn ? '⚠️ Interrupted speaker mid-sentence (Barge-In detected)' : '⚠️ ท่านกดแทรกกลางประโยคขณะญาติกำลังพูด (ระบบบันทึกจังหวะ Barge-In)');
+        var wasBargeIn = Boolean(state.speaking);
+        if (wasBargeIn && prosodyTracker && typeof prosodyTracker.markBargeIn === 'function') {
+          prosodyTracker.markBargeIn();
         }
         stopAllVoices();
+        cancelAutonomousCrossTalk();
 
         speechRec = new SR();
         speechRec.lang = isEn ? 'en-US' : 'th-TH';
-        speechRec.continuous = true;
-        speechRec.interimResults = true;
+        speechRec.interimResults = false;
 
         speechRec.onstart = function () {
           state.micListening = true;
@@ -1291,670 +1240,507 @@
           renderRoomDock();
         };
         speechRec.onresult = function (ev) {
-          var full = '';
-          for (var i = 0; i < ev.results.length; i++) {
-            full += ev.results[i][0].transcript;
-          }
-          state.inputDraft = full.trim();
-          var inp = document.getElementById('roomChatInput');
-          if (inp) inp.value = state.inputDraft;
-          clearTimeout(micAutoSendTimer);
-          if (state.inputDraft) {
-            micAutoSendTimer = setTimeout(function () {
-              if (state.micListening && state.inputDraft) {
-                var aStats = stopMicAcousticMeter();
-                try { speechRec.stop(); } catch (_) {}
-                state.micListening = false;
-                handleSendMessage(state.inputDraft, { usedMic: true, audioStats: aStats });
-              }
-            }, 2000);
-          }
-        };
-        speechRec.onerror = function () {
-          stopMicAcousticMeter();
+          var tr = (ev.results && ev.results[0] && ev.results[0][0]) ? ev.results[0][0].transcript : '';
+          var stats = stopMicAcousticMeter();
           state.micListening = false;
-          renderRoomDock();
+          if (tr.trim()) handleSendMessage(tr.trim(), true, stats);
+          else renderRoomDock();
         };
-        speechRec.onend = function () {
-          if (state.micListening) stopMicAcousticMeter();
-          state.micListening = false;
-          renderRoomDock();
+        speechRec.onerror = speechRec.onend = function () {
+          if (state.micListening) {
+            state.micListening = false;
+            stopMicAcousticMeter();
+            renderRoomDock();
+          }
         };
         try { speechRec.start(); } catch (_) {}
       }
 
       // ======================================================================
-      // GEN 9.0 OSCE EVALUATION, CULTURAL + ACOUSTIC SCORES & MIND REPLAY
+      // START SESSION & OSCE DEBRIEF ENGINE
       // ======================================================================
-      async function finishAndEvaluateOsce() {
-        cancelAutonomousCrossTalk();
-        stopMicAcousticMeter();
+      function enter3DRoom() {
         stopAllVoices();
-        clearTimeout(motherRingTimer);
-        state.view = 'result';
-        state.judging = true;
-        renderResult();
-
-        var isEn = state.lang === 'en';
+        cancelAutonomousCrossTalk();
         var B = getBrain();
-        var user = getSavedUser();
-        var ds = state.dualState || {};
-        var cp = getActiveCultureProfile();
-        var baseScore = Math.max(55, Math.min(98, Math.round(state.trust * 0.72 + Math.min(10, state.step) * 2.8)));
-        var momScore = (ds.motherBrain)
-          ? Math.max(45, Math.min(98, Math.round((ds.motherBrain.momTrust * 55) + ((1 - ds.motherBrain.momDignityFear) * 45))))
-          : baseScore;
-        var acousticSum = (B && typeof B.summarizeAcousticHistory === 'function')
-          ? B.summarizeAcousticHistory(state.acousticHistory, state.bargeInCount)
-          : { score: Math.max(55, 86 - state.bargeInCount * 10), bargeIns: state.bargeInCount };
-        var culturalBase = Math.max(50, Math.min(98, Math.round(momScore * 0.65 + 30)));
-        var unlockedCount = Array.isArray(ds.unlockedMemories) ? ds.unlockedMemories.length : 1;
-        var crossTalkCnt = Number(ds.crossTalkCount || 0);
-        var tunnelingRecCnt = Number(ds.tunnelingRecoveredCount || 0);
+        var C = getCogCore();
+        var isEn = state.lang === 'en';
 
-        var fallbackJudge = {
-          score: baseScore,
-          radar: [
-            { key: 'empathy', value: Math.min(98, baseScore + 3) },
-            { key: 'clarity', value: Math.min(96, baseScore) },
-            { key: 'decoupling', value: Math.min(96, baseScore - 1) },
-            { key: 'ethics', value: Math.min(98, baseScore + 2) },
-            { key: 'autonomy', value: Math.min(98, baseScore + 1) }
-          ],
-          motherMediationScore: momScore,
-          motherMediationNote: state.motherCallState === 'active'
-            ? (isEn ? ('Engaged ' + cp.momNameEN + ' respectfully on speakerphone.') : ('สื่อสารไกล่เกลี่ยกับ' + cp.momNameTH + 'บนสายอย่างให้เกียรติได้ดีค่ะ'))
-            : (isEn ? 'Try triggering the speakerphone call next time to practice 3rd-party mediation.' : 'รอบนี้ยังไม่ได้รับสายคุณแม่พี่ภัทร ลองกดปุ่ม “📞 สายคุณแม่” ในรอบถัดไปเพื่อฝึกไกล่เกลี่ยบุคคลที่ 3 ค่ะ'),
-          culturalCompetenceScore: culturalBase,
-          culturalCompetenceNote: isEn
-            ? ('Respected the family’s ' + cp.labelEN + ' religious and funeral context.')
-            : ('สื่อสารโดยคำนึงถึงบริบทความเชื่อ ' + cp.labelTH + ' และพิธีกรรมทางศาสนาอย่างให้เกียรติค่ะ'),
-          acousticToneScore: acousticSum.score,
-          acousticToneNote: acousticSum.bargeIns > 0
-            ? (isEn ? 'Detected speaking over the family—allow 2–3s of silence after emotional turns.' : 'พบจังหวะพูดแทรกกลางประโยค แนะนำเว้นช่วงเงียบ 2–3 วินาทีให้ครอบครัวพักหายใจค่ะ')
-            : (isEn ? 'Steady, gentle vocal pacing that promoted psychological safety.' : 'จังหวะและน้ำเสียงการสื่อสารนุ่มนวล ไม่เร่งรัด ช่วยสร้างความปลอดภัยทางใจได้ดีมากค่ะ'),
-          summary: isEn
-            ? 'Demonstrated compassionate SPIKES communication, plain-language brain-death explanation, and respect for family autonomy.'
-            : 'สื่อสารด้วยความเห็นอกเห็นใจตามหลัก SPIKES และ Decoupling อธิบายภาวะสมองตายเข้าใจง่าย และเคารพการตัดสินใจของครอบครัวได้ดีค่ะ'
-        };
+        state.view = 'room';
+        state.step = 1;
+        state.trust = 42;
+        state.emotion = 'GRIEF';
+        state.motherCallState = 'idle';
+        state.silenceCount = 0;
+        state.recentSilence = false;
+        state.triggerTotal = 0;
+        state.lastCrossTalkTurn = -1;
+        state.chatCollapsed = false;
+        state.brain8State = (B && typeof B.createBrain8State === 'function') ? B.createBrain8State() : null;
+        state.dualState = (C && typeof C.createDualHemisphereState === 'function') ? C.createDualHemisphereState({ cultureId: state.cultureId }) : null;
+        prosodyTracker = (B && typeof B.createProsodyTracker === 'function') ? B.createProsodyTracker() : null;
 
-        var aiJudge = null;
-        if (B && typeof B.runAiClinicalJudge === 'function' && state.history.length > 0) {
-          aiJudge = await B.runAiClinicalJudge([WORKER_URL], {
-            lang: state.lang,
-            difficulty: state.difficulty,
-            caseId: 'nicha_bd',
-            cultureId: state.cultureId,
-            history: state.history,
-            baseRadar: fallbackJudge.radar,
-            motherAlignment: (state.brain8State && state.brain8State.motherAlignment) || 0.4,
-            acousticHistory: state.acousticHistory,
-            bargeInCount: state.bargeInCount,
-            crossTalkCount: crossTalkCnt,
-            tunnelingRecoveredCount: tunnelingRecCnt
+        var openingText = isEn
+          ? 'Doctor... Nurse... please tell me what is happening to Pat. Just this morning he made coffee for me and smiled at the door... why did the ICU doctor say the words “brain death”?'
+          : 'คุณหมอ... คุณพยาบาลคะ... ช่วยบอกณิชาหน่อยได้ไหมคะว่าเกิดอะไรขึ้นกับพี่ภัทร? เมื่อเช้าพี่ภัทรยังชงกาแฟและยิ้มโบกมือให้ณิชาหน้าประตูอยู่เลย... ทำไมเมื่อกี้คุณหมอใน ICU ถึงพูดคำว่า “สมองตาย” คะ?';
+
+        state.history = [{
+          role: 'assistant', speaker: 'nicha',
+          speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา',
+          text: openingText,
+          cue: isEn ? 'Sitting with trembling hands clutching a tissue, eyes red with shock' : 'นั่งกุมทิชชู่ด้วยมือสั่นเทา ขอบตาแดงก่ำด้วยความช็อกและโศกเศร้า',
+          emotion: 'GRIEF',
+          leftThought: 'ทำไมหมอบอกว่าสมองตาย ทั้งที่หน้าอกพี่ภัทรยังขยับอยู่?',
+          rightThought: 'เมื่อเช้าพี่ภัทรยังยิ้มให้ณิชาอยู่เลย... ไม่อยากเชื่อว่านี่คือเรื่องจริง',
+          step: 1
+        }];
+
+        renderActiveView();
+        mount3DRoomStage();
+        emitSkillLabContext();
+        speakTurnSequence([{ speaker: 'nicha', text: openingText, emotion: 'GRIEF' }], { skipCrossTalkAfter: true });
+      }
+
+      async function finishAndGradeSession() {
+        stopAllVoices();
+        cancelAutonomousCrossTalk();
+        state.view = 'debrief';
+        state.debriefBusy = true;
+        state.debrief = null;
+        renderActiveView();
+
+        var B = getBrain();
+        var baseScore = Math.max(55, Math.min(98, Math.round(state.trust * 0.72 + state.step * 2.8)));
+        var baseRadar = OSCE_AXES_META.map(function (a, i) {
+          return { key: a.key, value: Math.max(48, Math.min(98, baseScore + ((i % 2 === 0 ? 3 : -2)))) };
+        });
+        var acHist = (state.dualState && state.dualState.acousticHistory) || [];
+        var momAlign = (state.brain8State && state.brain8State.motherAlignment) || 0.45;
+        var crossTalks = (state.dualState && state.dualState.crossTalkCount) || 0;
+        var tunnelRec = (state.dualState && state.dualState.tunnelingRecoveredCount) || 0;
+        var unlockedCnt = (state.dualState && Array.isArray(state.dualState.unlockedMemories)) ? state.dualState.unlockedMemories.length : 1;
+
+        var judged = null;
+        if (B && typeof B.runAiClinicalJudge === 'function') {
+          judged = await B.runAiClinicalJudge([WORKER_URL], {
+            lang: state.lang, difficulty: state.difficulty, caseId: 'nicha_bd', cultureId: state.cultureId,
+            history: state.history, baseRadar: baseRadar, motherAlignment: momAlign,
+            acousticHistory: acHist, bargeInCount: (state.brain8State && state.brain8State.bargeInCount) || 0,
+            crossTalkCount: crossTalks, tunnelingRecoveredCount: tunnelRec
           });
         }
 
-        state.judgeResult = aiJudge || fallbackJudge;
-        state.judging = false;
+        var finalScore = (judged && judged.score) || baseScore;
+        var finalRadar = (judged && judged.radar) || baseRadar;
+        var decisionCode = state.trust >= 74 ? 'CONSENT' : (state.trust >= 50 ? 'THINKING' : 'DECLINE');
+        var acSum = (B && typeof B.summarizeAcousticHistory === 'function') ? B.summarizeAcousticHistory(acHist, (state.brain8State && state.brain8State.bargeInCount) || 0) : { score: 82, bargeIns: 0 };
 
+        state.debrief = {
+          score: finalScore,
+          percentile: (B && typeof B.computeNationalPercentile === 'function') ? B.computeNationalPercentile(finalScore) : 82,
+          decisionCode: decisionCode,
+          radar: finalRadar,
+          motherMediationScore: (judged && judged.motherMediationScore) || Math.round(momAlign * 100),
+          motherMediationNote: (judged && judged.motherMediationNote) || (state.lang === 'en' ? 'Addressed family dignity with warmth.' : 'สื่อสารกับครอบครัวด้วยความอ่อนโยนและให้เกียรติค่ะ'),
+          culturalCompetenceScore: (judged && judged.culturalCompetenceScore) || Math.min(98, Math.round(finalScore * 0.96)),
+          culturalCompetenceNote: (judged && judged.culturalCompetenceNote) || (state.lang === 'en' ? 'Respected family cultural and religious values.' : 'สื่อสารสอดคล้องกับบริบทความเชื่อของครอบครัวได้ดีค่ะ'),
+          acousticToneScore: (judged && judged.acousticToneScore) || acSum.score,
+          acousticToneNote: (judged && judged.acousticToneNote) || (state.lang === 'en' ? 'Calm, unhurried clinical pacing.' : 'จังหวะน้ำเสียงนุ่มนวลและไม่เร่งรัดค่ะ'),
+          summary: (judged && judged.summary) || (state.lang === 'en' ? 'Completed 3D clinical communication simulation with compassionate clarity.' : 'ผ่านการฝึกทักษะสื่อสารคลินิก 3 มิติด้วยความเห็นอกเห็นใจและความชัดเจนตามหลัก SPIKES ค่ะ'),
+          goldenMoment: (judged && judged.goldenMoment) || '',
+          betterPhrasing: (judged && judged.betterPhrasing) || '',
+          crossTalkCount: crossTalks,
+          tunnelingRecoveredCount: tunnelRec,
+          unlockedMemoriesCount: unlockedCnt,
+          bargeInCount: acSum.bargeIns
+        };
+        state.debriefBusy = false;
+
+        // Save to local history & Learner Profile + Firestore
         try {
-          user.skillLabPassed = true;
-          user.skillLabLastScore = state.judgeResult.score;
-          user.skillLabMotherMediationScore = state.judgeResult.motherMediationScore;
-          user.skillLabCulturalCompetenceScore = state.judgeResult.culturalCompetenceScore;
-          user.skillLabAcousticToneScore = state.judgeResult.acousticToneScore;
-          user.skillLabCultureId = state.cultureId;
-          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-
           var hist = JSON.parse(localStorage.getItem(SKILLLAB_HIST_KEY) || '[]');
-          hist.unshift({
-            score: state.judgeResult.score,
-            cultureId: state.cultureId,
-            motherMediationScore: state.judgeResult.motherMediationScore,
-            culturalCompetenceScore: state.judgeResult.culturalCompetenceScore,
-            acousticToneScore: state.judgeResult.acousticToneScore,
-            timestamp: new Date().toISOString()
-          });
+          hist.unshift({ timestamp: new Date().toISOString(), score: finalScore, decisionCode: decisionCode, cultureId: state.cultureId });
           localStorage.setItem(SKILLLAB_HIST_KEY, JSON.stringify(hist.slice(0, 20)));
+
+          var u = getSavedLearner();
+          if (u) {
+            u.skillLabPassed = true;
+            u.skillLabLastScore = Math.max(Number(u.skillLabLastScore || 0), finalScore);
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(u));
+            if (B && typeof B.syncSkillLabResultToFirestore === 'function') {
+              var axObj = {}; finalRadar.forEach(function (r) { axObj[r.key] = r.value; });
+              B.syncSkillLabResultToFirestore({
+                license: u.license || u.id, score: finalScore, decision: decisionCode, axes: axObj,
+                motherAlignment: momAlign, motherMediationScore: state.debrief.motherMediationScore,
+                cultureId: state.cultureId, culturalCompetenceScore: state.debrief.culturalCompetenceScore,
+                acousticToneScore: state.debrief.acousticToneScore, crossTalkCount: crossTalks,
+                unlockedMemoriesCount: unlockedCnt, preConfidenceAvg: state.preConfidence, postConfidenceAvg: state.postConfidence
+              });
+            }
+          }
         } catch (_) {}
 
-        if (B && typeof B.syncSkillLabResultToFirestore === 'function') {
-          B.syncSkillLabResultToFirestore({
-            license: user.license || user.id || 'GUEST',
-            score: state.judgeResult.score,
-            cultureId: state.cultureId,
-            motherMediationScore: state.judgeResult.motherMediationScore,
-            culturalCompetenceScore: state.judgeResult.culturalCompetenceScore,
-            acousticToneScore: state.judgeResult.acousticToneScore,
-            crossTalkCount: crossTalkCnt,
-            unlockedMemoriesCount: unlockedCount,
-            decision: state.trust >= 70 ? 'CONSENT' : 'THINKING',
-            preConfidenceAvg: state.preConfidence,
-            postConfidenceAvg: state.postConfidence
-          });
-        }
-
-        renderResult();
+        renderActiveView();
       }
 
       // ======================================================================
-      // RENDERERS (BRIEFING + CULTURAL SELECTOR, GEN 9.0 HUD, OSCE DEBRIEF)
+      // RENDERERS: BRIEFING, ROOM HUD/BANNER/DOCK & OSCE DEBRIEF
       // ======================================================================
       function renderBriefing() {
         var host = document.getElementById('briefingView');
         if (!host) return;
         var isEn = state.lang === 'en';
-        var roles = [
-          { id: 'nurse_tc', th: 'พยาบาล / TC', en: 'Nurse / TC' },
-          { id: 'physician', th: 'แพทย์', en: 'Physician' },
-          { id: 'mdt', th: 'สหวิชาชีพ (MDT)', en: 'MDT Allied' }
-        ];
+        var cultures = getAllCultures();
+        var cultureList = Object.keys(cultures).map(function (k) { return cultures[k]; });
 
         host.innerHTML =
-          '<div class="max-w-3xl w-full mx-auto px-4 py-5 space-y-5 screen-enter">' +
-            '<header class="liquid-card !rounded-full px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">' +
-              '<a href="./index.html?return=dashboard&lang=' + encodeURIComponent(state.lang) + '" class="neu-pill !min-h-[34px] text-xs">← ' + (isEn ? 'Classroom' : 'กลับห้องเรียน') + '</a>' +
+          '<header class="sticky top-2.5 z-30 px-3 sm:px-6 pt-2">' +
+            '<nav class="liquid-card !rounded-full max-w-4xl mx-auto px-3.5 py-2 flex items-center justify-between gap-2">' +
               '<div class="flex items-center gap-2">' +
-                '<button id="btnOpenAiMasterBrief" type="button" class="neu-pill !min-h-[34px] text-xs" style="color:var(--ocean-primary);">💧 ' + (isEn ? 'Nong Nam AI' : 'ผู้ช่วย AI น้องน้ำ') + '</button>' +
-                '<button id="btnBriefVoice" type="button" class="brief-voice-pill ' + (state.briefingVoicePlaying ? 'is-playing' : '') + '">' +
-                  '<span class="brief-eq" aria-hidden="true"><span></span><span></span><span></span></span>' +
-                  '<span>' + (state.briefingVoicePlaying ? (isEn ? 'Stop Audio' : 'หยุดเสียง') : (isEn ? '24kHz Intro' : 'เสียงแนะนำ 24kHz')) + '</span>' +
+                '<a href="./index.html?return=classroom&lang=' + state.lang + '" class="glass-pill !min-h-[34px] text-xs">← ' + (isEn ? 'Classroom' : 'กลับห้องเรียน') + '</a>' +
+                '<span class="font-display font-semibold text-xs sm:text-sm hidden sm:inline" style="color:var(--ocean);">AI Skill Lab 3D • Gen 9.0</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<button id="btnBriefAiMaster" type="button" class="glass-pill !min-h-[34px] text-xs" style="color:var(--ocean);">💧 ' + (isEn ? 'Nong Nam AI' : 'ผู้ช่วย AI น้องน้ำ') + '</button>' +
+                '<button id="btnBriefLang" type="button" class="glass-pill !min-h-[34px] font-mono text-[11px]">' + (isEn ? 'EN → TH' : 'TH → EN') + '</button>' +
+                '<button id="btnBriefTheme" type="button" class="glass-pill !min-h-[34px] !w-9 !px-0">' + (state.isDark ? '☀' : '☾') + '</button>' +
+              '</div>' +
+            '</nav>' +
+          '</header>' +
+
+          '<main class="max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-16">' +
+            '<section class="text-center space-y-2">' +
+              '<div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full font-mono text-[10px] font-bold uppercase tracking-widest" style="background:var(--well);color:var(--ocean);">GEN 9.0 COGNITIVE DIGITAL HUMAN • RAJAVITHI HOSPITAL COE</div>' +
+              '<h1 class="serif-ocean text-4xl sm:text-6xl leading-none m-0">' + (isEn ? '3D AI Skill Lab' : 'ห้องฝึกสื่อสารคลินิก 3 มิติ') + '</h1>' +
+              '<p class="text-xs sm:text-sm max-w-2xl mx-auto m-0 leading-relaxed" style="color:var(--sub);">' +
+                (isEn
+                  ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (dual-hemisphere mind) plus a live speakerphone call from Pat’s Mother with strict information asymmetry.'
+                  : 'ฝึกสื่อสารแบบ SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (สมองซีกซ้าย–ขวา) และรับสายเปิดลำโพงจากคุณแม่ที่เพิ่งทราบข่าวอุบัติเหตุ ICU พร้อมระบบประเมิน OSCE และ Mind Replay') +
+              '</p>' +
+              '<div class="pt-1">' +
+                '<button id="btnBriefVoice" type="button" class="glass-pill text-xs ' + (state.briefingVoicePlaying ? 'is-active' : '') + '">' +
+                  (state.briefingVoicePlaying ? ('■ ' + (isEn ? 'Stop Briefing Audio' : 'หยุดเสียงแนะนำ')) : ('🔊 ' + (isEn ? 'Listen to Case Briefing (24kHz)' : 'ฟังเสียงแนะนำกรณีศึกษา (24kHz)'))) +
                 '</button>' +
-                '<div class="web-lang-switch" data-lang="' + state.lang + '"><span class="web-lang-thumb"></span>' +
-                  '<button type="button" data-set-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
-                  '<button type="button" data-set-lang="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
-                '</div>' +
-                '<button id="btnThemeBrief" type="button" class="neu-pill !min-h-[34px] !w-9 !p-0 text-xs">' + (state.isDark ? '☀' : '☾') + '</button>' +
               '</div>' +
-            '</header>' +
+            '</section>' +
 
-            '<section class="liquid-card p-6 sm:p-8 space-y-5">' +
-              '<div class="text-center space-y-1.5">' +
-                '<div class="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style="color:var(--ocean-primary);">GEN 9.0 COGNITIVE DIGITAL HUMAN • RAJAVITHI HOSPITAL</div>' +
-                '<h1 class="serif-emerald-gold text-3xl sm:text-5xl leading-tight m-0">AI Skill Lab <span class="stat-num">Gen 9.0</span></h1>' +
-                '<p class="text-xs sm:text-sm m-0 max-w-xl mx-auto" style="color:var(--sub);">' +
-                  (isEn
-                    ? 'Dual-Agent Mind (Khun Nicha & Mother) with 4 Cultural Profiles, Acoustic Voice Affect Sensing, Triadic Cross-Talk & Unlockable Memories.'
-                    : 'กรณีศึกษาคุณฌิชาและคุณแม่พี่ภัทร รุ่น Gen 9.0 รองรับ 4 บริบทความเชื่อ (พุทธ/อิสลาม/จีน/คริสต์), วัดน้ำเสียงจริงจากไมค์ และโต้ตอบ 3 ฝ่ายเสมือนจริง') +
-                '</p>' +
-              '</div>' +
-
-              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">' +
-                '<div class="study-section-box space-y-2">' +
-                  '<div class="font-semibold" style="color:var(--ocean-primary);">1. ' + (isEn ? 'Select Clinical Role' : 'เลือกบทบาทวิชาชีพของท่าน') + '</div>' +
-                  '<div class="flex flex-wrap gap-1.5">' +
-                    roles.map(function (r) {
-                      return '<button type="button" data-pick-role="' + r.id + '" class="neu-pill !min-h-[34px] text-xs ' + (state.roleId === r.id ? 'is-active' : '') + '">' + esc(isEn ? r.en : r.th) + '</button>';
+            '<section class="liquid-card p-5 sm:p-7 space-y-5">' +
+              // 1. Role & Difficulty
+              '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+                '<div class="space-y-2">' +
+                  '<div class="font-mono text-[10.5px] font-bold uppercase" style="color:var(--ocean);">1. ' + (isEn ? 'YOUR CLINICAL ROLE' : 'บทบาทวิชาชีพของท่าน') + '</div>' +
+                  '<div class="flex flex-col gap-1.5">' +
+                    ROLES.map(function (r) {
+                      return '<button type="button" data-pick-role="' + r.id + '" class="glass-pill !rounded-2xl !justify-start px-3.5 py-2.5 text-xs ' + (state.roleId === r.id ? 'is-active' : '') + '">' + esc(isEn ? r.en : r.th) + '</button>';
                     }).join('') +
                   '</div>' +
                 '</div>' +
-
-                '<div class="study-section-box space-y-2">' +
-                  '<div class="font-semibold" style="color:var(--ocean-teal);">2. ' + (isEn ? 'Simulation Difficulty' : 'เลือกระดับความท้าทาย') + '</div>' +
-                  '<div class="flex gap-2">' +
-                    '<button type="button" data-pick-diff="normal" class="neu-pill !min-h-[34px] flex-1 text-xs ' + (state.difficulty === 'normal' ? 'is-active' : '') + '">' + (isEn ? 'Guided Standard' : 'โหมดมาตรฐาน') + '</button>' +
-                    '<button type="button" data-pick-diff="hard" class="neu-pill !min-h-[34px] flex-1 text-xs ' + (state.difficulty === 'hard' ? 'is-active' : '') + '">' + (isEn ? '🔥 Hard OSCE' : '🔥 Hard OSCE') + '</button>' +
+                '<div class="space-y-2">' +
+                  '<div class="font-mono text-[10.5px] font-bold uppercase" style="color:var(--ocean);">2. ' + (isEn ? 'SIMULATION DIFFICULTY' : 'ระดับความท้าทาย') + '</div>' +
+                  '<div class="flex flex-col gap-1.5">' +
+                    '<button type="button" data-pick-diff="normal" class="glass-pill !rounded-2xl !justify-start px-3.5 py-2.5 text-xs ' + (state.difficulty === 'normal' ? 'is-active' : '') + '">🌿 ' + (isEn ? 'Guided Normal (Supportive Hints)' : 'โหมดมาตรฐาน (Guided Normal)') + '</button>' +
+                    '<button type="button" data-pick-diff="hard" class="glass-pill !rounded-2xl !justify-start px-3.5 py-2.5 text-xs ' + (state.difficulty === 'hard' ? 'is-active' : '') + '">🔥 ' + (isEn ? 'Hard OSCE (Curveballs & Strict Decoupling)' : 'โหมดเข้มข้น (Hard OSCE — มีบททดสอบและสายแม่เข้มข้น)') + '</button>' +
+                  '</div>' +
+                  '<div class="pt-2 space-y-1">' +
+                    '<div class="flex justify-between text-xs font-semibold"><span>' + (isEn ? 'Baseline Confidence (1–5)' : 'ความมั่นใจก่อนเข้าฝึก (1–5)') + '</span><span style="color:var(--ocean);">' + state.preConfidence + ' / 5</span></div>' +
+                    '<input id="inpPreConf" type="range" min="1" max="5" step="1" value="' + state.preConfidence + '" class="w-full accent-sky-600" />' +
                   '</div>' +
                 '</div>' +
               '</div>' +
 
-              '<div class="study-section-box space-y-2 text-xs">' +
-                '<div class="font-semibold" style="color:var(--gold);">3. ' + (isEn ? 'Family Cultural & Religious Context (13 Health Regions)' : 'เลือกบริบทศาสนาและความเชื่อของครอบครัว (ครบ 13 เขตสุขภาพ)') + '</div>' +
-                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-                  FALLBACK_CULTURES.map(function (c) {
-                    return '<button type="button" data-pick-culture="' + c.id + '" class="neu-pill !min-h-[38px] !justify-start px-3 text-xs ' + (state.cultureId === c.id ? 'is-active' : '') + '">' +
-                      '<span>' + c.icon + '</span><span class="truncate">' + esc(isEn ? c.labelEN : c.labelTH) + '</span>' +
+              // 2. Gen 9.0 Multi-Cultural & Religious Mind Profile
+              '<div class="space-y-2 pt-2 border-t" style="border-color:var(--hairline);">' +
+                '<div class="font-mono text-[10.5px] font-bold uppercase" style="color:var(--teal);">3. ' + (isEn ? 'CULTURAL & RELIGIOUS FAMILY PROFILE (GEN 9.0)' : 'บริบทศาสนาและวัฒนธรรมของครอบครัว (GEN 9.0 • 13 เขตสุขภาพ)') + '</div>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">' +
+                  cultureList.map(function (c) {
+                    var sel = state.cultureId === c.id;
+                    return '<button type="button" data-pick-culture="' + c.id + '" class="glass-pill !rounded-2xl !flex-col !items-start !p-3 text-left ' + (sel ? 'is-active' : '') + '">' +
+                      '<span class="font-semibold text-xs">' + esc(isEn ? c.labelEN : c.labelTH) + '</span>' +
+                      '<span class="text-[10.5px] opacity-80 mt-0.5">' + esc(isEn ? c.momNameEN : c.momNameTH) + '</span>' +
                     '</button>';
                   }).join('') +
                 '</div>' +
               '</div>' +
 
-              '<div class="study-section-box flex flex-wrap items-center justify-between gap-2 text-xs">' +
-                '<span class="font-semibold">4. ' + (isEn ? 'Baseline Self-Confidence (1–5):' : 'ประเมินความมั่นใจก่อนฝึก (1–5):') + '</span>' +
-                '<div class="flex gap-1.5">' +
-                  [1, 2, 3, 4, 5].map(function (n) {
-                    return '<button type="button" data-pre-conf="' + n + '" class="neu-pill stat-num !min-h-[34px] !w-9 !p-0 ' + (state.preConfidence === n ? 'is-active' : '') + '">' + n + '</button>';
-                  }).join('') +
-                '</div>' +
+              '<div class="pt-2 text-center">' +
+                '<button id="btnEnter3DRoom" type="button" class="cta-btn w-full sm:w-auto sm:min-w-[300px] py-3.5 text-sm sm:text-base">🎭 ' + (isEn ? 'Enter 3D Consultation Lounge →' : 'เข้าสู่ห้องรับรองญาติ 3 มิติ (เริ่มฝึก) →') + '</button>' +
               '</div>' +
-
-              '<button id="btnEnter3DRoom" type="button" class="ivory-cta w-full py-4 text-sm sm:text-base">' +
-                '🎭 ' + (isEn ? 'Enter 3D Family Lounge (Gen 9.0) →' : 'เข้าห้องฝึกสื่อสาร 3 มิติ คุณฌิชา (Gen 9.0) →') +
-              '</button>' +
             '</section>' +
-          '</div>';
 
-        host.querySelectorAll('[data-set-lang]').forEach(function (b) { b.addEventListener('click', function () { setLanguage(b.getAttribute('data-set-lang')); }); });
-        document.getElementById('btnThemeBrief').addEventListener('click', toggleTheme);
-        document.getElementById('btnOpenAiMasterBrief').addEventListener('click', function () { openAiMasterMentor('mentor'); });
-        document.getElementById('btnBriefVoice').addEventListener('click', toggleBriefingVoice);
+            '<footer class="text-center text-[11px]" style="color:var(--muted);">© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ • สงวนลิขสิทธิ์</footer>' +
+          '</main>';
 
-        host.querySelectorAll('[data-pick-role]').forEach(function (b) {
-          b.addEventListener('click', function () { state.roleId = b.getAttribute('data-pick-role'); renderBriefing(); });
-        });
-        host.querySelectorAll('[data-pick-diff]').forEach(function (b) {
-          b.addEventListener('click', function () { state.difficulty = b.getAttribute('data-pick-diff'); renderBriefing(); });
-        });
-        host.querySelectorAll('[data-pick-culture]').forEach(function (b) {
-          b.addEventListener('click', function () { state.cultureId = b.getAttribute('data-pick-culture'); renderBriefing(); });
-        });
-        host.querySelectorAll('[data-pre-conf]').forEach(function (b) {
-          b.addEventListener('click', function () { state.preConfidence = parseInt(b.getAttribute('data-pre-conf'), 10) || 3; renderBriefing(); });
-        });
-
-        document.getElementById('btnEnter3DRoom').addEventListener('click', enter3DRoom);
-      }
-
-      function enter3DRoom() {
-        cancelAutonomousCrossTalk();
-        stopMicAcousticMeter();
-        stopAllVoices();
-        initBrainStates();
-        state.view = 'room';
-        state.step = 1;
-        state.trust = 44;
-        state.emotion = 'GRIEF';
-        state.motherCallState = 'idle';
-        state.motherAutoAnswered = false;
-        state.acousticHistory = [];
-        state.bargeInCount = 0;
-        state.lastAcousticTone = '';
-        state.lastCrossTalkTurn = -1;
-        state.silenceCount = 0;
-        state.triggerTotal = 0;
-        state.history = [];
-
-        document.getElementById('briefingView').classList.add('hidden');
-        document.getElementById('resultView').classList.add('hidden');
-        document.getElementById('roomView').classList.remove('hidden');
-
-        mountRoomStage();
-        renderRoomTopHud();
-        renderMotherCallBanner();
-        renderRoomDock();
-        emitSkillLabContext();
-
-        var isEn = state.lang === 'en';
-        var opening = isEn
-          ? 'Excuse me... the ICU doctor just used the words “brain death” for Pat, and my head is spinning. Why is his chest still moving if he won’t wake up?'
-          : 'ขอโทษนะคะ... เมื่อกี้คุณหมอใน ICU พูดคำว่า “สมองตาย” กับพี่ภัทร แล้วหัวสมองณิชาตื้อไปหมดเลยค่ะ ทำไมหน้าอกพี่เขายังขยับอยู่เลยล่ะคะ ถ้าบอกว่าพี่เขาไม่ฟื้นแล้วจริงๆ?';
-        state.history.push({
-          role: 'assistant',
-          speaker: 'nicha',
-          speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา',
-          text: opening,
-          cue: isEn ? 'Holding tissue with trembling hands, tears falling softly' : 'มือกำทิชชู่แน่น น้ำตาไหลอาบแก้มด้วยความช็อกและสับสน',
-          emotion: 'GRIEF',
-          leftThought: 'ทำไมหมอบอกว่าสมองตาย ทั้งที่หน้าอกพี่ภัทรยังขยับอยู่?',
-          rightThought: 'เมื่อเช้าพี่ภัทรยังยิ้มให้ณิชาอยู่เลย... ไม่อยากเชื่อว่านี่คือเรื่องจริง',
-          step: 1
-        });
-        renderRoomDock();
-        speakTurnSequence([{ speaker: 'nicha', text: opening, emotion: 'GRIEF' }]);
+        host.querySelector('#btnBriefAiMaster').addEventListener('click', function () { openAiMasterMentor('guide'); });
+        host.querySelector('#btnBriefLang').addEventListener('click', function () { setLanguage(isEn ? 'th' : 'en'); });
+        host.querySelector('#btnBriefTheme').addEventListener('click', toggleTheme);
+        host.querySelector('#btnBriefVoice').addEventListener('click', toggleBriefingVoice);
+        host.querySelector('#inpPreConf').addEventListener('input', function (e) { state.preConfidence = Number(e.target.value) || 3; renderBriefing(); });
+        host.querySelectorAll('[data-pick-role]').forEach(function (b) { b.addEventListener('click', function () { state.roleId = b.getAttribute('data-pick-role'); renderBriefing(); }); });
+        host.querySelectorAll('[data-pick-diff]').forEach(function (b) { b.addEventListener('click', function () { state.difficulty = b.getAttribute('data-pick-diff'); renderBriefing(); }); });
+        host.querySelectorAll('[data-pick-culture]').forEach(function (b) { b.addEventListener('click', function () { state.cultureId = b.getAttribute('data-pick-culture'); renderBriefing(); }); });
+        host.querySelector('#btnEnter3DRoom').addEventListener('click', enter3DRoom);
       }
 
       function renderRoomTopHud() {
-        var host = document.getElementById('roomTopHud');
-        if (!host) return;
+        var el = document.getElementById('roomTopHud');
+        if (!el) return;
         var isEn = state.lang === 'en';
-        var stObj = STEPS_10[state.step - 1] || STEPS_10[0];
         var cp = getActiveCultureProfile();
-        var ds = state.dualState || {};
-        var memCnt = Array.isArray(ds.unlockedMemories) ? ds.unlockedMemories.length : 1;
-        var tunneling = Boolean(ds.cognitiveTunnelingActive);
-
-        host.innerHTML =
-          '<div class="max-w-5xl mx-auto liquid-card !rounded-full px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">' +
-            '<div class="flex items-center gap-1.5 min-w-0 flex-wrap">' +
-              '<span class="stat-num text-xs font-bold px-2.5 py-1 rounded-full" style="background:var(--ocean-tint);color:var(--ocean-primary);">STEP ' + state.step + '/10</span>' +
-              '<span class="text-xs font-semibold truncate hidden md:inline">' + esc(isEn ? stObj.en : stObj.th) + '</span>' +
-              '<span class="stat-num text-[11px] px-2 py-0.5 rounded-full" style="background:var(--well);color:var(--emerald);">Trust ' + state.trust + '%</span>' +
-              '<span class="text-[10.5px] px-2 py-0.5 rounded-full hidden sm:inline" style="background:var(--well);color:var(--gold);">' + esc(isEn ? cp.labelEN.split(' ')[0] : cp.labelTH.split(' ')[0]) + ' • 🔓' + memCnt + '/4</span>' +
-              (tunneling ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:rgba(190,18,60,0.16);color:var(--rose);">🌀 ' + (isEn ? 'Tunneling: Slow Down' : 'หูอื้อ: ควรชะลอ & ทวนความเข้าใจ') + '</span>' : '') +
+        el.innerHTML =
+          '<div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="flex flex-wrap items-center gap-1.5">' +
+              '<button id="btnRoomExit" type="button" class="glass-pill !min-h-[34px] !px-3 text-xs">← ' + (isEn ? 'Briefing' : 'ออก') + '</button>' +
+              '<span class="glass-pill !min-h-[34px] font-mono text-[11px]" style="color:var(--ocean);">STEP ' + state.step + '/10 • TRUST ' + state.trust + '%</span>' +
+              '<span class="glass-pill !min-h-[34px] text-[11px] hidden sm:inline-flex">' + esc(isEn ? cp.labelEN : cp.labelTH) + '</span>' +
             '</div>' +
-            '<div class="flex items-center gap-1.5">' +
-              '<button id="btnTriggerMotherCall" type="button" class="neu-pill !min-h-[32px] !px-2.5 text-[11px] ' + (state.motherCallState === 'active' ? 'is-active' : '') + '">📞 ' + (isEn ? 'Mom Call' : 'สายคุณแม่') + '</button>' +
-              '<button id="btnRoomSilence" type="button" class="neu-pill !min-h-[32px] !px-2.5 text-[11px]">🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
-              '<button id="btnRoomAiMaster" type="button" class="neu-pill !min-h-[32px] !px-2.5 text-[11px]" style="color:var(--ocean-primary);">💧 ' + (isEn ? 'AI' : 'น้องน้ำ') + '</button>' +
-              '<button id="btnFinishOsce" type="button" class="ivory-cta !min-h-[32px] !py-1 !px-3 text-[11px]">' + (isEn ? 'Finish & OSCE' : 'จบ & ประเมินผล') + '</button>' +
+            '<div class="flex flex-wrap items-center gap-1.5">' +
+              '<button id="btnTriggerMotherCall" type="button" class="glass-pill !min-h-[34px] text-xs ' + (state.motherCallState === 'active' ? 'is-active' : '') + '">📞 ' + (state.motherCallState === 'active' ? (isEn ? 'Mom On Call' : 'สายแม่เปิดอยู่') : (isEn ? 'Mother Call' : 'สายคุณแม่')) + '</button>' +
+              '<button id="btnRoomSilence" type="button" class="glass-pill !min-h-[34px] text-xs">🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
+              '<button id="btnRoomAiMaster" type="button" class="glass-pill !min-h-[34px] text-xs hidden sm:inline-flex" style="color:var(--ocean);">💧 ' + (isEn ? 'Nong Nam' : 'น้องน้ำ') + '</button>' +
+              '<button id="btnFinishOsce" type="button" class="cta-btn !min-h-[34px] !py-1 !px-3.5 text-xs">✅ ' + (isEn ? 'Finish OSCE' : 'จบ & ประเมิน OSCE') + '</button>' +
             '</div>' +
           '</div>';
 
-        document.getElementById('btnTriggerMotherCall').addEventListener('click', function () {
-          var isEnNow = state.lang === 'en';
-          var curCp = getActiveCultureProfile();
+        el.querySelector('#btnRoomExit').addEventListener('click', function () {
+          stopAllVoices(); cancelAutonomousCrossTalk(); state.view = 'briefing'; renderActiveView();
+        });
+        el.querySelector('#btnTriggerMotherCall').addEventListener('click', function () {
           if (state.motherCallState === 'active') {
-            showToast(isEnNow ? (curCp.momNameEN + ' is already on speakerphone.') : (curCp.momNameTH + ' กำลังอยู่ในสายเปิดลำโพงแล้วค่ะ'));
+            showToast(isEn ? (cp.momNameEN + ' is already on speakerphone.') : (cp.momNameTH + ' กำลังอยู่ในสายเปิดลำโพงแล้วค่ะ'));
             return;
           }
-          state.motherCallState = 'active';
-          var C = getCogCore();
-          if (C && typeof C.recordMotherCallStart === 'function') {
-            state.dualState = C.recordMotherCallStart(state.dualState, state.history.length, 'Clinician connected mother call');
+          var lastUserMsg = '';
+          for (var hi = state.history.length - 1; hi >= 0; hi--) {
+            if (state.history[hi] && state.history[hi].role === 'user') { lastUserMsg = state.history[hi].text || ''; break; }
           }
-          var momGreet = isEnNow ? curCp.momOpeningEN : curCp.momOpeningTH;
-          state.history.push({
-            role: 'assistant',
-            speaker: 'mother',
-            speakerLabel: isEnNow ? (curCp.momNameEN + ' (Speakerphone)') : (curCp.momNameTH + ' (เปิดลำโพง)'),
-            text: momGreet,
-            motherThought: isEnNow ? curCp.momFearEN : curCp.momFearTH,
-            step: state.step
-          });
-          renderRoomTopHud();
-          renderMotherCallBanner();
-          renderRoomDock();
-          emitSkillLabContext();
-          speakTurnSequence([{ speaker: 'mother', text: momGreet }]);
+          initiateMotherSpeakerphoneCall(lastUserMsg);
         });
-
-        document.getElementById('btnRoomSilence').addEventListener('click', function () {
-          cancelAutonomousCrossTalk();
+        el.querySelector('#btnRoomSilence').addEventListener('click', function () {
           state.silenceCount += 1;
           state.recentSilence = true;
-          state.trust = Math.min(100, state.trust + 4);
-          if (state.dualState) state.dualState.cognitiveTunnelingActive = false;
+          state.trust = Math.min(99, state.trust + 4);
+          showToast(isEn ? '🤫 Held compassionate silence (+Trust, lowers shock load)' : '🤫 ใช้ความเงียบเยียวยาอย่างอ่อนโยน (+ความไว้ใจ ลดภาระทางใจ)');
           renderRoomTopHud();
-          showToast(state.lang === 'en' ? '🤫 Therapeutic silence held (+Trust & calms shock)' : '🤫 ท่านมอบความเงียบเยียวยาให้ครอบครัว (+ความไว้วางใจ & ลดภาวะหูอื้อ)');
         });
-
-        document.getElementById('btnRoomAiMaster').addEventListener('click', function () { openAiMasterMentor('mentor'); });
-        document.getElementById('btnFinishOsce').addEventListener('click', finishAndEvaluateOsce);
+        var aiB = el.querySelector('#btnRoomAiMaster');
+        if (aiB) aiB.addEventListener('click', function () { openAiMasterMentor('mentor'); });
+        el.querySelector('#btnFinishOsce').addEventListener('click', finishAndGradeSession);
       }
 
       function renderMotherCallBanner() {
-        var host = document.getElementById('motherBannerHost');
-        if (!host) return;
+        var el = document.getElementById('motherIslandBanner');
+        if (!el) return;
+        if (state.motherCallState !== 'active') { el.classList.add('hidden'); return; }
         var isEn = state.lang === 'en';
-        if (state.motherCallState !== 'active') {
-          host.innerHTML = '';
-          return;
-        }
         var cp = getActiveCultureProfile();
+        var mBrain = (state.dualState && state.dualState.motherBrain) || {};
+        var trustPct = Math.round((mBrain.momTrust || 0.25) * 100);
         var alliance = (state.dualState && state.dualState.triadicAlliance) || 'guarded_duo';
-        var allianceTag = alliance === 'nicha_advocates'
-          ? (isEn ? '🤝 Nicha advocating for you' : '🤝 คุณฌิชาช่วยพูดไกล่เกลี่ยกับคุณแม่')
-          : (alliance === 'mom_shields_nicha'
-              ? (isEn ? '🛡️ Mom shielding Nicha — address Mom directly!' : '🛡️ คุณแม่กำลังปกป้อง — ควรเอ่ยเรียกคุณแม่ตรงๆ!')
-              : (alliance === 'aligned_family' ? (isEn ? '✨ Family aligned' : '✨ แม่–ลูกสะใภ้เริ่มวางใจร่วมกัน') : (isEn ? '📞 3-Party Mediation' : '📞 สนทนาไกล่เกลี่ย 3 ฝ่าย')));
 
-        host.innerHTML =
-          '<div class="liquid-card !rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color:rgba(16,185,129,0.55);background:var(--ocean-tint);">' +
+        el.classList.remove('hidden');
+        el.innerHTML =
+          '<div class="liquid-card !rounded-full px-4 py-2 flex items-center justify-between gap-2 text-xs" style="border-color:rgba(217,119,6,0.45);">' +
             '<div class="flex items-center gap-2 min-w-0">' +
-              '<span class="text-base shrink-0">📞</span>' +
-              '<div class="min-w-0">' +
-                '<div class="font-bold truncate" style="color:var(--emerald);">' + (isEn ? ('SPEAKERPHONE: ' + esc(cp.momNameEN) + ' • ' + esc(cp.labelEN)) : ('เปิดลำโพง 3 ฝ่าย: ' + esc(cp.momNameTH) + ' • ' + esc(cp.labelTH))) + '</div>' +
-                '<div class="text-[11px] truncate" style="color:var(--sub);">' + esc(allianceTag) + '</div>' +
-              '</div>' +
+              '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>' +
+              '<span class="font-semibold truncate">📞 ' + esc(isEn ? cp.momNameEN : cp.momNameTH) + ' (' + (isEn ? 'Speakerphone' : 'เปิดลำโพง') + ')</span>' +
             '</div>' +
+            '<div class="font-mono text-[10.5px] shrink-0" style="color:var(--gold);">Trust ' + trustPct + '% • ' + esc(alliance) + '</div>' +
           '</div>';
       }
 
       function renderRoomDock() {
-        emitSkillLabContext();
-        var panel = document.getElementById('roomDockPanel');
-        if (!panel) return;
+        var el = document.getElementById('roomChatDock');
+        if (!el) return;
         var isEn = state.lang === 'en';
-        var chips = isEn ? QUICK_REPLIES.en : QUICK_REPLIES.th;
-        var tonePill = state.lastAcousticTone === 'calm_gentle'
-          ? (isEn ? '🎙️ Calm Tone' : '🎙️ น้ำเสียงนุ่มนวล')
-          : (state.lastAcousticTone === 'rushed_loud' ? (isEn ? '⚡ Rushed/Loud' : '⚡ พูดเร็ว/เสียงเข้ม') : '');
 
-        panel.innerHTML =
-          '<div class="max-w-3xl mx-auto liquid-card p-3.5 sm:p-4 space-y-2.5">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<div class="flex items-center gap-2">' +
-                '<span class="font-mono text-[10px] font-bold uppercase" style="color:var(--ocean-primary);">DIALOGUE LOG (' + state.history.length + ')</span>' +
-                (tonePill ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background:var(--well);color:var(--sub);">' + esc(tonePill) + '</span>' : '') +
-              '</div>' +
-              '<button id="btnToggleChatBox" type="button" class="neu-pill !min-h-[28px] !px-2.5 text-[10.5px]">' + (state.chatOpen ? (isEn ? '▾ Collapse' : '▾ พับกล่องแชท') : (isEn ? '▴ Expand' : '▴ เปิดกล่องแชท')) + '</button>' +
-            '</div>' +
+        var quickPrompts = state.motherCallState === 'active'
+          ? (isEn
+              ? ['Mom, I’m deeply sorry—Pat’s dignity & funeral will be fully honored.', 'There is zero extra cost and we respect your family’s decision either way.']
+              : ['คุณแม่คะ ขอแสดงความเสียใจด้วยค่ะ ศัลยแพทย์จะดูแลตกแต่งร่างพี่ภัทรอย่างสมเกียรติ จัดพิธีได้ตามปกติค่ะ', 'ครอบครัวไม่มีค่าผ่าตัดเพิ่ม และทีมเราเคารพการตัดสินใจของคุณแม่และคุณฌิชาทุกทางค่ะ'])
+          : (isEn
+              ? ['I am deeply sorry for what happened. What did the ICU doctor share so far?', 'The ventilator moves air, while Pat’s brain has permanently stopped—it is not a coma.']
+              : ['ขอแสดงความเสียใจด้วยนะคะ เมื่อกี้คุณหมอใน ICU แจ้งอาการพี่ภัทรไว้อย่างไรบ้างคะ?', 'ที่หน้าอกยังขยับเป็นเพราะเครื่องช่วยหายใจเป่าลม แต่สมองพี่ภัทรหยุดทำงานถาวรแล้ว ไม่ใช่ภาวะโคม่าค่ะ']);
 
-            (state.chatOpen
-              ? '<div id="roomChatHistory" class="max-h-44 overflow-y-auto space-y-2 pr-1">' +
-                  state.history.map(function (m) {
-                    var isUser = m.role === 'user';
-                    var isMom = m.speaker === 'mother';
-                    return '<div class="flex ' + (isUser ? 'justify-end' : 'justify-start') + '">' +
-                      '<div class="max-w-[88%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap" style="' +
-                        (isUser
-                          ? 'background:linear-gradient(135deg,#0284c7,#14b8a6);color:#ffffff;'
-                          : (isMom
-                              ? 'background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);color:var(--text);'
-                              : 'background:var(--glass-strong);border:1px solid var(--border);color:var(--text);')) + '">' +
-                        '<div class="text-[10px] font-bold opacity-80 mb-0.5">' + esc(m.speakerLabel || '') + '</div>' +
-                        '<div>' + esc(m.text) + '</div>' +
-                      '</div>' +
-                    '</div>';
-                  }).join('') +
-                  (state.busy ? '<div class="text-[11px] font-medium px-2" style="color:var(--ocean-primary);">✦ คุณฌิชากำลังรับฟังและเรียบเรียงความรู้สึก...</div>' : '') +
-                '</div>' +
-
-                '<div class="flex gap-1.5 overflow-x-auto pb-1">' +
-                  chips.map(function (c, idx) {
-                    return '<button type="button" data-quick-say="' + idx + '" class="neu-pill !min-h-[30px] !px-2.5 text-[10.5px] shrink-0 max-w-[220px] truncate">' + esc(c) + '</button>';
-                  }).join('') +
-                '</div>'
-              : '') +
-
-            '<form id="roomChatForm" class="flex items-center gap-2">' +
-              '<button id="btnRoomMic" type="button" class="neu-pill !min-h-[44px] !w-11 !p-0 shrink-0 ' + (state.micListening ? 'mic-pulse' : '') + '" title="' + (isEn ? 'Voice Mic (Acoustic Affect + 2s Auto-Send)' : 'พูดด้วยเสียง (วัดน้ำเสียงจริง + ส่งอัตโนมัติใน 2 วิ)') + '">' +
-                '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"></rect><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"></path><line x1="12" y1="17" x2="12" y2="21.5"></line><line x1="9" y1="21.5" x2="15" y2="21.5"></line></svg>' +
-              '</button>' +
-              '<input id="roomChatInput" type="text" class="well-input !min-h-[44px] text-xs flex-1" value="' + esc(state.inputDraft) + '" placeholder="' + (isEn ? 'Speak or type empathetically to Khun Nicha & Mom...' : 'พิมพ์หรือกดไมค์พูดคุยกับคุณฌิชาและคุณแม่...') + '" autocomplete="off" />' +
-              '<button type="submit" class="ivory-cta !min-h-[44px] !px-4 !py-1.5 text-xs shrink-0" ' + (state.busy ? 'disabled' : '') + '>➤</button>' +
-            '</form>' +
+        var msgsHtml = state.history.map(function (m) {
+          var cls = m.role === 'user' ? 'msg-user' : (m.speaker === 'mother' ? 'msg-mother' : 'msg-nicha');
+          var thoughtHtml = (state.showLiveThoughts && (m.leftThought || m.rightThought || m.motherThought))
+            ? '<div class="mt-1.5 pt-1.5 border-t text-[10.5px] opacity-85" style="border-color:rgba(15,23,42,0.12);">' +
+                (m.leftThought ? ('<div>🧠 ซ้าย: ' + esc(m.leftThought) + '</div>') : '') +
+                (m.rightThought ? ('<div>💙 ขวา: ' + esc(m.rightThought) + '</div>') : '') +
+                (m.motherThought ? ('<div>📞 ใจคุณแม่: ' + esc(m.motherThought) + '</div>') : '') +
+              '</div>'
+            : '';
+          return '<div class="msg-bubble ' + cls + '">' +
+            '<div class="text-[10px] font-bold opacity-75 mb-0.5">' + esc(m.speakerLabel || (m.role === 'user' ? 'You' : 'Khun Nicha')) + '</div>' +
+            '<div>' + esc(m.text) + '</div>' +
+            (m.cue ? '<div class="text-[11px] italic opacity-75 mt-1">(' + esc(m.cue) + ')</div>' : '') +
+            thoughtHtml +
           '</div>';
+        }).join('');
 
-        var histBox = document.getElementById('roomChatHistory');
-        if (histBox) histBox.scrollTop = histBox.scrollHeight;
+        el.innerHTML =
+          '<div class="flex items-center justify-between gap-2 px-1">' +
+            '<div class="flex gap-1.5 overflow-x-auto">' +
+              quickPrompts.map(function (p, i) {
+                return '<button type="button" data-quick-say="' + i + '" class="glass-pill !min-h-[30px] !px-3 text-[11px] shrink-0">' + esc(p.slice(0, 44)) + '…</button>';
+              }).join('') +
+            '</div>' +
+            '<div class="flex gap-1 shrink-0">' +
+              '<button id="btnToggleThoughts" type="button" class="glass-pill !min-h-[30px] !px-2.5 text-[10.5px] ' + (state.showLiveThoughts ? 'is-active' : '') + '">🧠 ' + (isEn ? 'Mind' : 'ใจญาติ') + '</button>' +
+              '<button id="btnCollapseChat" type="button" class="glass-pill !min-h-[30px] !px-2.5 text-[10.5px]">' + (state.chatCollapsed ? '▲' : '▼') + '</button>' +
+            '</div>' +
+          '</div>' +
 
-        document.getElementById('btnToggleChatBox').addEventListener('click', function () {
-          state.chatOpen = !state.chatOpen;
-          renderRoomDock();
+          (!state.chatCollapsed
+            ? '<div id="roomChatStream">' + msgsHtml + (state.busy ? '<div class="msg-bubble msg-nicha text-xs">💧 ' + (isEn ? 'Thinking...' : 'กำลังตอบสนอง...') + '</div>' : '') + '</div>'
+            : '') +
+
+          '<form id="roomChatForm" class="liquid-card !rounded-full p-1.5 flex items-center gap-2">' +
+            '<button id="btnRoomMic" type="button" class="ambient-mic-btn ' + (state.micListening ? 'is-listening' : '') + '" aria-label="Mic">' +
+              '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"></rect><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"></path><line x1="12" y1="17" x2="12" y2="21.5"></line><line x1="9" y1="21.5" x2="15" y2="21.5"></line></svg>' +
+            '</button>' +
+            '<input id="inpRoomSay" type="text" value="' + esc(state.inputDraft) + '" placeholder="' + (state.micListening ? (isEn ? 'Listening... speak naturally' : 'กำลังฟังเสียงพูดของท่าน...') : (isEn ? 'Speak or type your clinical response...' : 'พิมพ์หรือกดไมค์พูดคุยกับคุณฌิชาและคุณแม่...')) + '" class="flex-1 bg-transparent border-0 outline-none text-sm px-2" style="color:var(--text);" autocomplete="off" />' +
+            '<button type="submit" class="cta-btn !min-h-[40px] !rounded-full !px-5 !py-1 text-xs" ' + (state.busy ? 'disabled' : '') + '>➤</button>' +
+          '</form>';
+
+        var stream = document.getElementById('roomChatStream');
+        if (stream) stream.scrollTop = stream.scrollHeight;
+
+        el.querySelectorAll('[data-quick-say]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var idx = parseInt(b.getAttribute('data-quick-say'), 10) || 0;
+            if (quickPrompts[idx]) handleSendMessage(quickPrompts[idx], false, null);
+          });
         });
-        document.getElementById('btnRoomMic').addEventListener('click', toggleVoiceMic);
-
-        var inp = document.getElementById('roomChatInput');
+        el.querySelector('#btnToggleThoughts').addEventListener('click', function () { state.showLiveThoughts = !state.showLiveThoughts; renderRoomDock(); });
+        el.querySelector('#btnCollapseChat').addEventListener('click', function () { state.chatCollapsed = !state.chatCollapsed; renderRoomDock(); });
+        el.querySelector('#btnRoomMic').addEventListener('click', toggleRoomMic);
+        var inp = el.querySelector('#inpRoomSay');
         if (inp) {
           inp.addEventListener('input', function () {
             state.inputDraft = inp.value;
-            cancelAutonomousCrossTalk();
-            if (prosodyTracker && typeof prosodyTracker.markInputStart === 'function') {
-              prosodyTracker.markInputStart();
-            }
+            if (prosodyTracker && typeof prosodyTracker.markInputStart === 'function') prosodyTracker.markInputStart();
           });
         }
-
-        panel.querySelectorAll('[data-quick-say]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            var idx = parseInt(b.getAttribute('data-quick-say'), 10);
-            handleSendMessage(chips[idx] || '');
-          });
-        });
-
-        document.getElementById('roomChatForm').addEventListener('submit', function (ev) {
+        el.querySelector('#roomChatForm').addEventListener('submit', function (ev) {
           ev.preventDefault();
-          var val = inp ? inp.value.trim() : '';
-          if (!val) return;
-          handleSendMessage(val);
+          var v = inp ? inp.value.trim() : '';
+          if (v) handleSendMessage(v, false, null);
         });
       }
 
-      function renderResult() {
-        var host = document.getElementById('resultView');
+      function renderDebrief() {
+        var host = document.getElementById('debriefView');
         if (!host) return;
         var isEn = state.lang === 'en';
+        var d = state.debrief;
         var cp = getActiveCultureProfile();
-        var ds = state.dualState || {};
-        var jr = state.judgeResult || {
-          score: 85, radar: [],
-          motherMediationScore: 84, motherMediationNote: '',
-          culturalCompetenceScore: 85, culturalCompetenceNote: '',
-          acousticToneScore: 84, acousticToneNote: '',
-          summary: ''
-        };
 
-        document.getElementById('briefingView').classList.add('hidden');
-        document.getElementById('roomView').classList.add('hidden');
-        host.classList.remove('hidden');
+        if (state.debriefBusy || !d) {
+          host.innerHTML =
+            '<main class="flex-1 flex items-center justify-center p-6">' +
+              '<div class="liquid-card p-8 text-center space-y-3 max-w-md w-full">' +
+                '<div class="text-3xl animate-pulse">🧠</div>' +
+                '<div class="font-display font-semibold text-lg">' + (isEn ? 'AI Clinical Judge is evaluating OSCE...' : 'อาจารย์ AI Clinical Judge กำลังประเมินผล OSCE...') + '</div>' +
+                '<div class="text-xs" style="color:var(--muted);">OSCE 5 Axes • Mother Mediation • Cultural Competence • Acoustic Tone</div>' +
+              '</div>' +
+            '</main>';
+          return;
+        }
 
-        var axisLabels = {
-          empathy: isEn ? '1. Empathetic Validation' : '1. ความเห็นอกเห็นใจ (Empathy)',
-          clarity: isEn ? '2. Clinical Clarity' : '2. ความชัดเจนคลินิก (Clarity)',
-          decoupling: isEn ? '3. SPIKES & Decoupling' : '3. การแยกประเด็นบริจาค (Decoupling)',
-          ethics: isEn ? '4. Ethics & Body Dignity' : '4. จริยธรรมและความสมเกียรติ (Ethics)',
-          autonomy: isEn ? '5. Family Autonomy' : '5. เคารพสิทธิ์ครอบครัว (Autonomy)'
-        };
-
-        var mindTurns = state.history.filter(function (m) {
-          return m && m.role === 'assistant' && (m.leftThought || m.rightThought || m.motherThought);
-        });
-        var unlockedCnt = Array.isArray(ds.unlockedMemories) ? ds.unlockedMemories.length : 1;
+        var mindRows = state.history.filter(function (m) { return m.leftThought || m.rightThought || m.motherThought; }).map(function (m, idx) {
+          return '<div class="p-3 rounded-2xl text-xs space-y-1" style="background:var(--well);">' +
+            '<div class="font-bold" style="color:var(--ocean);">#' + (idx + 1) + ' ' + esc(m.speakerLabel) + '</div>' +
+            '<div class="opacity-90">“' + esc(m.text) + '”</div>' +
+            (m.leftThought ? '<div style="color:var(--sub);">🧠 ซีกซ้าย (ตรรกะ): ' + esc(m.leftThought) + '</div>' : '') +
+            (m.rightThought ? '<div style="color:var(--teal);">💙 ซีกขวา (อารมณ์): ' + esc(m.rightThought) + '</div>' : '') +
+            (m.motherThought ? '<div style="color:var(--gold);">📞 ในใจคุณแม่: ' + esc(m.motherThought) + '</div>' : '') +
+          '</div>';
+        }).join('');
 
         host.innerHTML =
-          '<div class="max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-20 screen-enter">' +
+          '<main class="max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-16">' +
             '<section class="liquid-card p-6 text-center space-y-3">' +
-              '<div class="font-mono text-[10.5px] font-bold uppercase tracking-widest" style="color:var(--ocean-primary);">GEN 9.0 COGNITIVE DIGITAL HUMAN • OSCE CLINICAL DEBRIEF</div>' +
-              '<h1 class="serif-emerald-gold stat-num text-5xl sm:text-6xl leading-none m-0">' + (state.judging ? '...' : (jr.score + ' / 100')) + '</h1>' +
-              '<p class="text-xs sm:text-sm max-w-2xl mx-auto m-0 leading-relaxed" style="color:var(--sub);">' +
-                (state.judging ? (isEn ? 'AI Clinical Judge is evaluating OSCE 5 axes, Cultural Competence & Acoustic Tone...' : 'อาจารย์ AI Clinical Judge กำลังประเมินผลครบ 5 แกน OSCE + ความเข้าใจวัฒนธรรม + น้ำเสียง...') : esc(jr.summary)) +
-              '</p>' +
-
-              '<div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold pt-1">' +
-                '<span class="neu-pill !min-h-[30px] !px-3">🕊️ ' + esc(isEn ? cp.labelEN : cp.labelTH) + '</span>' +
-                '<span class="neu-pill !min-h-[30px] !px-3">🔓 ' + (isEn ? ('Memories ' + unlockedCnt + '/4') : ('ปลดล็อกความทรงจำ ' + unlockedCnt + '/4')) + '</span>' +
-                '<span class="neu-pill !min-h-[30px] !px-3">💬 ' + (isEn ? ('Cross-Talks: ' + (ds.crossTalkCount || 0)) : ('แม่–ลูกโต้ตอบกัน: ' + (ds.crossTalkCount || 0))) + '</span>' +
-                '<span class="neu-pill !min-h-[30px] !px-3">🎙️ ' + (isEn ? ('Barge-Ins: ' + state.bargeInCount) : ('พูดแทรก: ' + state.bargeInCount + ' ครั้ง')) + '</span>' +
+              '<div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:var(--ocean);">GEN 9.0 OSCE DEBRIEF • ' + esc(isEn ? cp.labelEN : cp.labelTH) + '</div>' +
+              '<h1 class="serif-ocean text-5xl sm:text-6xl leading-none m-0">' + d.score + ' / 100</h1>' +
+              '<div class="flex flex-wrap justify-center gap-2 text-xs font-mono">' +
+                '<span class="glass-pill">DECISION: ' + esc(d.decisionCode) + '</span>' +
+                '<span class="glass-pill">TOP ' + Math.max(1, 100 - d.percentile) + '%</span>' +
+                '<span class="glass-pill">📞 Mom Mediation: ' + d.motherMediationScore + '%</span>' +
+                '<span class="glass-pill">🕌 Cultural: ' + d.culturalCompetenceScore + '%</span>' +
+                '<span class="glass-pill">🎙️ Acoustic: ' + d.acousticToneScore + '%</span>' +
               '</div>' +
-
-              '<div class="no-print flex flex-wrap items-center justify-center gap-2 pt-2">' +
-                '<a href="./index.html?return=posttest&lang=' + encodeURIComponent(state.lang) + '" class="ivory-cta text-xs">✅ ' + (isEn ? 'Proceed to Step 4 Post-Test →' : 'ไปทำแบบทดสอบหลังเรียน (Step 4) →') + '</a>' +
-                '<button id="btnExportOscePng" type="button" class="neu-pill text-xs">🖼️ PNG Card</button>' +
-                '<button id="btnExportR2rCsv" type="button" class="neu-pill text-xs" style="color:var(--emerald);">📊 R2R Gen 9.0 CSV</button>' +
-                '<button id="btnRetrySkillLab" type="button" class="neu-pill text-xs">↺ ' + (isEn ? 'Practice Again' : 'ฝึกใหม่อีกครั้ง') + '</button>' +
+              '<p class="text-xs sm:text-sm max-w-2xl mx-auto m-0 leading-relaxed" style="color:var(--sub);">' + esc(d.summary) + '</p>' +
+              '<div class="flex flex-wrap justify-center gap-2 pt-2">' +
+                '<button id="btnExpPng" type="button" class="glass-pill text-xs">🖼️ Export PNG</button>' +
+                '<button id="btnExpR2R" type="button" class="glass-pill text-xs" style="color:var(--emerald);">📊 Export R2R CSV</button>' +
+                '<button id="btnRetryLab" type="button" class="glass-pill text-xs">↺ ' + (isEn ? 'Practice Again' : 'ฝึกใหม่อีกรอบ') + '</button>' +
+                '<a href="./index.html?return=classroom&lang=' + state.lang + '" class="cta-btn !min-h-[38px] !py-1.5 text-xs">🎓 ' + (isEn ? 'Back to Classroom →' : 'กลับห้องเรียน (ผ่าน Skill Lab แล้ว) →') + '</a>' +
               '</div>' +
             '</section>' +
 
             '<section class="liquid-card p-5 space-y-3">' +
-              '<div class="text-xs font-bold uppercase" style="color:var(--ocean-primary);">📊 5-AXIS OSCE + GEN 9.0 MEDIATION, CULTURAL &amp; ACOUSTIC TELEMETRY</div>' +
-              '<div class="space-y-2.5">' +
-                (jr.radar || []).map(function (r) {
-                  return '<div class="space-y-1"><div class="flex justify-between text-xs font-medium"><span>' + esc(axisLabels[r.key] || r.key) + '</span><strong class="stat-num" style="color:var(--ocean-primary);">' + r.value + '%</strong></div>' +
-                    '<div class="h-2 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full" style="width:' + r.value + '%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div></div></div>';
+              '<div class="font-mono text-[10.5px] font-bold uppercase" style="color:var(--ocean);">OSCE 5 AXES + GEN 9.0 MULTIDIMENSIONAL SCORES</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                d.radar.map(function (r) {
+                  var meta = OSCE_AXES_META.find(function (a) { return a.key === r.key; }) || { th: r.key, en: r.key };
+                  return '<div class="space-y-1 text-xs"><div class="flex justify-between font-medium"><span>' + esc(isEn ? meta.en : meta.th) + '</span><strong style="color:var(--ocean);">' + r.value + '%</strong></div><div class="h-2 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full" style="width:' + r.value + '%;background:linear-gradient(90deg,#0284c7,#14b8a6);"></div></div></div>';
                 }).join('') +
-
-                '<div class="pt-2.5 mt-1 border-t space-y-2.5" style="border-color:var(--hairline);">' +
-                  '<div class="space-y-1">' +
-                    '<div class="flex justify-between text-xs font-semibold"><span>📞 ' + (isEn ? '3rd-Party Mother Mediation (Speakerphone)' : 'การไกล่เกลี่ยบุคคลที่ 3 (คุณแม่บนสายลำโพง)') + '</span><strong class="stat-num" style="color:var(--gold);">' + (jr.motherMediationScore || 0) + '%</strong></div>' +
-                    '<div class="h-2 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full" style="width:' + (jr.motherMediationScore || 0) + '%;background:linear-gradient(90deg,#d97706,#10b981);"></div></div>' +
-                    (jr.motherMediationNote ? '<p class="text-[11.5px] m-0 pt-0.5" style="color:var(--sub);">💡 ' + esc(jr.motherMediationNote) + '</p>' : '') +
-                  '</div>' +
-
-                  '<div class="space-y-1">' +
-                    '<div class="flex justify-between text-xs font-semibold"><span>🕊️ ' + (isEn ? 'Cultural & Religious Competence' : 'ความอ่อนไหวและให้เกียรติบริบทศาสนา/วัฒนธรรม') + '</span><strong class="stat-num" style="color:var(--emerald);">' + (jr.culturalCompetenceScore || 0) + '%</strong></div>' +
-                    '<div class="h-2 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full" style="width:' + (jr.culturalCompetenceScore || 0) + '%;background:linear-gradient(90deg,#059669,#14b8a6);"></div></div>' +
-                    (jr.culturalCompetenceNote ? '<p class="text-[11.5px] m-0 pt-0.5" style="color:var(--sub);">💡 ' + esc(jr.culturalCompetenceNote) + '</p>' : '') +
-                  '</div>' +
-
-                  '<div class="space-y-1">' +
-                    '<div class="flex justify-between text-xs font-semibold"><span>🎙️ ' + (isEn ? 'Acoustic Tone & Vocal Pacing' : 'น้ำเสียง จังหวะการพูด และการไม่พูดแทรก (Acoustic Tone)') + '</span><strong class="stat-num" style="color:var(--ocean-primary);">' + (jr.acousticToneScore || 0) + '%</strong></div>' +
-                    '<div class="h-2 rounded-full overflow-hidden" style="background:var(--well);"><div class="h-full rounded-full" style="width:' + (jr.acousticToneScore || 0) + '%;background:linear-gradient(90deg,#0284c7,#8b5cf6);"></div></div>' +
-                    (jr.acousticToneNote ? '<p class="text-[11.5px] m-0 pt-0.5" style="color:var(--sub);">💡 ' + esc(jr.acousticToneNote) + '</p>' : '') +
-                  '</div>' +
-                '</div>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 text-xs" style="color:var(--sub);">' +
+                '<div class="p-3 rounded-2xl" style="background:var(--well);"><strong>📞 Mother Mediation (' + d.motherMediationScore + '%):</strong> ' + esc(d.motherMediationNote) + '</div>' +
+                '<div class="p-3 rounded-2xl" style="background:var(--well);"><strong>🕌 Cultural (' + d.culturalCompetenceScore + '%):</strong> ' + esc(d.culturalCompetenceNote) + '</div>' +
+                '<div class="p-3 rounded-2xl" style="background:var(--well);"><strong>🎙️ Acoustic (' + d.acousticToneScore + '%):</strong> ' + esc(d.acousticToneNote) + '</div>' +
               '</div>' +
             '</section>' +
 
-            (mindTurns.length > 0
-              ? '<section class="liquid-card p-5 space-y-3">' +
-                  '<div class="text-xs font-bold uppercase" style="color:var(--ocean-teal);">🧠 GLASS-BOX MIND REPLAY (ความคิดในใจของญาติแต่ละเทิร์น)</div>' +
-                  '<div class="space-y-2.5">' +
-                    mindTurns.map(function (m, idx) {
-                      return '<article class="study-section-box space-y-1.5 text-xs">' +
-                        '<div class="font-bold" style="color:var(--ocean-primary);">Turn #' + (idx + 1) + ' • ' + esc(m.speakerLabel) + '</div>' +
-                        '<div style="color:var(--text);">“' + esc(m.text) + '”</div>' +
-                        (m.leftThought ? '<div style="color:var(--sub);">🧩 <strong>สมองซีกซ้าย (ตรรกะ):</strong> ' + esc(m.leftThought) + '</div>' : '') +
-                        (m.rightThought ? '<div style="color:var(--sub);">💗 <strong>สมองซีกขวา (อารมณ์):</strong> ' + esc(m.rightThought) + '</div>' : '') +
-                        (m.motherThought ? '<div style="color:var(--gold);">📞 <strong>ความคิดในใจคุณแม่:</strong> ' + esc(m.motherThought) + '</div>' : '') +
-                      '</article>';
-                    }).join('') +
-                  '</div>' +
-                '</section>'
-              : '') +
-          '</div>';
+            '<section class="liquid-card p-5 space-y-3">' +
+              '<div class="flex items-center justify-between"><span class="font-mono text-[10.5px] font-bold uppercase" style="color:var(--teal);">🧠 GLASS-BOX MIND REPLAY (ความคิดในใจคุณฌิชา &amp; คุณแม่)</span><span class="text-[11px]" style="color:var(--muted);">Memories: ' + d.unlockedMemoriesCount + ' • Cross-Talk: ' + d.crossTalkCount + ' • Tunneling Fixed: ' + d.tunnelingRecoveredCount + '</span></div>' +
+              '<div class="space-y-2 max-h-[320px] overflow-y-auto">' + (mindRows || '<div class="text-xs opacity-70">No turns recorded.</div>') + '</div>' +
+            '</section>' +
+          '</main>';
 
-        document.getElementById('btnExportOscePng').addEventListener('click', function () {
+        host.querySelector('#btnRetryLab').addEventListener('click', function () { state.view = 'briefing'; renderActiveView(); });
+        host.querySelector('#btnExpPng').addEventListener('click', function () {
           var B = getBrain();
-          var u = getSavedUser();
+          var u = getSavedLearner();
           if (B && typeof B.exportResultCardPng === 'function') {
-            B.exportResultCardPng({ lang: state.lang, userName: u.name, roleLabel: state.roleId, score: jr.score, radar: jr.radar });
-            showToast('🖼️ ดาวน์โหลดการ์ดผลประเมิน PNG เรียบร้อยค่ะ');
+            B.exportResultCardPng({ lang: state.lang, userName: (u && u.name) || 'Clinician', roleLabel: state.roleId, score: d.score, radar: d.radar, axes: OSCE_AXES_META });
+            showToast('🖼️ ดาวน์โหลดการ์ดผล OSCE PNG เรียบร้อยค่ะ');
           }
         });
-        document.getElementById('btnExportR2rCsv').addEventListener('click', function () {
+        host.querySelector('#btnExpR2R').addEventListener('click', function () {
           var B = getBrain();
           if (B && typeof B.exportPsychometricCalibrationCsv === 'function') {
             B.exportPsychometricCalibrationCsv({
-              lang: state.lang, roleLabel: state.roleId, difficulty: state.difficulty,
-              cultureId: state.cultureId,
-              score: jr.score, radar: jr.radar,
-              motherMediationScore: jr.motherMediationScore,
-              motherMediationNote: jr.motherMediationNote,
-              culturalCompetenceScore: jr.culturalCompetenceScore,
-              acousticToneScore: jr.acousticToneScore,
-              acousticHistory: state.acousticHistory,
-              bargeInCount: state.bargeInCount,
-              tunnelingRecoveredCount: Number(ds.tunnelingRecoveredCount || 0),
-              crossTalkCount: Number(ds.crossTalkCount || 0),
-              unlockedMemoriesCount: unlockedCnt,
-              beliefGraph: state.brain8State && state.brain8State.beliefGraph,
-              motherAlignment: state.brain8State && state.brain8State.motherAlignment,
-              consentProbability: state.brain8State && state.brain8State.consentProbability,
-              history: state.history,
+              caseId: 'nicha_bd', cultureId: state.cultureId, roleLabel: state.roleId, difficulty: state.difficulty, lang: state.lang,
+              score: d.score, radar: d.radar, decisionCode: d.decisionCode,
+              motherAlignment: (state.brain8State && state.brain8State.motherAlignment) || 0.45,
+              motherMediationScore: d.motherMediationScore, motherMediationNote: d.motherMediationNote,
+              culturalCompetenceScore: d.culturalCompetenceScore, acousticToneScore: d.acousticToneScore,
+              acousticHistory: (state.dualState && state.dualState.acousticHistory) || [],
+              bargeInCount: d.bargeInCount, tunnelingRecoveredCount: d.tunnelingRecoveredCount,
+              crossTalkCount: d.crossTalkCount, unlockedMemoriesCount: d.unlockedMemoriesCount,
               preConfidenceAvg: state.preConfidence, postConfidenceAvg: state.postConfidence,
-              silenceCount: state.silenceCount, triggerTotal: state.triggerTotal
+              silenceCount: state.silenceCount, triggerTotal: state.triggerTotal, history: state.history
             });
-            showToast('📊 ส่งออกไฟล์วิจัย R2R Gen 9.0 Zero-PII CSV เรียบร้อยค่ะ');
+            showToast('📊 ส่งออกตารางวิจัย R2R Zero-PII CSV เรียบร้อยค่ะ');
           }
         });
-        document.getElementById('btnRetrySkillLab').addEventListener('click', function () {
-          state.view = 'briefing';
-          document.getElementById('resultView').classList.add('hidden');
-          document.getElementById('briefingView').classList.remove('hidden');
-          renderBriefing();
-        });
       }
 
-      function setLanguage(nextLang) {
-        var lang = nextLang === 'en' ? 'en' : 'th';
-        if (lang === state.lang) return;
-        cancelAutonomousCrossTalk();
-        stopAllVoices();
-        state.lang = lang;
-        document.documentElement.setAttribute('lang', lang);
-        try { localStorage.setItem('rjcloud_lang_v2', lang); } catch (_) {}
-        try { window.dispatchEvent(new CustomEvent('rjcloud:lang-change', { detail: { lang: lang } })); } catch (_) {}
-        emitSkillLabContext();
+      function renderActiveView() {
+        document.getElementById('briefingView').classList.toggle('hidden', state.view !== 'briefing');
+        document.getElementById('roomView').classList.toggle('hidden', state.view !== 'room');
+        document.getElementById('debriefView').classList.toggle('hidden', state.view !== 'debrief');
+
         if (state.view === 'briefing') renderBriefing();
         else if (state.view === 'room') { renderRoomTopHud(); renderMotherCallBanner(); renderRoomDock(); }
-        else if (state.view === 'result') renderResult();
-      }
-
-      function toggleTheme() {
-        state.isDark = !state.isDark;
-        var mode = state.isDark ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', mode);
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', state.isDark ? '#0c121a' : '#eef4fa');
-        try { localStorage.setItem('rjcloud_theme_v3', mode); localStorage.setItem('rjcloud_theme_v2', mode); } catch (_) {}
-        if (state.view === 'briefing') renderBriefing();
+        else if (state.view === 'debrief') renderDebrief();
       }
 
       function boot() {
-        initBrainStates();
-        renderBriefing();
+        renderActiveView();
         emitSkillLabContext();
       }
 
