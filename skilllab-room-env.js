@@ -24,7 +24,7 @@
 (function (global) {
   'use strict';
 
-  const ENV_VERSION = '2027.296-cinematic-archviz-polish';
+  const ENV_VERSION = '2027.297-cinematic-archviz-complete';
 
   function lerpHexColor(cA, cB, t) {
     const a = parseInt(cA.slice(1), 16), b = parseInt(cB.slice(1), 16);
@@ -382,16 +382,16 @@
 
         // Top Center: Official Rajavithi Hospital Pink Logo (with graceful fallback emblem while loading)
         if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-          const maxBox = 128;
+          const maxBox = 148;
           const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
           const drawW = aspect >= 1 ? maxBox : maxBox * aspect;
           const drawH = aspect >= 1 ? maxBox / aspect : maxBox;
-          ctx.drawImage(logoImg, (w - drawW) * 0.5, 130 - drawH * 0.5, drawW, drawH);
+          ctx.drawImage(logoImg, (w - drawW) * 0.5, 124 - drawH * 0.5, drawW, drawH);
         } else {
-          ctx.save(); ctx.translate(w / 2, 130);
-          ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(219, 39, 119, 0.10)'; ctx.fill();
-          ctx.strokeStyle = '#db2777'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.save(); ctx.translate(w / 2, 124);
+          ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(219, 39, 119, 0.12)'; ctx.fill();
+          ctx.strokeStyle = '#db2777'; ctx.lineWidth = 3.5; ctx.stroke();
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillStyle = '#be185d'; ctx.font = '700 18px "JetBrains Mono", monospace'; ctx.fillText('COE', 0, -6);
           ctx.fillStyle = '#a16207'; ctx.font = '700 13px "JetBrains Mono", monospace'; ctx.fillText('RJ 2.0', 0, 14);
@@ -894,6 +894,70 @@
     // 3.5 Architectural Paneled Consultation Door (with Recessed Molding + Brass Lever)
     const doorGrp = new THREE.Group();
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.48 });
+    const doorLeafMat = new THREE.MeshPhysicalMaterial({ color: 0x7c5c43, roughness: 0.52, metalness: 0.04, clearcoat: 0.14 });
+    const doorInsetMat = new THREE.MeshStandardMaterial({ color: 0x6b4e38, roughness: 0.58 });
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.085, 2.34, 0.11), frameMat); jambL.position.set(-0.52, 1.17, 0); doorGrp.add(jambL);
+    const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.085, 2.34, 0.11), frameMat); jambR.position.set(0.52, 1.17, 0); doorGrp.add(jambR);
+    const headerBar = new THREE.Mesh(new THREE.BoxGeometry(1.13, 0.095, 0.12), frameMat); headerBar.position.set(0, 2.30, 0); doorGrp.add(headerBar);
+    const doorLeaf = new THREE.Mesh(createBeveledSlabGeo(0.95, 2.24, 0.052, 0.014, 0.006), doorLeafMat);
+    doorLeaf.position.set(0, 1.12, 0.004); doorLeaf.castShadow = true; doorLeaf.receiveShadow = true; doorGrp.add(doorLeaf);
+    // Upper & lower recessed architectural door panels
+    const panelUpper = new THREE.Mesh(createBeveledSlabGeo(0.68, 0.96, 0.018, 0.016, 0.005), doorInsetMat);
+    panelUpper.position.set(0, 1.56, 0.032); doorGrp.add(panelUpper);
+    const panelLower = new THREE.Mesh(createBeveledSlabGeo(0.68, 0.66, 0.018, 0.016, 0.005), doorInsetMat);
+    panelLower.position.set(0, 0.58, 0.032); doorGrp.add(panelLower);
+    // Frosted sidelight vision panel + brass lever handle
+    const doorGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.14, 1.62),
+      new THREE.MeshPhysicalMaterial({ color: 0xdfe8f0, roughness: 0.24, metalness: 0.05, clearcoat: 0.6, transparent: true, opacity: 0.72 })
+    );
+    doorGlass.position.set(-0.32, 1.24, 0.033); doorGrp.add(doorGlass);
+    const handlePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 16), brassMat);
+    handlePlate.rotation.x = Math.PI / 2; handlePlate.position.set(-0.37, 1.02, 0.038); doorGrp.add(handlePlate);
+    const handleLever = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.11, 6, 10), brassMat);
+    handleLever.rotation.z = Math.PI / 2; handleLever.position.set(-0.31, 1.02, 0.068); doorGrp.add(handleLever);
+    const handleNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.036, 10), brassMat);
+    handleNeck.rotation.x = Math.PI / 2; handleNeck.position.set(-0.37, 1.02, 0.052); doorGrp.add(handleNeck);
+    doorGrp.position.set(1.04, 0, -2.14);
+    room.add(doorGrp);
+
+    // 3.6 Architectural Floor Lamp + Warm Double-Cone IES Wall-Wash Glow
+    const lampGrp = new THREE.Group();
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.195, 0.036, 28), travMat);
+    lampBase.position.y = 0.018; lampBase.castShadow = true; lampBase.receiveShadow = true; lampGrp.add(lampBase);
+    const lampBaseRing = new THREE.Mesh(new THREE.TorusGeometry(0.178, 0.006, 10, 28), brassMat);
+    lampBaseRing.rotation.x = Math.PI / 2; lampBaseRing.position.y = 0.036; lampGrp.add(lampBaseRing);
+    const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 1.56, 14), brassMat);
+    lampPole.position.y = 0.80; lampPole.castShadow = true; lampGrp.add(lampPole);
+    const lampShadeMat = new THREE.MeshStandardMaterial({
+      color: 0xf7efe2,
+      emissive: new THREE.Color(1.0, 0.82, 0.56),
+      emissiveIntensity: 0.68,
+      roughness: 0.88,
+      side: THREE.DoubleSide
+    });
+    dayNight.lampShadeMat = lampShadeMat;
+    const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.235, 0.34, 32, 1, true), lampShadeMat);
+    lampShade.position.y = 1.66; lampShade.castShadow = true; lampGrp.add(lampShade);
+    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 12), ledWarmMat);
+    lampBulb.position.y = 1.62; lampGrp.add(lampBulb);
+    lampGrp.position.set(2.08, 0, -1.72);
+    room.add(lampGrp);
+    addContactShadow(room, 2.08, -1.72, 0.52, 0.52, 0.62, 0.004);
+
+    // Soft IES Double-Cone Warm Wall-Wash projected onto back wall behind the floor lamp
+    const iesMat = new THREE.MeshBasicMaterial({
+      map: iesWashTex,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    dayNight.iesWashMats.push(iesMat);
+    const iesPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 2.40), iesMat);
+    iesPlane.position.set(2.08, 1.62, -2.165);
+    room.add(iesPlane);
+
     // 3.7 Sculpted Bouclé Barrel Accent Chair (Solid Seamless Curved Back + Pillow, Zero Floating Gap)
     const accentChairGrp = new THREE.Group();
     const acApron = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.036, 28), walnutMat);
