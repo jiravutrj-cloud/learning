@@ -29,7 +29,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.182';
+  const ENGINE_VERSION = '2027.285';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -438,7 +438,12 @@
       visemeProvider: typeof opts.getViseme === 'function' ? opts.getViseme : null,
       directVoiceLevel: -1,
       directViseme: null,
+      directBands: null,
       speaking: false,
+      motherSpeaking: false,
+      trust: 42,
+      cognitiveLoad: 0.25,
+      sobPulseUntil: 0,
       isDark: Boolean(opts.isDark),
       camPreset: opts.initialCam || 'sit',
       gpuMode: normalizeGpuMode(opts.gpuQuality),
@@ -462,11 +467,14 @@
     if (!container) {
       const noop = function () {};
       return {
-        setEmotion: noop, setAffect: noop, setAffectiveState: noop, setGaze: noop, setEmotionBeats: noop,
-        triggerHeadGesture: noop, setThinking: noop, setListening: noop,
-        setVoiceLevelProvider: noop, setVoiceLevel: noop, setLipSync: noop, updateVoiceEnergy: noop, setViseme: noop,
-        setSpeaking: noop, triggerSpeech: noop, setCameraPreset: noop, setGpuQuality: noop, setTheme: noop,
-        lookAtProp: noop, triggerProp: noop, loadGlbFile: noop, destroy: noop
+        setEmotion: noop, setAffect: noop, setAffectiveState: noop, setGaze: noop, setGazeMode: noop,
+        setEmotionBeats: noop, triggerHeadGesture: noop, setHeadGesture: noop, setThinking: noop, setListening: noop,
+        setVoiceLevelProvider: noop, setVoiceLevel: noop, setLipSync: noop, setLipSyncLevel: noop,
+        updateVoiceEnergy: noop, setAudioEnergy: noop, setAudioBands: noop, setViseme: noop,
+        setSpeaking: noop, setTalking: noop, setActiveSpeaker: noop, setMotherSpeaking: noop,
+        setTrust: noop, setCognitiveLoad: noop, triggerSob: noop,
+        triggerSpeech: noop, setCameraPreset: noop, setGpuQuality: noop, setTheme: noop,
+        lookAtProp: noop, triggerProp: noop, loadGlbFile: noop, getRigCapabilities: function () { return {}; }, destroy: noop
       };
     }
 
@@ -1115,7 +1123,8 @@
       const propTargets = {
         tissuePos: new THREE.Vector3(0.22, 0.60, 0.88),
         coffeePos: new THREE.Vector3(-0.10, 0.58, 0.95),
-        waterPos: new THREE.Vector3(-0.10, 0.58, 0.95)
+        waterPos: new THREE.Vector3(-0.10, 0.58, 0.95),
+        phonePos: new THREE.Vector3(0.14, 0.54, 0.74)
       };
       const treeWorldPos = new THREE.Vector3(-1.66, 1.02, -1.36);
 
@@ -1811,8 +1820,14 @@
       let morphMeshes = [], corneaMats = [];
       const tiaRig = {
         head: null, headRestQ: null, headAxes: null,
+        neck: null, neckRestQ: null, neckAxes: null,
+        chest: null, chestRestQ: null, chestAxes: null,
+        spine: null, spineRestQ: null, spineAxes: null,
+        shoulderL: null, shoulderLRestQ: null, shoulderLAxes: null,
+        shoulderR: null, shoulderRRestQ: null, shoulderRAxes: null,
         ponyRoot: null, ponyRelMat: null, ponyChain: [],
-        fingerChains: [], headWorldPos: new THREE.Vector3(0, 1.16, 0.02)
+        fingerChains: [], headWorldPos: new THREE.Vector3(0, 1.16, 0.02),
+        morphCount: 0, boneCount: 0
       };
 
       const sim = {
@@ -1822,7 +1837,9 @@
         gestureType: null, gestureStartTs: 0, gestureDur: 1.5,
         lookPropTarget: null, lookPropEndTs: 0,
         headPitch: 0, headYaw: 0, headRoll: 0,
+        bodyLean: 0, bodyTurn: 0, breathPhase: 0, sobSmooth: 0,
         gazeHoldSign: 0, smoothRms: 0,
+        smoothBands: { low: 0, mid: 0, high: 0, sibilant: 0 },
         lastCamPos: new THREE.Vector3(), camMovedUntil: 0,
         prevYaw: 0, prevPitch: 0, hairVelX: 0, hairVelZ: 0, fingerCur: 0
       };
@@ -1873,10 +1890,10 @@
             if (activeMixer) { activeMixer.stopAllAction(); activeMixer = null; }
             if (activeRoot) scene.remove(activeRoot);
             morphMeshes = []; corneaMats = [];
-            tiaRig.head = null; tiaRig.ponyRoot = null; tiaRig.ponyChain = []; tiaRig.fingerChains = [];
-
-            const root = gltf.scene;
-            const seenMats = new Map();
+            tiaRig.head = null; tiaRig.neck = null; tiaRig.chest = null; tiaRig.spine = null;
+            tiaRig.shoulderL = null; tiaRig.shoulderR = null;
+            tiaRig.ponyRoot = null; tiaRig.ponyChain = []; tiaRig.fingerChains = [];
+            tiaRig.morphCount = 0; tiaRig.boneCount = 0;
             root.traverse(function (obj) {
               if (!obj.isMesh) return;
               const low = (obj.name || '').toLowerCase();
@@ -1977,12 +1994,27 @@
 
             let pelvis = null;
             const bones = [];
+            const spineCandidates = [];
+            const captureLocalAxes = function (bone) {
+              const invP = new THREE.Quaternion();
+              if (bone && bone.parent) bone.parent.getWorldQuaternion(invP).invert();
+              return {
+                right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(),
+                up:    new THREE.Vector3(0, 1, 0).applyQuaternion(invP).normalize(),
+                fwd:   new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize()
+              };
+            };
+
             root.traverse(function (o) {
               if (!o.isBone) return;
               bones.push(o);
               const lo = (o.name || '').toLowerCase();
               if (!pelvis && /^(root\.x|root[_-]?x|c_spine_01\.x|spine_01\.x|pelvis|hips)$/.test(lo)) pelvis = o;
               if (!tiaRig.head && /^(c_)?(def[-_.]?)?head([._-]?x|x)?$/.test(lo)) tiaRig.head = o;
+              if (!tiaRig.neck && /(?:^|[._-])neck(?:[._-]?(?:0?1|x))?$/.test(lo) && !/(ctrl|wgt|ik|ref|end)/.test(lo)) tiaRig.neck = o;
+              if (/(spine|chest|torso)/.test(lo) && !/(ctrl|wgt|ik|ref|end|hair|pony)/.test(lo)) spineCandidates.push(o);
+              if (!tiaRig.shoulderL && /(clavicle|shoulder).*([._-]l$|[._-]l[._-]|left)|^l[._-](clavicle|shoulder)/.test(lo) && !/(ctrl|wgt|ik|ref|arm|upper)/.test(lo)) tiaRig.shoulderL = o;
+              if (!tiaRig.shoulderR && /(clavicle|shoulder).*([._-]r$|[._-]r[._-]|right)|^r[._-](clavicle|shoulder)/.test(lo) && !/(ctrl|wgt|ik|ref|arm|upper)/.test(lo)) tiaRig.shoulderR = o;
               if (!tiaRig.ponyRoot && /^(hair_centerweight|ponytail_root|hair[-_.]?root)$/.test(lo)) tiaRig.ponyRoot = o;
             });
             if (!tiaRig.head) {
@@ -1991,58 +2023,43 @@
                 return lo.includes('head') && !/(end|top|hair|pony|ctrl|wgt|ik|target|ref)/.test(lo);
               }) || null;
             }
+            if (!tiaRig.neck && tiaRig.head && tiaRig.head.parent && tiaRig.head.parent.isBone) {
+              const pName = (tiaRig.head.parent.name || '').toLowerCase();
+              if (pName.includes('neck')) tiaRig.neck = tiaRig.head.parent;
+            }
+            if (spineCandidates.length > 0) {
+              const sortedSpines = spineCandidates.slice().sort(function (a, b) {
+                const pa = new THREE.Vector3(), pb = new THREE.Vector3();
+                a.getWorldPosition(pa); b.getWorldPosition(pb);
+                return pa.y - pb.y;
+              });
+              tiaRig.spine = sortedSpines[0] || null;
+              tiaRig.chest = sortedSpines.length >= 2 ? sortedSpines[sortedSpines.length - 1] : null;
+              if (tiaRig.chest === tiaRig.spine) tiaRig.chest = null;
+            }
+
+            tiaRig.boneCount = bones.length;
+            const morphKeySet = new Set();
+            morphMeshes.forEach(function (m) {
+              Object.keys(m.morphTargetDictionary || {}).forEach(function (k) { morphKeySet.add(k); });
+            });
+            tiaRig.morphCount = morphKeySet.size;
 
             const hipPos = new THREE.Vector3(0, 0.52, 0);
             if (pelvis) pelvis.getWorldPosition(hipPos);
             if (tiaRig.head) {
               tiaRig.head.getWorldPosition(tiaRig.headWorldPos);
               tiaRig.headRestQ = tiaRig.head.quaternion.clone();
-              const invHeadP = new THREE.Quaternion();
-              if (tiaRig.head.parent) tiaRig.head.parent.getWorldQuaternion(invHeadP).invert();
-              tiaRig.headAxes = {
-                right: new THREE.Vector3(1, 0, 0).applyQuaternion(invHeadP).normalize(),
-                up:    new THREE.Vector3(0, 1, 0).applyQuaternion(invHeadP).normalize(),
-                fwd:   new THREE.Vector3(0, 0, 1).applyQuaternion(invHeadP).normalize()
-              };
+              tiaRig.headAxes = captureLocalAxes(tiaRig.head);
               if (tiaRig.ponyRoot) {
                 tiaRig.ponyRelMat = new THREE.Matrix4().multiplyMatrices(tiaRig.head.matrixWorld.clone().invert(), tiaRig.ponyRoot.matrixWorld);
               }
             }
-            const fPosA = new THREE.Vector3();
-            const fPosB = new THREE.Vector3();
-            const fDirW = new THREE.Vector3();
-            const fWorldQ = new THREE.Quaternion();
-            const worldDown = new THREE.Vector3(0, -1, 0);
-            bones.forEach(function (b) {
-              const lo = (b.name || '').toLowerCase();
-              const invP = new THREE.Quaternion();
-              if (b.parent) b.parent.getWorldQuaternion(invP).invert();
-              if (/(spline|pony|bang|strand)/.test(lo) && !/(ctrl|wgt|ik|centerweight)/.test(lo)) {
-                tiaRig.ponyChain.push({ bone: b, restQ: b.quaternion.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(invP).normalize(), fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(invP).normalize() });
-              } else if (/(thumb|index|middle|ring|pinky)/.test(lo) && !/(base|ctrl|wgt|ik|ref)/.test(lo)) {
-                b.getWorldPosition(fPosA);
-                const childBone = (b.children || []).find(function (ch) { return ch && ch.isBone; });
-                let hasDir = false;
-                if (childBone) {
-                  childBone.getWorldPosition(fPosB);
-                  fDirW.subVectors(fPosB, fPosA);
-                  if (fDirW.lengthSq() > 1e-6) { fDirW.normalize(); hasDir = true; }
-                }
-                if (!hasDir) {
-                  b.getWorldQuaternion(fWorldQ);
-                  fDirW.set(0, 1, 0).applyQuaternion(fWorldQ).normalize();
-                }
-                const matchRightName = /(?:[._-]|\d)r(?:$|[._-])|(?:^r[._-])|right/i.test(lo);
-                const matchLeftName  = /(?:[._-]|\d)l(?:$|[._-])|(?:^l[._-])|left/i.test(lo);
-                const isRight = matchRightName ? true : (matchLeftName ? false : (fPosA.x < hipPos.x));
-
-                const fingerKind = lo.includes('thumb') ? 'thumb'
-                  : (lo.includes('index') ? 'index'
-                  : (lo.includes('middle') ? 'middle'
-                  : (lo.includes('ring') ? 'ring' : 'pinky')));
-
-                const curlAxisW = new THREE.Vector3().crossVectors(fDirW, worldDown);
-                if (curlAxisW.lengthSq() < 0.01) curlAxisW.set(1, 0, 0);
+            if (tiaRig.neck) { tiaRig.neckRestQ = tiaRig.neck.quaternion.clone(); tiaRig.neckAxes = captureLocalAxes(tiaRig.neck); }
+            if (tiaRig.spine) { tiaRig.spineRestQ = tiaRig.spine.quaternion.clone(); tiaRig.spineAxes = captureLocalAxes(tiaRig.spine); }
+            if (tiaRig.chest) { tiaRig.chestRestQ = tiaRig.chest.quaternion.clone(); tiaRig.chestAxes = captureLocalAxes(tiaRig.chest); }
+            if (tiaRig.shoulderL) { tiaRig.shoulderLRestQ = tiaRig.shoulderL.quaternion.clone(); tiaRig.shoulderLAxes = captureLocalAxes(tiaRig.shoulderL); }
+            if (tiaRig.shoulderR) { tiaRig.shoulderRRestQ = tiaRig.shoulderR.quaternion.clone(); tiaRig.shoulderRAxes = captureLocalAxes(tiaRig.shoulderR); }
                 else curlAxisW.normalize();
 
                 const toCenterW = new THREE.Vector3(hipPos.x - fPosA.x, 0, 0);
@@ -2339,8 +2356,9 @@
       }
       apiRef.loadGlbBuffer = loadGlbBuffer;
       apiRef.lookAtProp = function (propKey) {
-        sim.lookPropTarget = (propKey === 'coffee' || propKey === 'water') ? propTargets.coffeePos : propTargets.tissuePos;
-        sim.lookPropEndTs = clock.elapsedTime + 2.5;
+        if (propKey === 'phone') sim.lookPropTarget = propTargets.phonePos;
+        else sim.lookPropTarget = (propKey === 'coffee' || propKey === 'water') ? propTargets.coffeePos : propTargets.tissuePos;
+        sim.lookPropEndTs = clock.elapsedTime + 2.8;
       };
 
       // Priority 1: Encrypted `.rj3d` (AES-256-GCM In-Memory Decrypt + Zero-Wipe)
@@ -2585,18 +2603,46 @@
           if (listenW > 0.01) addMorphSet(EMOTIONS.LISTENING.morphs, listenW);
 
           const griefPower = (state.emotion === 'GRIEF' ? priI : 0) + (state.secondaryEmotion === 'GRIEF' ? secI : 0);
+          const sobBurst = t < state.sobPulseUntil ? Math.sin(((state.sobPulseUntil - t) / 1.4) * Math.PI) : 0;
+          sim.sobSmooth += (Math.max(0, sobBurst) - sim.sobSmooth) * (1 - Math.exp(-dt * 8.0));
           let griefSobPitch = 0;
-          if (griefPower > 0.25) {
-            const gClamp = Math.min(1.0, griefPower);
+          let griefSobHeave = 0;
+          if (griefPower > 0.25 || sim.sobSmooth > 0.05) {
+            const gClamp = Math.min(1.0, Math.max(griefPower, sim.sobSmooth));
             const quiver = (Math.sin(t * 25.0) * 0.5 + Math.sin(t * 17.3) * 0.5) * 0.072 * gClamp;
-            const sobCycle = Math.pow(Math.max(0, Math.sin(t * 1.95)), 6.0) * gClamp;
-            griefSobPitch = sobCycle * 0.032;
-            target.mouthShrugLower = THREE.MathUtils.clamp((target.mouthShrugLower || 0) + Math.max(0, quiver * 1.45) + sobCycle * 0.12, 0, 0.90);
+            const sobCycle = Math.max(sim.sobSmooth, Math.pow(Math.max(0, Math.sin(t * 1.95)), 6.0) * gClamp);
+            griefSobPitch = sobCycle * 0.036;
+            griefSobHeave = sobCycle;
+            target.mouthShrugLower = THREE.MathUtils.clamp((target.mouthShrugLower || 0) + Math.max(0, quiver * 1.45) + sobCycle * 0.14, 0, 0.90);
             target.mouthLowerDownLeft = THREE.MathUtils.clamp((target.mouthLowerDownLeft || 0) + Math.abs(quiver), 0, 0.48);
             target.mouthLowerDownRight = THREE.MathUtils.clamp((target.mouthLowerDownRight || 0) + Math.abs(quiver) * 0.88, 0, 0.48);
-            target.browInnerUp = THREE.MathUtils.clamp((target.browInnerUp || 0) + Math.sin(t * 5.2) * 0.045 * gClamp + sobCycle * 0.08, 0, 0.98);
-            target.eyeSquintLeft = THREE.MathUtils.clamp((target.eyeSquintLeft || 0) + sobCycle * 0.10, 0, 0.62);
-            target.eyeSquintRight = THREE.MathUtils.clamp((target.eyeSquintRight || 0) + sobCycle * 0.09, 0, 0.62);
+            target.browInnerUp = THREE.MathUtils.clamp((target.browInnerUp || 0) + Math.sin(t * 5.2) * 0.045 * gClamp + sobCycle * 0.10, 0, 0.98);
+            target.noseSneerLeft = THREE.MathUtils.clamp((target.noseSneerLeft || 0) + sobCycle * 0.14, 0, 0.45);
+            target.noseSneerRight = THREE.MathUtils.clamp((target.noseSneerRight || 0) + sobCycle * 0.12, 0, 0.45);
+            target.eyeSquintLeft = THREE.MathUtils.clamp((target.eyeSquintLeft || 0) + sobCycle * 0.13, 0, 0.65);
+            target.eyeSquintRight = THREE.MathUtils.clamp((target.eyeSquintRight || 0) + sobCycle * 0.12, 0, 0.65);
+          }
+
+          if (state.emotion !== 'NEUTRAL') {
+            const asymBreath = Math.sin(t * 0.65) * 0.035;
+            if (target.mouthFrownLeft && target.mouthFrownRight) {
+              target.mouthFrownLeft = THREE.MathUtils.clamp(target.mouthFrownLeft * (1.04 + asymBreath), 0, 1);
+              target.mouthFrownRight = THREE.MathUtils.clamp(target.mouthFrownRight * (0.94 - asymBreath), 0, 1);
+            }
+            if (target.browDownLeft && target.browDownRight) {
+              target.browDownLeft = THREE.MathUtils.clamp(target.browDownLeft * 1.05, 0, 1);
+              target.browDownRight = THREE.MathUtils.clamp(target.browDownRight * 0.93, 0, 1);
+            }
+          }
+
+          target['Pupil.close'] = THREE.MathUtils.clamp(blendScalar('pupilClose', 0.20), 0.02, 0.55);
+          if (corneaMats.length) {
+            const wetVal = THREE.MathUtils.clamp(blendScalar('tearWet', 0.10) + sim.sobSmooth * 0.25, 0.02, 1.0);
+            const targetOp = 0.032 + wetVal * 0.068;
+            corneaMats.forEach(function (m) {
+              m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4);
+              m.envMapIntensity = 0.85 + wetVal * 0.85;
+            });
           }
 
           if (state.emotion !== 'NEUTRAL') {
@@ -2683,16 +2729,16 @@
               eyeOnlyOffsetYaw = sim.avertDirX * 0.85 * avMul;
               eyeOnlyOffsetPitch = sim.avertDirY * 0.80 * avMul;
             }
-          } else {
-            sim.avertActive = false;
-          }
-
-          let headGoalYaw = 0, headGoalPitch = 0, eyeYawTarget = 0, eyePitchTarget = 0;
-          const HEAD_MAX_YAW = 0.76;
-          const HEAD_MAX_PITCH_UP = -0.32;
-          const HEAD_MAX_PITCH_DN = 0.36;
-
-          if (sim.lookPropTarget && t < sim.lookPropEndTs) {
+          if (state.motherSpeaking && !state.speaking) {
+            // Look gently toward the speakerphone on the table while Mother is talking
+            tmpToCam.copy(propTargets.phonePos).sub(tiaRig.headWorldPos);
+            const phYaw = Math.atan2(tmpToCam.x, Math.max(0.15, tmpToCam.z));
+            const phPitch = -Math.atan2(tmpToCam.y, Math.hypot(tmpToCam.x, tmpToCam.z));
+            headGoalYaw = THREE.MathUtils.clamp(phYaw * 0.58 + Math.sin(t * 0.7) * 0.04, -0.45, 0.45);
+            headGoalPitch = THREE.MathUtils.clamp(phPitch * 0.52 + 0.06, -0.18, 0.34);
+            eyeYawTarget = THREE.MathUtils.clamp((phYaw - sim.headYaw) * 0.85, -0.58, 0.58);
+            eyePitchTarget = THREE.MathUtils.clamp((phPitch - sim.headPitch) * 0.85, -0.42, 0.48);
+          } else if (sim.lookPropTarget && t < sim.lookPropEndTs) {
             tmpToCam.copy(sim.lookPropTarget).sub(tiaRig.headWorldPos);
             const propYaw = Math.atan2(tmpToCam.x, Math.max(0.15, tmpToCam.z));
             const propPitch = -Math.atan2(tmpToCam.y, Math.hypot(tmpToCam.x, tmpToCam.z));
@@ -2701,32 +2747,12 @@
             eyeYawTarget = THREE.MathUtils.clamp(propYaw - sim.headYaw, -0.60, 0.60);
             eyePitchTarget = THREE.MathUtils.clamp(propPitch - sim.headPitch, -0.45, 0.50);
           } else if (state.eyeContact) {
-            tmpToCam.copy(camera.position).sub(tiaRig.headWorldPos);
-            let rawYaw = Math.atan2(tmpToCam.x, tmpToCam.z);
-            const rawPitch = -Math.atan2(tmpToCam.y, Math.max(0.15, Math.hypot(tmpToCam.x, tmpToCam.z)));
-            if (Math.abs(rawYaw) < 2.35) {
-              if (Math.abs(rawYaw) > 0.12) sim.gazeHoldSign = rawYaw > 0 ? 1 : -1;
-            } else if (sim.gazeHoldSign !== 0) {
-              rawYaw = sim.gazeHoldSign * Math.abs(rawYaw);
-            }
-            headGoalYaw = THREE.MathUtils.clamp(rawYaw * 0.86 + gazeOffsetYaw, -HEAD_MAX_YAW, HEAD_MAX_YAW);
-            headGoalPitch = THREE.MathUtils.clamp(rawPitch * 0.72 + gazeOffsetPitch, HEAD_MAX_PITCH_UP, HEAD_MAX_PITCH_DN);
-            eyeYawTarget = THREE.MathUtils.clamp((rawYaw - sim.headYaw) + eyeOnlyOffsetYaw, -0.82, 0.82);
-            eyePitchTarget = THREE.MathUtils.clamp((rawPitch - sim.headPitch) + eyeOnlyOffsetPitch, -0.58, 0.58);
-          }
-
-          const eyeX = THREE.MathUtils.clamp(eyeYawTarget * 1.05 + sim.saccadeX, -0.85, 0.85);
-          const eyeY = THREE.MathUtils.clamp(-eyePitchTarget * 1.05 + sim.saccadeY, -0.62, 0.58);
-          if (eyeX > 0.02) { target.eyeLookOutLeft = Math.min(0.85, eyeX * 0.92); target.eyeLookInRight = Math.min(0.85, eyeX * 0.92); }
-          else if (eyeX < -0.02) { target.eyeLookInLeft = Math.min(0.85, -eyeX * 0.92); target.eyeLookOutRight = Math.min(0.85, -eyeX * 0.92); }
-          if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
-          else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
-
-          // 3.7 Natural Thai Phoneme 15-Viseme + Real Audio-RMS Lip-Sync (Zero Distortion)
+          // 3.7 LEVEL 4 LIP-SYNC: 4-Band Spectral FFT + Thai 15-Viseme + Bilabial Lock + Emotional Co-Articulation
           let speakEnergy = 0;
           let liveRms = -1;
+          let isBilabialClose = false;
 
-          if (state.speaking) {
+          if (state.speaking && !state.motherSpeaking) {
             if (state.directVoiceLevel >= 0) {
               liveRms = state.directVoiceLevel;
             } else if (typeof state.voiceLevelProvider === 'function') {
@@ -2739,64 +2765,104 @@
             }
           }
 
-          if (state.speaking && liveRms >= 0) {
-            const rmsAlpha = liveRms > sim.smoothRms ? (1 - Math.exp(-dt * 24.0)) : (1 - Math.exp(-dt * 15.0));
+          if (state.speaking && !state.motherSpeaking && liveRms >= 0) {
+            const rmsAlpha = liveRms > sim.smoothRms ? (1 - Math.exp(-dt * 26.0)) : (1 - Math.exp(-dt * 15.0));
             sim.smoothRms += (liveRms - sim.smoothRms) * rmsAlpha;
           } else {
             sim.smoothRms *= Math.exp(-dt * 18.0);
           }
 
-          if (state.speaking) {
+          // Smooth 4-band real-time FFT formants (low: oo/oh, mid: aa, high: ee/ih, sibilant: ss/ff)
+          const rawBands = (state.speaking && !state.motherSpeaking)
+            ? (state.directBands || (state.directViseme && state.directViseme.bands) || null)
+            : null;
+          ['low', 'mid', 'high', 'sibilant'].forEach(function (bk) {
+            const goalB = (rawBands && typeof rawBands[bk] === 'number') ? THREE.MathUtils.clamp(rawBands[bk], 0, 1) : 0;
+            const ba = goalB > sim.smoothBands[bk] ? (1 - Math.exp(-dt * 26.0)) : (1 - Math.exp(-dt * 14.0));
+            sim.smoothBands[bk] += (goalB - sim.smoothBands[bk]) * ba;
+          });
+          const hasLiveBands = Boolean(rawBands && (sim.smoothBands.low + sim.smoothBands.mid + sim.smoothBands.high + sim.smoothBands.sibilant) > 0.04);
+
+          if (state.speaking && !state.motherSpeaking) {
             const el = performance.now() - state.playStartMs;
             const useHybridRms = liveRms >= 0;
-            // Gate cleanly to 0 during silence/pauses between words; soft natural speech ceiling
-            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.018) / 0.24, 0.0, 1.0) : 1.0;
+            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.015) / 0.24, 0.0, 1.0) : 1.0;
+            // Level 4 Emotional Co-Articulation: grief/shock slightly softens mouth aperture
+            const emoJawScale = (griefPower > 0.45) ? 0.84 : (state.emotion === 'ANGRY' ? 1.08 : 1.0);
 
             if (state.timeline.length > 0 && el < state.totalDurMs) {
               const cur = state.timeline.find(function (tk) { return el >= tk.start && el < tk.end; });
               if (cur && cur.viseme !== 'vrc.v_sil') {
                 const p = (el - cur.start) / Math.max(1, cur.dur);
                 const env = Math.sin(Math.min(1, p) * Math.PI);
-                const shapedEnv = 0.25 + 0.75 * Math.pow(Math.max(0, env), 0.75);
-                const modFactor = useHybridRms ? rmsGate : 0.85;
-                const w = cur.weight * shapedEnv * modFactor * 0.78;
-                if (w > 0.025) {
-                  target[cur.viseme] = Math.max(target[cur.viseme] || 0, Math.min(0.78, w));
+                const shapedEnv = 0.24 + 0.76 * Math.pow(Math.max(0, env), 0.72);
+                const modFactor = useHybridRms ? Math.max(0.18, rmsGate) : 0.86;
+                const w = cur.weight * shapedEnv * modFactor * 0.82;
+
+                // Bilabial Closure Lock (บ ป ผ ฝ พ ฟ ภ ม / b p m): lips must physically close!
+                if (cur.viseme === 'vrc.v_pp') {
+                  isBilabialClose = true;
+                  target['vrc.v_pp'] = Math.max(target['vrc.v_pp'] || 0, Math.min(0.86, w * 1.08));
+                  target.mouthClose = Math.max(target.mouthClose || 0, Math.min(0.58, w * 0.65));
+                  target.mouthPressLeft = Math.max(target.mouthPressLeft || 0, Math.min(0.36, w * 0.40));
+                  target.mouthPressRight = Math.max(target.mouthPressRight || 0, Math.min(0.36, w * 0.40));
+                  target.jawOpen = Math.min(target.jawOpen || 0, 0.03);
+                } else if (w > 0.025) {
+                  target[cur.viseme] = Math.max(target[cur.viseme] || 0, Math.min(0.80, w));
                   const meta = VISEME_MAP[cur.viseme];
                   if (meta && meta.arkit) {
                     Object.entries(meta.arkit).forEach(function (kv) {
-                      // Prevent tongueOut and excessive jawOpen distortion
                       if (kv[0] === 'tongueOut') return;
-                      const cap = kv[0] === 'jawOpen' ? 0.34 : 0.42;
-                      target[kv[0]] = Math.max(target[kv[0]] || 0, Math.min(cap, kv[1] * w * 0.82));
+                      const cap = kv[0] === 'jawOpen' ? (0.34 * emoJawScale) : 0.44;
+                      target[kv[0]] = Math.max(target[kv[0]] || 0, Math.min(cap, kv[1] * w * 0.84));
                     });
                   }
                 }
                 speakEnergy = w;
-              } else if (useHybridRms && rmsGate > 0.12) {
-                // Soft fallback vowel when audio is audible on a trailing syllable
+              } else if (useHybridRms && rmsGate > 0.10) {
                 target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, rmsGate * 0.36);
-                target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.20);
-                speakEnergy = rmsGate * 0.50;
+                target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.22 * emoJawScale);
+                speakEnergy = rmsGate * 0.52;
               }
+            } else if (hasLiveBands && !isBilabialClose) {
+              // Pure Real-Time 4-Band FFT Formant Viseme Synthesis (when no timeline text provided)
+              const bL = sim.smoothBands.low;
+              const bM = sim.smoothBands.mid;
+              const bH = sim.smoothBands.high;
+              const bS = sim.smoothBands.sibilant;
+              target['vrc.v_ou'] = Math.max(target['vrc.v_ou'] || 0, bL * 0.52);
+              target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, bL * 0.44);
+              target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, bM * 0.66);
+              target['vrc.v_ee'] = Math.max(target['vrc.v_ee'] || 0, bH * 0.54);
+              target['vrc.v_ss'] = Math.max(target['vrc.v_ss'] || 0, bS * 0.48);
+              target.mouthFunnel = Math.max(target.mouthFunnel || 0, bL * 0.34);
+              target.mouthPucker = Math.max(target.mouthPucker || 0, bL * 0.30);
+              target.mouthStretchLeft = Math.max(target.mouthStretchLeft || 0, bH * 0.26);
+              target.mouthStretchRight = Math.max(target.mouthStretchRight || 0, bH * 0.26);
+              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.35 * emoJawScale, (bM * 0.34 + bL * 0.14 + bH * 0.10)));
+              speakEnergy = Math.min(1.0, (bM * 0.6 + bL * 0.3 + bH * 0.3));
             } else if (!useHybridRms || rmsGate > 0.08) {
-              // Smooth natural syllable oscillation modulated strictly by real RMS
               const amp = useHybridRms ? rmsGate : 0.65;
               const vowelCycle = Math.sin(t * 7.2);
               const openAmt = amp * (0.48 + 0.28 * Math.max(0, Math.sin(t * 10.2)));
-              if (vowelCycle >= 0) {
-                target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, openAmt * 0.62);
-              } else {
-                target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, openAmt * 0.52);
-              }
-              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.32, openAmt * 0.34));
+              if (vowelCycle >= 0) target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, openAmt * 0.62);
+              else target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, openAmt * 0.52);
+              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.32 * emoJawScale, openAmt * 0.34));
               speakEnergy = openAmt * 0.72;
             }
 
-            // Co-articulation guard: attenuate conflicting grief/anger lip morphs while speaking
-            // so mouth corners never twist or pull apart unnaturally
+            // Hybrid Enrichment: layer subtle live FFT formants onto Thai phoneme timeline (unless bilabial closed)
+            if (hasLiveBands && !isBilabialClose && state.timeline.length > 0) {
+              target.mouthFunnel = Math.min(0.52, (target.mouthFunnel || 0) + sim.smoothBands.low * 0.18);
+              target.mouthStretchLeft = Math.min(0.42, (target.mouthStretchLeft || 0) + sim.smoothBands.high * 0.14);
+              target.mouthStretchRight = Math.min(0.42, (target.mouthStretchRight || 0) + sim.smoothBands.high * 0.14);
+              target.jawOpen = Math.min(0.36 * emoJawScale, (target.jawOpen || 0) + sim.smoothBands.mid * 0.10);
+            }
+
+            // Level 4 Emotional Co-Articulation Guard: blend speech cleanly with active emotion
             if (speakEnergy > 0.04) {
-              const duck = 1.0 - Math.min(0.72, speakEnergy * 0.92);
+              const preserveWarmSmile = (state.emotion === 'PEACEFUL' || state.emotion === 'CALM');
+              const duck = 1.0 - Math.min(0.68, speakEnergy * 0.86);
               const conflictKeys = [
                 'mouthFrownLeft', 'mouthFrownRight', 'mouthShrugLower', 'mouthShrugUpper',
                 'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight',
@@ -2804,44 +2870,76 @@
               ];
               for (let ci = 0; ci < conflictKeys.length; ci++) {
                 const ck = conflictKeys[ci];
+                if (isBilabialClose && (ck === 'mouthPressLeft' || ck === 'mouthPressRight')) continue;
                 if (target[ck] !== undefined) target[ck] *= duck;
+              }
+              if (preserveWarmSmile) {
+                target.mouthSmileLeft = Math.max(target.mouthSmileLeft || 0, 0.14);
+                target.mouthSmileRight = Math.max(target.mouthSmileRight || 0, 0.12);
+              }
+              if (griefPower > 0.35 && !isBilabialClose) {
+                // Subtle tearful lip-corner sadness & chin quiver while speaking in grief
+                const lipTremor = Math.abs(Math.sin(t * 21.0)) * 0.045 * Math.min(1, griefPower);
+                target.mouthFrownLeft = Math.max(target.mouthFrownLeft || 0, 0.16 * griefPower);
+                target.mouthFrownRight = Math.max(target.mouthFrownRight || 0, 0.14 * griefPower);
+                target.mouthShrugLower = Math.min(0.45, (target.mouthShrugLower || 0) + lipTremor);
               }
             }
 
-            // Hard physiological clamp on jawOpen to keep lips & teeth natural
             if (target.jawOpen !== undefined) {
               target.jawOpen = Math.min(0.36, target.jawOpen);
             }
 
-            if (speakEnergy > 0.22 && state.emotion !== 'ANGRY') {
-              const accent = (speakEnergy - 0.22) * 0.20;
+            if (speakEnergy > 0.20 && state.emotion !== 'ANGRY') {
+              const accent = (speakEnergy - 0.20) * 0.22;
               target.browInnerUp = Math.min(1.0, (target.browInnerUp || 0) + accent);
               target.browOuterUpLeft = Math.min(0.7, (target.browOuterUpLeft || 0) + accent * 0.45);
               target.browOuterUpRight = Math.min(0.7, (target.browOuterUpRight || 0) + accent * 0.55);
             }
           }
+          // 3.8 Full Upper-Body Rig: Physiological Breathing, Proxemic Lean, Shoulders, Neck Sharing, Head & Ponytail
+          const breathRate = blendScalar('breathRate', 1.0) * (1.0 + THREE.MathUtils.clamp(state.cognitiveLoad || 0.25, 0, 1) * 0.38);
+          sim.breathPhase += dt * (1.55 * breathRate);
+          const breathWave = Math.sin(sim.breathPhase);
 
-          const mlr = 1 - Math.exp(-dt * 16.0);
-          const keys = new Set(Object.keys(sim.weights).concat(Object.keys(target)));
-          keys.forEach(function (k) {
-            const n = (sim.weights[k] || 0) + ((target[k] || 0) - (sim.weights[k] || 0)) * mlr;
-            if (Math.abs(n) < 1e-4 && !target[k]) delete sim.weights[k]; else sim.weights[k] = n;
-          });
-          for (let i = 0; i < morphMeshes.length; i++) {
-            const mesh = morphMeshes[i], dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences;
-            const baseInf = mesh.userData.__baseMorphs;
-            for (const name in dict) {
-              const idx = dict[name];
-              const animVal = sim.weights[name];
-              if (animVal !== undefined) {
-                inf[idx] = animVal;
-              } else {
-                inf[idx] = (baseInf && baseInf[idx] !== undefined) ? baseInf[idx] : 0;
-              }
-            }
+          // Proxemic Body Posture (Trust >= 60 -> warm lean in; Anger/Low Trust -> defensive lean back)
+          const trustNorm = THREE.MathUtils.clamp((Number(state.trust || 42) - 50) / 50, -1, 1);
+          const goalLean = state.emotion === 'ANGRY'
+            ? -0.055
+            : (state.emotion === 'SHOCK' ? -0.038 : (trustNorm * 0.042 + (state.listening ? 0.022 : 0)));
+          const goalTurn = state.emotion === 'ANGRY' ? -0.045 : (state.motherSpeaking ? 0.035 : 0);
+          sim.bodyLean += (goalLean - sim.bodyLean) * (1 - Math.exp(-dt * 2.6));
+          sim.bodyTurn += (goalTurn - sim.bodyTurn) * (1 - Math.exp(-dt * 2.6));
+
+          if (tiaRig.spine && tiaRig.spineRestQ && tiaRig.spineAxes) {
+            tiaRig.spine.quaternion.copy(tiaRig.spineRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.spineAxes.right, sim.bodyLean * 0.65 + breathWave * 0.008);
+            tiaRig.spine.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.spineAxes.up, sim.bodyTurn * 0.65);
+            tiaRig.spine.quaternion.premultiply(tmpQ);
           }
 
-          // 3.8 Head Tracking & Ponytail Physics
+          if (tiaRig.chest && tiaRig.chestRestQ && tiaRig.chestAxes) {
+            const chestBreath = breathWave * (0.015 + (state.cognitiveLoad || 0.25) * 0.014) + griefSobHeave * 0.028;
+            tiaRig.chest.quaternion.copy(tiaRig.chestRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.chestAxes.right, sim.bodyLean * 0.45 - chestBreath);
+            tiaRig.chest.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.chestAxes.up, sim.bodyTurn * 0.45);
+            tiaRig.chest.quaternion.premultiply(tmpQ);
+          }
+
+          const shoulderLift = breathWave * 0.014 + griefSobHeave * 0.046 + (state.emotion === 'SHOCK' ? 0.025 : 0);
+          if (tiaRig.shoulderL && tiaRig.shoulderLRestQ && tiaRig.shoulderLAxes) {
+            tiaRig.shoulderL.quaternion.copy(tiaRig.shoulderLRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.shoulderLAxes.fwd, shoulderLift);
+            tiaRig.shoulderL.quaternion.premultiply(tmpQ);
+          }
+          if (tiaRig.shoulderR && tiaRig.shoulderRRestQ && tiaRig.shoulderRAxes) {
+            tiaRig.shoulderR.quaternion.copy(tiaRig.shoulderRRestQ);
+            tmpQ.setFromAxisAngle(tiaRig.shoulderRAxes.fwd, -shoulderLift);
+            tiaRig.shoulderR.quaternion.premultiply(tmpQ);
+          }
+
           if (tiaRig.head && tiaRig.headRestQ && tiaRig.headAxes) {
             let gestP = 0, gestY = 0, gestR = 0;
             if (sim.gestureType) {
@@ -2860,10 +2958,9 @@
               }
             }
 
-            const listenNod = (state.listening && !state.speaking && !state.thinking)
-              ? Math.sin(t * 2.15) * 0.026
+            const listenNod = ((state.listening || state.motherSpeaking) && !state.speaking && !state.thinking)
+              ? Math.sin(t * 2.15) * 0.028
               : 0;
-            const breathRate = blendScalar('breathRate', 1.0);
             const nodP = speakEnergy > 0.05
               ? Math.sin(t * 4.4) * 0.032 * speakEnergy
               : Math.sin(t * 1.15 * breathRate) * 0.012;
@@ -2884,10 +2981,20 @@
             sim.headYaw += (gY - sim.headYaw) * hlr;
             sim.headRoll += (gR - sim.headRoll) * hlr;
 
+            // Anatomical Neck Sharing: distribute 32% of pitch/yaw/roll onto the neck bone
+            const neckShare = (tiaRig.neck && tiaRig.neckRestQ && tiaRig.neckAxes) ? 0.32 : 0.0;
+            if (neckShare > 0) {
+              tiaRig.neck.quaternion.copy(tiaRig.neckRestQ);
+              tmpQ.setFromAxisAngle(tiaRig.neckAxes.right, sim.headPitch * neckShare); tiaRig.neck.quaternion.premultiply(tmpQ);
+              tmpQ.setFromAxisAngle(tiaRig.neckAxes.up, sim.headYaw * neckShare); tiaRig.neck.quaternion.premultiply(tmpQ);
+              tmpQ.setFromAxisAngle(tiaRig.neckAxes.fwd, sim.headRoll * neckShare); tiaRig.neck.quaternion.premultiply(tmpQ);
+            }
+
+            const headShare = 1.0 - neckShare;
             tiaRig.head.quaternion.copy(tiaRig.headRestQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.right, sim.headPitch); tiaRig.head.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.up, sim.headYaw); tiaRig.head.quaternion.premultiply(tmpQ);
-            tmpQ.setFromAxisAngle(tiaRig.headAxes.fwd, sim.headRoll); tiaRig.head.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.right, sim.headPitch * headShare); tiaRig.head.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.up, sim.headYaw * headShare); tiaRig.head.quaternion.premultiply(tmpQ);
+            tmpQ.setFromAxisAngle(tiaRig.headAxes.fwd, sim.headRoll * headShare); tiaRig.head.quaternion.premultiply(tmpQ);
             tiaRig.head.updateMatrixWorld(true);
 
             if (tiaRig.ponyRoot && tiaRig.ponyRelMat && tiaRig.ponyRoot.parent) {
@@ -2995,60 +3102,30 @@
         } else {
           renderer.render(scene, camera);
         }
+    const setGazeFn = function (gazeMode) {
+      state.gazeMode = gazeMode || 'auto';
+    };
+
+    const triggerHeadGestureFn = function (gestureType, durSec) {
+      if (!gestureType || gestureType === 'none') return;
+      state.pendingGesture = { type: gestureType, dur: durSec || 1.55 };
+    };
+
+    const setAudioBandsFn = function (bands) {
+      state.directBands = (bands && typeof bands === 'object') ? bands : null;
+      if (bands && typeof bands.rms === 'number' && Number.isFinite(bands.rms)) {
+        state.directVoiceLevel = Math.max(0, Math.min(1.5, bands.rms));
       }
+    };
 
-      rafId = requestAnimationFrame(tick);
-
-      apiRef.cleanup = function () {
-        window.removeEventListener('resize', onResize);
-        renderer.domElement.removeEventListener('contextmenu', onPreventSave, false);
-        renderer.domElement.removeEventListener('dragstart', onPreventSave, false);
-        renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
-        if (rafId) cancelAnimationFrame(rafId);
-        if (activeMixer) activeMixer.stopAllAction();
-        try { draco.dispose(); } catch (_) {}
-        if (composer && composer.dispose) try { composer.dispose(); } catch (_) {}
-        controls.dispose();
-        renderer.dispose();
-        if (renderer.domElement && renderer.domElement.parentNode) {
-          renderer.domElement.parentNode.removeChild(renderer.domElement);
-        }
-      };
-    }).catch(function (err) {
-      console.error('SkillLab 3D Engine failed to load Three.js:', err);
-      if (statusEl && statusEl.parentNode) {
-        statusEl.style.color = '#fda4af';
-        statusEl.textContent = 'ไม่สามารถแสดงฉาก 3 มิติได้ชั่วคราว: ' + (err && err.message ? err.message : String(err));
-      }
-      if (!disposed && typeof opts.onModelLoaded === 'function') opts.onModelLoaded(false);
-    });
-
-    const setAffectiveStateFn = function (cfg) {
-      if (!cfg || typeof cfg !== 'object') return;
-      if (cfg.emotion && EMOTIONS[cfg.emotion]) state.emotion = cfg.emotion;
-      state.secondaryEmotion = (cfg.secondaryEmotion && EMOTIONS[cfg.secondaryEmotion]) ? cfg.secondaryEmotion : null;
-      if (typeof cfg.intensity === 'number') state.intensity = Math.max(0.2, Math.min(1.15, cfg.intensity));
-      else state.intensity = 1.0;
-      if (typeof cfg.secondaryIntensity === 'number') state.secondaryIntensity = Math.max(0.0, Math.min(0.85, cfg.secondaryIntensity));
-      else state.secondaryIntensity = state.secondaryEmotion ? 0.38 : 0.0;
-      if (cfg.gazeMode) state.gazeMode = cfg.gazeMode;
-      if (Array.isArray(cfg.emotionBeats)) {
-        state.emotionBeats = cfg.emotionBeats.slice();
+    const setSpeakingFn = function (active) {
+      state.speaking = Boolean(active);
+      if (!state.speaking) {
         state.activeBeatIndex = -1;
+        state.directVoiceLevel = -1;
+        state.directViseme = null;
+        state.directBands = null;
       }
-      if (cfg.headGesture && cfg.headGesture !== 'none') {
-        state.pendingGesture = { type: cfg.headGesture, dur: cfg.gestureDur || 1.65 };
-      }
-    };
-
-    const setVoiceLevelFn = function (lvl) {
-      if (typeof lvl === 'number' && Number.isFinite(lvl)) {
-        state.directVoiceLevel = Math.max(0, Math.min(1.5, lvl));
-      }
-    };
-
-    const triggerPropFn = function (propKey) {
-      if (apiRef.lookAtProp) apiRef.lookAtProp(propKey);
     };
 
     return {
@@ -3065,34 +3142,49 @@
       },
       setAffect: setAffectiveStateFn,
       setAffectiveState: setAffectiveStateFn,
-      setGaze: function (gazeMode) {
-        state.gazeMode = gazeMode || 'auto';
-      },
+      setGaze: setGazeFn,
+      setGazeMode: setGazeFn,
       setEmotionBeats: function (beats) {
         state.emotionBeats = Array.isArray(beats) ? beats.slice() : [];
         state.activeBeatIndex = -1;
       },
-      triggerHeadGesture: function (gestureType, durSec) {
-        if (!gestureType || gestureType === 'none') return;
-        state.pendingGesture = { type: gestureType, dur: durSec || 1.55 };
-      },
+      triggerHeadGesture: triggerHeadGestureFn,
+      setHeadGesture: triggerHeadGestureFn,
       setThinking: function (active) { state.thinking = Boolean(active); },
       setListening: function (active) { state.listening = Boolean(active); },
       setVoiceLevelProvider: function (fn) { state.voiceLevelProvider = typeof fn === 'function' ? fn : null; },
       setVoiceLevel: setVoiceLevelFn,
       setLipSync: setVoiceLevelFn,
+      setLipSyncLevel: setVoiceLevelFn,
       updateVoiceEnergy: setVoiceLevelFn,
+      setAudioEnergy: setVoiceLevelFn,
+      setAudioBands: setAudioBandsFn,
       setViseme: function (visObj) {
         state.directViseme = (visObj && typeof visObj === 'object') ? visObj : null;
+        if (visObj && visObj.bands) state.directBands = visObj.bands;
         if (visObj && typeof visObj.rms === 'number') state.directVoiceLevel = visObj.rms;
       },
-      setSpeaking: function (active) {
-        state.speaking = Boolean(active);
-        if (!state.speaking) {
-          state.activeBeatIndex = -1;
-          state.directVoiceLevel = -1;
-          state.directViseme = null;
+      setSpeaking: setSpeakingFn,
+      setTalking: setSpeakingFn,
+      setActiveSpeaker: function (speakerId) {
+        state.motherSpeaking = (speakerId === 'mother');
+      },
+      setMotherSpeaking: function (active) {
+        state.motherSpeaking = Boolean(active);
+      },
+      setTrust: function (trustScore) {
+        if (typeof trustScore === 'number' && Number.isFinite(trustScore)) {
+          state.trust = Math.max(0, Math.min(100, trustScore));
         }
+      },
+      setCognitiveLoad: function (loadVal) {
+        if (typeof loadVal === 'number' && Number.isFinite(loadVal)) {
+          state.cognitiveLoad = Math.max(0, Math.min(1, loadVal));
+        }
+      },
+      triggerSob: function (durSec) {
+        state.sobPulseUntil = (typeof performance !== 'undefined' ? (performance.now() * 0.001) : 0) + (durSec || 1.4);
+        state.pendingGesture = { type: 'sigh_drop', dur: durSec || 1.4 };
       },
       triggerSpeech: function (text, durationMs, beats) {
         const toks = parseTextToVisemes(text);
@@ -3113,6 +3205,7 @@
           state.emotionBeats = beats.slice();
         }
         state.activeBeatIndex = -1;
+        state.motherSpeaking = false;
         state.speaking = true;
       },
       setCameraPreset: function (preset) {
@@ -3129,6 +3222,20 @@
       },
       getGpuProfile: function () {
         return state.gpuProfile || cachedGpuProfile;
+      },
+      getRigCapabilities: function () {
+        return {
+          version: ENGINE_VERSION,
+          boneCount: tiaRig.boneCount,
+          morphCount: tiaRig.morphCount,
+          hasSpine: Boolean(tiaRig.spine),
+          hasChest: Boolean(tiaRig.chest),
+          hasNeck: Boolean(tiaRig.neck),
+          hasShoulders: Boolean(tiaRig.shoulderL || tiaRig.shoulderR),
+          hasHead: Boolean(tiaRig.head),
+          hasPonytail: tiaRig.ponyChain.length > 0,
+          fingerBones: tiaRig.fingerChains.length
+        };
       },
       lookAtProp: triggerPropFn,
       triggerProp: triggerPropFn,
