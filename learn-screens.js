@@ -72,6 +72,73 @@
   var toastTimer = null;
   var booted = false;
 
+  // Live Study-Time Tracker (Counts continuously even when watching video in a new tab & across logout/re-login)
+  var STUDY_SESSION_KEY = 'rjcloud_live_study_tick_v1';
+  var REQUIRED_STUDY_SECONDS = Math.round(8 * 3600 * 0.80); // 80% of 8 hours = 6h 24m (23,040 sec)
+  var studyTickerId = null;
+  var studyLastTickTs = 0;
+  var studyUnsyncedSec = 0;
+
+  function formatStudyHms(totalSec) {
+    var sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+    var hh = Math.floor(sec / 3600);
+    var mm = Math.floor((sec % 3600) / 60);
+    var ss = sec % 60;
+    return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+  }
+
+  function flushLiveStudyElapsed(pushCloudNow) {
+    if (!state.user || state.screen !== 'classroom') return;
+    var now = Date.now();
+    var lastTs = studyLastTickTs;
+    try {
+      var savedTs = Number(localStorage.getItem(STUDY_SESSION_KEY) || 0);
+      if (savedTs > 0 && (!lastTs || savedTs < lastTs)) lastTs = savedTs;
+    } catch (_) {}
+
+    if (lastTs > 0 && now > lastTs) {
+      // Credit elapsed wall-clock time (including when learner opened video in a new tab/page, capped at 45 min per single away gap)
+      var deltaSec = Math.min(2700, Math.max(0, Math.floor((now - lastTs) / 1000)));
+      if (deltaSec > 0) {
+        state.user.studySeconds = Math.max(0, Number(state.user.studySeconds || 0)) + deltaSec;
+        studyUnsyncedSec += deltaSec;
+        var auth = getAuth();
+        var shouldPushCloud = Boolean(pushCloudNow || studyUnsyncedSec >= 30);
+        if (shouldPushCloud) studyUnsyncedSec = 0;
+        if (auth) auth.saveUserLocalAndCloud(state.user, shouldPushCloud);
+      }
+    }
+    studyLastTickTs = now;
+    try { localStorage.setItem(STUDY_SESSION_KEY, String(now)); } catch (_) {}
+
+    // Update live timer UI in place without interrupting video iframe playback
+    var clockEl = document.getElementById('liveStudyClockVal');
+    if (clockEl) clockEl.textContent = formatStudyHms(state.user.studySeconds || 0);
+    var pctEl = document.getElementById('liveStudyTimePct');
+    if (pctEl) {
+      var timePct = Math.min(100, Math.round(((state.user.studySeconds || 0) / REQUIRED_STUDY_SECONDS) * 100));
+      pctEl.textContent = timePct + '%';
+    }
+  }
+
+  function syncLiveStudyTimer() {
+    if (state.screen === 'classroom' && state.user) {
+      if (!studyLastTickTs) {
+        studyLastTickTs = Date.now();
+        try { localStorage.setItem(STUDY_SESSION_KEY, String(studyLastTickTs)); } catch (_) {}
+      }
+      if (!studyTickerId) {
+        studyTickerId = setInterval(function () {
+          if (state.screen !== 'classroom' || !state.user) return;
+          flushLiveStudyElapsed(false);
+        }, 1000);
+      }
+    } else {
+      if (studyTickerId) { clearInterval(studyTickerId); studyTickerId = null; }
+      studyLastTickTs = 0;
+    }
+  }
+
   // ==========================================================================
   // 1. UI HELPERS, THEME, LANGUAGE & COPYRIGHT MODAL
   // ==========================================================================
@@ -467,11 +534,34 @@
               '<h1 class="font-display text-xl sm:text-2xl font-semibold m-0 mt-0.5">' + esc(u.name || 'ผู้เรียนคลินิก') + '</h1>' +
             '</div>' +
             '<div class="flex flex-wrap gap-2">' +
-              '<button id="btnOpenAiMaster" type="button" class="neu-pill !min-h-[40px] text-xs font-semibold" style="color:var(--ocean-primary);">✦ ' + (isEn ? 'AI Master' : 'พี่เลี้ยง AI Master') + '</button>' +
+              '<button id="btnOpenAiMaster" type="button" class="neu-pill !min-h-[40px] text-xs font-semibold" style="color:var(--ocean-primary);">💧 ' + (isEn ? 'Nong Nam AI' : 'ผู้ช่วย AI น้องน้ำ') + '</button>' +
               '<a href="./aiskilllab.html?lang=' + state.lang + '" class="ivory-cta !min-h-[40px] !py-1.5 text-xs">🎭 ' + (isEn ? '3D AI Skill Lab' : 'เข้าห้องฝึก 3 มิติ คุณฌิชา') + '</a>' +
               '<button id="btnLogoutLearner" type="button" class="neu-pill !min-h-[40px] text-xs font-semibold" style="color:var(--rose);border-color:rgba(190,18,60,0.28);">🚪 ' + (isEn ? 'Sign Out' : 'ออกจากระบบ') + '</button>' +
             '</div>' +
           '</div>' +
+
+          // Live Study Hours Accumulator Bar (Reassures learners that time is always counted & saved to Cloud)
+          '<div class="study-section-box !p-3.5 flex flex-wrap items-center justify-between gap-2.5">' +
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-semibold flex flex-wrap items-center gap-1.5">' +
+                  '<span>⏱️ ' + (isEn ? 'Live Study Time Accumulated:' : 'เวลาเรียนสะสมสด:') + '</span>' +
+                  '<strong id="liveStudyClockVal" class="stat-num text-sm" style="color:var(--ocean-primary);">' + formatStudyHms(u.studySeconds || 0) + '</strong>' +
+                  '<span class="text-[11px] font-mono" style="color:var(--muted);">/ 06:24:00 (<span id="liveStudyTimePct">' + Math.min(100, Math.round(((u.studySeconds || 0) / REQUIRED_STUDY_SECONDS) * 100)) + '%</span>)</span>' +
+                '</div>' +
+                '<div class="text-[10.5px] leading-snug mt-0.5" style="color:var(--muted);">' +
+                  (isEn
+                    ? '✓ Auto-counts even when opening video in a new tab & syncs to Cloud (preserved across sign-out/re-login).'
+                    : '✓ นับเวลาต่อเนื่องอัตโนมัติแม้กดเปิดวิดีโอไปหน้า/แท็บใหม่ และบันทึกขึ้น Cloud เสมอ (ออกจากระบบเข้าใหม่เวลาไม่หายค่ะ)') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            (meta.isExempt
+              ? '<span class="neu-pill !min-h-[30px] !px-3 text-[11px] is-active">✓ ' + (isEn ? 'Onsite 100% Credit' : 'เทียบโอน Onsite 100%') + '</span>'
+              : '<span class="font-mono text-[10.5px] font-semibold px-2.5 py-1 rounded-full" style="background:var(--well);color:var(--ocean-teal);">● AUTO-SAVING CLOUD</span>') +
+          '</div>' +
+
           '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">' +
             steps.map(function (st) {
               return '<button type="button" data-step-go="' + st.act + '" class="neu-pill !min-h-[44px] text-[11.5px] justify-between px-3 ' + (st.done ? 'is-active' : '') + '" style="' + (st.locked ? 'opacity:0.65;' : '') + '">' +
@@ -501,8 +591,14 @@
             '</div>' +
 
             (embedUrl
-              ? '<div class="w-full aspect-video rounded-2xl overflow-hidden bg-slate-950">' +
-                  '<iframe src="' + esc(embedUrl) + '" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen title="Module Video"></iframe>' +
+              ? '<div class="space-y-2">' +
+                  '<div class="w-full aspect-video rounded-2xl overflow-hidden bg-slate-950">' +
+                    '<iframe src="' + esc(embedUrl) + '" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen title="Module Video"></iframe>' +
+                  '</div>' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px]" style="color:var(--muted);">' +
+                    '<span>⏱️ ' + (isEn ? 'Watching in a new tab keeps counting your study time automatically.' : 'หากกดขยายวิดีโอไปเปิดแท็บใหม่ ระบบยังคงนับเวลาเรียนสะสมให้ต่อเนื่องค่ะ') + '</span>' +
+                    '<a id="btnPopoutVideoSafe" href="' + esc(embedUrl) + '" target="_blank" rel="noopener noreferrer" class="font-semibold underline" style="color:var(--ocean-primary);">↗ ' + (isEn ? 'Open Video Fullscreen' : 'เปิดวิดีโอเต็มจอแท็บใหม่') + '</a>' +
+                  '</div>' +
                 '</div>'
               : '') +
 
@@ -870,6 +966,7 @@
     else if (state.screen === 'certificate') root.innerHTML = renderCertificateScreen();
 
     bindEvents(root);
+    syncLiveStudyTimer();
     if (audioEngine) audioEngine.syncHeaderVoiceUi();
 
     if (state.screen === 'certificate') {
@@ -1004,16 +1101,16 @@
         var cleanLic = isIntl ? auth.deriveIntlIdFromEmail(f.email) : (String(f.license || '').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || ('RJ-' + Date.now().toString(36).slice(-5).toUpperCase()));
         var u = {
           id: cleanLic, license: cleanLic, name: String(f.name || '').trim() || 'ผู้เรียนคลินิก',
-          professionGroup: f.professionGroup || 'พยาบาล', cneuEligible: (f.professionGroup || 'พยาบาล') === 'พยาบาล',
-          hospital: String(f.hospital || '').trim() || 'โรงพยาบาลราชวิถี',
-          workArea: f.workAreaSelect === 'อื่นๆ (ระบุเอง)' ? (f.workAreaCustom.trim() || 'บุคลากรคลินิก') : f.workAreaSelect,
-          phone: String(f.phone || '').trim(), email: String(f.email || '').trim().toLowerCase(),
-          completedLessons: [], pretest: '-', posttest: '-', status: 'กำลังเรียน', createdAt: new Date().toISOString()
-        };
-        state.user = u; auth.saveUserLocalAndCloud(u, true); syncCloudNow();
-        state.screen = 'pretest'; state.examAnswers = {};
-        showToast(isEn ? ('Welcome, ' + u.name) : ('ยินดีต้อนรับค่ะ ' + u.name));
-        renderApp();
+      var logoutFn = function () {
+        flushLiveStudyElapsed(true);
+        if (studyTickerId) { clearInterval(studyTickerId); studyTickerId = null; }
+        stopVoices(); clearInterval(otpResendTimer); state.user = null; state.loginInput = ''; state.otpSent = false; auth.clearSavedUser(); state.screen = 'welcome'; showToast(isEn ? 'Signed out. Your study hours are safely saved in the Cloud.' : 'ออกจากระบบแล้วค่ะ เวลาเรียนสะสมของท่านถูกบันทึกไว้บน Cloud เรียบร้อย'); renderApp();
+      };
+      var bL = root.querySelector('#btnLogoutLearner'); if (bL) bL.addEventListener('click', logoutFn);
+      var bPop = root.querySelector('#btnPopoutVideoSafe');
+      if (bPop) bPop.addEventListener('click', function () {
+        flushLiveStudyElapsed(true);
+        showToast(isEn ? '⏱️ Opening video in new tab — study timer continues automatically!' : '⏱️ เปิดวิดีโอแท็บใหม่แล้วค่ะ ระบบยังคงนับเวลาเรียนสะสมให้ต่อเนื่องเมื่อกลับมาหน้านี้');
       });
       return;
     }
@@ -1202,6 +1299,19 @@
         syncCloudNow();
       }
     } catch (_) {}
+
+    // Persist & credit live study hours reliably when learner switches to video tab or returns
+    document.addEventListener('visibilitychange', function () {
+      if (state.screen !== 'classroom' || !state.user) return;
+      if (document.hidden) flushLiveStudyElapsed(true);
+      else flushLiveStudyElapsed(false);
+    });
+    global.addEventListener('focus', function () {
+      if (state.screen === 'classroom' && state.user) flushLiveStudyElapsed(false);
+    });
+    global.addEventListener('pagehide', function () {
+      if (state.screen === 'classroom' && state.user) flushLiveStudyElapsed(true);
+    });
 
     global.addEventListener('rjcloud:mentor-navigate', function (ev) {
       var d = (ev && ev.detail) || {};
