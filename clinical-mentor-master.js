@@ -196,6 +196,322 @@
   ];
 
   // ==========================================================================
+  // 2. CORE RUNTIME STATE & 24-NODE FLUID WATER PHYSICS BUFFERS
+  // ==========================================================================
+  var nodes = [];
+  for (var nIdx = 0; nIdx < NODE_COUNT; nIdx++) {
+    nodes.push({ rOff: 0, rVel: 0 });
+  }
+
+  var internalBubbles = [];
+  for (var bIdx = 0; bIdx < 8; bIdx++) {
+    internalBubbles.push({
+      ox: (Math.random() - 0.5) * 1.1,
+      oy: (Math.random() - 0.5) * 1.1,
+      r: 1.3 + Math.random() * 2.3,
+      spd: 0.24 + Math.random() * 0.34,
+      wob: Math.random() * Math.PI * 2
+    });
+  }
+
+  var sparkles = [];
+  for (var sIdx = 0; sIdx < 6; sIdx++) {
+    sparkles.push({
+      angle: (sIdx / 6) * Math.PI * 2,
+      dist: 0.34 + (sIdx % 3) * 0.045,
+      size: 3.6 + (sIdx % 3) * 1.8,
+      speed: (0.42 + sIdx * 0.08) * (sIdx % 2 === 0 ? 1 : -1),
+      phase: sIdx * 1.1
+    });
+  }
+
+  var waterBeads = [];
+  var floorRipples = [];
+  var dripPhase = 0;
+
+  var state = {
+    lang: 'th',
+    open: false,
+    tab: 'guide',
+    guideStepView: 1,
+    posX: 10,
+    posY: 500,
+    mood: 'happy',
+    aiOverrideMood: null,
+    nextAutoMoodAt: 5.5,
+    squish: 0,
+    squishVel: 0,
+    hopY: 0,
+    hopVel: 0,
+    meltAmount: 0,
+    spinAngle: 0,
+    spinVel: 0,
+    blush: 0,
+    mitosisActive: false,
+    mitosisPhase: 0,
+    mitosisProgress: 0,
+    dragging: false,
+    dragMoved: 0,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+    moveVelX: 0,
+    moveVelY: 0,
+    hovering: false,
+    lastPetX: 0,
+    petScore: 0,
+    lastTapTs: 0,
+    lookX: 0,
+    lookY: 0,
+    targetLookX: 0,
+    targetLookY: 0,
+    blinkTimer: 0,
+    blinking: false,
+    sleepBubblePhase: 0,
+    busy: false,
+    speaking: false,
+    listening: false,
+    history: [],
+    anatomyCtx: null,
+    skillLabCtx: null,
+    calcSex: 'male',
+    calcHeight: 168,
+    calcUrine: 120,
+    calcNa: 142,
+    bdChecks: {},
+    citStartTs: 0,
+    citRunning: false,
+    sbar: {
+      ageSex: 'ชาย 32 ปี',
+      abo: 'O Rh+',
+      dx: 'Severe TBI / Suspected Brain Death',
+      gcs: 'GCS E1V1M1 (ใส่ท่อช่วยหายใจ)',
+      vitals: 'BP 110/68, MAP 82, HR 86, Temp 36.8°C',
+      labs: 'Cr 0.9, Na 143, UO 90 mL/hr'
+    }
+  };
+
+  var whisperTimer = null;
+  var toastTimer = null;
+  var citInterval = null;
+  var voiceAudio = null;
+  var voiceToken = 0;
+  var speechRec = null;
+  var sfxCtx = null;
+
+  try { voiceAudio = new Audio(); voiceAudio.playsInline = true; } catch (_) {}
+
+  // ==========================================================================
+  // 3. ENVIRONMENT, LANGUAGE, CLIPBOARD & TACTILE WATER SOUND HELPERS
+  // ==========================================================================
+  function detectLang() {
+    try {
+      var docLang = String(document.documentElement.getAttribute('lang') || '').toLowerCase();
+      if (docLang === 'en' || docLang === 'th') return docLang;
+      var saved = String(localStorage.getItem('rjcloud_lang_v2') || 'th').toLowerCase();
+      return saved === 'en' ? 'en' : 'th';
+    } catch (_) {
+      return 'th';
+    }
+  }
+
+  function isDarkTheme() {
+    try { return document.documentElement.getAttribute('data-theme') === 'dark'; } catch (_) { return false; }
+  }
+
+  function getWorkerUrl() {
+    return (global.RJCLOUD_CONFIG && global.RJCLOUD_CONFIG.gatewayUrl) || DEFAULT_WORKER_URL;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function copyTextSafe(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = String(text || '');
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) { return false; }
+  }
+
+  function getSfxCtx() {
+    var AC = global.AudioContext || global.webkitAudioContext;
+    if (!AC) return null;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(function () {});
+    return sfxCtx;
+  }
+
+  function playWaterBloop(pitch) {
+    try {
+      var ctx = getSfxCtx(); if (!ctx) return;
+      var t0 = ctx.currentTime + 0.004, m = Number(pitch) || 1.0;
+      var osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320 * m, t0);
+      osc.frequency.exponentialRampToValueAtTime(820 * m, t0 + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(540 * m, t0 + 0.14);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.032, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + 0.16);
+    } catch (_) {}
+  }
+
+  function playVortexSfx() {
+    try {
+      var ctx = getSfxCtx(); if (!ctx) return;
+      var t0 = ctx.currentTime + 0.004;
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (hz, idx) {
+        var osc = ctx.createOscillator(), g = ctx.createGain(), st = t0 + idx * 0.045;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(hz, st);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.022, st + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.16);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(st); osc.stop(st + 0.18);
+      });
+    } catch (_) {}
+  }
+
+  function playSageChimeSfx() {
+    try {
+      var ctx = getSfxCtx(); if (!ctx) return;
+      var t0 = ctx.currentTime + 0.005;
+      [880, 1318.5].forEach(function (hz, idx) {
+        var osc = ctx.createOscillator(), g = ctx.createGain(), st = t0 + idx * 0.055;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(hz, st);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.018, st + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.30);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(st); osc.stop(st + 0.32);
+      });
+    } catch (_) {}
+  }
+
+  // ==========================================================================
+  // 4. LEARNER 10-STEP SNAPSHOT & ECOSYSTEM NAVIGATION
+  // ==========================================================================
+  function getLearnerSnapshot() {
+    var u = null;
+    try {
+      var raw = localStorage.getItem('rjcloud_user_v2') || localStorage.getItem('rjcloud_organ_state_v2027');
+      if (raw) {
+        var p = JSON.parse(raw);
+        u = (p && p.user) ? p.user : p;
+      }
+    } catch (_) {}
+
+    if (!u || (!u.license && !u.id && !u.name)) {
+      return { signedIn: false, license: '', studyPct: 0, currentStep: 1 };
+    }
+
+    var doneArr = Array.isArray(u.completedLessons) ? u.completedLessons : [];
+    var isExempt = Boolean(u.studyHoursExempt || u.isExemptHours || u.userType === 'เทียบโอน');
+    var studyPct = isExempt ? 100 : Math.min(100, Math.max(Number(u.progress || 0), Math.round((doneArr.length / 20) * 100)));
+    var preDone = Boolean(u.pretest && u.pretest !== '-');
+    var labDone = Boolean(u.skillLabPassed);
+    var postDone = Boolean(u.passed || u.status === 'ผ่าน' || Number(u.posttestPercent || 0) >= 80);
+    var csatDone = Boolean(Number(u.satisfactionScore || 0) >= 1);
+    var certDone = Boolean(u.certificateClaimed || u.certificateCode);
+
+    var curStep = 3;
+    if (certDone) curStep = 10;
+    else if (postDone && csatDone) curStep = 10;
+    else if (postDone) curStep = 9;
+    else if (preDone && studyPct >= 80 && labDone) curStep = 8;
+    else if (preDone && studyPct >= 80) curStep = 7;
+    else if (preDone) curStep = 5;
+
+    return {
+      signedIn: true,
+      license: String(u.license || u.id || ''),
+      studyPct: studyPct,
+      currentStep: curStep
+    };
+  }
+
+  function executeGuideNavigation(navAction) {
+    if (navAction === 'tab_mentor') {
+      state.tab = 'mentor';
+      renderLiquidChat();
+      return;
+    }
+    if (navAction === 'skilllab') {
+      if (String(global.location.pathname || '').indexOf('aiskilllab') === -1) {
+        global.location.href = './aiskilllab.html?lang=' + state.lang;
+      } else {
+        close();
+      }
+      return;
+    }
+    if (navAction === 'pretest' || navAction === 'posttest' || navAction === 'certificate') {
+      global.dispatchEvent(new CustomEvent('rjcloud:mentor-navigate', { detail: { action: navAction } }));
+      if (String(global.location.pathname || '').indexOf('aiskilllab') !== -1 ||
+          String(global.location.pathname || '').indexOf('verify') !== -1 ||
+          String(global.location.pathname || '').indexOf('onsite') !== -1) {
+        global.location.href = './index.html?return=' + (navAction === 'certificate' ? 'certificate' : (navAction === 'posttest' ? 'posttest' : 'classroom')) + '&lang=' + state.lang;
+      }
+      return;
+    }
+    if (navAction === 'lesson1') {
+      global.dispatchEvent(new CustomEvent('rjcloud:mentor-navigate', { detail: { action: 'lesson', lessonId: 1 } }));
+      return;
+    }
+    if (navAction === 'classroom' || navAction === 'home') {
+      global.dispatchEvent(new CustomEvent('rjcloud:mentor-navigate', { detail: { action: 'lesson', lessonId: 1 } }));
+      if (String(global.location.pathname || '').indexOf('index.html') === -1 && global.location.pathname !== '/') {
+        global.location.href = './index.html?return=classroom&lang=' + state.lang;
+      }
+    }
+  }
+
+  // ==========================================================================
+  // 5. LEGACY BLUE MENTOR WIDGET SUPPRESSOR (ZERO DUPLICATE ON MOBILE/DESKTOP)
+  // ==========================================================================
+  function suppressLegacyMentorWidgets() {
+    try {
+      var legacySelectors = [
+        '#rjAiMasterOrb',
+        '#rjGuideFab', '#rjGuideWidget', '#rjGuidePanel', '#rjGuideDock',
+        '#rjMentorGuideFab', '#rjMentorGuideBtn', '#rjLearnerGuideFab',
+        '.rj-guide-fab', '.rj-guide-panel', '.rj-legacy-mentor',
+        '[data-rj-legacy-guide="true"]'
+      ];
+      legacySelectors.forEach(function (sel) {
+        document.querySelectorAll(sel).forEach(function (el) {
+          if (el && el.id !== 'rjmFab' && !el.closest('#rjmLiquidChat')) {
+            el.style.setProperty('display', 'none', 'important');
+          }
+        });
+      });
+
+      // Catch legacy floating blue pill rendered by learning-core.js via visible text
+      document.querySelectorAll('body > button, body > div > button, body > div').forEach(function (el) {
+        if (!el || el.id === 'rjmFab' || el.id === 'rjmWhisper' || el.id === 'rjmLiquidChat' || el.id === 'rjmEdgeAura' || el.id === 'rjmMiniToast' || el.id === 'appRoot') return;
+        if (el.closest && (el.closest('#appRoot') || el.closest('#rjmLiquidChat'))) return;
+        var txt = String(el.textContent || '').trim();
+        if (txt.length > 0 && txt.length < 48 && /(พี่เลี้ยง\s*&\s*ถาม\s*AI|พี่เลี้ยงนำทาง\s*&\s*ถาม\s*AI)/i.test(txt)) {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+    } catch (_) {}
+  }
+
+  // ==========================================================================
   // 6. TRUE FRAMELESS LIQUID-MIST & AMBIENT MIC CSS (ZERO HARD BORDERS)
   // ==========================================================================
   function injectStyles() {
