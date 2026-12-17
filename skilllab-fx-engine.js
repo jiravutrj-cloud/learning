@@ -29,7 +29,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.285';
+  const ENGINE_VERSION = '2027.287';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -115,20 +115,20 @@
 
   const VRC_VISEMES = [
     { id: 'vrc.v_sil', arkit: {} },
-    { id: 'vrc.v_pp',  arkit: { mouthClose: 0.42, mouthPressLeft: 0.30, mouthPressRight: 0.30 } },
-    { id: 'vrc.v_ff',  arkit: { mouthRollLower: 0.25, mouthUpperUpLeft: 0.14, mouthUpperUpRight: 0.14 } },
-    { id: 'vrc.v_th',  arkit: { jawOpen: 0.12, tongueOut: 0.14 } },
-    { id: 'vrc.v_dd',  arkit: { jawOpen: 0.15 } },
-    { id: 'vrc.v_kk',  arkit: { jawOpen: 0.18 } },
-    { id: 'vrc.v_ch',  arkit: { mouthFunnel: 0.26, jawOpen: 0.12 } },
-    { id: 'vrc.v_ss',  arkit: { mouthStretchLeft: 0.20, mouthStretchRight: 0.20, jawOpen: 0.08 } },
-    { id: 'vrc.v_nn',  arkit: { jawOpen: 0.12 } },
-    { id: 'vrc.v_rr',  arkit: { mouthFunnel: 0.22, jawOpen: 0.14 } },
-    { id: 'vrc.v_aa',  arkit: { jawOpen: 0.40 } },
-    { id: 'vrc.v_ee',  arkit: { mouthStretchLeft: 0.26, mouthStretchRight: 0.26, jawOpen: 0.14 } },
-    { id: 'vrc.v_ih',  arkit: { jawOpen: 0.14, mouthStretchLeft: 0.12, mouthStretchRight: 0.12 } },
-    { id: 'vrc.v_oh',  arkit: { mouthFunnel: 0.46, jawOpen: 0.28 } },
-    { id: 'vrc.v_ou',  arkit: { mouthPucker: 0.62, mouthFunnel: 0.24, jawOpen: 0.12 } }
+    { id: 'vrc.v_pp',  arkit: { mouthClose: 0.46, mouthPressLeft: 0.30, mouthPressRight: 0.30 } },
+    { id: 'vrc.v_ff',  arkit: { mouthRollLower: 0.22, mouthUpperUpLeft: 0.10, mouthUpperUpRight: 0.10 } },
+    { id: 'vrc.v_th',  arkit: { jawOpen: 0.05 } },
+    { id: 'vrc.v_dd',  arkit: { jawOpen: 0.06 } },
+    { id: 'vrc.v_kk',  arkit: { jawOpen: 0.08 } },
+    { id: 'vrc.v_ch',  arkit: { mouthFunnel: 0.18, jawOpen: 0.05 } },
+    { id: 'vrc.v_ss',  arkit: { mouthStretchLeft: 0.15, mouthStretchRight: 0.15, jawOpen: 0.04 } },
+    { id: 'vrc.v_nn',  arkit: { jawOpen: 0.05 } },
+    { id: 'vrc.v_rr',  arkit: { mouthFunnel: 0.16, jawOpen: 0.06 } },
+    { id: 'vrc.v_aa',  arkit: { jawOpen: 0.11 } },
+    { id: 'vrc.v_ee',  arkit: { mouthStretchLeft: 0.18, mouthStretchRight: 0.18, jawOpen: 0.06 } },
+    { id: 'vrc.v_ih',  arkit: { jawOpen: 0.06, mouthStretchLeft: 0.10, mouthStretchRight: 0.10 } },
+    { id: 'vrc.v_oh',  arkit: { mouthFunnel: 0.24, jawOpen: 0.09 } },
+    { id: 'vrc.v_ou',  arkit: { mouthPucker: 0.32, mouthFunnel: 0.16, jawOpen: 0.05 } }
   ];
   const VISEME_MAP = {};
   for (let vi = 0; vi < VRC_VISEMES.length; vi++) VISEME_MAP[VRC_VISEMES[vi].id] = VRC_VISEMES[vi];
@@ -2797,7 +2797,7 @@
           if (eyeY > 0.02) { target.eyeLookUpLeft = Math.min(0.75, eyeY * 0.80); target.eyeLookUpRight = Math.min(0.75, eyeY * 0.80); }
           else if (eyeY < -0.02) { target.eyeLookDownLeft = Math.min(0.75, -eyeY * 0.82); target.eyeLookDownRight = Math.min(0.75, -eyeY * 0.82); }
 
-          // 3.7 LEVEL 4 LIP-SYNC: 4-Band Spectral FFT + Thai 15-Viseme + Bilabial Lock + Emotional Co-Articulation
+          // 3.7 LEVEL 4 LIP-SYNC: 4-Band Spectral FFT + Thai 15-Viseme + Bilabial Lock + Soft Aperture Limiter
           let speakEnergy = 0;
           let liveRms = -1;
           let isBilabialClose = false;
@@ -2816,7 +2816,7 @@
           }
 
           if (state.speaking && !state.motherSpeaking && liveRms >= 0) {
-            const rmsAlpha = liveRms > sim.smoothRms ? (1 - Math.exp(-dt * 26.0)) : (1 - Math.exp(-dt * 15.0));
+            const rmsAlpha = liveRms > sim.smoothRms ? (1 - Math.exp(-dt * 22.0)) : (1 - Math.exp(-dt * 14.0));
             sim.smoothRms += (liveRms - sim.smoothRms) * rmsAlpha;
           } else {
             sim.smoothRms *= Math.exp(-dt * 18.0);
@@ -2828,7 +2828,7 @@
             : null;
           ['low', 'mid', 'high', 'sibilant'].forEach(function (bk) {
             const goalB = (rawBands && typeof rawBands[bk] === 'number') ? THREE.MathUtils.clamp(rawBands[bk], 0, 1) : 0;
-            const ba = goalB > sim.smoothBands[bk] ? (1 - Math.exp(-dt * 26.0)) : (1 - Math.exp(-dt * 14.0));
+            const ba = goalB > sim.smoothBands[bk] ? (1 - Math.exp(-dt * 22.0)) : (1 - Math.exp(-dt * 14.0));
             sim.smoothBands[bk] += (goalB - sim.smoothBands[bk]) * ba;
           });
           const hasLiveBands = Boolean(rawBands && (sim.smoothBands.low + sim.smoothBands.mid + sim.smoothBands.high + sim.smoothBands.sibilant) > 0.04);
@@ -2836,83 +2836,85 @@
           if (state.speaking && !state.motherSpeaking) {
             const el = performance.now() - state.playStartMs;
             const useHybridRms = liveRms >= 0;
-            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.015) / 0.24, 0.0, 1.0) : 1.0;
-            // Level 4 Emotional Co-Articulation: grief/shock slightly softens mouth aperture
-            const emoJawScale = (griefPower > 0.45) ? 0.84 : (state.emotion === 'ANGRY' ? 1.08 : 1.0);
+            const rmsGate = useHybridRms ? THREE.MathUtils.clamp((sim.smoothRms - 0.018) / 0.28, 0.0, 1.0) : 1.0;
+            // Level 4 Emotional Co-Articulation: gentle restrained mouth opening for natural grieving speech
+            const emoJawScale = (griefPower > 0.45) ? 0.86 : (state.emotion === 'ANGRY' ? 1.04 : 0.94);
 
             if (state.timeline.length > 0 && el < state.totalDurMs) {
               const cur = state.timeline.find(function (tk) { return el >= tk.start && el < tk.end; });
               if (cur && cur.viseme !== 'vrc.v_sil') {
                 const p = (el - cur.start) / Math.max(1, cur.dur);
                 const env = Math.sin(Math.min(1, p) * Math.PI);
-                const shapedEnv = 0.24 + 0.76 * Math.pow(Math.max(0, env), 0.72);
-                const modFactor = useHybridRms ? Math.max(0.18, rmsGate) : 0.86;
-                const w = cur.weight * shapedEnv * modFactor * 0.82;
+                const shapedEnv = 0.20 + 0.80 * Math.pow(Math.max(0, env), 0.78);
+                const modFactor = useHybridRms ? Math.max(0.16, rmsGate) : 0.78;
+                const w = cur.weight * shapedEnv * modFactor * 0.48;
 
-                // Bilabial Closure Lock (บ ป ผ ฝ พ ฟ ภ ม / b p m): lips must physically close!
+                // Bilabial Closure Lock (บ ป ผ ฝ พ ฟ ภ ม / b p m): lips close cleanly without jaw drop
                 if (cur.viseme === 'vrc.v_pp') {
                   isBilabialClose = true;
-                  target['vrc.v_pp'] = Math.max(target['vrc.v_pp'] || 0, Math.min(0.86, w * 1.08));
-                  target.mouthClose = Math.max(target.mouthClose || 0, Math.min(0.58, w * 0.65));
-                  target.mouthPressLeft = Math.max(target.mouthPressLeft || 0, Math.min(0.36, w * 0.40));
-                  target.mouthPressRight = Math.max(target.mouthPressRight || 0, Math.min(0.36, w * 0.40));
-                  target.jawOpen = Math.min(target.jawOpen || 0, 0.03);
-                } else if (w > 0.025) {
-                  target[cur.viseme] = Math.max(target[cur.viseme] || 0, Math.min(0.80, w));
+                  target['vrc.v_pp'] = Math.max(target['vrc.v_pp'] || 0, Math.min(0.68, w * 1.45));
+                  target.mouthClose = Math.max(target.mouthClose || 0, Math.min(0.54, w * 1.15));
+                  target.mouthPressLeft = Math.max(target.mouthPressLeft || 0, Math.min(0.32, w * 0.65));
+                  target.mouthPressRight = Math.max(target.mouthPressRight || 0, Math.min(0.32, w * 0.65));
+                  target.jawOpen = 0.0;
+                } else if (w > 0.02) {
+                  // Gentle per-viseme cap so wide vowels (aa/oh) never stretch unnaturally
+                  const vCap = (cur.viseme === 'vrc.v_aa' || cur.viseme === 'vrc.v_oh') ? (0.38 * emoJawScale) : 0.44;
+                  target[cur.viseme] = Math.max(target[cur.viseme] || 0, Math.min(vCap, w));
                   const meta = VISEME_MAP[cur.viseme];
                   if (meta && meta.arkit) {
                     Object.entries(meta.arkit).forEach(function (kv) {
                       if (kv[0] === 'tongueOut') return;
-                      const cap = kv[0] === 'jawOpen' ? (0.34 * emoJawScale) : 0.44;
-                      target[kv[0]] = Math.max(target[kv[0]] || 0, Math.min(cap, kv[1] * w * 0.84));
+                      const cap = kv[0] === 'jawOpen' ? (0.12 * emoJawScale) : 0.26;
+                      target[kv[0]] = Math.max(target[kv[0]] || 0, Math.min(cap, kv[1] * w * 0.90));
                     });
                   }
                 }
-                speakEnergy = w;
-              } else if (useHybridRms && rmsGate > 0.10) {
-                target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, rmsGate * 0.36);
-                target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.22 * emoJawScale);
-                speakEnergy = rmsGate * 0.52;
+                speakEnergy = Math.min(1.0, w * 1.55);
+              } else if (useHybridRms && rmsGate > 0.12) {
+                target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, rmsGate * 0.24 * emoJawScale);
+                target.jawOpen = Math.max(target.jawOpen || 0, rmsGate * 0.08 * emoJawScale);
+                speakEnergy = rmsGate * 0.45;
               }
             } else if (hasLiveBands && !isBilabialClose) {
-              // Pure Real-Time 4-Band FFT Formant Viseme Synthesis (when no timeline text provided)
+              // Pure Real-Time 4-Band FFT Formant Viseme Synthesis (restrained natural range)
               const bL = sim.smoothBands.low;
               const bM = sim.smoothBands.mid;
               const bH = sim.smoothBands.high;
               const bS = sim.smoothBands.sibilant;
-              target['vrc.v_ou'] = Math.max(target['vrc.v_ou'] || 0, bL * 0.52);
-              target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, bL * 0.44);
-              target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, bM * 0.66);
-              target['vrc.v_ee'] = Math.max(target['vrc.v_ee'] || 0, bH * 0.54);
-              target['vrc.v_ss'] = Math.max(target['vrc.v_ss'] || 0, bS * 0.48);
-              target.mouthFunnel = Math.max(target.mouthFunnel || 0, bL * 0.34);
-              target.mouthPucker = Math.max(target.mouthPucker || 0, bL * 0.30);
-              target.mouthStretchLeft = Math.max(target.mouthStretchLeft || 0, bH * 0.26);
-              target.mouthStretchRight = Math.max(target.mouthStretchRight || 0, bH * 0.26);
-              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.35 * emoJawScale, (bM * 0.34 + bL * 0.14 + bH * 0.10)));
-              speakEnergy = Math.min(1.0, (bM * 0.6 + bL * 0.3 + bH * 0.3));
+              target['vrc.v_ou'] = Math.max(target['vrc.v_ou'] || 0, bL * 0.34);
+              target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, bL * 0.28);
+              target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, bM * 0.36 * emoJawScale);
+              target['vrc.v_ee'] = Math.max(target['vrc.v_ee'] || 0, bH * 0.32);
+              target['vrc.v_ss'] = Math.max(target['vrc.v_ss'] || 0, bS * 0.30);
+              target.mouthFunnel = Math.max(target.mouthFunnel || 0, bL * 0.20);
+              target.mouthPucker = Math.max(target.mouthPucker || 0, bL * 0.20);
+              target.mouthStretchLeft = Math.max(target.mouthStretchLeft || 0, bH * 0.18);
+              target.mouthStretchRight = Math.max(target.mouthStretchRight || 0, bH * 0.18);
+              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.14 * emoJawScale, (bM * 0.14 + bL * 0.06)));
+              speakEnergy = Math.min(1.0, (bM * 0.55 + bL * 0.25 + bH * 0.25));
             } else if (!useHybridRms || rmsGate > 0.08) {
-              const amp = useHybridRms ? rmsGate : 0.65;
+              const amp = useHybridRms ? rmsGate : 0.60;
               const vowelCycle = Math.sin(t * 7.2);
-              const openAmt = amp * (0.48 + 0.28 * Math.max(0, Math.sin(t * 10.2)));
-              if (vowelCycle >= 0) target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, openAmt * 0.62);
-              else target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, openAmt * 0.52);
-              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.32 * emoJawScale, openAmt * 0.34));
-              speakEnergy = openAmt * 0.72;
+              const openAmt = amp * (0.34 + 0.18 * Math.max(0, Math.sin(t * 10.2)));
+              if (vowelCycle >= 0) target['vrc.v_aa'] = Math.max(target['vrc.v_aa'] || 0, openAmt * 0.58 * emoJawScale);
+              else target['vrc.v_oh'] = Math.max(target['vrc.v_oh'] || 0, openAmt * 0.50 * emoJawScale);
+              target.jawOpen = Math.max(target.jawOpen || 0, Math.min(0.12 * emoJawScale, openAmt * 0.16));
+              speakEnergy = openAmt * 0.85;
             }
 
-            // Hybrid Enrichment: layer subtle live FFT formants onto Thai phoneme timeline (unless bilabial closed)
+            // Hybrid Enrichment: subtle lip-shaping from live FFT (never pushes jaw wide open)
             if (hasLiveBands && !isBilabialClose && state.timeline.length > 0) {
-              target.mouthFunnel = Math.min(0.52, (target.mouthFunnel || 0) + sim.smoothBands.low * 0.18);
-              target.mouthStretchLeft = Math.min(0.42, (target.mouthStretchLeft || 0) + sim.smoothBands.high * 0.14);
-              target.mouthStretchRight = Math.min(0.42, (target.mouthStretchRight || 0) + sim.smoothBands.high * 0.14);
-              target.jawOpen = Math.min(0.36 * emoJawScale, (target.jawOpen || 0) + sim.smoothBands.mid * 0.10);
+              target.mouthFunnel = Math.min(0.28, (target.mouthFunnel || 0) + sim.smoothBands.low * 0.10);
+              target.mouthStretchLeft = Math.min(0.24, (target.mouthStretchLeft || 0) + sim.smoothBands.high * 0.09);
+              target.mouthStretchRight = Math.min(0.24, (target.mouthStretchRight || 0) + sim.smoothBands.high * 0.09);
+              target.jawOpen = Math.min(0.14 * emoJawScale, (target.jawOpen || 0) + sim.smoothBands.mid * 0.04);
             }
 
             // Level 4 Emotional Co-Articulation Guard: blend speech cleanly with active emotion
             if (speakEnergy > 0.04) {
               const preserveWarmSmile = (state.emotion === 'PEACEFUL' || state.emotion === 'CALM');
-              const duck = 1.0 - Math.min(0.68, speakEnergy * 0.86);
+              const duck = 1.0 - Math.min(0.76, speakEnergy * 0.90);
               const conflictKeys = [
                 'mouthFrownLeft', 'mouthFrownRight', 'mouthShrugLower', 'mouthShrugUpper',
                 'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight',
@@ -2923,25 +2925,42 @@
                 if (isBilabialClose && (ck === 'mouthPressLeft' || ck === 'mouthPressRight')) continue;
                 if (target[ck] !== undefined) target[ck] *= duck;
               }
+              // Strictly prevent lower lip drop from exaggerating open-mouth look during speech
+              if (target.mouthLowerDownLeft !== undefined) target.mouthLowerDownLeft = Math.min(0.035, target.mouthLowerDownLeft);
+              if (target.mouthLowerDownRight !== undefined) target.mouthLowerDownRight = Math.min(0.035, target.mouthLowerDownRight);
+
               if (preserveWarmSmile) {
                 target.mouthSmileLeft = Math.max(target.mouthSmileLeft || 0, 0.14);
                 target.mouthSmileRight = Math.max(target.mouthSmileRight || 0, 0.12);
               }
               if (griefPower > 0.35 && !isBilabialClose) {
-                // Subtle tearful lip-corner sadness & chin quiver while speaking in grief
-                const lipTremor = Math.abs(Math.sin(t * 21.0)) * 0.045 * Math.min(1, griefPower);
-                target.mouthFrownLeft = Math.max(target.mouthFrownLeft || 0, 0.16 * griefPower);
-                target.mouthFrownRight = Math.max(target.mouthFrownRight || 0, 0.14 * griefPower);
-                target.mouthShrugLower = Math.min(0.45, (target.mouthShrugLower || 0) + lipTremor);
+                const lipTremor = Math.abs(Math.sin(t * 21.0)) * 0.035 * Math.min(1, griefPower);
+                target.mouthFrownLeft = Math.max(target.mouthFrownLeft || 0, 0.14 * griefPower);
+                target.mouthFrownRight = Math.max(target.mouthFrownRight || 0, 0.12 * griefPower);
+                target.mouthShrugLower = Math.min(0.32, (target.mouthShrugLower || 0) + lipTremor);
               }
             }
 
+            // HARD COMBINED MOUTH APERTURE LIMITER (Prevents vrc.v_* + jawOpen from stacking too wide!)
+            const openKeys = ['vrc.v_aa', 'vrc.v_oh', 'vrc.v_ou', 'vrc.v_ee', 'vrc.v_ih', 'vrc.v_kk', 'vrc.v_dd', 'vrc.v_nn', 'vrc.v_rr', 'vrc.v_ch', 'vrc.v_th'];
+            let combinedOpen = (target.jawOpen || 0) * 1.25;
+            for (let oi = 0; oi < openKeys.length; oi++) {
+              combinedOpen += (target[openKeys[oi]] || 0);
+            }
+            const MAX_NATURAL_OPEN = 0.42;
+            if (combinedOpen > MAX_NATURAL_OPEN) {
+              const shrink = MAX_NATURAL_OPEN / combinedOpen;
+              if (target.jawOpen !== undefined) target.jawOpen *= shrink;
+              for (let oi = 0; oi < openKeys.length; oi++) {
+                if (target[openKeys[oi]] !== undefined) target[openKeys[oi]] *= shrink;
+              }
+            }
             if (target.jawOpen !== undefined) {
-              target.jawOpen = Math.min(0.36, target.jawOpen);
+              target.jawOpen = Math.min(0.15, target.jawOpen);
             }
 
             if (speakEnergy > 0.20 && state.emotion !== 'ANGRY') {
-              const accent = (speakEnergy - 0.20) * 0.22;
+              const accent = (speakEnergy - 0.20) * 0.20;
               target.browInnerUp = Math.min(1.0, (target.browInnerUp || 0) + accent);
               target.browOuterUpLeft = Math.min(0.7, (target.browOuterUpLeft || 0) + accent * 0.45);
               target.browOuterUpRight = Math.min(0.7, (target.browOuterUpRight || 0) + accent * 0.55);
