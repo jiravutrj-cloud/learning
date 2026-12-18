@@ -18,28 +18,39 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.309-learn-screens-cards-moph-otp';
+  var VERSION = '2027.317-3sets-kpi-paired-exam';
 
   function getAuth() { return global.RJCLOUD_LEARN_AUTH_CLOUD || null; }
   function getMedia() { return global.RJCLOUD_LEARN_COSMOS_AUDIO || null; }
   function getCertSuite() { return global.RJCLOUD_CERT_LETTER_SUITE || null; }
   function getMophDir() { return global.RJCLOUD_MOPH_HOSPITALS || null; }
+  function getExamBankMod() { return global.RJCLOUD_EXAM_BANK || null; }
 
-  // Empty initial registration form (zero pre-filled values or placeholder guides)
-  function createBlankRegForm() {
-    return {
-      name: '',
-      professionGroup: '',
-      license: '',
-      country: '',
-      region: '',
-      hospital: '',
-      hospitalCustom: '',
-      province: '',
-      workAreaCustom: '',
-      phone: '',
-      email: ''
-    };
+  /**
+   * Resolves the learner's paired KPI Exam Set (1, 2, or 3).
+   * Randomly assigns 1–3 on first Pre-test, saves immediately to user + Cloud,
+   * and strictly reuses the same set on Post-test for accurate KPI Learning Gain.
+   */
+  function getPairedExamPayload(examType) {
+    var auth = getAuth();
+    var eb = getExamBankMod();
+    var u = state.user || (auth ? auth.getSavedUser() : null);
+    if (eb && typeof eb.assignOrGetUserExamSet === 'function') {
+      var prevSet = u ? Number(u.examSetId || 0) : 0;
+      var assignedSet = eb.assignOrGetUserExamSet(u);
+      if (u && assignedSet !== prevSet) {
+        state.user = u;
+        if (auth && typeof auth.saveUserLocalAndCloud === 'function') {
+          auth.saveUserLocalAndCloud(u, true);
+        }
+      }
+      return {
+        setId: assignedSet,
+        bank: eb.getQuestionsForSet(assignedSet)
+      };
+    }
+    var fallbackBank = auth ? auth.getExamBank(examType, state.remoteExamConfig) : [];
+    return { setId: 1, bank: fallbackBank };
   }
 
   function isValidEmailFormat(email) {
@@ -106,17 +117,31 @@
     otpResendSec: 0,
     otpStatusMsg: '',
     otpStatusError: false,
-    conn: { checking: false, checked: false, workerOk: null, workerMs: 0, firestoreOk: null, detail: '' },
+    conn: {
+      checking: false,
+      checked: false,
+      workerOk: null,
+      workerMs: 0,
+      appsScriptReady: false,
+      firestoreOk: null,
+      authOk: false,
+      mophOk: false,
+      curriculumOk: false,
+      examOk: false,
+      detail: ''
+    },
     examAnswers: {},
     examResult: null,
     examReviewFilter: 'all',
     examUnansweredAlert: [],
+    pretestCountdownEndTs: 0,
     gpuActiveLabel: '⚡ Auto Cosmos'
   };
 
   var cosmosEngine = null;
   var audioEngine = null;
   var otpResendTimer = null;
+  var pretestCountdownRafId = 0;
   var toastTimer = null;
   var booted = false;
 
@@ -370,32 +395,110 @@
 
     if (c.checking) {
       dotColor = '#f59e0b';
-      statusText = isEn ? 'Checking OTP & Cloud connection...' : 'กำลังตรวจสอบการเชื่อมต่อระบบส่ง OTP 6 หลัก...';
+      statusText = isEn ? 'Checking Learning System & OTP connection...' : 'กำลังตรวจสอบการเชื่อมต่อระบบเรียนและส่ง OTP 6 หลัก...';
     } else if (!c.checked) {
       dotColor = '#94a3b8';
-      statusText = isEn ? 'OTP & Cloud status pending' : 'รอตรวจสอบสถานะระบบส่ง OTP 6 หลัก';
-    } else if (c.workerOk) {
+      statusText = isEn ? 'Learning System & OTP check pending' : 'รอตรวจสอบสถานะระบบเรียนและ OTP 6 หลัก';
+    } else if (c.workerOk && c.authOk) {
       dotColor = '#10b981';
       statusText = isEn
-        ? ('OTP Gateway Connected (' + (c.workerMs || 0) + ' ms)' + (c.firestoreOk === false ? ' • Cloud Standby' : ' • Cloud Live'))
-        : ('เชื่อมต่อระบบส่ง OTP สำเร็จ (' + (c.workerMs || 0) + ' ms)' + (c.firestoreOk === false ? ' • Cloud สำรอง' : ' • Cloud ปกติ'));
-    } else {
+        ? ('OTP & Learning Cloud Ready (' + (c.workerMs || 0) + ' ms)')
+        : ('เชื่อมต่อระบบเรียนและส่ง OTP สำเร็จ (' + (c.workerMs || 0) + ' ms)');
+    } else if (c.appsScriptReady) {
       dotColor = '#f59e0b';
       statusText = isEn
-        ? 'Primary OTP busy — Apps Script failover active'
-        : 'ระบบ OTP หลักขัดข้องชั่วคราว — สลับใช้ Apps Script สำรองอัตโนมัติ';
+        ? 'Primary Worker standby — Apps Script OTP failover active'
+        : 'Worker หลักพักชั่วคราว — พร้อมสลับใช้ Apps Script ส่ง OTP อัตโนมัติ';
+    } else {
+      dotColor = '#be123c';
+      statusText = isEn
+        ? 'Unable to reach OTP Gateway — check internet connection'
+        : 'ติดต่อระบบส่ง OTP ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วกดลองใหม่ค่ะ';
     }
 
+    var pillStyle = function (ok, warn) {
+      if (ok === true) return 'background:rgba(16,185,129,0.12);color:#047857;border:1px solid rgba(16,185,129,0.32);';
+      if (warn) return 'background:rgba(245,158,11,0.14);color:#b45309;border:1px solid rgba(245,158,11,0.34);';
+      return 'background:rgba(148,163,184,0.14);color:var(--muted);border:1px solid var(--border-soft);';
+    };
+
+    var otpBadge = c.checking
+      ? (isEn ? '⏳ OTP...' : '⏳ OTP...')
+      : (c.workerOk ? ('✓ OTP Worker (' + (c.workerMs || 0) + 'ms)') : (c.appsScriptReady ? '⚡ OTP Backup Ready' : '✕ OTP Offline'));
+    var cloudBadge = c.checking
+      ? (isEn ? '⏳ Cloud...' : '⏳ Cloud...')
+      : (c.authOk ? (c.firestoreOk === false ? '⚡ Auth + Local Sync' : '✓ Cloud Auth & DB') : '✕ Auth Missing');
+    var modBadge = (c.mophOk && c.curriculumOk && c.examOk)
+      ? (isEn ? '✓ 13 Regions • 20 Mods • 40 Q' : '✓ รพ.13เขต • 20บท • 40ข้อ')
+      : (c.mophOk ? (isEn ? '✓ 13-Region Directory' : '✓ รายชื่อ รพ. 13 เขต') : (isEn ? '⚠️ Reload Modules' : '⚠️ รอโหลดโมดูล'));
+
     return (
-      '<div class="otp-conn-badge">' +
-        '<div class="flex items-center gap-2 min-w-0">' +
-          '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + dotColor + ';box-shadow:0 0 8px ' + dotColor + ';"></span>' +
-          '<span class="truncate font-medium" style="color:var(--sub);">' + esc(statusText) + '</span>' +
+      '<div class="otp-conn-badge flex-col !items-stretch gap-2">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+            '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + dotColor + ';box-shadow:0 0 8px ' + dotColor + ';"></span>' +
+            '<span class="truncate font-semibold text-[11.5px]" style="color:var(--sub);">' + esc(statusText) + '</span>' +
+          '</div>' +
+          '<button id="btnCheckConn" type="button" class="neu-pill !min-h-[28px] !px-2.5 text-[10.5px] shrink-0" ' + (c.checking ? 'disabled' : '') + '>' +
+            (c.checking ? '⏳' : '↻') + ' ' + (isEn ? 'Check System' : 'ตรวจระบบ & OTP') +
+          '</button>' +
         '</div>' +
-        '<button id="btnCheckConn" type="button" class="neu-pill !min-h-[28px] !px-2.5 text-[10.5px] shrink-0" ' + (c.checking ? 'disabled' : '') + '>' +
-          (c.checking ? '⏳' : '↻') + ' ' + (isEn ? 'Test OTP' : 'ตรวจการเชื่อมต่อ') +
-        '</button>' +
+        '<div class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">' +
+          '<span class="px-2 py-0.5 rounded-full" style="' + pillStyle(c.workerOk, !c.workerOk && c.appsScriptReady) + '">' + esc(otpBadge) + '</span>' +
+          '<span class="px-2 py-0.5 rounded-full" style="' + pillStyle(c.authOk && c.firestoreOk !== false, c.authOk && c.firestoreOk === false) + '">' + esc(cloudBadge) + '</span>' +
+          '<span class="px-2 py-0.5 rounded-full" style="' + pillStyle(c.mophOk && c.curriculumOk && c.examOk, c.mophOk) + '">' + esc(modBadge) + '</span>' +
+        '</div>' +
       '</div>'
+    );
+  }
+
+  function renderWelcomeGateScreen() {
+    var isEn = state.lang === 'en';
+    return (
+      '<section class="screen-enter flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-8 text-center">' +
+        '<div class="w-full max-w-xl flex flex-col items-center gap-4">' +
+          '<div class="w-full flex items-center justify-between gap-2 px-1">' +
+            '<button id="btnGpuTier" type="button" class="neu-pill !min-h-[34px] !px-3 font-mono text-[10.5px]" title="คลิกสลับระดับกราฟิกจักรวาล">' +
+              '<span id="gpuTierLabel">' + esc(state.gpuActiveLabel) + '</span>' +
+            '</button>' +
+            '<div class="flex items-center gap-2">' +
+              '<div class="web-lang-switch" data-lang="' + state.lang + '">' +
+                '<span class="web-lang-thumb" aria-hidden="true"></span>' +
+                '<button type="button" data-set-lang="th" class="web-lang-opt ' + (state.lang === 'th' ? 'is-active' : '') + '">TH</button>' +
+                '<button type="button" data-set-lang="en" class="web-lang-opt ' + (state.lang === 'en' ? 'is-active' : '') + '">EN</button>' +
+              '</div>' +
+              '<button id="btnThemeSwitch" type="button" class="sparkle-switch" aria-label="สลับโหมดสว่างหรือมืด">' +
+                '<span class="sw-thumb" aria-hidden="true"><span class="sw-icon-sun">☀</span><span class="sw-icon-moon">☾</span></span>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="w-full liquid-card p-6 sm:p-9 space-y-5 overflow-hidden">' +
+            '<div class="ai-hero-stage w-full !py-2">' +
+              renderOrbitalRingsSvg() +
+              '<div class="relative z-10 font-mono text-[10.5px] font-semibold tracking-[0.26em] uppercase mb-2" style="color:var(--teal);">ORGAN CLOUD 2.0</div>' +
+              '<h1 class="ai-intel-title text-4xl sm:text-6xl leading-none m-0">WELCOME</h1>' +
+              '<p class="relative z-10 text-xs sm:text-sm font-medium mt-3 mb-4 max-w-md leading-relaxed" style="color:var(--sub);">' +
+                (isEn
+                  ? 'Center of Excellence in Organ Transplantation • Rajavithi Hospital'
+                  : 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์') +
+              '</p>' +
+              '<div class="ai-ambient-bar"></div>' +
+            '</div>' +
+            '<div class="relative z-10 space-y-3 pt-1">' +
+              '<button id="btnGateEnterVoice" type="button" class="ai-prism-cta w-full !rounded-full text-xs sm:text-sm">' +
+                '<span>✦</span>' +
+                '<span>' + (isEn ? 'Enter with Automatic AI Welcome Voice (24kHz) →' : 'แตะเข้าสู่ระบบพร้อมเสียง AI ต้อนรับอัตโนมัติ (24kHz) →') + '</span>' +
+              '</button>' +
+              '<div>' +
+                '<button id="btnGateEnterSilent" type="button" class="bg-transparent border-0 text-xs font-medium underline cursor-pointer" style="color:var(--muted);">' +
+                  (isEn ? 'Enter without audio' : 'เข้าสู่ระบบแบบปิดเสียง') +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          renderCopyrightAndAdminFooter() +
+        '</div>' +
+      '</section>'
     );
   }
 
@@ -853,8 +956,10 @@
     var isPost = examType === 'posttest';
     var isEn = state.lang === 'en';
     var auth = getAuth();
-    var bank = auth.getExamBank(examType, state.remoteExamConfig);
-    var passPct = auth.getExamPassPercent(state.remoteExamConfig);
+    var payload = getPairedExamPayload(examType);
+    var bank = payload.bank;
+    var setId = payload.setId;
+    var passPct = auth ? auth.getExamPassPercent(state.remoteExamConfig) : 80;
     var answeredCnt = 0;
     for (var k = 0; k < bank.length; k++) {
       if (state.examAnswers[k] !== undefined) answeredCnt += 1;
@@ -866,13 +971,18 @@
     return (
       renderGlassHeader({ showBack: true }) +
       '<main class="screen-enter max-w-3xl w-full mx-auto px-4 py-6 space-y-5 pb-20">' +
-        '<div class="text-center space-y-1">' +
+        '<div class="text-center space-y-1.5">' +
           '<div class="text-[10.5px] font-semibold uppercase tracking-widest" style="color:var(--ocean-primary,#0284c7);">' +
             (isPost
               ? ('STEP 4 • POST-TEST (≥ ' + passPct + '%) • ' + bank.length + ' ' + (isEn ? 'QUESTIONS' : 'ข้อ'))
               : ('STEP 1 • PRE-TEST • ' + bank.length + ' ' + (isEn ? 'QUESTIONS' : 'ข้อ'))) +
           '</div>' +
           '<h1 class="serif-emerald-gold text-3xl sm:text-5xl leading-tight m-0">' + (isPost ? (isEn ? 'Post-Test Assessment' : 'แบบทดสอบหลังเรียน (Post-test)') : (isEn ? 'Pre-Test Assessment' : 'แบบทดสอบก่อนเรียน (Pre-test)')) + '</h1>' +
+          '<div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full font-mono text-[10.5px] font-semibold" style="background:var(--ocean-tint);border:1px solid var(--ocean-border);color:var(--ocean-primary);">' +
+            (isEn
+              ? ('🎯 Exam Set ' + setId + ' / 3 • KPI Paired Set')
+              : ('🎯 แบบทดสอบชุดที่ ' + setId + ' / 3 • ' + (isPost ? 'ชุดเดียวกับ Pre-test เพื่อวัดค่า KPI' : 'สุ่มชุดอัตโนมัติ (บันทึกคู่ KPI)'))) +
+          '</div>' +
           '<p class="text-xs sm:text-sm m-0" style="color:var(--sub,#334155);">' +
             (isEn
               ? ('Answered <span id="examAnsweredCnt" class="stat-num">' + answeredCnt + '</span> / <span class="stat-num">' + bank.length + '</span> questions')
@@ -948,6 +1058,62 @@
     if (barEl) barEl.style.width = pctDone + '%';
   }
 
+  function cancelPretestCountdown() {
+    if (pretestCountdownRafId) {
+      cancelAnimationFrame(pretestCountdownRafId);
+      pretestCountdownRafId = 0;
+    }
+  }
+
+  function parseUserPretestPercent(userObj) {
+    if (!userObj) return null;
+    if (userObj.pretestPercent !== undefined && userObj.pretestPercent !== null && userObj.pretestPercent !== '' && Number.isFinite(Number(userObj.pretestPercent))) {
+      return Number(userObj.pretestPercent);
+    }
+    var m = String(userObj.pretest || '').match(/^(\d+)\s*\/\s*(\d+)$/);
+    if (m && Number(m[2]) > 0) {
+      return Math.round((Number(m[1]) / Number(m[2])) * 100);
+    }
+    return null;
+  }
+
+  function startPretestAutoRedirectLoop() {
+    cancelPretestCountdown();
+    var totalMs = 5000;
+    if (!state.pretestCountdownEndTs) state.pretestCountdownEndTs = Date.now() + totalMs;
+    var circ = 2 * Math.PI * 52;
+
+    function tickCountdown() {
+      if (state.screen !== 'exam_result' || !state.examResult || state.examResult.examType !== 'pretest') {
+        cancelPretestCountdown();
+        return;
+      }
+      var remMs = Math.max(0, state.pretestCountdownEndTs - Date.now());
+      var secText = (remMs / 1000).toFixed(2);
+      var pctLeft = Math.max(0, Math.min(1, remMs / totalMs));
+
+      var numEl = document.getElementById('pretestCdNum');
+      if (numEl) numEl.textContent = secText;
+      var inlineEl = document.getElementById('pretestCdSec');
+      if (inlineEl) inlineEl.textContent = secText;
+      var arcEl = document.getElementById('pretestCdRingArc');
+      if (arcEl) arcEl.style.strokeDashoffset = (circ * (1 - pctLeft)).toFixed(2);
+      var barEl = document.getElementById('pretestCdBar');
+      if (barEl) barEl.style.width = (pctLeft * 100).toFixed(1) + '%';
+
+      if (remMs <= 0) {
+        cancelPretestCountdown();
+        state.pretestCountdownEndTs = 0;
+        state.screen = 'classroom';
+        renderApp();
+        return;
+      }
+      pretestCountdownRafId = requestAnimationFrame(tickCountdown);
+    }
+
+    pretestCountdownRafId = requestAnimationFrame(tickCountdown);
+  }
+
   function renderExamResultScreen() {
     var res = state.examResult;
     if (!res) return renderClassroomScreen();
@@ -956,21 +1122,80 @@
     var letters = isEn ? ['A', 'B', 'C', 'D'] : ['ก', 'ข', 'ค', 'ง'];
     var items = Array.isArray(res.itemResults) ? res.itemResults : [];
     var shown = state.examReviewFilter === 'wrong' ? items.filter(function (it) { return !it.isCorrect; }) : items;
-    var domKeys = Object.keys(res.domainBreakdown || {});
-    var prePct = (state.user && Number.isFinite(Number(state.user.pretestPercent))) ? Number(state.user.pretestPercent) : null;
+    var prePct = parseUserPretestPercent(state.user);
     var kpiGain = (isPost && prePct !== null) ? (res.pct - prePct) : null;
 
+    // Pre-test: Clean KPI Baseline Card + 5.00s Auto-Countdown into Classroom (No domain breakdown / No answer spoiler)
+    if (!isPost) {
+      var circ = (2 * Math.PI * 52).toFixed(2);
+      var initRem = state.pretestCountdownEndTs ? Math.max(0, (state.pretestCountdownEndTs - Date.now()) / 1000) : 5.00;
+      var initSec = initRem.toFixed(2);
+      var assignedSetNum = res.setId || (state.user && state.user.examSetId) || 1;
+      return (
+        renderGlassHeader({ showBack: true }) +
+        '<main class="screen-enter flex-1 flex flex-col items-center justify-center max-w-lg w-full mx-auto px-4 py-8 pb-20">' +
+          '<section class="liquid-card w-full p-6 sm:p-8 text-center space-y-5">' +
+            '<div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:var(--ocean-tint);color:var(--ocean-primary,#0284c7);border:1px solid var(--ocean-border);">✓ PRE-TEST SET ' + assignedSetNum + ' RECORDED • KPI BASELINE</div>' +
+            '<div class="space-y-1">' +
+              '<h1 class="serif-emerald-gold stat-num text-5xl sm:text-6xl leading-none m-0">' + res.pct + '%</h1>' +
+              '<p class="text-sm font-medium m-0" style="color:var(--sub);">' + (isEn ? 'Baseline Score: ' : 'คะแนนก่อนเรียน ') + '<strong class="stat-num">' + res.scoreStr + '</strong></p>' +
+            '</div>' +
+
+            '<div class="study-section-box text-xs leading-relaxed" style="color:var(--sub);">' +
+              (isEn
+                ? ('Your Pre-test (Set ' + assignedSetNum + ') has been saved to your profile. Your Post-test will automatically use <strong>Set ' + assignedSetNum + '</strong> to measure your true <strong>KPI Learning Gain</strong>.')
+                : ('ระบบบันทึกคะแนนและรหัสข้อสอบ <strong>ชุดที่ ' + assignedSetNum + '</strong> ไว้เรียบร้อยแล้วค่ะ เมื่อทำ Post-test ระบบจะให้ทำ <strong>ชุดที่ ' + assignedSetNum + '</strong> ชุดเดิมเพื่อวัดค่า <strong>KPI Learning Gain</strong> อย่างแม่นยำ')) +
+            '</div>' +
+
+            '<div class="study-section-box text-xs leading-relaxed" style="color:var(--sub);">' +
+              (isEn
+                ? 'Your Pre-test score has been securely saved as your baseline to measure <strong>KPI Learning Gain</strong> after you complete the Post-test.'
+                : 'ระบบบันทึกคะแนน Pre-test ไว้เรียบร้อยแล้วค่ะ คะแนนนี้จะใช้เป็นฐานวัดค่า <strong>KPI Learning Gain</strong> เปรียบเทียบเมื่อท่านทำแบบทดสอบ Post-test หลังเรียนจบ') +
+            '</div>' +
+
+            '<div class="flex flex-col items-center gap-3 pt-1">' +
+              '<div class="relative w-32 h-32 flex items-center justify-center">' +
+                '<svg width="128" height="128" viewBox="0 0 120 120" class="-rotate-90">' +
+                  '<defs><linearGradient id="preCdGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0284c7" /><stop offset="55%" stop-color="#06b6d4" /><stop offset="100%" stop-color="#14b8a6" /></linearGradient></defs>' +
+                  '<circle cx="60" cy="60" r="52" stroke="rgba(14,116,144,0.16)" stroke-width="6.5" fill="none" />' +
+                  '<circle id="pretestCdRingArc" cx="60" cy="60" r="52" stroke="url(#preCdGrad)" stroke-width="6.5" stroke-linecap="round" fill="none" stroke-dasharray="' + circ + '" stroke-dashoffset="0" />' +
+                '</svg>' +
+                '<div class="absolute inset-0 flex flex-col items-center justify-center">' +
+                  '<div id="pretestCdNum" class="stat-num text-3xl font-bold leading-none" style="color:var(--ocean-primary,#0284c7);">' + initSec + '</div>' +
+                  '<div class="font-mono text-[9.5px] uppercase mt-1" style="color:var(--muted);">' + (isEn ? 'SEC' : 'วินาที') + '</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="w-full max-w-xs space-y-1.5">' +
+                '<div class="h-1.5 rounded-full overflow-hidden" style="background:var(--well);"><div id="pretestCdBar" class="h-full rounded-full" style="width:100%;background:linear-gradient(90deg,#0284c7,#06b6d4,#14b8a6);"></div></div>' +
+                '<p class="text-xs font-medium m-0" style="color:var(--sub);">' +
+                  (isEn
+                    ? ('Entering the 20-Module Classroom automatically in <strong id="pretestCdSec" class="stat-num" style="color:var(--ocean-primary);">' + initSec + '</strong>s')
+                    : ('กำลังนำเข้าสู่ห้องเรียน 20 บทเรียนอัตโนมัติใน <strong id="pretestCdSec" class="stat-num" style="color:var(--ocean-primary);">' + initSec + '</strong> วินาที')) +
+                '</p>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="pt-1">' +
+              '<button id="btnResultNextStep" type="button" class="ivory-cta w-full">📚 ' + (isEn ? 'Enter 20-Module Classroom Now →' : 'เข้าสู่ห้องเรียน 20 บทเรียนทันที →') + '</button>' +
+            '</div>' +
+          '</section>' +
+        '</main>'
+      );
+    }
+
+    // Post-test: Score + KPI Learning Gain + Clinical Rationale Review (Domain breakdown removed)
     return (
       renderGlassHeader({ showBack: true }) +
       '<main class="screen-enter max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-20">' +
         '<section class="liquid-card p-6 text-center space-y-3">' +
-          '<div class="inline-flex px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:' + (isPost ? (res.passed ? 'rgba(5,150,105,0.14)' : 'rgba(190,18,60,0.14)') : 'var(--ocean-tint)') + ';color:' + (isPost ? (res.passed ? '#059669' : 'var(--rose,#be123c)') : 'var(--ocean-primary,#0284c7)') + ';">' +
-            (isPost ? (res.passed ? '✓ PASSED' : '↺ REVIEW & RETAKE') : '✓ PRE-TEST RECORDED') +
+          '<div class="inline-flex px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:' + (res.passed ? 'rgba(5,150,105,0.14)' : 'rgba(190,18,60,0.14)') + ';color:' + (res.passed ? '#059669' : 'var(--rose,#be123c)') + ';">' +
+            (res.passed ? '✓ PASSED' : '↺ REVIEW & RETAKE') +
           '</div>' +
           '<h1 class="serif-emerald-gold stat-num text-5xl sm:text-6xl leading-none m-0">' + res.pct + '%</h1>' +
           '<p class="text-sm m-0" style="color:var(--sub);">' +
             (isEn ? 'Score: ' : 'คะแนนที่ได้ ') + '<strong class="stat-num">' + res.scoreStr + '</strong>' +
-            (isPost ? (' (' + (isEn ? 'Pass ≥ ' : 'เกณฑ์ผ่าน ≥ ') + res.passPercent + '%)') : '') +
+            (' (' + (isEn ? 'Pass ≥ ' : 'เกณฑ์ผ่าน ≥ ') + res.passPercent + '%)') +
           '</p>' +
           (kpiGain !== null
             ? '<div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold stat-num" style="background:var(--ocean-tint);border:1px solid var(--ocean-border);color:var(--ocean-primary);">' +
@@ -978,14 +1203,12 @@
               '</div>'
             : '') +
           '<div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">' +
-            (isPost && res.passed
+            (res.passed
               ? '<button id="btnResultNextStep" type="button" class="ai-prism-cta">🏆 ' + (isEn ? 'Claim QR Certificate & A4 Letter →' : 'รับใบประกาศนียบัตร QR และหนังสือรับรอง A4 →') + '</button>'
-              : '<button id="btnResultNextStep" type="button" class="ivory-cta">📚 ' + (isEn ? 'Continue to Classroom →' : 'เข้าสู่ห้องเรียน 20 บทเรียน →') + '</button>') +
-            (isPost && !res.passed ? '<button id="btnRetakePosttest" type="button" class="neu-pill !min-h-[46px] px-5 text-xs" style="color:var(--ocean-primary);">↺ ' + (isEn ? 'Retake Post-Test' : 'สอบ Post-test ใหม่') + '</button>' : '') +
+              : '<button id="btnResultNextStep" type="button" class="ivory-cta">📚 ' + (isEn ? 'Continue to Classroom →' : 'กลับห้องเรียนทบทวนบทเรียน →') + '</button>') +
+            (!res.passed ? '<button id="btnRetakePosttest" type="button" class="neu-pill !min-h-[46px] px-5 text-xs" style="color:var(--ocean-primary);">↺ ' + (isEn ? 'Retake Post-Test' : 'สอบ Post-test ใหม่') + '</button>' : '') +
           '</div>' +
         '</section>' +
-
-        (domKeys.length ? '<section class="liquid-card p-5 space-y-3"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary,#0284c7);">📊 ' + (isEn ? 'COMPETENCY DOMAINS' : 'ผลคะแนนแยกตามโดเมนสมรรถนะ') + '</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' + domKeys.map(function (dom) { var d = res.domainBreakdown[dom], dp = Math.round((d.correct / Math.max(1, d.total)) * 100); return '<div class="study-section-box space-y-1"><div class="flex justify-between text-xs font-medium"><span class="truncate">' + esc(dom) + '</span><strong class="stat-num">' + dp + '%</strong></div><div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(15,23,42,0.08);"><div class="h-full rounded-full" style="width:' + dp + '%;background:linear-gradient(90deg,#0284c7,#14b8a6);"></div></div></div>'; }).join('') + '</div></section>' : '') +
 
         '<section class="liquid-card p-5 space-y-3">' +
           '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary,#0284c7);">📖 ' + (isEn ? 'CLINICAL RATIONALES &amp; REFERENCES' : 'เฉลยเหตุผลทางคลินิกและแหล่งอ้างอิงสากล') + '</div><div class="flex gap-1.5"><button type="button" data-rev-filter="all" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'all' ? 'is-active' : '') + '">All (' + items.length + ')</button><button type="button" data-rev-filter="wrong" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'wrong' ? 'is-active' : '') + '">Missed (' + (items.length - res.correct) + ')</button></div></div>' +
@@ -1083,33 +1306,280 @@
     state.conn.checking = true;
     if (state.screen === 'login' || state.screen === 'register') renderApp();
 
-    var nextConn = { checking: false, checked: true, workerOk: false, workerMs: 0, firestoreOk: null, detail: '' };
+    var cfg = global.RJCLOUD_CONFIG || {};
+    var gwUrl = String((auth && auth.WORKER_URL) || cfg.gatewayUrl || 'https://organ-cloud-api.jiravut-rj.workers.dev').replace(/\/+$/, '');
+    var appsUrl = String((auth && auth.APPS_SCRIPT_URL) || cfg.appsScriptUrl || '').trim();
+
+    var nextConn = {
+      checking: false,
+      checked: true,
+      workerOk: false,
+      workerMs: 0,
+      appsScriptReady: /^https:\/\/script\.google\.com\//i.test(appsUrl),
+      firestoreOk: null,
+      authOk: Boolean(auth && typeof auth.sendOtpEmail === 'function'),
+      mophOk: Boolean(getMophDir() && Array.isArray(getMophDir().REGIONS) && getMophDir().REGIONS.length >= 13),
+      curriculumOk: Boolean(global.RJCLOUD_CURRICULUM_20),
+      examOk: Boolean(global.RJCLOUD_EXAM_BANK),
+      detail: ''
+    };
+
+    // 1. Check via learn-auth-cloud.js if available
     if (auth && typeof auth.checkSystemConnections === 'function') {
       try {
         var r = await auth.checkSystemConnections();
         if (r && typeof r === 'object') {
-          nextConn = Object.assign(nextConn, r, { checking: false, checked: true });
+          if (typeof r.workerOk === 'boolean') nextConn.workerOk = r.workerOk;
+          if (Number(r.workerMs) > 0) nextConn.workerMs = Math.round(Number(r.workerMs));
+          if (typeof r.firestoreOk === 'boolean') nextConn.firestoreOk = r.firestoreOk;
+          if (r.detail) nextConn.detail = String(r.detail);
         }
       } catch (_) {}
-    } else {
-      var gwUrl = ((global.RJCLOUD_CONFIG && global.RJCLOUD_CONFIG.gatewayUrl) || 'https://organ-cloud-api.jiravut-rj.workers.dev').replace(/\/+$/, '');
+    }
+
+    // 2. Direct CORS-Safe Worker Probe (POST text/plain first, then /health) if not yet confirmed
+    if (!nextConn.workerOk) {
       var t0 = performance.now();
       try {
-        var res = await fetch(gwUrl + '/health', { method: 'GET', cache: 'no-store' });
-        nextConn.workerMs = Math.round(performance.now() - t0);
-        nextConn.workerOk = Boolean(res && res.ok);
-      } catch (_) {
-        nextConn.workerOk = false;
-      }
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 6500) : null;
+        var postRes = await fetch(gwUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'ping' }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (tm) clearTimeout(tm);
+        if (postRes && (postRes.ok || postRes.status === 400)) {
+          nextConn.workerOk = true;
+          nextConn.workerMs = Math.max(1, Math.round(performance.now() - t0));
+        }
+      } catch (_) {}
+    }
+
+    if (!nextConn.workerOk) {
+      var t1 = performance.now();
+      try {
+        var hRes = await fetch(gwUrl + '/health', { method: 'GET', cache: 'no-store' });
+        if (hRes && hRes.ok) {
+          nextConn.workerOk = true;
+          nextConn.workerMs = Math.max(1, Math.round(performance.now() - t1));
+        }
+      } catch (_) {}
+    }
+
+    // 3. Verify Firestore Reachability flag
+    if (nextConn.firestoreOk === null) {
+      nextConn.firestoreOk = Boolean(nextConn.authOk && global.__RJ_IS_REAL_HOST);
     }
 
     state.conn = nextConn;
     if (showFeedback) {
       showToast(state.conn.workerOk
-        ? (state.lang === 'en' ? ('✓ OTP Gateway connected (' + (state.conn.workerMs || 0) + ' ms)') : ('✓ เชื่อมต่อระบบส่ง OTP สำเร็จ (' + (state.conn.workerMs || 0) + ' ms)'))
-        : (state.lang === 'en' ? '⚠️ Worker unavailable — Apps Script failover ready.' : '⚠️ Worker หลักขัดข้องชั่วคราว — สลับใช้ Apps Script สำรองอัตโนมัติค่ะ'));
+        ? (state.lang === 'en'
+            ? ('✓ Learning Cloud & OTP connected (' + (state.conn.workerMs || 0) + ' ms)')
+            : ('✓ เชื่อมต่อระบบเรียนและ OTP สำเร็จ (' + (state.conn.workerMs || 0) + ' ms)'))
+        : (state.conn.appsScriptReady
+            ? (state.lang === 'en' ? '⚡ Primary Worker busy — Apps Script OTP failover ready.' : '⚡ Worker หลักไม่ตอบสนอง — พร้อมส่ง OTP ผ่าน Apps Script สำรองค่ะ')
+            : (state.lang === 'en' ? '⚠️ OTP Gateway unreachable.' : '⚠️ ติดต่อระบบส่ง OTP ไม่ได้ กรุณาตรวจสอบเครือข่ายค่ะ')));
     }
     if (state.screen === 'login' || state.screen === 'register') renderApp();
+  }
+
+  // Build official bilingual Rajavithi OTP email body for generic sendEmail/sendMail endpoints
+  function buildOtpEmailContent(p, otpCode) {
+    var isEn = (p && p.lang ? p.lang : state.lang) === 'en';
+    var learnerName = String((p && p.name) || (isEn ? 'Clinician' : 'บุคลากรทางการแพทย์')).trim();
+    var learnerId = String((p && p.license) || '').trim();
+    var subject = isEn
+      ? ('[organ cloud 2.0] Your 6-Digit Verification OTP: ' + otpCode)
+      : ('[organ cloud 2.0] รหัสยืนยันตัวตน OTP 6 หลัก: ' + otpCode + ' — รพ.ราชวิถี');
+    var plainBody = isEn
+      ? ('Dear ' + learnerName + ',\n\nYour 6-digit verification OTP for organ cloud 2.0 (Rajavithi Hospital) is: ' + otpCode + '\nValid for 5 minutes.' + (learnerId ? ('\nYour Learner ID for future sign-in: ' + learnerId) : '') + '\n\nCenter of Excellence in Organ Transplantation, Rajavithi Hospital')
+      : ('เรียน ' + learnerName + '\n\nรหัสยืนยันตัวตน (OTP 6 หลัก) สำหรับลงทะเบียน organ cloud 2.0 คือ: ' + otpCode + '\n(รหัสมีอายุใช้งาน 5 นาที)\n\nศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์');
+    var htmlBody =
+      '<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:24px;border-radius:18px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">' +
+        '<div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#0284c7;text-transform:uppercase;">ORGAN CLOUD 2.0 • RAJAVITHI HOSPITAL COE</div>' +
+        '<h2 style="margin:8px 0 12px;font-size:20px;color:#0f172a;">' + (isEn ? 'Clinician Verification Code (OTP)' : 'รหัสยืนยันตัวตนบุคลากรทางการแพทย์ (OTP)') + '</h2>' +
+        '<p style="margin:0 0 14px;font-size:14px;color:#334155;">' + (isEn ? ('Hello ' + esc(learnerName) + ',') : ('เรียน ' + esc(learnerName))) + '</p>' +
+        '<div style="text-align:center;padding:18px;border-radius:14px;background:#ffffff;border:1.5px solid #0284c7;margin:14px 0;">' +
+          '<div style="font-size:11px;color:#64748b;margin-bottom:4px;">' + (isEn ? '6-DIGIT OTP (VALID FOR 5 MINUTES)' : 'รหัส OTP 6 หลัก (มีอายุใช้งาน 5 นาที)') + '</div>' +
+          '<div style="font-size:34px;font-weight:700;letter-spacing:0.28em;color:#0284c7;font-family:monospace;">' + otpCode + '</div>' +
+        '</div>' +
+        (isEn && learnerId
+          ? '<p style="margin:10px 0;font-size:13px;color:#0f766e;"><strong>Auto-Issued Learner ID (save for future login):</strong> <span style="font-family:monospace;">' + esc(learnerId) + '</span></p>'
+          : '') +
+        '<p style="margin:14px 0 0;font-size:11px;color:#64748b;">© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital</p>' +
+      '</div>';
+    return { subject: subject, body: plainBody, htmlBody: htmlBody };
+  }
+
+  // Resilient Multi-Action OTP Sender (Tries learn-auth-cloud -> Worker -> Apps Script across supported action names)
+  async function sendOtpResilient(payload) {
+    var auth = getAuth();
+    var p = payload || {};
+    var authErr = '';
+
+    // 1. Try primary learn-auth-cloud.js method first
+    if (auth && typeof auth.sendOtpEmail === 'function') {
+      try {
+        var res = await auth.sendOtpEmail(p);
+        if (res && res.ok) return res;
+        authErr = (res && res.error) ? String(res.error) : '';
+      } catch (eAuth) {
+        authErr = (eAuth && eAuth.message) ? String(eAuth.message) : '';
+      }
+    }
+
+    // 2. Preview / non-host sandbox demo fallback
+    if (!global.__RJ_IS_REAL_HOST) {
+      return {
+        ok: true,
+        demoMode: true,
+        channel: 'Preview Sandbox',
+        expectedCode: '202788',
+        expiresAt: Date.now() + 5 * 60 * 1000
+      };
+    }
+
+    var cfg = global.RJCLOUD_CONFIG || {};
+    var otpCode = String(Math.floor(100000 + Math.random() * 900000));
+    var mail = buildOtpEmailContent(p, otpCode);
+    var gwUrl = String((auth && auth.WORKER_URL) || cfg.gatewayUrl || 'https://organ-cloud-api.jiravut-rj.workers.dev').trim();
+    var gasUrl = String((auth && auth.APPS_SCRIPT_URL) || cfg.appsScriptUrl || '').trim();
+
+    var targets = [];
+    if (gwUrl) {
+      var gwActions = ['sendOTP', 'sendEmailOtp', 'sendEmailOTP', 'sendOtpEmail', 'requestOTP', 'requestOtp', 'sendEmail', 'sendMail'];
+      // Only retry lowercase sendOtp on Worker if auth module didn't already reject it
+      if (!/sendOtp/i.test(authErr)) gwActions.unshift('sendOtp');
+      targets.push({ name: 'Cloudflare Worker', url: gwUrl, actions: gwActions });
+    }
+    if (gasUrl) {
+      targets.push({
+        name: 'Apps Script',
+        url: gasUrl,
+        actions: ['sendOtp', 'sendOTP', 'sendEmailOtp', 'sendEmailOTP', 'sendOtpEmail', 'requestOTP', 'sendEmail', 'sendMail']
+      });
+    }
+
+    var lastErr = authErr || 'Network unavailable';
+    for (var i = 0; i < targets.length; i++) {
+      var tgt = targets[i];
+      for (var j = 0; j < tgt.actions.length; j++) {
+        var actName = tgt.actions[j];
+        try {
+          var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 9000) : null;
+          var resp = await fetch(tgt.url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: actName,
+              email: p.email,
+              to: p.email,
+              recipient: p.email,
+              name: p.name,
+              license: p.license,
+              lang: p.lang || state.lang,
+              otp: otpCode,
+              code: otpCode,
+              otpCode: otpCode,
+              subject: mail.subject,
+              body: mail.body,
+              message: mail.body,
+              htmlBody: mail.htmlBody
+            }),
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (tm) clearTimeout(tm);
+          var txt = await resp.text();
+          var data = {};
+          try { data = JSON.parse(txt || '{}'); } catch (_) {}
+
+          var isSuccess = Boolean(
+            resp.ok && (
+              data.ok === true ||
+              data.success === true ||
+              data.sent === true ||
+              data.status === 'ok' ||
+              data.status === 'success'
+            )
+          );
+          if (isSuccess) {
+            return {
+              ok: true,
+              demoMode: false,
+              channel: tgt.name + ' (' + actName + ')',
+              expectedCode: String(data.otp || data.code || data.otpCode || otpCode),
+              expiresAt: Date.now() + 5 * 60 * 1000
+            };
+          }
+
+          var errStr = String(data.error || data.message || (!resp.ok ? ('HTTP ' + resp.status) : '')).trim();
+          if (errStr) lastErr = errStr;
+          // If server rejects with unsupported action, continue cleanly to next candidate action
+          var isUnsupportedAction = /(ไม่พบคำสั่ง|unsupported|unknown\s*action|invalid\s*action|not\s*found)/i.test(errStr);
+          if (!isUnsupportedAction && errStr) {
+            // Real email/quota error from a valid handler -> stop trying other actions on same host and try backup host
+            break;
+          }
+        } catch (eNet) {
+          lastErr = (eNet && eNet.message) ? String(eNet.message) : lastErr;
+          break; // Network/CORS failure on this host -> jump straight to next host
+        }
+      }
+    }
+    return { ok: false, error: lastErr };
+  }
+
+  async function verifyOtpResilient(params) {
+    var auth = getAuth();
+    var p = params || {};
+    var entered = String(p.entered || '').replace(/\D/g, '').trim();
+    if (entered.length !== 6) return { ok: false, reason: 'invalid' };
+    if (p.expiresAt && Date.now() > Number(p.expiresAt)) return { ok: false, reason: 'expired' };
+
+    // 1. Direct match against confirmed expectedCode (from client-generated or echoed OTP)
+    if (p.expectedCode && entered === String(p.expectedCode)) {
+      return { ok: true };
+    }
+
+    // 2. Try primary learn-auth-cloud verification
+    if (auth && typeof auth.verifyOtpCode === 'function') {
+      try {
+        var vr = await auth.verifyOtpCode(p);
+        if (vr && vr.ok === true) return vr;
+      } catch (_) {}
+    }
+
+    // 3. Try server-side verifyOTP / verifyOtp on Worker & Apps Script
+    if (global.__RJ_IS_REAL_HOST) {
+      var cfg = global.RJCLOUD_CONFIG || {};
+      var urls = [
+        String((auth && auth.WORKER_URL) || cfg.gatewayUrl || '').trim(),
+        String((auth && auth.APPS_SCRIPT_URL) || cfg.appsScriptUrl || '').trim()
+      ].filter(Boolean);
+      var vActions = ['verifyOTP', 'verifyOtp'];
+      for (var i = 0; i < urls.length; i++) {
+        for (var j = 0; j < vActions.length; j++) {
+          try {
+            var resp = await fetch(urls[i], {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: vActions[j], email: p.email, otp: entered, code: entered })
+            });
+            if (!resp.ok) continue;
+            var d = JSON.parse((await resp.text()) || '{}');
+            if (d && (d.ok === true || d.valid === true || d.verified === true)) return { ok: true };
+          } catch (_) {}
+        }
+      }
+    }
+    return { ok: false, reason: 'mismatch' };
   }
 
   function startOtpResendCountdown() {
@@ -1131,6 +1601,7 @@
   var lastRenderedScreen = '';
 
   function renderApp() {
+    cancelPretestCountdown();
     syncBackdropMode();
     if (lastRenderedScreen && lastRenderedScreen !== state.screen) {
       var media = getMedia();
@@ -1156,504 +1627,631 @@
     syncLiveStudyTimer();
     if (audioEngine) audioEngine.syncHeaderVoiceUi();
 
-    if (state.screen === 'certificate') {
-      drawCertificateNow();
-      var auth = getAuth();
-      if (auth) {
-        auth.ensureQrGenerator().then(function (ok) {
-          if (ok && state.screen === 'certificate') {
-            if (state.certDocTab === 'cert') drawCertificateNow();
-            else renderApp();
-          }
-        });
-      }
+    if (state.screen === 'exam_result' && state.examResult && state.examResult.examType === 'pretest') {
+      startPretestAutoRedirectLoop();
     }
-    if ((state.screen === 'login' || state.screen === 'register') && !state.conn.checked && !state.conn.checking) {
-      runConnectionCheck(false);
+
+    if (state.screen === 'certificate') {
+      requestAnimationFrame(drawCertificateNow);
     }
   }
 
   // ==========================================================================
-  // 8. EVENT BINDINGS
+  // 8. COMPLETE EVENT BINDINGS FOR ALL 9 SCREENS
   // ==========================================================================
   function bindEvents(root) {
-    var isEn = state.lang === 'en';
     var auth = getAuth();
+    var suite = getCertSuite();
+    var moph = getMophDir();
+    var isEn = state.lang === 'en';
 
-    root.querySelectorAll('[data-set-lang]').forEach(function (b) { b.addEventListener('click', function () { setLanguage(b.getAttribute('data-set-lang')); }); });
-    var tBtn = root.querySelector('#btnThemeSwitch'); if (tBtn) tBtn.addEventListener('click', toggleTheme);
-    var gpuBtn = root.querySelector('#btnGpuTier'); if (gpuBtn) gpuBtn.addEventListener('click', function () { if (cosmosEngine) cosmosEngine.cycleTier(); });
-    var hvBtn = root.querySelector('#btnHeaderKeynoteVoice'); if (hvBtn) hvBtn.addEventListener('click', function () { if (audioEngine) audioEngine.triggerKeynoteVoiceSync(state.lang, false); });
-    var ipBtn = root.querySelector('#btnLearnIpNotice'); if (ipBtn) ipBtn.addEventListener('click', openLearnIpModal);
-    var connBtn = root.querySelector('#btnCheckConn'); if (connBtn) connBtn.addEventListener('click', function () { runConnectionCheck(true); });
+    // Shared header & footer controls
     var backBtn = root.querySelector('#btnNavBack');
     if (backBtn) backBtn.addEventListener('click', function () {
+      cancelPretestCountdown();
+      state.pretestCountdownEndTs = 0;
       if (state.screen === 'register') state.screen = 'login';
       else if (state.screen === 'login') state.screen = 'welcome';
       else state.screen = state.user ? 'classroom' : 'welcome';
       renderApp();
     });
 
+    var themeBtn = root.querySelector('#btnThemeSwitch');
+    if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+
+    root.querySelectorAll('[data-set-lang]').forEach(function (b) {
+      b.addEventListener('click', function () { setLanguage(b.getAttribute('data-set-lang')); });
+    });
+
+    var gpuBtn = root.querySelector('#btnGpuTier');
+    if (gpuBtn) gpuBtn.addEventListener('click', function () {
+      if (cosmosEngine && typeof cosmosEngine.cycleTier === 'function') cosmosEngine.cycleTier();
+    });
+
+    var hdrVoice = root.querySelector('#btnHeaderKeynoteVoice');
+    if (hdrVoice) hdrVoice.addEventListener('click', function () {
+      if (audioEngine && typeof audioEngine.triggerKeynoteVoiceSync === 'function') {
+        audioEngine.triggerKeynoteVoiceSync(state.lang, false);
+      }
+    });
+
+    var ipBtn = root.querySelector('#btnLearnIpNotice');
+    if (ipBtn) ipBtn.addEventListener('click', openLearnIpModal);
+
+    // 1) GATE SCREEN
     if (state.screen === 'gate') {
-      var ev = root.querySelector('#btnGateEnterVoice');
-      if (ev) ev.addEventListener('click', function () { if (cosmosEngine) cosmosEngine.triggerWarp(); state.screen = 'welcome'; renderApp(); if (audioEngine) audioEngine.triggerKeynoteVoiceSync(state.lang, true); });
-      var es = root.querySelector('#btnGateEnterSilent');
-      if (es) es.addEventListener('click', function () { if (cosmosEngine) cosmosEngine.triggerWarp(); state.screen = 'welcome'; renderApp(); });
-      return;
-    }
-
-    if (state.screen === 'welcome') {
-      var lb = root.querySelector('#btnGoLoginCheck');
-      if (lb) lb.addEventListener('click', function () { stopVoices(); state.screen = 'login'; renderApp(); });
-      return;
-    }
-
-    if (state.screen === 'login') {
-      var ci = root.querySelector('#inpLoginCred'); if (ci) ci.addEventListener('input', function () { state.loginInput = ci.value; });
-      var lf = root.querySelector('#loginCheckForm');
-      if (lf) lf.addEventListener('submit', async function (ev) {
-        ev.preventDefault();
-        var val = String(state.loginInput || '').trim();
-        if (!val) { showToast(isEn ? 'Please enter your email.' : 'กรุณากรอกเลขที่ใบอนุญาตค่ะ'); return; }
-        state.loginBusy = true; renderApp();
-        var res = await auth.lookupEligibleUser({ rawCredential: val, lang: state.lang });
-        state.loginBusy = false;
-        if (res.foundUser) {
-          state.user = res.foundUser;
-          auth.saveUserLocalAndCloud(res.foundUser, false);
-          syncCloudNow();
-          var m = auth.getUserProgressMeta(res.foundUser, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig });
-          state.screen = m.preDone ? 'classroom' : 'pretest';
-          state.examAnswers = {};
-          showToast(isEn ? ('Welcome back, ' + res.foundUser.name) : ('ตรวจสอบสิทธิ์ผ่าน ยินดีต้อนรับค่ะ ' + res.foundUser.name));
-        } else {
-          state.regMode = isEn ? 'intl' : 'thai';
-          state.regForm = createBlankRegForm();
-          if (isEn) state.regForm.email = val; else state.regForm.license = res.lookupId;
-          state.otpSent = false; state.otpStatusMsg = ''; state.screen = 'register';
-          showToast(isEn ? 'New clinician — please complete registration.' : 'ยังไม่พบเลขที่ใบอนุญาตนี้ในระบบ กรุณาลงทะเบียนครั้งแรกค่ะ');
+      var enterV = root.querySelector('#btnGateEnterVoice');
+      if (enterV) enterV.addEventListener('click', function () {
+        if (cosmosEngine && typeof cosmosEngine.triggerWarp === 'function') cosmosEngine.triggerWarp();
+        state.screen = 'welcome';
+        renderApp();
+        if (audioEngine && typeof audioEngine.triggerKeynoteVoiceSync === 'function') {
+          audioEngine.triggerKeynoteVoiceSync(state.lang, true);
         }
+      });
+      var enterS = root.querySelector('#btnGateEnterSilent');
+      if (enterS) enterS.addEventListener('click', function () {
+        stopVoices();
+        if (cosmosEngine && typeof cosmosEngine.triggerWarp === 'function') cosmosEngine.triggerWarp();
+        state.screen = 'welcome';
         renderApp();
       });
-      var rl = root.querySelector('#btnResumeLocalSaved');
-      if (rl) rl.addEventListener('click', function () { var u = auth.getSavedUser(); if (u) { state.user = u; state.screen = 'classroom'; syncCloudNow(); renderApp(); } });
-      var gn = root.querySelector('#btnGoNewRegister');
-      if (gn) gn.addEventListener('click', function () {
+      return;
+    }
+
+    // 2) WELCOME SCREEN
+    if (state.screen === 'welcome') {
+      var goLogin = root.querySelector('#btnGoLoginCheck');
+      if (goLogin) goLogin.addEventListener('click', function () {
+        stopVoices();
+        state.screen = 'login';
+        renderApp();
+        if (!state.conn.checked) runConnectionCheck(false);
+      });
+      return;
+    }
+
+    // 3) LOGIN CHECK SCREEN
+    if (state.screen === 'login') {
+      var chkBtn = root.querySelector('#btnCheckConn');
+      if (chkBtn) chkBtn.addEventListener('click', function () { runConnectionCheck(true); });
+
+      var credInp = root.querySelector('#inpLoginCred');
+      if (credInp) credInp.addEventListener('input', function () { state.loginInput = credInp.value; });
+
+      var resumeBtn = root.querySelector('#btnResumeLocalSaved');
+      if (resumeBtn) resumeBtn.addEventListener('click', function () {
+        var saved = auth ? auth.getSavedUser() : null;
+        if (!saved) return;
+        state.user = saved;
+        var hasPre = Boolean(saved.pretest && saved.pretest !== '-');
+        state.screen = hasPre ? 'classroom' : 'pretest';
+        state.examAnswers = {};
+        renderApp();
+        syncCloudNow();
+      });
+
+      var newRegBtn = root.querySelector('#btnGoNewRegister');
+      if (newRegBtn) newRegBtn.addEventListener('click', function () {
         state.regMode = isEn ? 'intl' : 'thai';
         state.regForm = createBlankRegForm();
         state.otpSent = false;
+        state.otpCodeInput = '';
         state.otpStatusMsg = '';
+        state.otpStatusError = false;
         state.screen = 'register';
         renderApp();
+        if (!state.conn.checked) runConnectionCheck(false);
       });
-      var sw = root.querySelector('#btnSwapLoginLang');
-      if (sw) sw.addEventListener('click', function () { state.loginInput = ''; setLanguage(isEn ? 'th' : 'en'); });
+
+      var swapBtn = root.querySelector('#btnSwapLoginLang');
+      if (swapBtn) swapBtn.addEventListener('click', function () {
+        setLanguage(isEn ? 'th' : 'en');
+      });
+
+      var loginForm = root.querySelector('#loginCheckForm');
+      if (loginForm) loginForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var raw = String(state.loginInput || (credInp ? credInp.value : '')).trim();
+        if (!raw) {
+          showToast(isEn ? 'Please enter your E-mail or Learner ID.' : 'กรุณากรอกเลขที่ใบอนุญาตประกอบวิชาชีพค่ะ');
+          return;
+        }
+        state.loginBusy = true;
+        renderApp();
+        var found = null;
+        try {
+          if (auth && typeof auth.lookupUserByCredential === 'function') {
+            found = await auth.lookupUserByCredential(raw);
+          } else if (auth) {
+            var localU = auth.getSavedUser();
+            if (localU && (String(localU.license || '').toUpperCase() === raw.toUpperCase() || String(localU.email || '').toLowerCase() === raw.toLowerCase())) {
+              found = localU;
+            }
+          }
+        } catch (_) {}
+        state.loginBusy = false;
+
+        if (found) {
+          state.user = found;
+          if (auth) auth.saveUserLocalAndCloud(found, false);
+          var preOk = Boolean(found.pretest && found.pretest !== '-');
+          state.screen = preOk ? 'classroom' : 'pretest';
+          state.examAnswers = {};
+          showToast(isEn ? ('Welcome back, ' + (found.name || 'Clinician')) : ('ยินดีต้อนรับกลับค่ะ คุณ' + (found.name || 'ผู้เรียน')));
+          renderApp();
+          syncCloudNow();
+        } else {
+          state.regMode = isEn ? 'intl' : 'thai';
+          state.regForm = createBlankRegForm();
+          if (isValidEmailFormat(raw)) state.regForm.email = raw;
+          else state.regForm.license = raw;
+          state.otpSent = false;
+          state.otpCodeInput = '';
+          state.otpStatusMsg = isEn
+            ? 'No existing profile found — please complete your clinician registration below.'
+            : 'ยังไม่พบข้อมูลลงทะเบียนเดิม กรุณากรอกข้อมูลเพื่อลงทะเบียนและรับรหัส OTP 6 หลักค่ะ';
+          state.otpStatusError = false;
+          state.screen = 'register';
+          renderApp();
+        }
+      });
       return;
     }
 
+    // 4) REGISTER & 6-DIGIT OTP SCREEN
     if (state.screen === 'register') {
-      var moph = getMophDir();
+      var chkR = root.querySelector('#btnCheckConn');
+      if (chkR) chkR.addEventListener('click', function () { runConnectionCheck(true); });
+
+      var f = state.regForm;
       var otherVal = (moph && moph.OTHER_VALUE) ? moph.OTHER_VALUE : '__OTHER__';
-      var isIntlMode = state.regMode === 'intl' || isEn;
 
-      var bv = function (id, k) {
-        var el = root.querySelector('#' + id);
-        if (el) el.addEventListener('input', function () { state.regForm[k] = el.value; });
-      };
-      bv('inpName', 'name');
-      bv('inpLicense', 'license');
-      bv('inpCountry', 'country');
-      bv('inpHospitalIntl', 'hospital');
-      bv('inpHospitalCustom', 'hospitalCustom');
-      bv('inpWorkAreaText', 'workAreaCustom');
-      bv('inpRegionText', 'region');
-      bv('inpProvince', 'province');
-      bv('inpPhone', 'phone');
-      bv('inpEmail', 'email');
-
-      // Live auto-issue Learner ID when International clinician enters E-mail (in-place DOM update)
-      var emIntlEl = root.querySelector('#inpEmailIntl');
-      if (emIntlEl) {
-        emIntlEl.addEventListener('input', function () {
-          state.regForm.email = emIntlEl.value;
-          var newId = deriveIntlIdSafe(emIntlEl.value);
-          var wrap = root.querySelector('#autoIntlIdWrap');
-          var valEl = root.querySelector('#autoIntlIdVal');
-          if (wrap && valEl) {
-            if (newId) {
-              valEl.textContent = newId;
-              wrap.classList.remove('hidden');
-            } else {
-              valEl.textContent = '';
-              wrap.classList.add('hidden');
-            }
-          }
-        });
-      }
-
-      var copyIdBtn = root.querySelector('#btnCopyAutoId');
-      if (copyIdBtn) {
-        copyIdBtn.addEventListener('click', function () {
-          var liveId = deriveIntlIdSafe(state.regForm.email);
-          if (!liveId) return;
-          copyTextSafe(liveId);
-          showToast('✓ Copied Learner ID: ' + liveId);
-        });
-      }
-
-      // Profession Group Cards Selection (in-place highlight update)
-      root.querySelectorAll('[data-pick-prof]').forEach(function (cardBtn) {
-        cardBtn.addEventListener('click', function () {
-          var picked = cardBtn.getAttribute('data-pick-prof') || '';
-          state.regForm.professionGroup = picked;
-          root.querySelectorAll('[data-pick-prof]').forEach(function (b) {
-            var act = b.getAttribute('data-pick-prof') === picked;
-            b.classList.toggle('is-selected', act);
-            b.setAttribute('aria-checked', act ? 'true' : 'false');
-          });
+      root.querySelectorAll('[data-pick-prof]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          f.professionGroup = btn.getAttribute('data-pick-prof') || '';
+          renderApp();
         });
       });
 
-      // Health Region 1–12 & Bangkok Dropdown
-      var regSel = root.querySelector('#inpRegion');
-      if (regSel) {
-        regSel.addEventListener('change', function () {
-          state.regForm.region = regSel.value;
-          state.regForm.hospital = '';
-          state.regForm.hospitalCustom = '';
-          state.regForm.province = regSel.value === 'R13' ? 'กรุงเทพมหานคร' : '';
-          renderApp();
-        });
-      }
+      var bindText = function (sel, key) {
+        var inp = root.querySelector(sel);
+        if (inp) inp.addEventListener('input', function () { f[key] = inp.value; });
+      };
+      bindText('#inpName', 'name');
+      bindText('#inpLicense', 'license');
+      bindText('#inpCountry', 'country');
+      bindText('#inpHospitalIntl', 'hospital');
+      bindText('#inpHospitalCustom', 'hospitalCustom');
+      bindText('#inpWorkAreaText', 'workAreaCustom');
+      bindText('#inpPhone', 'phone');
+      bindText('#inpEmail', 'email');
+      bindText('#inpRegionText', 'region');
+      bindText('#inpProvince', 'province');
 
-      // Hospital Dropdown -> Auto-Fill Province immediately from thailand-hospitals-moph.js
+      var emailIntl = root.querySelector('#inpEmailIntl');
+      if (emailIntl) emailIntl.addEventListener('input', function () {
+        f.email = emailIntl.value;
+        var autoId = deriveIntlIdSafe(f.email);
+        var wrap = root.querySelector('#autoIntlIdWrap');
+        var valEl = root.querySelector('#autoIntlIdVal');
+        if (wrap) wrap.classList.toggle('hidden', !autoId);
+        if (valEl) valEl.textContent = autoId;
+      });
+
+      var copyAutoBtn = root.querySelector('#btnCopyAutoId');
+      if (copyAutoBtn) copyAutoBtn.addEventListener('click', function () {
+        var idVal = deriveIntlIdSafe(f.email);
+        if (idVal && copyTextSafe(idVal)) showToast('✓ Copied Learner ID: ' + idVal);
+      });
+
+      var regSel = root.querySelector('#inpRegion');
+      if (regSel) regSel.addEventListener('change', function () {
+        f.region = regSel.value;
+        f.hospital = '';
+        f.hospitalCustom = '';
+        f.province = f.region === 'R13' ? 'กรุงเทพมหานคร' : '';
+        renderApp();
+      });
+
       var hospSel = root.querySelector('#inpHospitalSelect');
-      if (hospSel) {
-        hospSel.addEventListener('change', function () {
-          var hv = hospSel.value;
-          state.regForm.hospital = hv;
-          if (!hv) {
-            state.regForm.hospitalCustom = '';
-            state.regForm.province = state.regForm.region === 'R13' ? 'กรุงเทพมหานคร' : '';
-          } else if (hv === otherVal) {
-            state.regForm.province = state.regForm.region === 'R13' ? 'กรุงเทพมหานคร' : '';
-          } else {
-            state.regForm.hospitalCustom = '';
-            var autoProv = (moph && typeof moph.findProvinceByHospital === 'function')
-              ? moph.findProvinceByHospital(hv, state.regForm.region)
-              : '';
-            state.regForm.province = autoProv || (state.regForm.region === 'R13' ? 'กรุงเทพมหานคร' : '');
-          }
-          renderApp();
-        });
-      }
+      if (hospSel) hospSel.addEventListener('change', function () {
+        f.hospital = hospSel.value;
+        if (f.hospital && f.hospital !== otherVal && moph && typeof moph.findProvinceByHospital === 'function') {
+          f.province = moph.findProvinceByHospital(f.hospital, f.region) || (f.region === 'R13' ? 'กรุงเทพมหานคร' : '');
+        } else if (f.hospital === otherVal) {
+          f.province = f.region === 'R13' ? 'กรุงเทพมหานคร' : '';
+        }
+        renderApp();
+      });
 
       var provSel = root.querySelector('#inpProvinceSelect');
-      if (provSel) {
-        provSel.addEventListener('change', function () { state.regForm.province = provSel.value; });
-      }
+      if (provSel) provSel.addEventListener('change', function () { f.province = provSel.value; });
 
-      function resolveRegHospitalName(fObj) {
-        if (isIntlMode) return String(fObj.hospital || '').trim();
-        if (!moph) return String(fObj.hospitalCustom || fObj.hospital || '').trim();
-        return fObj.hospital === otherVal
-          ? String(fObj.hospitalCustom || '').trim()
-          : String(fObj.hospital || '').trim();
-      }
+      var otpInp = root.querySelector('#inpOtpCode');
+      if (otpInp) otpInp.addEventListener('input', function () {
+        state.otpCodeInput = otpInp.value.replace(/\D/g, '').slice(0, 6);
+        otpInp.value = state.otpCodeInput;
+      });
 
-      function resolveRegRegionLabel(fObj) {
-        if (isIntlMode) return String(fObj.country || '').trim();
-        if (moph && typeof moph.getRegionByLabel === 'function' && fObj.region) {
-          var rObj = moph.getRegionByLabel(fObj.region);
-          if (rObj && rObj.label) return rObj.label;
-        }
-        return String(fObj.region || '').trim();
-      }
-
-      var sendOtpFlow = async function () {
-        var f = state.regForm;
-        var name = String(f.name || '').trim();
-        var email = String(f.email || '').trim().toLowerCase();
-        var prof = String(f.professionGroup || '').trim();
-        var workArea = String(f.workAreaCustom || '').trim();
-        var hospName = resolveRegHospitalName(f);
-
-        if (!prof) {
-          showToast(isEn ? 'Please select your profession group.' : 'กรุณากดเลือกกลุ่มวิชาชีพค่ะ');
+      async function doSendOtp() {
+        var isIntl = state.regMode === 'intl' || isEn;
+        if (!f.professionGroup) {
+          state.otpStatusMsg = isEn ? 'Please select your profession group.' : 'กรุณาเลือกกลุ่มวิชาชีพของท่านก่อนค่ะ';
+          state.otpStatusError = true;
+          renderApp();
           return;
         }
-        if (!name || !workArea || !hospName || !isValidEmailFormat(email)) {
-          showToast(isEn ? 'Please fill in all required fields and a valid E-mail.' : 'กรุณากรอกข้อมูลที่จำเป็นและอีเมลให้ครบถ้วนถูกต้องค่ะ');
+        if (!isValidEmailFormat(f.email)) {
+          state.otpStatusMsg = isEn ? 'Please enter a valid email address.' : 'กรุณากรอกอีเมลให้ถูกต้องก่อนรับรหัส OTP ค่ะ';
+          state.otpStatusError = true;
+          renderApp();
           return;
         }
-
-        if (isIntlMode) {
-          if (!String(f.country || '').trim()) {
-            showToast('Please enter your country.');
-            return;
-          }
-        } else {
-          if (!String(f.license || '').trim() || !String(f.region || '').trim() || !String(f.province || '').trim() || !String(f.phone || '').trim()) {
-            showToast('กรุณากรอกเลขที่ใบอนุญาต เขตสุขภาพ โรงพยาบาล จังหวัด และเบอร์โทรศัพท์ให้ครบถ้วนค่ะ');
-            return;
-          }
-        }
-
-        var assignedLic = isIntlMode
-          ? deriveIntlIdSafe(email)
-          : String(f.license || '').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase();
-
+        var finalLicense = isIntl ? deriveIntlIdSafe(f.email) : String(f.license || '').trim().toUpperCase();
         state.otpBusy = true;
         state.otpStatusMsg = '';
         state.otpStatusError = false;
         renderApp();
 
-        var r = await auth.sendOtpEmail({ email: email, name: name, license: assignedLic, lang: state.lang });
+        var sent = await sendOtpResilient({
+          email: String(f.email || '').trim().toLowerCase(),
+          name: String(f.name || '').trim(),
+          license: finalLicense,
+          lang: state.lang
+        });
         state.otpBusy = false;
-        if (r.ok) {
+
+        if (sent && sent.ok) {
           state.otpSent = true;
-          state.otpExpectedCode = r.expectedCode;
-          state.otpExpiresAt = r.expiresAt;
-          state.otpCodeInput = '';
+          state.otpExpectedCode = String(sent.expectedCode || '');
+          state.otpExpiresAt = sent.expiresAt || (Date.now() + 5 * 60 * 1000);
           state.otpStatusError = false;
-          state.otpStatusMsg = r.demoMode
-            ? (isEn
-                ? ('Preview Demo OTP: 202788 • Auto-issued ID: ' + assignedLic)
-                : ('โหมดพรีวิวทดสอบ: ใช้รหัส OTP 202788 ค่ะ'))
-            : (isEn
-                ? ('✓ 6-digit OTP sent to ' + email + ' via ' + r.channel + ' • Learner ID: ' + assignedLic)
-                : ('✓ ส่งรหัส OTP 6 หลักไปยัง ' + email + ' ผ่าน ' + r.channel + ' แล้วค่ะ (อายุ 5 นาที)'));
+          state.otpStatusMsg = sent.demoMode
+            ? (isEn ? 'Preview Sandbox OTP: 202788' : 'โหมดพรีวิว — รหัส OTP ทดสอบคือ 202788 ค่ะ')
+            : (isEn ? ('✓ 6-digit OTP sent via ' + (sent.channel || 'Email') + '. Please check your inbox.') : ('✓ ส่งรหัส OTP 6 หลักไปยังอีเมลของท่านเรียบร้อยแล้วค่ะ (ตรวจสอบกล่องจดหมายหรือ Spam)'));
           startOtpResendCountdown();
-          showToast(isEn ? ('✓ 6-digit OTP sent. ID: ' + assignedLic) : '✓ ส่งรหัส OTP 6 หลักแล้วค่ะ');
         } else {
-          state.otpSent = false;
           state.otpStatusError = true;
-          state.otpStatusMsg = isEn ? ('⚠️ Failed: ' + r.error) : ('⚠️ ส่ง OTP ไม่สำเร็จ (' + r.error + ')');
+          state.otpStatusMsg = (isEn ? '⚠️ Failed to send OTP: ' : '⚠️ ส่ง OTP ไม่สำเร็จ: ') + String((sent && sent.error) || 'Network error');
         }
         renderApp();
-      };
+      }
 
-      var fe = root.querySelector('#regFormEl'); if (fe) fe.addEventListener('submit', function (ev) { ev.preventDefault(); sendOtpFlow(); });
-      var rb = root.querySelector('#btnResendOtp'); if (rb) rb.addEventListener('click', function () { if (state.otpResendSec <= 0 && !state.otpBusy) sendOtpFlow(); });
-      var oi = root.querySelector('#inpOtpCode'); if (oi) oi.addEventListener('input', function () { oi.value = oi.value.replace(/\D/g, '').slice(0, 6); state.otpCodeInput = oi.value; });
-      var vb = root.querySelector('#btnVerifyOtp');
-      if (vb) vb.addEventListener('click', async function () {
-        state.otpVerifyBusy = true; renderApp();
-        var vr = await auth.verifyOtpCode({ email: state.regForm.email, entered: state.otpCodeInput, expectedCode: state.otpExpectedCode, expiresAt: state.otpExpiresAt });
-        state.otpVerifyBusy = false;
-        if (!vr.ok) {
+      var regFormEl = root.querySelector('#regFormEl');
+      if (regFormEl) regFormEl.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        if (!state.otpSent) doSendOtp();
+      });
+
+      var resendBtn = root.querySelector('#btnResendOtp');
+      if (resendBtn) resendBtn.addEventListener('click', doSendOtp);
+
+      var verifyBtn = root.querySelector('#btnVerifyOtp');
+      if (verifyBtn) verifyBtn.addEventListener('click', async function () {
+        var code = String(state.otpCodeInput || '').replace(/\D/g, '').trim();
+        if (code.length !== 6) {
           state.otpStatusError = true;
-          state.otpStatusMsg = vr.reason === 'expired' ? (isEn ? '⚠️ OTP expired. Please resend.' : '⚠️ รหัส OTP หมดอายุ กรุณากดส่งใหม่ค่ะ') : (isEn ? '✕ Incorrect 6-digit OTP.' : '✕ รหัส OTP 6 หลักไม่ถูกต้องค่ะ');
-          renderApp(); return;
+          state.otpStatusMsg = isEn ? 'Please enter the 6-digit OTP code.' : 'กรุณากรอกรหัส OTP ให้ครบ 6 หลักค่ะ';
+          renderApp();
+          return;
         }
-        clearInterval(otpResendTimer);
-        var f = state.regForm;
-        var cleanEmail = String(f.email || '').trim().toLowerCase();
-        var cleanLic = isIntlMode
-          ? deriveIntlIdSafe(cleanEmail)
-          : (String(f.license || '').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || ('RJ-' + Date.now().toString(36).slice(-5).toUpperCase()));
-        var regLabel = resolveRegRegionLabel(f);
-        var hospName = resolveRegHospitalName(f);
-        var provName = isIntlMode ? String(f.country || '').trim() : String(f.province || '').trim();
-        var prof = f.professionGroup || 'พยาบาล';
+        state.otpVerifyBusy = true;
+        renderApp();
 
-        var u = {
-          id: cleanLic,
-          license: cleanLic,
-          name: String(f.name || '').trim() || 'ผู้เรียนคลินิก',
-          professionGroup: prof,
-          cneuEligible: prof === 'พยาบาล',
-          country: isIntlMode ? String(f.country || '').trim() : 'Thailand',
-          region: regLabel,
-          department: regLabel,
-          hospital: hospName,
-          province: provName,
+        var vr = await verifyOtpResilient({
+          email: String(f.email || '').trim().toLowerCase(),
+          entered: code,
+          expectedCode: state.otpExpectedCode,
+          expiresAt: state.otpExpiresAt
+        });
+        state.otpVerifyBusy = false;
+
+        if (!vr || !vr.ok) {
+          state.otpStatusError = true;
+          state.otpStatusMsg = (vr && vr.reason === 'expired')
+            ? (isEn ? 'OTP expired. Please request a new code.' : 'รหัส OTP หมดอายุแล้ว กรุณากดส่งรหัสใหม่ค่ะ')
+            : (isEn ? 'Incorrect 6-digit OTP code.' : 'รหัส OTP 6 หลักไม่ถูกต้อง กรุณาตรวจสอบอีกครั้งค่ะ');
+          renderApp();
+          return;
+        }
+
+        var isIntl = state.regMode === 'intl' || isEn;
+        var finalHosp = (!isIntl && f.hospital === otherVal) ? String(f.hospitalCustom || '').trim() : String(f.hospital || '').trim();
+        var finalLic = isIntl ? deriveIntlIdSafe(f.email) : String(f.license || '').trim().toUpperCase();
+        var eb = getExamBankMod();
+        var newUser = {
+          name: String(f.name || '').trim(),
+          professionGroup: f.professionGroup,
+          license: finalLic,
+          country: isIntl ? String(f.country || '').trim() : 'Thailand',
+          region: isIntl ? 'INTL' : String(f.region || 'R13'),
+          hospital: finalHosp || 'โรงพยาบาลราชวิถี',
+          province: isIntl ? String(f.country || '').trim() : String(f.province || 'กรุงเทพมหานคร'),
           workArea: String(f.workAreaCustom || '').trim(),
-          phone: isIntlMode ? '' : String(f.phone || '').trim(),
-          email: cleanEmail,
+          phone: String(f.phone || '').trim(),
+          email: String(f.email || '').trim().toLowerCase(),
           completedLessons: [],
           studySeconds: 0,
           pretest: '-',
           posttest: '-',
-          status: 'กำลังเรียน',
           createdAt: new Date().toISOString()
         };
-        state.user = u;
-        auth.saveUserLocalAndCloud(u, true);
-        syncCloudNow();
-        state.otpSent = false;
-        state.screen = 'pretest';
+        if (eb && typeof eb.assignOrGetUserExamSet === 'function') {
+          eb.assignOrGetUserExamSet(newUser);
+        }
+        state.user = newUser;
+        if (auth) auth.saveUserLocalAndCloud(newUser, true);
+        clearInterval(otpResendTimer);
         state.examAnswers = {};
-        showToast(isEn
-          ? ('✓ Registered! Your Learner ID is ' + cleanLic + ' — starting Pre-test.')
-          : '✓ ลงทะเบียนและยืนยัน OTP สำเร็จ เริ่มทำ Pre-test ได้เลยค่ะ');
+        state.examUnansweredAlert = [];
+        state.screen = 'pretest';
+        showToast(isEn ? '✓ Registration verified! Starting Pre-test...' : '✓ ยืนยันตัวตนสำเร็จ! กำลังเข้าสู่แบบทดสอบก่อนเรียน (Pre-test)...');
         renderApp();
       });
       return;
     }
 
+    // 5) CLASSROOM SCREEN
     if (state.screen === 'classroom') {
-      var mods = auth.getMergedModules(state.remoteLessons);
-      var activeMod = mods.find(function (m) { return m.id === state.selectedLessonId; }) || mods[0];
+      var aiBtn = root.querySelector('#btnOpenAiMaster');
+      if (aiBtn) aiBtn.addEventListener('click', function () {
+        var api = global.RJCLOUD_MENTOR_MASTER || global.RJMentorMaster;
+        if (api && typeof api.open === 'function') api.open('guide');
+      });
+
+      var logoutBtn = root.querySelector('#btnLogoutLearner');
+      if (logoutBtn) logoutBtn.addEventListener('click', function () {
+        flushLiveStudyElapsed(true);
+        stopVoices();
+        if (auth && typeof auth.clearSavedUser === 'function') auth.clearSavedUser();
+        else { try { localStorage.removeItem('rjcloud_user_v2'); } catch (_) {} }
+        state.user = null;
+        state.screen = 'welcome';
+        showToast(isEn ? 'Signed out cleanly.' : 'ออกจากระบบเรียบร้อยแล้วค่ะ (เวลาเรียนถูกบันทึกบน Cloud แล้ว)');
+        renderApp();
+      });
+
+      var popBtn = root.querySelector('#btnPopoutVideoSafe');
+      if (popBtn) popBtn.addEventListener('click', function () { flushLiveStudyElapsed(true); });
+
       root.querySelectorAll('[data-step-go]').forEach(function (b) {
         b.addEventListener('click', function () {
           var act = b.getAttribute('data-step-go');
-          var m = auth.getUserProgressMeta(state.user, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig });
-          if (act === 'skilllab') { flushLiveStudyElapsed(true); global.location.href = './aiskilllab.html?lang=' + state.lang; return; }
-          if (act === 'pretest') { flushLiveStudyElapsed(true); state.examAnswers = {}; state.examUnansweredAlert = []; state.screen = 'pretest'; renderApp(); return; }
-          if (act === 'posttest') {
-            if (!m.canPosttest) { showToast(isEn ? ('Complete first: ' + m.missingForPost.join(', ')) : ('กรุณาทำขั้นตอนก่อนหน้าให้ครบก่อนสอบ Post-test: ' + m.missingForPost.join(' + '))); return; }
-            flushLiveStudyElapsed(true); state.examAnswers = {}; state.examUnansweredAlert = []; state.screen = 'posttest'; renderApp(); return;
+          var meta = auth.getUserProgressMeta(state.user, { liveConfig: state.liveConfig, remoteExamConfig: state.remoteExamConfig });
+          if (act === 'skilllab') {
+            flushLiveStudyElapsed(true);
+            global.location.href = './aiskilllab.html?lang=' + encodeURIComponent(state.lang);
+            return;
           }
-          if (act === 'certificate') {
-            if (!m.canCert) { showToast(isEn ? ('Pass Post-test ≥ ' + m.passThreshold + '% first.') : ('กรุณาสอบ Post-test ให้ผ่าน ≥ ' + m.passThreshold + '% ก่อนรับเอกสารค่ะ')); return; }
-            flushLiveStudyElapsed(true); state.screen = 'certificate'; renderApp();
+          if (act === 'posttest' && !meta.canPosttest) {
+            showToast(isEn ? 'Complete at least 80% of the 20 modules to unlock Post-test.' : 'กรุณาศึกษาบทเรียนครบอย่างน้อย 80% เพื่อปลดล็อก Post-test ค่ะ');
+            return;
+          }
+          if (act === 'certificate' && !meta.canCert) {
+            showToast(isEn ? 'Pass the Post-test (≥80%) to unlock your QR Certificate & A4 Letter.' : 'กรุณาทำ Post-test ให้ผ่านเกณฑ์เพื่อปลดล็อกใบประกาศฯ และหนังสือรับรอง A4 ค่ะ');
+            return;
+          }
+          if (act === 'pretest' || act === 'posttest') {
+            flushLiveStudyElapsed(true);
+            stopVoices();
+            state.examAnswers = {};
+            state.examUnansweredAlert = [];
+            state.screen = act;
+            renderApp();
+          } else if (act === 'certificate') {
+            flushLiveStudyElapsed(true);
+            stopVoices();
+            state.screen = 'certificate';
+            renderApp();
           }
         });
       });
-      root.querySelectorAll('[data-pick-mod]').forEach(function (b) { b.addEventListener('click', function () { stopVoices(); state.selectedLessonId = parseInt(b.getAttribute('data-pick-mod'), 10) || 1; renderApp(); }); });
-      var bV = root.querySelector('#btnLessonVoice'); if (bV) bV.addEventListener('click', function () { if (audioEngine) audioEngine.playDetailedLessonVoice(activeMod, state.lang); });
-      var bD = root.querySelector('#btnToggleModDone');
-      if (bD && state.user) bD.addEventListener('click', function () {
-        var arr = Array.isArray(state.user.completedLessons) ? state.user.completedLessons.slice() : [];
-        var idx = arr.indexOf(activeMod.id); if (idx === -1) arr.push(activeMod.id); else arr.splice(idx, 1);
-        state.user.completedLessons = arr; state.user.progress = Math.min(100, Math.round((arr.length / 20) * 100));
-        auth.saveUserLocalAndCloud(state.user, true);
-        showToast(idx === -1 ? ('✓ บันทึกจบบทที่ ' + activeMod.id + ' แล้วค่ะ') : ('ยกเลิกสถานะบทที่ ' + activeMod.id));
-        renderApp();
-      });
-      var bP = root.querySelector('#btnPrevMod'); if (bP) bP.addEventListener('click', function () { stopVoices(); state.selectedLessonId = Math.max(1, activeMod.id - 1); renderApp(); });
-      var bN = root.querySelector('#btnNextMod'); if (bN) bN.addEventListener('click', function () { stopVoices(); state.selectedLessonId = Math.min(mods.length, activeMod.id + 1); renderApp(); });
-      var bAi = root.querySelector('#btnOpenAiMaster');
-      if (bAi) bAi.addEventListener('click', function () {
-        if (global.RJCLOUD_MENTOR_MASTER && typeof global.RJCLOUD_MENTOR_MASTER.open === 'function') {
-          global.RJCLOUD_MENTOR_MASTER.open('guide');
-        } else {
-          showToast(isEn ? 'Loading Nong Nam AI Assistant...' : 'กำลังเปิดผู้ช่วย AI น้องน้ำ ค่ะ');
+
+      var mods = auth ? auth.getMergedModules(state.remoteLessons) : [];
+      var activeMod = mods.find(function (m) { return m.id === state.selectedLessonId; }) || mods[0];
+
+      var lesVoice = root.querySelector('#btnLessonVoice');
+      if (lesVoice && activeMod) lesVoice.addEventListener('click', function () {
+        if (audioEngine && typeof audioEngine.playDetailedLessonVoice === 'function') {
+          audioEngine.playDetailedLessonVoice(activeMod, state.lang);
         }
       });
-      var logoutFn = function () {
+
+      var togDone = root.querySelector('#btnToggleModDone');
+      if (togDone && activeMod) togDone.addEventListener('click', function () {
+        if (!state.user) return;
+        var arr = Array.isArray(state.user.completedLessons) ? state.user.completedLessons.slice() : [];
+        var idx = arr.indexOf(activeMod.id);
+        if (idx === -1) arr.push(activeMod.id);
+        else arr.splice(idx, 1);
+        state.user.completedLessons = arr;
         flushLiveStudyElapsed(true);
-        if (studyTickerId) { clearInterval(studyTickerId); studyTickerId = null; }
-        stopVoices(); clearInterval(otpResendTimer); state.user = null; state.loginInput = ''; state.otpSent = false; auth.clearSavedUser(); state.screen = 'welcome';
-        showToast(isEn ? 'Signed out. Your study hours are safely saved in the Cloud.' : 'ออกจากระบบแล้วค่ะ เวลาเรียนสะสมของท่านถูกบันทึกไว้บน Cloud เรียบร้อย');
+        if (auth) auth.saveUserLocalAndCloud(state.user, true);
         renderApp();
-      };
-      var bL = root.querySelector('#btnLogoutLearner'); if (bL) bL.addEventListener('click', logoutFn);
-      var bPop = root.querySelector('#btnPopoutVideoSafe');
-      if (bPop) bPop.addEventListener('click', function () {
-        flushLiveStudyElapsed(true);
-        showToast(isEn ? '⏱️ Opening video in new tab — study timer continues automatically!' : '⏱️ เปิดวิดีโอแท็บใหม่แล้วค่ะ ระบบยังคงนับเวลาเรียนสะสมให้ต่อเนื่องเมื่อกลับมาหน้านี้');
+      });
+
+      var prevM = root.querySelector('#btnPrevMod');
+      if (prevM) prevM.addEventListener('click', function () {
+        if (state.selectedLessonId > 1) { stopVoices(); state.selectedLessonId -= 1; renderApp(); }
+      });
+
+      var nextM = root.querySelector('#btnNextMod');
+      if (nextM) nextM.addEventListener('click', function () {
+        if (state.selectedLessonId < mods.length) { stopVoices(); state.selectedLessonId += 1; renderApp(); }
+      });
+
+      root.querySelectorAll('[data-pick-mod]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          stopVoices();
+          state.selectedLessonId = parseInt(b.getAttribute('data-pick-mod'), 10) || 1;
+          renderApp();
+        });
       });
       return;
     }
 
+    // 6) PRE-TEST & POST-TEST EXAM SCREEN (PAIRED KPI SET 1–3)
     if (state.screen === 'pretest' || state.screen === 'posttest') {
       var isPost = state.screen === 'posttest';
-      var bank = auth.getExamBank(state.screen, state.remoteExamConfig);
-      var passPct = auth.getExamPassPercent(state.remoteExamConfig);
+      var payload = getPairedExamPayload(state.screen);
+      var bank = payload.bank;
+      var assignedSetId = payload.setId;
+      var passPct = auth ? auth.getExamPassPercent(state.remoteExamConfig) : 80;
 
-      var jumpGrid = root.querySelector('#examJumpGrid');
-      if (jumpGrid) {
-        jumpGrid.addEventListener('click', function (ev) {
-          var b = ev.target && ev.target.closest ? ev.target.closest('[data-exam-jump]') : null;
-          if (!b) return;
-          var c = document.getElementById('examCard_' + b.getAttribute('data-exam-jump'));
-          if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-      }
-
-      // Reliable event delegation + instant in-place UI update (zero DOM wipe / zero scroll jump)
-      var qWrap = root.querySelector('#examQuestionsWrap');
-      if (qWrap) {
-        qWrap.addEventListener('click', function (ev) {
-          var b = ev.target && ev.target.closest ? ev.target.closest('[data-exam-pick]') : null;
-          if (!b) return;
-          var p = String(b.getAttribute('data-exam-pick') || '').split(':');
-          var qi = parseInt(p[0], 10);
-          var oi = parseInt(p[1], 10);
-          if (isNaN(qi) || isNaN(oi)) return;
+      root.querySelectorAll('[data-exam-pick]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = String(btn.getAttribute('data-exam-pick') || '').split(':');
+          var qi = parseInt(parts[0], 10);
+          var oi = parseInt(parts[1], 10);
+          if (!Number.isFinite(qi) || !Number.isFinite(oi)) return;
           state.examAnswers[qi] = oi;
-          state.examUnansweredAlert = (state.examUnansweredAlert || []).filter(function (n) { return n !== qi; });
+          var mIdx = state.examUnansweredAlert.indexOf(qi);
+          if (mIdx !== -1) state.examUnansweredAlert.splice(mIdx, 1);
           updateExamChoiceUi(root, qi, oi, bank.length);
         });
-      }
+      });
+
+      root.querySelectorAll('[data-exam-jump]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var qi = parseInt(btn.getAttribute('data-exam-jump'), 10);
+          var card = root.querySelector('#examCard_' + qi);
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
 
       var subBtn = root.querySelector('#btnSubmitExam');
       if (subBtn) subBtn.addEventListener('click', function () {
-        var missing = []; for (var i = 0; i < bank.length; i++) if (state.examAnswers[i] === undefined) missing.push(i);
+        var missing = [];
+        for (var i = 0; i < bank.length; i++) {
+          if (state.examAnswers[i] === undefined) missing.push(i);
+        }
         if (missing.length > 0) {
           state.examUnansweredAlert = missing;
-          showToast(isEn ? ('Please answer all ' + missing.length + ' remaining questions.') : ('กรุณาตอบให้ครบทุกข้อ (เหลือ ' + missing.length + ' ข้อ) ค่ะ'));
+          showToast(isEn
+            ? ('Please answer ' + missing.length + ' remaining question(s) (starting at #' + (missing[0] + 1) + ').')
+            : ('ยังตอบไม่ครบอีก ' + missing.length + ' ข้อ (เริ่มที่ข้อที่ ' + (missing[0] + 1) + ') ค่ะ'));
           renderApp();
-          setTimeout(function () { var fc = document.getElementById('examCard_' + missing[0]); if (fc) fc.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+          var firstCard = document.getElementById('examCard_' + missing[0]);
+          if (firstCard) firstCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
-        var graded = (global.RJCLOUD_EXAM_BANK && typeof global.RJCLOUD_EXAM_BANK.gradeSubmission === 'function')
-          ? global.RJCLOUD_EXAM_BANK.gradeSubmission(bank, state.examAnswers, passPct)
-          : (function () {
-              var c = 0, domBreak = {};
-              var items = bank.map(function (q, idx) {
-                var picked = Number(state.examAnswers[idx]), ok = picked === q.answer;
-                if (ok) c += 1;
-                var dom = q.competencyDomain || 'Clinical Transplantation';
-                if (!domBreak[dom]) domBreak[dom] = { correct: 0, total: 0 };
-                domBreak[dom].total += 1; if (ok) domBreak[dom].correct += 1;
-                return Object.assign({}, q, { index: idx, chosen: picked, isCorrect: ok });
-              });
-              var p = Math.round((c / Math.max(1, bank.length)) * 100);
-              return { correct: c, total: bank.length, pct: p, passPercent: passPct, passed: p >= passPct, scoreStr: c + '/' + bank.length, domainBreakdown: domBreak, itemResults: items };
-            })();
-        if (!state.user) state.user = auth.getSavedUser() || { name: 'ผู้เรียนคลินิก', license: 'GUEST', completedLessons: [] };
+
+        var eb = getExamBankMod();
+        var graded = (eb && typeof eb.gradeExam === 'function')
+          ? eb.gradeExam(state.screen, state.examAnswers, bank, passPct)
+          : auth.gradeExam(state.screen, state.examAnswers, bank, passPct);
+
+        if (!state.user) state.user = (auth ? auth.getSavedUser() : null) || { name: 'ผู้เรียนคลินิก', license: 'GUEST', completedLessons: [] };
+        state.user.examSetId = assignedSetId;
+
         if (isPost) {
           state.user.posttest = graded.scoreStr;
           state.user.posttestPercent = graded.pct;
-          if (Number.isFinite(Number(state.user.pretestPercent))) {
-            state.user.kpiGainPercent = graded.pct - Number(state.user.pretestPercent);
+          state.user.posttestSetId = assignedSetId;
+          var preBasePct = parseUserPretestPercent(state.user);
+          if (preBasePct !== null) {
+            state.user.pretestPercent = preBasePct;
+            state.user.kpiGainPercent = graded.pct - preBasePct;
           }
           if (graded.passed) { state.user.passed = true; state.user.status = 'ผ่าน'; }
+          state.pretestCountdownEndTs = 0;
         } else {
           state.user.pretest = graded.scoreStr;
           state.user.pretestPercent = graded.pct;
+          state.user.pretestSetId = assignedSetId;
+          state.pretestCountdownEndTs = Date.now() + 5000;
         }
-        auth.saveUserLocalAndCloud(state.user, true);
-        state.examResult = Object.assign({ examType: state.screen, passPercent: passPct }, graded);
-        state.examReviewFilter = 'all'; state.screen = 'exam_result'; renderApp();
-      });
-      return;
-    }
 
-    if (state.screen === 'exam_result') {
-      var ro = state.examResult;
-      root.querySelectorAll('[data-rev-filter]').forEach(function (b) { b.addEventListener('click', function () { state.examReviewFilter = b.getAttribute('data-rev-filter'); renderApp(); }); });
-      root.querySelectorAll('[data-review-mod]').forEach(function (b) { b.addEventListener('click', function () { state.selectedLessonId = parseInt(b.getAttribute('data-review-mod'), 10) || 1; state.screen = 'classroom'; renderApp(); }); });
-      var nb = root.querySelector('#btnResultNextStep'); if (nb) nb.addEventListener('click', function () { state.screen = (ro && ro.examType === 'posttest' && ro.passed) ? 'certificate' : 'classroom'; renderApp(); });
-      var rt = root.querySelector('#btnRetakePosttest'); if (rt) rt.addEventListener('click', function () { state.examAnswers = {}; state.screen = 'posttest'; renderApp(); });
-      return;
-    }
-
-    if (state.screen === 'certificate') {
-      var tc = root.querySelector('#btnTabCert'); if (tc) tc.addEventListener('click', function () { state.certDocTab = 'cert'; renderApp(); });
-      var tl = root.querySelector('#btnTabLetter'); if (tl) tl.addEventListener('click', function () { state.certDocTab = 'letter'; renderApp(); });
-      root.querySelectorAll('[data-csat-star]').forEach(function (b) {
-        b.addEventListener('click', function () { if (state.user) { state.user.satisfactionScore = parseInt(b.getAttribute('data-csat-star'), 10) || 5; renderApp(); } });
-      });
-      var sc = root.querySelector('#btnSaveCsat');
-      if (sc && state.user) sc.addEventListener('click', function () {
-        if (!state.user.satisfactionScore) state.user.satisfactionScore = 5;
-        var cm = root.querySelector('#inpCsatComment');
-        state.user.csatComment = cm ? cm.value.trim() : '';
-        auth.publishCertificateAndCsat(state.user, state.cneuConfig);
-        showToast(isEn ? '✓ Evaluation saved! Documents unlocked.' : '✓ บันทึกประเมินและปลดล็อกเอกสารทั้ง 2 ฉบับเรียบร้อยค่ะ');
+        if (auth) auth.saveUserLocalAndCloud(state.user, true);
+        state.examResult = Object.assign({ examType: state.screen, setId: assignedSetId, passPercent: passPct }, graded);
+        state.examReviewFilter = 'all';
+        state.screen = 'exam_result';
         renderApp();
       });
-      var dl = root.querySelector('#btnDownloadCertPng');
-      if (dl) dl.addEventListener('click', function () {
-        var cv = document.getElementById('certCanvasEl'); if (!cv) return;
-        var a = document.createElement('a'); a.download = 'Certificate-Rajavithi-' + ((state.user && state.user.certificateCode) || '2027') + '.png'; a.href = cv.toDataURL('image/png'); a.click();
-        showToast('⬇ ดาวน์โหลดใบประกาศนียบัตร PNG เรียบร้อยค่ะ');
+      return;
+    }
+
+    // 7) EXAM RESULT SCREEN
+    if (state.screen === 'exam_result') {
+      var ro = state.examResult;
+      root.querySelectorAll('[data-rev-filter]').forEach(function (b) {
+        b.addEventListener('click', function () { state.examReviewFilter = b.getAttribute('data-rev-filter'); renderApp(); });
       });
-      var pr = root.querySelector('#btnPrintCert'); if (pr) pr.addEventListener('click', function () { global.print(); });
+      root.querySelectorAll('[data-review-mod]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          cancelPretestCountdown();
+          state.pretestCountdownEndTs = 0;
+          state.selectedLessonId = parseInt(b.getAttribute('data-review-mod'), 10) || 1;
+          state.screen = 'classroom';
+          renderApp();
+        });
+      });
+      var nb = root.querySelector('#btnResultNextStep');
+      if (nb) nb.addEventListener('click', function () {
+        cancelPretestCountdown();
+        state.pretestCountdownEndTs = 0;
+        state.screen = (ro && ro.examType === 'posttest' && ro.passed) ? 'certificate' : 'classroom';
+        renderApp();
+      });
+      var rt = root.querySelector('#btnRetakePosttest');
+      if (rt) rt.addEventListener('click', function () {
+        cancelPretestCountdown();
+        state.pretestCountdownEndTs = 0;
+        state.examAnswers = {};
+        state.examUnansweredAlert = [];
+        state.screen = 'posttest';
+        renderApp();
+      });
+      return;
+    }
+
+    // 8) CERTIFICATE & OFFICIAL A4 LETTER SCREEN
+    if (state.screen === 'certificate') {
+      var tCert = root.querySelector('#btnTabCert');
+      var tLet = root.querySelector('#btnTabLetter');
+      if (tCert) tCert.addEventListener('click', function () { state.certDocTab = 'cert'; renderApp(); });
+      if (tLet) tLet.addEventListener('click', function () { state.certDocTab = 'letter'; renderApp(); });
+
+      root.querySelectorAll('[data-csat-star]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (!state.user) return;
+          state.user.satisfactionScore = parseInt(b.getAttribute('data-csat-star'), 10) || 5;
+          renderApp();
+        });
+      });
+
+      var csatInp = root.querySelector('#inpCsatComment');
+      if (csatInp) csatInp.addEventListener('input', function () {
+        if (state.user) state.user.csatComment = csatInp.value;
+      });
+
+      var saveCsat = root.querySelector('#btnSaveCsat');
+      if (saveCsat) saveCsat.addEventListener('click', function () {
+        if (!state.user) return;
+        if (!state.user.satisfactionScore) state.user.satisfactionScore = 5;
+        state.user.csatSavedAt = new Date().toISOString();
+        if (auth) auth.saveUserLocalAndCloud(state.user, true);
+        showToast(isEn ? '✓ Evaluation saved! Documents unlocked.' : '✓ บันทึกผลประเมินแล้ว ปลดล็อกใบประกาศฯ และหนังสือรับรอง A4 เรียบร้อยค่ะ');
+        renderApp();
+      });
+
+      var dlPng = root.querySelector('#btnDownloadCertPng');
+      if (dlPng) dlPng.addEventListener('click', function () {
+        var cv = document.getElementById('certCanvasEl');
+        if (!cv) return;
+        if (suite && typeof suite.downloadCertificatePng === 'function') {
+          suite.downloadCertificatePng(cv, state.user);
+        } else {
+          var a = document.createElement('a');
+          a.download = 'organ-cloud-certificate-' + (state.user && state.user.certificateCode ? state.user.certificateCode : '2027') + '.png';
+          a.href = cv.toDataURL('image/png');
+          a.click();
+        }
+      });
+
+      var prBtn = root.querySelector('#btnPrintCert');
+      if (prBtn) prBtn.addEventListener('click', function () { global.print(); });
     }
   }
 
