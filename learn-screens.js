@@ -18,13 +18,29 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.317-3sets-kpi-paired-exam';
+  var VERSION = '2027.318-posttest-review-unlimited-retake-32pass';
 
   function getAuth() { return global.RJCLOUD_LEARN_AUTH_CLOUD || null; }
   function getMedia() { return global.RJCLOUD_LEARN_COSMOS_AUDIO || null; }
   function getCertSuite() { return global.RJCLOUD_CERT_LETTER_SUITE || null; }
   function getMophDir() { return global.RJCLOUD_MOPH_HOSPITALS || null; }
   function getExamBankMod() { return global.RJCLOUD_EXAM_BANK || null; }
+
+  function createBlankRegForm() {
+    return {
+      name: '',
+      professionGroup: '',
+      license: '',
+      country: '',
+      region: '',
+      hospital: '',
+      hospitalCustom: '',
+      province: '',
+      workAreaCustom: '',
+      phone: '',
+      email: ''
+    };
+  }
 
   /**
    * Resolves the learner's paired KPI Exam Set (1, 2, or 3).
@@ -1121,16 +1137,26 @@
     var isPost = res.examType === 'posttest';
     var letters = isEn ? ['A', 'B', 'C', 'D'] : ['ก', 'ข', 'ค', 'ง'];
     var items = Array.isArray(res.itemResults) ? res.itemResults : [];
-    var shown = state.examReviewFilter === 'wrong' ? items.filter(function (it) { return !it.isCorrect; }) : items;
+    var wrongCount = Math.max(0, items.length - (res.correct || 0));
+    var shown = state.examReviewFilter === 'wrong'
+      ? items.filter(function (it) { return !it.isCorrect; })
+      : (state.examReviewFilter === 'correct'
+          ? items.filter(function (it) { return it.isCorrect; })
+          : items);
     var prePct = parseUserPretestPercent(state.user);
     var kpiGain = (isPost && prePct !== null) ? (res.pct - prePct) : null;
+    var assignedSetNum = res.setId || (state.user && state.user.examSetId) || 1;
+    var totalQ = res.total || items.length || 40;
+    var passPct = res.passPercent || 80;
+    var passMinScore = Math.ceil(totalQ * (passPct / 100)); // 32/40 for 80%
+    var isPassed = Boolean(res.passed && (res.correct || 0) >= passMinScore);
+    var attemptNum = Math.max(1, Number((state.user && state.user.posttestAttempts) || 1));
 
     // Pre-test: Clean KPI Baseline Card + 5.00s Auto-Countdown into Classroom (No domain breakdown / No answer spoiler)
     if (!isPost) {
       var circ = (2 * Math.PI * 52).toFixed(2);
       var initRem = state.pretestCountdownEndTs ? Math.max(0, (state.pretestCountdownEndTs - Date.now()) / 1000) : 5.00;
       var initSec = initRem.toFixed(2);
-      var assignedSetNum = res.setId || (state.user && state.user.examSetId) || 1;
       return (
         renderGlassHeader({ showBack: true }) +
         '<main class="screen-enter flex-1 flex flex-col items-center justify-center max-w-lg w-full mx-auto px-4 py-8 pb-20">' +
@@ -1144,13 +1170,7 @@
             '<div class="study-section-box text-xs leading-relaxed" style="color:var(--sub);">' +
               (isEn
                 ? ('Your Pre-test (Set ' + assignedSetNum + ') has been saved to your profile. Your Post-test will automatically use <strong>Set ' + assignedSetNum + '</strong> to measure your true <strong>KPI Learning Gain</strong>.')
-                : ('ระบบบันทึกคะแนนและรหัสข้อสอบ <strong>ชุดที่ ' + assignedSetNum + '</strong> ไว้เรียบร้อยแล้วค่ะ เมื่อทำ Post-test ระบบจะให้ทำ <strong>ชุดที่ ' + assignedSetNum + '</strong> ชุดเดิมเพื่อวัดค่า <strong>KPI Learning Gain</strong> อย่างแม่นยำ')) +
-            '</div>' +
-
-            '<div class="study-section-box text-xs leading-relaxed" style="color:var(--sub);">' +
-              (isEn
-                ? 'Your Pre-test score has been securely saved as your baseline to measure <strong>KPI Learning Gain</strong> after you complete the Post-test.'
-                : 'ระบบบันทึกคะแนน Pre-test ไว้เรียบร้อยแล้วค่ะ คะแนนนี้จะใช้เป็นฐานวัดค่า <strong>KPI Learning Gain</strong> เปรียบเทียบเมื่อท่านทำแบบทดสอบ Post-test หลังเรียนจบ') +
+                : ('ระบบบันทึกคะแนน Pre-test และรหัสข้อสอบ <strong>ชุดที่ ' + assignedSetNum + '</strong> ไว้เรียบร้อยแล้วค่ะ เมื่อทำ Post-test ระบบจะใช้ข้อสอบ <strong>ชุดที่ ' + assignedSetNum + '</strong> ชุดเดิมเพื่อวัดค่า <strong>KPI Learning Gain</strong> อย่างแม่นยำ')) +
             '</div>' +
 
             '<div class="flex flex-col items-center gap-3 pt-1">' +
@@ -1184,38 +1204,90 @@
       );
     }
 
-    // Post-test: Score + KPI Learning Gain + Clinical Rationale Review (Domain breakdown removed)
+    // Post-test: Score + Pass/Fail (>= 32/40) + Unlimited Retake + Direct Certificate Entry + Full 40-Q Answer Key
     return (
       renderGlassHeader({ showBack: true }) +
       '<main class="screen-enter max-w-4xl w-full mx-auto px-4 py-6 space-y-5 pb-20">' +
-        '<section class="liquid-card p-6 text-center space-y-3">' +
-          '<div class="inline-flex px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:' + (res.passed ? 'rgba(5,150,105,0.14)' : 'rgba(190,18,60,0.14)') + ';color:' + (res.passed ? '#059669' : 'var(--rose,#be123c)') + ';">' +
-            (res.passed ? '✓ PASSED' : '↺ REVIEW & RETAKE') +
+        '<section class="liquid-card p-6 sm:p-7 text-center space-y-3.5">' +
+          '<div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full font-mono text-[10.5px] font-bold uppercase" style="background:' + (isPassed ? 'rgba(5,150,105,0.14)' : 'rgba(190,18,60,0.14)') + ';color:' + (isPassed ? '#059669' : 'var(--rose,#be123c)') + ';">' +
+            (isPassed
+              ? ('🎉 PASSED • SET ' + assignedSetNum + ' • ATTEMPT #' + attemptNum)
+              : ('↺ BELOW ' + passMinScore + '/' + totalQ + ' • SET ' + assignedSetNum + ' • ATTEMPT #' + attemptNum)) +
           '</div>' +
           '<h1 class="serif-emerald-gold stat-num text-5xl sm:text-6xl leading-none m-0">' + res.pct + '%</h1>' +
-          '<p class="text-sm m-0" style="color:var(--sub);">' +
-            (isEn ? 'Score: ' : 'คะแนนที่ได้ ') + '<strong class="stat-num">' + res.scoreStr + '</strong>' +
-            (' (' + (isEn ? 'Pass ≥ ' : 'เกณฑ์ผ่าน ≥ ') + res.passPercent + '%)') +
+          '<p class="text-sm sm:text-base font-medium m-0" style="color:var(--sub);">' +
+            (isEn ? 'Post-Test Score: ' : 'คะแนน Post-test ที่ได้ ') +
+            '<strong class="stat-num" style="color:' + (isPassed ? '#059669' : 'var(--rose,#be123c)') + ';">' + res.scoreStr + '</strong>' +
+            ' (' + (isEn ? ('Pass threshold: ≥ ' + passMinScore + '/' + totalQ + ' or ' + passPct + '%') : ('เกณฑ์ผ่าน ≥ ' + passMinScore + '/' + totalQ + ' ข้อ หรือ ' + passPct + '%')) + ')' +
           '</p>' +
           (kpiGain !== null
             ? '<div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold stat-num" style="background:var(--ocean-tint);border:1px solid var(--ocean-border);color:var(--ocean-primary);">' +
-                '📈 KPI Learning Gain: Pre ' + prePct + '% → Post ' + res.pct + '% (' + (kpiGain >= 0 ? '+' : '') + kpiGain + '%)' +
+                '📈 KPI Learning Gain (Set ' + assignedSetNum + '): Pre ' + prePct + '% → Post ' + res.pct + '% (' + (kpiGain >= 0 ? '+' : '') + kpiGain + '%)' +
               '</div>'
             : '') +
-          '<div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">' +
-            (res.passed
-              ? '<button id="btnResultNextStep" type="button" class="ai-prism-cta">🏆 ' + (isEn ? 'Claim QR Certificate & A4 Letter →' : 'รับใบประกาศนียบัตร QR และหนังสือรับรอง A4 →') + '</button>'
-              : '<button id="btnResultNextStep" type="button" class="ivory-cta">📚 ' + (isEn ? 'Continue to Classroom →' : 'กลับห้องเรียนทบทวนบทเรียน →') + '</button>') +
-            (!res.passed ? '<button id="btnRetakePosttest" type="button" class="neu-pill !min-h-[46px] px-5 text-xs" style="color:var(--ocean-primary);">↺ ' + (isEn ? 'Retake Post-Test' : 'สอบ Post-test ใหม่') + '</button>' : '') +
+          '<div class="study-section-box max-w-2xl mx-auto text-xs sm:text-sm leading-relaxed" style="color:var(--sub);border-color:' + (isPassed ? 'rgba(5,150,105,0.34)' : 'rgba(190,18,60,0.30)') + ';">' +
+            (isPassed
+              ? (isEn
+                  ? ('Congratulations! You achieved <strong>' + res.scoreStr + '</strong> (≥ ' + passMinScore + '/' + totalQ + '). Review the full answer key below or proceed directly to claim your QR Digital Certificate and Official A4 Confirmation Letter.')
+                  : ('ยินดีด้วยค่ะ! ท่านทำคะแนนผ่านเกณฑ์ <strong>' + res.scoreStr + ' ข้อ</strong> (≥ ' + passMinScore + '/' + totalQ + ' ข้อ) สามารถทบทวนเฉลยด้านล่าง หรือกดเข้าสู่ขั้นตอนรับใบประกาศนียบัตร QR และหนังสือรับรอง A4 ได้ทันทีค่ะ'))
+              : (isEn
+                  ? ('You scored <strong>' + res.scoreStr + '</strong>, which is below the passing mark of <strong>' + passMinScore + '/' + totalQ + ' (' + passPct + '%)</strong>. Review the correct answers and rationales below, then retake the Post-test as many times as needed until you pass!')
+                  : ('ท่านทำได้ <strong>' + res.scoreStr + ' ข้อ</strong> ซึ่งยังไม่ถึงเกณฑ์ผ่าน <strong>' + passMinScore + '/' + totalQ + ' ข้อ (' + passPct + '%)</strong> กรุณาศึกษาเฉลยคำตอบทั้ง ' + totalQ + ' ข้อด้านล่าง แล้วกดทำ Post-test ใหม่ได้ไม่จำกัดครั้งจนกว่าจะผ่านค่ะ'))) +
+          '</div>' +
+          '<div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">' +
+            (isPassed
+              ? '<button id="btnResultNextStep" type="button" class="ai-prism-cta">🏆 ' + (isEn ? 'Claim QR Certificate & A4 Letter →' : 'เข้าสู่การรับใบประกาศนียบัตร & หนังสือรับรอง A4 →') + '</button>' +
+                '<button id="btnBackClassroomFromResult" type="button" class="neu-pill !min-h-[46px] px-5 text-xs">📚 ' + (isEn ? 'Back to Classroom' : 'กลับห้องเรียน') + '</button>'
+              : '<button id="btnRetakePosttest" type="button" class="ivory-cta">↺ ' + (isEn ? ('Retake Post-Test (Pass ≥ ' + passMinScore + '/' + totalQ + ') →') : ('ทำ Post-test ใหม่อีกครั้ง (จนกว่าจะผ่าน ≥ ' + passMinScore + '/' + totalQ + ') →')) + '</button>' +
+                '<button id="btnResultNextStep" type="button" class="neu-pill !min-h-[46px] px-5 text-xs">📚 ' + (isEn ? 'Review Modules in Classroom' : 'กลับห้องเรียนทบทวนบทเรียน') + '</button>') +
           '</div>' +
         '</section>' +
 
-        '<section class="liquid-card p-5 space-y-3">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-semibold uppercase" style="color:var(--ocean-primary,#0284c7);">📖 ' + (isEn ? 'CLINICAL RATIONALES &amp; REFERENCES' : 'เฉลยเหตุผลทางคลินิกและแหล่งอ้างอิงสากล') + '</div><div class="flex gap-1.5"><button type="button" data-rev-filter="all" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'all' ? 'is-active' : '') + '">All (' + items.length + ')</button><button type="button" data-rev-filter="wrong" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'wrong' ? 'is-active' : '') + '">Missed (' + (items.length - res.correct) + ')</button></div></div>' +
-          shown.map(function (it) {
-            var opts = isEn ? (it.optionsEN || []) : (it.optionsTH || []);
-            return '<article class="study-section-box space-y-1.5 text-xs"><div class="flex justify-between"><span class="stat-num font-bold" style="color:' + (it.isCorrect ? '#059669' : 'var(--rose,#be123c)') + ';">' + (it.isCorrect ? '✓ ถูก' : '✕ ผิด') + ' • ข้อที่ ' + (it.index + 1) + '</span><button type="button" data-review-mod="' + it.moduleId + '" class="neu-pill !min-h-[26px] !px-2.5 text-[10.5px]">' + (isEn ? ('Review Lesson ' + it.moduleId + ' ↗') : ('ทบทวนบทที่ ' + it.moduleId + ' ↗')) + '</button></div><div class="font-medium">' + esc(isEn ? it.qEN : it.qTH) + '</div><div style="color:var(--ocean-primary,#0284c7);"><strong>' + (isEn ? 'Answer: ' : 'เฉลย: ') + '</strong>' + (letters[it.answer] || '') + '. ' + esc(opts[it.answer] || '') + '</div><div style="color:var(--sub);">💡 ' + esc(isEn ? (it.explainEN || it.explainTH) : (it.explainTH || it.explainEN)) + '</div>' + (it.reference ? '<div class="font-mono text-[10px]" style="color:var(--muted);">Ref: ' + esc(it.reference) + '</div>' : '') + '</article>';
-          }).join('') +
+        '<section class="liquid-card p-5 space-y-3.5">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="text-xs sm:text-sm font-semibold uppercase" style="color:var(--ocean-primary,#0284c7);">📖 ' +
+              (isEn
+                ? ('FULL ANSWER KEY &amp; CLINICAL RATIONALES (SET ' + assignedSetNum + ')')
+                : ('เฉลยคำตอบ Post-test ครบทั้ง ' + items.length + ' ข้อ พร้อมคำอธิบาย (ชุดที่ ' + assignedSetNum + ')')) +
+            '</div>' +
+            '<div class="flex flex-wrap gap-1.5">' +
+              '<button type="button" data-rev-filter="all" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'all' ? 'is-active' : '') + '">' + (isEn ? 'All' : 'ทั้งหมด') + ' (' + items.length + ')</button>' +
+              '<button type="button" data-rev-filter="wrong" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'wrong' ? 'is-active' : '') + '">' + (isEn ? 'Missed' : 'ข้อที่ผิด') + ' (' + wrongCount + ')</button>' +
+              '<button type="button" data-rev-filter="correct" class="neu-pill !min-h-[30px] text-[11px] ' + (state.examReviewFilter === 'correct' ? 'is-active' : '') + '">' + (isEn ? 'Correct' : 'ข้อที่ถูก') + ' (' + (res.correct || 0) + ')</button>' +
+            '</div>' +
+          '</div>' +
+          (shown.length === 0
+            ? '<div class="study-section-box text-center text-xs py-6" style="color:var(--muted);">' + (isEn ? 'No questions in this filter.' : 'ไม่มีข้อสอบในหมวดตัวกรองนี้ค่ะ') + '</div>'
+            : shown.map(function (it) {
+                var opts = isEn ? (it.optionsEN || []) : (it.optionsTH || []);
+                var hasPicked = typeof it.picked === 'number' && it.picked >= 0 && it.picked < opts.length;
+                var pickedTxt = hasPicked ? ((letters[it.picked] || '') + '. ' + opts[it.picked]) : (isEn ? 'Not answered' : 'ไม่ได้ตอบ');
+                var ansTxt = (letters[it.answer] || '') + '. ' + (opts[it.answer] || '');
+                return '<article class="study-section-box space-y-2 text-xs sm:text-[13px]" style="border-color:' + (it.isCorrect ? 'rgba(5,150,105,0.28)' : 'rgba(190,18,60,0.34)') + ';">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                    '<span class="stat-num font-bold" style="color:' + (it.isCorrect ? '#059669' : 'var(--rose,#be123c)') + ';">' +
+                      (it.isCorrect ? (isEn ? '✓ Correct' : '✓ ตอบถูก') : (isEn ? '✕ Incorrect' : '✕ ตอบผิด')) +
+                      ' • ' + (isEn ? ('Q' + (it.index + 1)) : ('ข้อที่ ' + (it.index + 1))) +
+                    '</span>' +
+                    '<button type="button" data-review-mod="' + it.moduleId + '" class="neu-pill !min-h-[26px] !px-2.5 text-[10.5px]">' +
+                      (isEn ? ('Review Lesson ' + it.moduleId + ' ↗') : ('ทบทวนบทที่ ' + it.moduleId + ' ↗')) +
+                    '</button>' +
+                  '</div>' +
+                  '<div class="font-semibold leading-relaxed" style="color:var(--text);">' + esc(isEn ? it.qEN : it.qTH) + '</div>' +
+                  '<div class="px-3 py-1.5 rounded-xl" style="background:' + (it.isCorrect ? 'rgba(5,150,105,0.10)' : 'rgba(190,18,60,0.09)') + ';color:' + (it.isCorrect ? '#047857' : 'var(--rose,#be123c)') + ';">' +
+                    '<strong>' + (isEn ? 'Your Answer: ' : 'คำตอบที่ท่านเลือก: ') + '</strong>' + esc(pickedTxt) +
+                  '</div>' +
+                  '<div class="px-3 py-1.5 rounded-xl" style="background:rgba(2,132,199,0.10);color:var(--ocean-primary,#0284c7);">' +
+                    '<strong>' + (isEn ? 'Correct Answer: ' : 'เฉลยคำตอบที่ถูกต้อง: ') + '</strong>' + esc(ansTxt) +
+                  '</div>' +
+                  '<div class="leading-relaxed" style="color:var(--sub);">💡 <strong>' + (isEn ? 'Explanation: ' : 'คำอธิบาย: ') + '</strong>' + esc(isEn ? (it.explainEN || it.explainTH) : (it.explainTH || it.explainEN)) + '</div>' +
+                '</article>';
+              }).join('')) +
+          '<div class="pt-3 border-t flex flex-wrap items-center justify-center gap-2.5" style="border-color:var(--hairline);">' +
+            (isPassed
+              ? '<button id="btnResultNextStepBottom" type="button" class="ai-prism-cta w-full sm:w-auto">🏆 ' + (isEn ? 'Proceed to QR Certificate & A4 Letter →' : 'เข้าสู่การรับใบประกาศนียบัตร & หนังสือรับรอง A4 →') + '</button>'
+              : '<button id="btnRetakePosttestBottom" type="button" class="ivory-cta w-full sm:w-auto">↺ ' + (isEn ? ('Retake Post-Test Now (Need ≥ ' + passMinScore + '/' + totalQ + ') →') : ('ทำ Post-test ใหม่อีกครั้งตอนนี้ (เกณฑ์ผ่าน ≥ ' + passMinScore + '/' + totalQ + ') →')) + '</button>') +
+          '</div>' +
         '</section>' +
       '</main>'
     );
@@ -2142,6 +2214,10 @@
           ? eb.gradeExam(state.screen, state.examAnswers, bank, passPct)
           : auth.gradeExam(state.screen, state.examAnswers, bank, passPct);
 
+        // Enforce exact 32/40 (>= 80%) pass rule on Post-test
+        var minCorrectRequired = Math.ceil((graded.total || bank.length || 40) * (passPct / 100));
+        graded.passed = Boolean((graded.correct || 0) >= minCorrectRequired && graded.pct >= passPct);
+
         if (!state.user) state.user = (auth ? auth.getSavedUser() : null) || { name: 'ผู้เรียนคลินิก', license: 'GUEST', completedLessons: [] };
         state.user.examSetId = assignedSetId;
 
@@ -2149,12 +2225,17 @@
           state.user.posttest = graded.scoreStr;
           state.user.posttestPercent = graded.pct;
           state.user.posttestSetId = assignedSetId;
+          state.user.posttestAttempts = Number(state.user.posttestAttempts || 0) + 1;
           var preBasePct = parseUserPretestPercent(state.user);
           if (preBasePct !== null) {
             state.user.pretestPercent = preBasePct;
             state.user.kpiGainPercent = graded.pct - preBasePct;
           }
-          if (graded.passed) { state.user.passed = true; state.user.status = 'ผ่าน'; }
+          if (graded.passed) {
+            state.user.passed = true;
+            state.user.status = 'ผ่าน';
+            state.user.passedAt = state.user.passedAt || new Date().toISOString();
+          }
           state.pretestCountdownEndTs = 0;
         } else {
           state.user.pretest = graded.scoreStr;
@@ -2164,11 +2245,65 @@
         }
 
         if (auth) auth.saveUserLocalAndCloud(state.user, true);
-        state.examResult = Object.assign({ examType: state.screen, setId: assignedSetId, passPercent: passPct }, graded);
+        state.examResult = Object.assign({ examType: state.screen, setId: assignedSetId, passPercent: passPct, minCorrectRequired: minCorrectRequired }, graded);
         state.examReviewFilter = 'all';
         state.screen = 'exam_result';
         renderApp();
+        try { global.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
       });
+      return;
+    }
+
+    // 7) EXAM RESULT SCREEN
+    if (state.screen === 'exam_result') {
+      var ro = state.examResult;
+      var goNextFromResult = function () {
+        cancelPretestCountdown();
+        state.pretestCountdownEndTs = 0;
+        state.screen = (ro && ro.examType === 'posttest' && ro.passed) ? 'certificate' : 'classroom';
+        renderApp();
+        try { global.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
+      };
+      var retakePostFromResult = function () {
+        cancelPretestCountdown();
+        state.pretestCountdownEndTs = 0;
+        state.examAnswers = {};
+        state.examUnansweredAlert = [];
+        state.screen = 'posttest';
+        renderApp();
+        try { global.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {}
+      };
+
+      root.querySelectorAll('[data-rev-filter]').forEach(function (b) {
+        b.addEventListener('click', function () { state.examReviewFilter = b.getAttribute('data-rev-filter'); renderApp(); });
+      });
+      root.querySelectorAll('[data-review-mod]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          cancelPretestCountdown();
+          state.pretestCountdownEndTs = 0;
+          state.selectedLessonId = parseInt(b.getAttribute('data-review-mod'), 10) || 1;
+          state.screen = 'classroom';
+          renderApp();
+        });
+      });
+
+      var nb = root.querySelector('#btnResultNextStep');
+      if (nb) nb.addEventListener('click', goNextFromResult);
+      var nbBot = root.querySelector('#btnResultNextStepBottom');
+      if (nbBot) nbBot.addEventListener('click', goNextFromResult);
+
+      var backClassBtn = root.querySelector('#btnBackClassroomFromResult');
+      if (backClassBtn) backClassBtn.addEventListener('click', function () {
+        cancelPretestCountdown();
+        state.pretestCountdownEndTs = 0;
+        state.screen = 'classroom';
+        renderApp();
+      });
+
+      var rt = root.querySelector('#btnRetakePosttest');
+      if (rt) rt.addEventListener('click', retakePostFromResult);
+      var rtBot = root.querySelector('#btnRetakePosttestBottom');
+      if (rtBot) rtBot.addEventListener('click', retakePostFromResult);
       return;
     }
 
