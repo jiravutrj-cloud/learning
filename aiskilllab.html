@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (Khun Nicha & Mother Malee)
-  File   : aiskilllab.html (v2027.341 • Fast-Track Latency + Nong Nam 3D Full Build)
+  File   : aiskilllab.html (v2027.342 • Auto-Answer Mother Call After 5s Ring)
   Features:
     1. Ocean-Blue Apple Dynamic Island on the right side near the consultation door
        (Phases: Name/Processing -> Audio Wave -> Expanded Message -> Collapses to Name)
@@ -31,7 +31,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027341';
+      window.__RJ_UI_VER = '2027342';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -727,6 +727,9 @@
       var roomAmbHum = null;
       var roomAmbActive = false;
       var ringChimeTimer = null;
+      var motherAutoAnswerTimer = null;
+      var motherAutoAnswerTick = null;
+      var motherAutoAnswerDeadline = 0;
 
       function ensureCinemaAudioCtx() {
         try {
@@ -838,10 +841,13 @@
 
       function stopPhoneRingtone() {
         if (ringChimeTimer) { clearInterval(ringChimeTimer); ringChimeTimer = null; }
+        if (motherAutoAnswerTimer) { clearTimeout(motherAutoAnswerTimer); motherAutoAnswerTimer = null; }
+        if (motherAutoAnswerTick) { clearInterval(motherAutoAnswerTick); motherAutoAnswerTick = null; }
+        motherAutoAnswerDeadline = 0;
       }
 
       function startPhoneRingtone() {
-        stopPhoneRingtone();
+        if (ringChimeTimer) { clearInterval(ringChimeTimer); ringChimeTimer = null; }
         playOneSmartphoneRingBurst();
         ringChimeTimer = setInterval(function () {
           if (state.view !== 'room' || state.motherCallState !== 'ringing') {
@@ -2001,17 +2007,46 @@
       }
 
       function triggerMotherSpeakerphoneCall() {
-        if (state.motherCallState === 'active') return;
+        if (state.motherCallState === 'active' || state.motherCallState === 'ringing') return;
         var isEn = state.lang === 'en';
         var cm = getCultureMeta();
+        stopPhoneRingtone();
         state.motherCallState = 'ringing';
+        motherAutoAnswerDeadline = Date.now() + 5000;
         startPhoneRingtone();
         if (state.fxController) {
           try { if (typeof state.fxController.setPhoneRinging === 'function') state.fxController.setPhoneRinging(true); } catch (_) {}
           try { if (typeof state.fxController.lookAtProp === 'function') state.fxController.lookAtProp('phone'); } catch (_) {}
         }
         renderMotherCallBanner();
-        showToast(isEn ? ('📞 Incoming call from ' + cm.momEN) : ('📞 สายเรียกเข้าจาก ' + cm.momTH));
+        showToast(isEn
+          ? ('📞 Incoming call from ' + cm.momEN + ' (auto-answering in 5s)')
+          : ('📞 สายเรียกเข้าจาก ' + cm.momTH + ' (รับสายอัตโนมัติใน 5 วิ)'));
+
+        // Update remaining countdown seconds smoothly on the incoming-call pill
+        motherAutoAnswerTick = setInterval(function () {
+          if (state.view !== 'room' || state.motherCallState !== 'ringing') {
+            stopPhoneRingtone();
+            return;
+          }
+          var remSec = Math.max(1, Math.ceil((motherAutoAnswerDeadline - Date.now()) / 1000));
+          var secEl = document.getElementById('motherAutoAnswerSec');
+          if (secEl) secEl.textContent = String(remSec);
+        }, 200);
+
+        // Automatically answer on speakerphone after ringing for 5 seconds
+        var attemptAutoAnswer = function () {
+          if (state.view !== 'room' || state.motherCallState !== 'ringing') {
+            stopPhoneRingtone();
+            return;
+          }
+          if (state.busy) {
+            motherAutoAnswerTimer = setTimeout(attemptAutoAnswer, 400);
+            return;
+          }
+          answerMotherSpeakerphone();
+        };
+        motherAutoAnswerTimer = setTimeout(attemptAutoAnswer, 5000);
       }
 
       async function answerMotherSpeakerphone() {
@@ -2668,6 +2703,9 @@
         }
         var isEn = state.lang === 'en';
         var cm = getCultureMeta();
+        var remSec = motherAutoAnswerDeadline > 0
+          ? Math.max(1, Math.ceil((motherAutoAnswerDeadline - Date.now()) / 1000))
+          : 5;
         el.classList.remove('hidden');
         el.innerHTML =
           '<div class="mother-call-pill">' +
@@ -2675,7 +2713,11 @@
               '<span class="w-8 h-8 rounded-full bg-emerald-500/25 border border-emerald-300/60 flex items-center justify-center text-sm shrink-0 animate-pulse">📞</span>' +
               '<div class="min-w-0">' +
                 '<div class="text-xs font-bold truncate">' + esc(isEn ? cm.momEN : cm.momTH) + '</div>' +
-                '<div class="text-[10.5px] text-sky-100/85 truncate">' + (isEn ? 'Incoming call • Tap to answer on speaker' : 'สายเรียกเข้า • แตะรับสายเปิดลำโพง') + '</div>' +
+                '<div class="text-[10.5px] text-sky-100/85 truncate">' +
+                  (isEn
+                    ? ('Incoming call • Auto-answering in <strong id="motherAutoAnswerSec" class="stat-num">' + remSec + '</strong>s')
+                    : ('สายเรียกเข้า • รับสายเปิดลำโพงอัตโนมัติใน <strong id="motherAutoAnswerSec" class="stat-num">' + remSec + '</strong> วิ')) +
+                '</div>' +
               '</div>' +
             '</div>' +
             '<div class="flex items-center gap-1.5 shrink-0">' +
