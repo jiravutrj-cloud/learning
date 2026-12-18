@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (Khun Nicha & Mother Malee)
-  File   : aiskilllab.html (v2027.330 • Nong Nam Ultra 8.0 + Movie Director 6-Shot Camera + 2.39:1 Cinema Frame)
+  File   : aiskilllab.html (v2027.331 • Fast-Track Latency Tuning + Sentence Pipelining + Nong Nam Ultra 8.0)
   Features:
     1. Ocean-Blue Apple Dynamic Island on the right side near the consultation door
        (Phases: Name/Processing -> Audio Wave -> Expanded Message -> Collapses to Name)
@@ -31,7 +31,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027330';
+      window.__RJ_UI_VER = '2027331';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -710,6 +710,7 @@
       var prepRafId = 0;
       var toastTimer = null;
       var audioUrlCache = {};
+      var audioInflightCache = {};
       var lipAudioCtx = null;
       var lipAnalyser = null;
       var lipSourceNode = null;
@@ -1338,49 +1339,111 @@
         }
       }
 
+      // Split longer replies into 2-3 natural short sentences so chunk 1 plays fast while chunk 2 prefetches in parallel
+      function splitForFastTts(rawText) {
+        var clean = sanitizeSpokenDialogue(rawText).text;
+        if (!clean) return [];
+        if (clean.length <= 95) return [clean];
+
+        var parts = clean
+          .replace(/([?!؟。]+)\s*/g, '$1\n')
+          .replace(/(\.{3,}|…)\s*/g, '$1\n')
+          .replace(/(\.\s+)/g, '.\n')
+          .split('\n')
+          .map(function (s) { return s.trim(); })
+          .filter(Boolean);
+
+        // If Thai reply has no punctuation splits, split gently on spaces near ~75-95 chars
+        if (parts.length === 1 && clean.length > 105) {
+          var words = clean.split(/\s+/);
+          var buf = '', rebuilt = [];
+          for (var w = 0; w < words.length; w++) {
+            var next = buf ? (buf + ' ' + words[w]) : words[w];
+            if (buf.length >= 52 && next.length > 96) {
+              rebuilt.push(buf);
+              buf = words[w];
+            } else {
+              buf = next;
+            }
+          }
+          if (buf) rebuilt.push(buf);
+          parts = rebuilt;
+        }
+
+        // Merge tiny fragments and cap at 3 chunks to avoid excessive TTS requests
+        var merged = [];
+        for (var i = 0; i < parts.length; i++) {
+          var seg = parts[i];
+          if (merged.length > 0 && (seg.length < 22 || merged.length >= 3)) {
+            merged[merged.length - 1] += ' ' + seg;
+          } else {
+            merged.push(seg);
+          }
+        }
+        return merged.length > 0 ? merged : [clean];
+      }
+
       async function fetchVoiceAudioUrl(clip) {
         if (!clip || !clip.text) return '';
         var cleanTtsText = sanitizeSpokenDialogue(clip.text).text;
         if (!cleanTtsText) return '';
         var voiceName = clip.speaker === 'mother' ? 'Gacrux' : 'Sulafat';
-        var key = (clip.file || '') + '|' + voiceName + '|' + cleanTtsText.slice(0, 64);
+        var key = (clip.file || '') + '|' + voiceName + '|' + cleanTtsText.slice(0, 96);
         if (audioUrlCache[key]) return audioUrlCache[key];
+        if (audioInflightCache[key]) return audioInflightCache[key];
 
-        if (clip.file && window.__RJ_IS_REAL_HOST) {
+        var job = (async function () {
+          if (clip.file && window.__RJ_IS_REAL_HOST) {
+            try {
+              var r = await fetch('./audio/' + encodeURIComponent(clip.file) + '?v=' + window.__RJ_UI_VER, { cache: 'force-cache' });
+              if (r.ok && String(r.headers.get('content-type') || '').indexOf('text/html') === -1) {
+                var blob = await r.blob();
+                if (blob && blob.size > 2000) {
+                  var u = URL.createObjectURL(blob);
+                  audioUrlCache[key] = u;
+                  return u;
+                }
+              }
+            } catch (_) {}
+          }
+
+          var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 7800) : null;
           try {
-            var r = await fetch('./audio/' + encodeURIComponent(clip.file) + '?v=' + window.__RJ_UI_VER, { cache: 'force-cache' });
-            if (r.ok && String(r.headers.get('content-type') || '').indexOf('text/html') === -1) {
-              var blob = await r.blob();
-              if (blob && blob.size > 2000) {
-                var u = URL.createObjectURL(blob);
-                audioUrlCache[key] = u;
-                return u;
+            var res = await fetch(WORKER_URL, {
+              method: 'POST', redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'callGeminiTTS',
+                task: 'skilllab_turn',
+                fast: true,
+                text: cleanTtsText.slice(0, 480),
+                voiceName: voiceName,
+                style: clip.style || ''
+              }),
+              signal: ctrl ? ctrl.signal : undefined
+            });
+            if (res.ok) {
+              var d = JSON.parse((await res.text()) || '{}');
+              var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
+              if (b64) {
+                var wav = pcmBase64ToWavUrl(b64, 24000);
+                if (wav) { audioUrlCache[key] = wav; return wav; }
               }
             }
           } catch (_) {}
-        }
-
-        try {
-          var res = await fetch(WORKER_URL, {
-            method: 'POST', redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'callGeminiTTS',
-              text: cleanTtsText.slice(0, 480),
-              voiceName: voiceName,
-              style: clip.style || ''
-            })
-          });
-          if (res.ok) {
-            var d = JSON.parse((await res.text()) || '{}');
-            var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
-            if (b64) {
-              var wav = pcmBase64ToWavUrl(b64, 24000);
-              if (wav) { audioUrlCache[key] = wav; return wav; }
-            }
+          finally {
+            if (timer) clearTimeout(timer);
           }
-        } catch (_) {}
-        return '';
+          return '';
+        })();
+
+        audioInflightCache[key] = job;
+        try {
+          return await job;
+        } finally {
+          delete audioInflightCache[key];
+        }
       }
 
       function scheduleHandsFreeResume(delayMs) {
@@ -1419,68 +1482,107 @@
         var myTok = ++voiceToken;
         state.speaking = true;
 
-        for (var i = 0; i < clips.length; i++) {
+        // Pre-split every clip into fast TTS chunks so we can pipeline audio across chunks AND across speakers
+        var queue = [];
+        for (var cIdx = 0; cIdx < clips.length; cIdx++) {
+          var c = clips[cIdx];
+          if (!c || !c.text) continue;
+          var segs = c.file ? [c.text] : splitForFastTts(c.text);
+          if (segs.length === 0) continue;
+          queue.push({ clip: c, segs: segs });
+        }
+        if (queue.length === 0) { state.speaking = false; return; }
+
+        // Build flat list of TTS jobs for 1-step lookahead prefetching
+        var flatJobs = [];
+        for (var qi = 0; qi < queue.length; qi++) {
+          for (var si = 0; si < queue[qi].segs.length; si++) {
+            flatJobs.push({
+              queueIdx: qi,
+              segIdx: si,
+              clip: queue[qi].clip,
+              ttsClip: {
+                speaker: queue[qi].clip.speaker || 'nicha',
+                text: queue[qi].segs[si],
+                style: queue[qi].clip.style || '',
+                file: si === 0 ? (queue[qi].clip.file || '') : ''
+              }
+            });
+          }
+        }
+
+        // Start fetching the first 2 chunks immediately in parallel
+        var jobPromises = {};
+        var ensureJobPromise = function (flatIdx) {
+          if (flatIdx < 0 || flatIdx >= flatJobs.length) return null;
+          if (!jobPromises[flatIdx]) {
+            jobPromises[flatIdx] = fetchVoiceAudioUrl(flatJobs[flatIdx].ttsClip).catch(function () { return ''; });
+          }
+          return jobPromises[flatIdx];
+        };
+        ensureJobPromise(0);
+        if (flatJobs.length > 1) ensureJobPromise(1);
+
+        var lastQueueIdx = -1;
+        for (var fj = 0; fj < flatJobs.length; fj++) {
           if (voiceToken !== myTok) return;
-          var clip = clips[i];
-          if (!clip || !clip.text) continue;
+          var job = flatJobs[fj];
+          var clip = job.clip;
           var spk = clip.speaker || 'nicha';
           var spkLbl = clip.speakerLabel || getSpeakerDefaultName(spk);
 
-          if (state.fxController) {
-            try {
-              if (typeof state.fxController.setThinking === 'function') state.fxController.setThinking(false);
-              if (typeof state.fxController.setActiveSpeaker === 'function') state.fxController.setActiveSpeaker(spk);
-              if (spk === 'nicha') {
-                if (typeof state.fxController.setAffectiveState === 'function') {
-                  state.fxController.setAffectiveState({
-                    emotion: clip.emotion || state.emotion || 'GRIEF',
-                    secondaryEmotion: clip.secondaryEmotion || null,
-                    intensity: typeof clip.intensity === 'number' ? clip.intensity : 0.94,
-                    gazeMode: clip.gazeMode || 'auto',
-                    headGesture: clip.headGesture || 'none',
-                    emotionBeats: Array.isArray(clip.emotionBeats) ? clip.emotionBeats : []
-                  });
-                } else if (typeof state.fxController.setEmotion === 'function') {
-                  state.fxController.setEmotion(clip.emotion || state.emotion || 'GRIEF');
-                }
-                if (typeof state.fxController.triggerSob === 'function' && (clip.emotion === 'GRIEF' || /(ฮึก|สะอื้น|ร้องไห้|น้ำตา|sob|cry|tears)/i.test(clip.text || ''))) {
-                  state.fxController.triggerSob(1.65);
-                }
-                if (typeof state.fxController.lookAtProp === 'function') {
-                  var combinedHint = (clip.cue || '') + ' ' + (clip.text || '');
-                  if (/(ทิชชู่|ซับน้ำตา|ปาดน้ำตา|tissue|wipe)/i.test(combinedHint)) {
-                    state.fxController.lookAtProp('tissue');
-                  } else if (/(โทรศัพท์|สายเข้า|คุณแม่|phone|mother|mom)/i.test(combinedHint)) {
-                    state.fxController.lookAtProp('phone');
+          // On the first chunk of each speaker's turn: immediately show full message + 3D facial expression (zero dead wait!)
+          if (job.queueIdx !== lastQueueIdx) {
+            lastQueueIdx = job.queueIdx;
+            if (state.fxController) {
+              try {
+                if (typeof state.fxController.setThinking === 'function') state.fxController.setThinking(false);
+                if (typeof state.fxController.setActiveSpeaker === 'function') state.fxController.setActiveSpeaker(spk);
+                if (spk === 'nicha') {
+                  if (typeof state.fxController.setAffectiveState === 'function') {
+                    state.fxController.setAffectiveState({
+                      emotion: clip.emotion || state.emotion || 'GRIEF',
+                      secondaryEmotion: clip.secondaryEmotion || null,
+                      intensity: typeof clip.intensity === 'number' ? clip.intensity : 0.94,
+                      gazeMode: clip.gazeMode || 'auto',
+                      headGesture: clip.headGesture || 'none',
+                      emotionBeats: Array.isArray(clip.emotionBeats) ? clip.emotionBeats : []
+                    });
+                  } else if (typeof state.fxController.setEmotion === 'function') {
+                    state.fxController.setEmotion(clip.emotion || state.emotion || 'GRIEF');
+                  }
+                  if (typeof state.fxController.triggerSob === 'function' && (clip.emotion === 'GRIEF' || /(ฮึก|สะอื้น|ร้องไห้|น้ำตา|sob|cry|tears)/i.test(clip.text || ''))) {
+                    state.fxController.triggerSob(1.65);
+                  }
+                  if (typeof state.fxController.lookAtProp === 'function') {
+                    var combinedHint = (clip.cue || '') + ' ' + (clip.text || '');
+                    if (/(ทิชชู่|ซับน้ำตา|ปาดน้ำตา|tissue|wipe)/i.test(combinedHint)) {
+                      state.fxController.lookAtProp('tissue');
+                    } else if (/(โทรศัพท์|สายเข้า|คุณแม่|phone|mother|mom)/i.test(combinedHint)) {
+                      state.fxController.lookAtProp('phone');
+                    }
                   }
                 }
-              }
-            } catch (_) {}
+              } catch (_) {}
+            }
+
+            setDialogueIslandState({
+              phase: 'message',
+              speaker: spk,
+              speakerLabel: spkLbl,
+              text: clip.text,
+              cue: clip.cue || '',
+              thoughts: clip.thoughts || null
+            });
           }
 
-          // Phase 2: About to speak -> Ocean-Blue Audio Waveform pill
-          setDialogueIslandState({
-            phase: 'wave',
-            speaker: spk,
-            speakerLabel: spkLbl,
-            text: clip.text,
-            cue: clip.cue || '',
-            thoughts: clip.thoughts || null
-          });
-
-          var url = await fetchVoiceAudioUrl(clip);
+          // Prefetch the next chunk while waiting for/playing the current chunk
+          ensureJobPromise(fj + 1);
+          var url = await ensureJobPromise(fj);
           if (voiceToken !== myTok) return;
 
-          // Phase 3: Expand Dynamic Island to display full spoken message as audio begins
-          clearTimeout(islandWaveTimer);
-          islandWaveTimer = setTimeout(function () {
-            if (voiceToken !== myTok || !state.speaking) return;
-            state.islandPhase = 'message';
-            renderDialogueIsland();
-          }, 420);
-
           if (state.fxController && spk !== 'mother' && typeof state.fxController.triggerSpeech === 'function') {
-            try { state.fxController.triggerSpeech(clip.text, Math.max(2400, clip.text.length * 72), clip.emotionBeats || []); } catch (_) {}
+            try { state.fxController.triggerSpeech(job.ttsClip.text, Math.max(1500, job.ttsClip.text.length * 68), job.segIdx === 0 ? (clip.emotionBeats || []) : []); } catch (_) {}
           }
           startLipSyncLoop(spk);
 
@@ -1494,16 +1596,16 @@
           } else if ('speechSynthesis' in window) {
             await new Promise(function (resolve) {
               try {
-                var u = new SpeechSynthesisUtterance(sanitizeSpokenDialogue(clip.text).text || clip.text);
+                var u = new SpeechSynthesisUtterance(sanitizeSpokenDialogue(job.ttsClip.text).text || job.ttsClip.text);
                 u.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
                 u.pitch = spk === 'mother' ? 0.85 : 1.08;
-                u.rate = 0.94;
+                u.rate = 0.96;
                 u.onend = u.onerror = resolve;
                 window.speechSynthesis.speak(u);
-              } catch (_) { setTimeout(resolve, 2600); }
+              } catch (_) { setTimeout(resolve, 1800); }
             });
           } else {
-            await new Promise(function (r) { setTimeout(r, 2600); });
+            await new Promise(function (r) { setTimeout(r, 1800); });
           }
           stopLipSyncLoop();
         }
@@ -2023,7 +2125,7 @@
             speakerLabel: isEn ? 'Khun Nicha' : 'คุณฌิชา',
             text: '', cue: '', thoughts: null
           });
-        }, 560);
+        }, 320);
         renderRoomDock();
 
         var analysis = (B && typeof B.analyzeClinicianUtterance === 'function')
@@ -2038,6 +2140,8 @@
         if (dualRes && dualRes.dualState) state.dualState = dualRes.dualState;
 
         var aiParsed = null;
+        var textCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var textTimeout = textCtrl ? setTimeout(function () { try { textCtrl.abort(); } catch (_) {} }, 8500) : null;
         try {
           var sysPrompt = (C && typeof C.buildDualHemispherePrompt === 'function' && dualRes)
             ? C.buildDualHemispherePrompt(state.lang, dualRes, state.step, state.difficulty, motherActive, {})
@@ -2046,10 +2150,10 @@
                 : 'คุณคือคุณฌิชา (ภรรยาพี่ภัทร อายุ 32 ปี ภาวะสมองตาย รพ.ราชวิถี) ตอบเป็นภาษาไทยธรรมชาติในรูปแบบ JSON: {"reply":"...","cue":"...","emotion":"GRIEF|SHOCK|CALM|PEACEFUL","trustDelta":4}');
 
           sysPrompt += isEn
-            ? '\nSTRICT SPOKEN-ONLY RULE: Put ONLY exact spoken words in "reply" and "motherReply". NEVER put stage directions, tone notes, parentheses (...), brackets [...], or asterisks *...* (such as "(trembling voice)" or "(crying)") inside "reply" or "motherReply"; place all physical/vocal cues strictly inside the "cue" field.'
-            : '\nกฎเหล็กบทพูด (STRICT SPOKEN-ONLY): ในช่อง "reply" และ "motherReply" ให้ใส่เฉพาะคำพูดที่เปล่งเสียงออกมาจริงเท่านั้น ห้ามใส่คำกำกับการแสดง คำบอกโทนเสียง หรือข้อความในวงเล็บ (...), [...], *...* เช่น "(เสียงสั่นเครือ)", "เสียงสั่นเครือ", "(น้ำตาไหล)", "(สะอื้น)" ลงในบทพูดโดยเด็ดขาด ให้แยกไปใส่ไว้ในช่อง "cue" เท่านั้น';
+            ? '\nSTRICT SPOKEN-ONLY & BREVITY RULE: Keep "reply" (and "motherReply" if on speaker) natural and concise (1-2 realistic spoken sentences, ~20-45 words). Put ONLY exact spoken words inside "reply"/"motherReply"; NEVER include parentheses (...), brackets [...], or asterisks *...* (put physical cues strictly in "cue").'
+            : '\nกฎเหล็กบทพูดและกระชับเป็นธรรมชาติ: ในช่อง "reply" (และ "motherReply" เมื่อคุณแม่อยู่ในสาย) ให้พูดสั้นกระชับสมจริง 1-2 ประโยค (ราว 25-55 คำ) และใส่เฉพาะคำพูดที่เปล่งเสียงออกมาจริงเท่านั้น ห้ามใส่คำกำกับการแสดงหรือวงเล็บ (...), [...], *...* เช่น "(เสียงสั่นเครือ)" ลงในบทพูดโดยเด็ดขาด ให้แยกไปใส่ไว้ในช่อง "cue" เท่านั้น';
 
-          var recentHist = state.history.slice(-10).map(function (m) {
+          var recentHist = state.history.slice(-8).map(function (m) {
             return '[' + (m.speakerLabel || m.role) + ']: ' + m.text;
           }).join('\n');
 
@@ -2058,11 +2162,15 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'callGemini',
-              prompt: recentHist + '\n\nRespond to the clinician’s latest turn naturally in JSON.',
+              task: 'skilllab_turn',
+              fast: true,
+              thinkingLevel: 'minimal',
+              responseMimeType: 'application/json',
+              prompt: recentHist + '\n\nRespond to the clinician’s latest turn naturally in compact JSON.',
               systemInstruction: sysPrompt,
-              temperature: 0.55,
-              maxOutputTokens: 780
-            })
+              maxOutputTokens: 480
+            }),
+            signal: textCtrl ? textCtrl.signal : undefined
           });
           if (res.ok) {
             var d = JSON.parse((await res.text()) || '{}');
@@ -2075,6 +2183,9 @@
             }
           }
         } catch (_) {}
+        finally {
+          if (textTimeout) clearTimeout(textTimeout);
+        }
 
         if (!aiParsed || !aiParsed.reply) {
           aiParsed = (C && typeof C.synthesizeDualHemisphereFallback === 'function' && dualRes)
@@ -2255,6 +2366,14 @@
         var ov = document.getElementById('prepCountdownOverlay');
         if (!ov) { startOpeningTurn(); return; }
         ov.classList.remove('hidden');
+
+        // Pre-warm opening line 24kHz audio during the 5.00s countdown so Khun Nicha speaks with 0ms wait
+        var openPreviewText = isEn
+          ? 'Excuse me... I just got a call that my husband Pat was in an accident and is in the ICU. Please tell me—how is Pat doing right now?'
+          : 'เอ่อ... ขอโทษนะคะ เมื่อกี้โรงพยาบาลโทรบอกว่าพี่ภัทรประสบอุบัติเหตุอยู่ห้อง ICU ณิชารีบมาเลยค่ะ... ตอนนี้พี่ภัทรอาการเป็นยังไงบ้างคะ?';
+        var openParts = splitForFastTts(openPreviewText);
+        if (openParts[0]) fetchVoiceAudioUrl({ speaker: 'nicha', text: openParts[0] }).catch(function () {});
+        if (openParts[1]) fetchVoiceAudioUrl({ speaker: 'nicha', text: openParts[1] }).catch(function () {});
 
         var totalMs = 5000;
         var startTs = performance.now();
