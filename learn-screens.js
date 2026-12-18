@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.320-international-ip-faculty-attribution';
+  var VERSION = '2027.346-welcome-gate-two-line-title';
 
   function getAuth() { return global.RJCLOUD_LEARN_AUTH_CLOUD || null; }
   function getMedia() { return global.RJCLOUD_LEARN_COSMOS_AUDIO || null; }
@@ -507,8 +507,8 @@
               '<h1 class="ai-intel-title text-4xl sm:text-6xl leading-none m-0">WELCOME</h1>' +
               '<p class="relative z-10 text-xs sm:text-sm font-medium mt-3 mb-4 max-w-md leading-relaxed" style="color:var(--sub);">' +
                 (isEn
-                  ? 'Center of Excellence in Organ Transplantation • Rajavithi Hospital'
-                  : 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์') +
+                  ? 'Center of Excellence in Organ Transplantation<br />Rajavithi Hospital'
+                  : 'ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ<br />โรงพยาบาลราชวิถี กรมการแพทย์') +
               '</p>' +
               '<div class="ai-ambient-bar"></div>' +
             '</div>' +
