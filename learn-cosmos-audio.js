@@ -18,11 +18,11 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.274-webgl-spiral-galaxy-vivid';
+  var VERSION = '2027.320-international-faculty-credit-audio';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-  // Updated Welcome e-Learning Scripts (Adds Nong Nam AI Assistant + Rajavithi COE Copyright)
+  // Updated Welcome e-Learning Scripts (Multi-Institutional Faculty Attribution + Rajavithi Platform IP)
   var FALLBACK_KEYNOTE_SCRIPTS = {
     th: [
       {
@@ -36,9 +36,9 @@
         text: 'ในรุ่นอัปเดตล่าสุด ท่านจะได้พบกับสองนวัตกรรมปัญญาประดิษฐ์ที่เชื่อมโยงกันอย่างสมบูรณ์ค่ะ... หนึ่งคือ ผู้ช่วยเอไอ น้องน้ำ ที่ลอยอยู่มุมล่างซ้ายและลากย้ายไปวางตรงไหนของหน้าจอก็ได้ รวมคู่มือนำทางผู้เรียนครบสิบขั้นตอน พร้อมตอบคำถามคลินิก คู่มือหน้างานอีอาร์และไอซียู นาฬิกานับถอยหลังซีไอที และโหมดส่งเวรเอสบาร์ค่ะ... และสองคือ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชาสิบสเต็ป พร้อมสายโทรเข้าเปิดลำโพงจากคุณแม่มาลี เพื่อฝึกทักษะสไปค์และดีคัปปลิ้งเสมือนจริงที่สุดค่ะ'
       },
       {
-        file: 'keynote-3.wav',
+        file: 'keynote-3-v2.wav',
         bypassCache: true,
-        text: 'ทั้งนี้ หลักสูตรออนไลน์ ห้องฝึกสามมิติ เอไอ สกิล แล็บ ตัวละครคุณฌิชา ผู้ช่วยเอไอ น้องน้ำ และสื่อการสอนทั้งหมด เป็นลิขสิทธิ์ของศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี จัดทำเพื่อการศึกษา พัฒนาสมรรถนะบุคลากร และงานวิจัยเท่านั้น ขอสงวนสิทธิ์ห้ามคัดลอก ดัดแปลง หรือนำไปใช้เชิงพาณิชย์โดยไม่ได้รับอนุญาต... เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ'
+        text: 'ขอขอบพระคุณคณาจารย์ แพทย์ พยาบาล และผู้ทรงคุณวุฒิจากหลากหลายสถาบันและเครือข่ายทั่วประเทศ ที่ร่วมถ่ายทอดองค์ความรู้ในทั้งยี่สิบบทเรียนคลินิก โดยลิขสิทธิ์เนื้อหาการบรรยายแต่ละบทเรียนยังคงเป็นของวิทยากรและหน่วยงานต้นสังกัดค่ะ... ส่วนแพลตฟอร์ม ออร์แกน คลาวด์ สองจุดศูนย์ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ ตัวละครคุณฌิชา และผู้ช่วยเอไอ น้องน้ำ เป็นทรัพย์สินทางปัญญาของศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี จัดทำเพื่อการศึกษา พัฒนาสมรรถนะบุคลากร และงานวิจัยโดยไม่แสวงหากำไร... เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ'
       }
     ],
     en: [
@@ -53,9 +53,9 @@
         text: 'This latest update brings two integrated AI breakthroughs. First, meet Nong Nam, your draggable floating AI Assistant—featuring a complete ten-step learner navigation guide, clinical Q&A, ER and ICU calculators, live CIT countdowns, and Zero-PII SBAR handovers. Second, step into the 3D AI Skill Lab—featuring the ten-step Khun Nicha SPIKES and Decoupling case along with a live speakerphone call from Mother Malee for realistic family mediation.'
       },
       {
-        file: 'keynote-6-en.wav',
+        file: 'keynote-6-en-v2.wav',
         bypassCache: true,
-        text: 'Please note that this e-Learning curriculum, the 3D AI Skill Lab, Khun Nicha character assets, and Nong Nam AI Assistant are copyrighted intellectual property of the Center of Excellence in Organ Transplantation, Rajavithi Hospital, authorized strictly for medical education and clinical research. Unauthorized copying, extraction, or commercial use is prohibited. Because one donor can save up to eight lives, welcome aboard. Thank you.'
+        text: 'We extend our deepest gratitude to the distinguished faculty, physicians, nurses, and specialists from partner institutions nationwide who contributed the twenty clinical modules; copyright of each lecture remains with its respective speakers and affiliated institutions. The Organ Cloud 2.0 platform, 3D AI Skill Lab, Khun Nicha character, and Nong Nam AI Assistant are the intellectual property of the Center of Excellence in Organ Transplantation, Rajavithi Hospital, dedicated strictly to non-commercial medical education and clinical research. Because one donor can save up to eight lives, welcome aboard. Thank you.'
       }
     ]
   };
@@ -494,7 +494,7 @@
   function createAudioEngine(opts) {
     var o = opts || {};
     var workerUrl = o.workerUrl || DEFAULT_WORKER_URL;
-    var audioVer = global.__RJ_KEYNOTE_AUDIO_VER || '2027274';
+    var audioVer = global.__RJ_KEYNOTE_AUDIO_VER || '2027320';
     var audioEl = null;
     try { audioEl = new Audio(); audioEl.playsInline = true; } catch (_) {}
 
