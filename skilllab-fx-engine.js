@@ -23,7 +23,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.345';
+  const ENGINE_VERSION = '2027.348';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -1468,18 +1468,17 @@
                 });
 
                 const tGrp = new THREE.Group();
-                const meniscusMat = new THREE.MeshPhysicalMaterial({
-                  color: 0xffffff,
-                  roughness: 0.015,
-                  metalness: 0.02,
+                const tearDropBaseMat = new THREE.MeshPhysicalMaterial({
+                  color: 0xeef7ff,
+                  roughness: 0.02,
+                  metalness: 0.0,
                   clearcoat: 1.0,
-                  clearcoatRoughness: 0.01,
-                  envMapIntensity: 2.35,
+                  clearcoatRoughness: 0.015,
+                  envMapIntensity: 1.85,
                   transparent: true,
                   opacity: 0.0,
                   depthWrite: false
                 });
-                tearRig.meniscusMats.push(meniscusMat);
 
                 const eyeSpecs = [];
                 if (!lBox.isEmpty() && !rBox.isEmpty()) {
@@ -1491,40 +1490,32 @@
                     es.box.getCenter(c); es.box.getSize(sz);
                     eyeSpecs.push({
                       x: c.x,
-                      y: es.box.min.y + sz.y * 0.22,
-                      z: es.box.max.z + 0.0012,
+                      y: es.box.min.y + sz.y * 0.34,
+                      z: es.box.max.z + 0.0014,
                       w: Math.max(0.012, Math.min(0.026, sz.x * 0.62)),
                       side: es.side
                     });
                   });
                 }
 
-                const dropGeo = new THREE.SphereGeometry(0.0024, 10, 8);
-                dropGeo.scale(0.88, 1.48, 0.72);
+                // Pure 3D rolling teardrops only (removed floating lower-eyelid white torus arc)
+                const dropGeo = new THREE.SphereGeometry(0.0021, 12, 10);
+                dropGeo.scale(0.84, 1.42, 0.68);
                 eyeSpecs.forEach(function (es, idx) {
-                  // Subtle curved glistening meniscus rim along lower eyelid
-                  const rimGeo = new THREE.TorusGeometry(es.w * 0.56, 0.0011, 8, 18, Math.PI * 0.85);
-                  const rimMesh = new THREE.Mesh(rimGeo, meniscusMat);
-                  rimMesh.position.set(es.x, es.y + 0.002, es.z);
-                  rimMesh.rotation.z = Math.PI * 1.075;
-                  rimMesh.scale.set(1.0, 0.52, 0.65);
-                  tGrp.add(rimMesh);
-
-                  // 3D Rolling Tear Droplet
-                  const dropMat = meniscusMat.clone();
+                  const dropMat = tearDropBaseMat.clone();
                   const dropMesh = new THREE.Mesh(dropGeo, dropMat);
                   dropMesh.visible = false;
                   tGrp.add(dropMesh);
                   tearRig.drops.push({
                     mesh: dropMesh,
                     mat: dropMat,
-                    startX: es.x - es.side * (es.w * 0.14),
+                    startX: es.x - es.side * (es.w * 0.12),
                     startY: es.y,
-                    startZ: es.z + 0.0018,
+                    startZ: es.z + 0.0012,
                     side: es.side,
                     prog: idx * 0.52,
                     active: false,
-                    cooldown: 1.5 + idx * 2.4
+                    cooldown: 1.4 + idx * 2.3
                   });
                 });
 
@@ -1811,9 +1802,9 @@
             const tearLevel = THREE.MathUtils.clamp(blendScalar('tearWet', 0.04) + sobBurst * 0.35, 0.0, 1.0);
             const targetMenOp = Math.max(0.0, (tearLevel - 0.30) * 0.72);
             for (let tm = 0; tm < tearRig.meniscusMats.length; tm++) {
-              tearRig.meniscusMats[tm].opacity += (targetMenOp - tearRig.meniscusMats[tm].opacity) * Math.min(1, dt * 3.5);
-            }
-            const shouldRollTears = (griefPower > 0.55 || sobBurst > 0.2);
+          // Approach 4: Animate Crystal-Clear 3D Rolling Tears (Zero White Arc Under Eyes)
+          if (tearRig.drops.length) {
+            const shouldRollTears = (griefPower > 0.50 || sobBurst > 0.2);
             for (let td = 0; td < tearRig.drops.length; td++) {
               const dr = tearRig.drops[td];
               if (!dr.active) {
@@ -1828,20 +1819,20 @@
                   dr.mesh.visible = false;
                 }
               } else {
-                dr.prog += dt * 0.24;
+                dr.prog += dt * 0.23;
                 if (dr.prog >= 1.0) {
                   dr.active = false;
                   dr.mesh.visible = false;
-                  dr.cooldown = 3.2 + Math.random() * 4.5;
+                  dr.cooldown = 3.0 + Math.random() * 4.2;
                 } else {
                   const p = dr.prog;
                   const fade = Math.sin(p * Math.PI);
                   dr.mesh.position.set(
-                    dr.startX + dr.side * (p * 0.0045 + Math.sin(p * 8.0) * 0.0006),
-                    dr.startY - p * 0.056,
-                    dr.startZ + Math.sin(p * Math.PI) * 0.0022 - p * 0.0055
+                    dr.startX + dr.side * (p * 0.0042 + Math.sin(p * 7.5) * 0.0005),
+                    dr.startY - p * 0.052,
+                    dr.startZ + Math.sin(p * Math.PI) * 0.0018 - p * 0.0052
                   );
-                  dr.mat.opacity = Math.min(0.82, fade * 0.88);
+                  dr.mat.opacity = Math.min(0.62, fade * 0.68);
                 }
               }
             }
