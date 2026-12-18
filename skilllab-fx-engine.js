@@ -23,7 +23,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.348';
+  const ENGINE_VERSION = '2027.349';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -1797,11 +1797,6 @@
             corneaMats.forEach(function (m) { m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4); });
           }
 
-          // Approach 4: Animate Glistening Lower-Eyelid Tear Meniscus & 3D Rolling Tears
-          if (tearRig.meniscusMats.length) {
-            const tearLevel = THREE.MathUtils.clamp(blendScalar('tearWet', 0.04) + sobBurst * 0.35, 0.0, 1.0);
-            const targetMenOp = Math.max(0.0, (tearLevel - 0.30) * 0.72);
-            for (let tm = 0; tm < tearRig.meniscusMats.length; tm++) {
           // Approach 4: Animate Crystal-Clear 3D Rolling Tears (Zero White Arc Under Eyes)
           if (tearRig.drops.length) {
             const shouldRollTears = (griefPower > 0.50 || sobBurst > 0.2);
