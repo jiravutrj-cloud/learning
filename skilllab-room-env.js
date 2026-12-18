@@ -6,28 +6,26 @@
  *
  * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CINEMATIC ARCHVIZ & 24H BANGKOK ENVIRONMENT
  * ----------------------------------------------------------------------------
- * File   : skilllab-room-env.js (Modular 3D Split — File 1/2 • v2027.294)
+ * File   : skilllab-room-env.js (Full Standalone Build • v2027.349)
  * Export : window.RJCLOUD_SKILLLAB_ENV
  * Role   : Complete Cinematic ArchViz 3D interior & exterior builder (0 MB extra assets):
- *          1. Organic Beveled Furniture (Rounded-Edge Pebble Travertine Table,
- *             Beveled Credenza, Ceramic Tissue Box, Bouclé Accent Chair,
- *             Paneled Architectural Door, Sculpted Stitched Leather Swivel Chair)
- *          2. Venetian Limewash Plaster Walls, Architectural Wall Molding,
- *             Baked Floor/Corner Contact AO Shadows & Warm IES Wall-Wash Cones
- *          3. Gently Swaying Translucent Sheer Curtains & Dual-Layer Sunbeams
- *          4. Multi-Depth Bangkok Skyline (Stepped Towers + Distant Silhouette),
- *             Atmospheric Perspective Fog + Horizon Mist Ring (Zero Hard Horizon),
- *             Victory Monument, Moving BTS Trains, Roundabout Traffic & Baiyoke II
- *          5. Real-Time 24-Hour Sky, Lighting, Window Glow & Live Digital Clock Sync
- *          6. Animated Rain-on-Glass Shader (Weather Toggle: Clear / Rainy Bangkok)
- *          7. Living Props (Vibrating Smartphone + Dynamic Table Bounce Light) &
+ *          1. Official Rajavithi Hospital Emblem on Wall Plaque (Live Cloudinary Load)
+ *          2. Zero Z-Fighting Travertine & Walnut Slats, Unobstructed Frosted Door Glass,
+ *             Borderless Feathered IES Wall-Wash, & Soft Wispy Coffee Steam
+ *          3. Organic Beveled Furniture (Pebble Travertine Table, Credenza,
+ *             Ceramic Tissue Box, Bouclé Accent Chair, Stitched Leather Swivel Chair)
+ *          4. Multi-Depth Bangkok Skyline, Victory Monument, Moving BTS Trains,
+ *             Roundabout Traffic & Baiyoke II with 24-Hour Real-Time Lighting Sync
+ *          5. Animated Rain-on-Glass Shader (Clear / Rainy Bangkok)
+ *          6. Living Props (Vibrating Smartphone + Dynamic Table Bounce Light) &
  *             Swaying Foliage Window Gobo Light Dapples on Walls & Oak Floor
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const ENV_VERSION = '2027.343-cinema-rain-gobo-living-props';
+  const ENV_VERSION = '2027.349-full-rajavithi-logo-archviz-polish';
+  const RAJAVITHI_LOGO_URL = 'https://res.cloudinary.com/djwclucoz/image/upload/v1796870258/loko-rachw-th-s-chmph_krpflo.png';
 
   function lerpHexColor(cA, cB, t) {
     const a = parseInt(cA.slice(1), 16), b = parseInt(cB.slice(1), 16);
@@ -121,7 +119,7 @@
     };
 
     // =========================================================================
-    // 1. ORGANIC BEVELED GEOMETRY & CONTACT AO / IES HELPERS
+    // 1. ORGANIC BEVELED GEOMETRY & CONTACT AO / IES / STEAM / GOBO HELPERS
     // =========================================================================
     function createRoundedRectShape(width, depth, radius) {
       const s = new THREE.Shape();
@@ -170,8 +168,7 @@
       gr.addColorStop(0.78, 'rgba(18, 12, 8, 0.08)');
       gr.addColorStop(1.00, 'rgba(18, 12, 8, 0.00)');
       g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-      const tx = new THREE.CanvasTexture(c);
-      return tx;
+      return new THREE.CanvasTexture(c);
     }
 
     function makeLinearAoTexture() {
@@ -185,22 +182,57 @@
       return new THREE.CanvasTexture(c);
     }
 
+    // Feathered double-cone IES light wash strictly fading to 0.0 before canvas borders (zero seam)
     function makeIesWallWashTexture() {
       const c = document.createElement('canvas'); c.width = 256; c.height = 512;
       const g = c.getContext('2d');
-      // Soft architectural double-cone IES light wash (up + down from lamp shade)
-      const upG = g.createRadialGradient(128, 220, 8, 128, 140, 145);
-      upG.addColorStop(0.0, 'rgba(255, 226, 178, 0.88)');
-      upG.addColorStop(0.45, 'rgba(255, 206, 140, 0.36)');
+      g.clearRect(0, 0, 256, 512);
+
+      const upG = g.createRadialGradient(128, 224, 6, 128, 152, 114);
+      upG.addColorStop(0.0, 'rgba(255, 226, 178, 0.80)');
+      upG.addColorStop(0.45, 'rgba(255, 206, 140, 0.30)');
+      upG.addColorStop(0.85, 'rgba(255, 196, 120, 0.05)');
       upG.addColorStop(1.0, 'rgba(255, 196, 120, 0.0)');
-      g.fillStyle = upG; g.fillRect(0, 0, 256, 280);
+      g.fillStyle = upG; g.fillRect(0, 0, 256, 300);
 
-      const dnG = g.createRadialGradient(128, 275, 10, 128, 375, 160);
-      dnG.addColorStop(0.0, 'rgba(255, 218, 162, 0.72)');
-      dnG.addColorStop(0.50, 'rgba(255, 198, 128, 0.25)');
+      const dnG = g.createRadialGradient(128, 278, 8, 128, 360, 116);
+      dnG.addColorStop(0.0, 'rgba(255, 218, 162, 0.64)');
+      dnG.addColorStop(0.48, 'rgba(255, 198, 128, 0.22)');
+      dnG.addColorStop(0.85, 'rgba(255, 188, 110, 0.04)');
       dnG.addColorStop(1.0, 'rgba(255, 188, 110, 0.0)');
-      g.fillStyle = dnG; g.fillRect(0, 230, 256, 282);
+      g.fillStyle = dnG; g.fillRect(0, 220, 256, 292);
 
+      // Smooth elliptical alpha fade guard to guarantee zero visible rectangle border
+      g.globalCompositeOperation = 'destination-in';
+      const edgeMask = g.createRadialGradient(128, 256, 20, 128, 256, 122);
+      edgeMask.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+      edgeMask.addColorStop(0.72, 'rgba(255, 255, 255, 0.78)');
+      edgeMask.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      g.save();
+      g.translate(128, 256);
+      g.scale(1.0, 1.95);
+      g.translate(-128, -256);
+      g.fillStyle = edgeMask;
+      g.fillRect(0, 0, 256, 512);
+      g.restore();
+      g.globalCompositeOperation = 'source-over';
+
+      const tx = new THREE.CanvasTexture(c);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      return tx;
+    }
+
+    // Soft feathered steam wisp texture (replaces solid gray spheres above coffee cup)
+    function makeSoftSteamTexture() {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, 128, 128);
+      const s1 = g.createRadialGradient(64, 64, 4, 64, 64, 58);
+      s1.addColorStop(0.0, 'rgba(255, 248, 238, 0.52)');
+      s1.addColorStop(0.45, 'rgba(255, 245, 232, 0.18)');
+      s1.addColorStop(1.0, 'rgba(255, 245, 232, 0.0)');
+      g.fillStyle = s1;
+      g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
       const tx = new THREE.CanvasTexture(c);
       tx.colorSpace = THREE.SRGBColorSpace;
       return tx;
@@ -212,10 +244,10 @@
       const g = c.getContext('2d');
       g.clearRect(0, 0, 512, 512);
 
-      // Soft warm window-pane light wash
-      const paneGrad = g.createRadialGradient(256, 256, 28, 256, 256, 240);
-      paneGrad.addColorStop(0.00, 'rgba(255, 240, 212, 0.72)');
-      paneGrad.addColorStop(0.55, 'rgba(255, 224, 178, 0.34)');
+      // Soft warm window-pane light wash strictly feathered inside bounds
+      const paneGrad = g.createRadialGradient(256, 256, 20, 256, 256, 215);
+      paneGrad.addColorStop(0.00, 'rgba(255, 240, 212, 0.65)');
+      paneGrad.addColorStop(0.55, 'rgba(255, 224, 178, 0.26)');
       paneGrad.addColorStop(1.00, 'rgba(255, 210, 155, 0.00)');
       g.fillStyle = paneGrad;
       g.fillRect(0, 0, 512, 512);
@@ -260,6 +292,7 @@
     const contactAoTex = makeContactShadowTexture();
     const linearAoTex = makeLinearAoTexture();
     const iesWashTex = makeIesWallWashTexture();
+    const softSteamTex = makeSoftSteamTexture();
     const foliageGoboTex = makeFoliageGoboTexture();
 
     function addContactShadow(parent, x, z, w, d, opacity, yPos) {
@@ -317,7 +350,6 @@
       ctx.fillStyle = '#a39586'; ctx.fillRect(0, 0, w, h);
       bCtx.fillStyle = '#808080'; bCtx.fillRect(0, 0, w, h);
       rCtx.fillStyle = '#d4d4d4'; rCtx.fillRect(0, 0, w, h);
-      // Soft limewash trowel clouds
       for (let i = 0; i < 110; i++) {
         const x = Math.random() * w, y = Math.random() * h, rad = 28 + Math.random() * 88;
         const light = i % 2 === 0;
@@ -336,7 +368,6 @@
         rgr.addColorStop(1, 'rgba(212,212,212,0)');
         rCtx.fillStyle = rgr; rCtx.beginPath(); rCtx.arc(x, y, rad, 0, Math.PI * 2); rCtx.fill();
       }
-      // Micro plaster mineral grain
       for (let p = 0; p < 2200; p++) {
         const px = Math.random() * w, py = Math.random() * h;
         ctx.fillStyle = p % 2 === 0 ? 'rgba(255,248,238,0.06)' : 'rgba(72,60,48,0.06)';
@@ -445,12 +476,10 @@
       const g = ctx.createLinearGradient(0, 0, 640, 512);
       g.addColorStop(0, '#f4efe6'); g.addColorStop(0.55, '#e8dfd2'); g.addColorStop(1, '#d7cab8');
       ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 512);
-      // Warm terracotta & sand organic abstract arches
       ctx.fillStyle = 'rgba(180, 146, 114, 0.36)';
       ctx.beginPath(); ctx.arc(210, 320, 155, Math.PI, 0); ctx.lineTo(365, 512); ctx.lineTo(55, 512); ctx.closePath(); ctx.fill();
       ctx.fillStyle = 'rgba(104, 128, 124, 0.30)';
       ctx.beginPath(); ctx.arc(430, 290, 128, Math.PI, 0); ctx.lineTo(558, 512); ctx.lineTo(302, 512); ctx.closePath(); ctx.fill();
-      // Delicate gold-leaf horizon & sun circle
       const sunG = ctx.createRadialGradient(420, 138, 6, 420, 138, 64);
       sunG.addColorStop(0, 'rgba(212, 175, 104, 0.90)'); sunG.addColorStop(1, 'rgba(212, 175, 104, 0)');
       ctx.fillStyle = sunG; ctx.beginPath(); ctx.arc(420, 138, 64, 0, Math.PI * 2); ctx.fill();
@@ -466,10 +495,8 @@
       const g = ctx.createLinearGradient(0, 0, 256, 512);
       g.addColorStop(0, '#0a1f36'); g.addColorStop(0.55, '#0c3b5c'); g.addColorStop(1, '#0d5e66');
       ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 512);
-      // Dynamic Island notch
       ctx.fillStyle = '#040911';
       ctx.beginPath(); ctx.roundRect(84, 18, 88, 22, 11); ctx.fill();
-      // Incoming call avatar glow & caller text
       ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
       ctx.beginPath(); ctx.arc(128, 168, 44, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(125, 211, 252, 0.78)'; ctx.lineWidth = 3;
@@ -478,81 +505,96 @@
       ctx.fillText('Mom', 128, 248);
       ctx.fillStyle = '#7dd3fc'; ctx.font = '500 13px Inter, sans-serif';
       ctx.fillText('Speakerphone', 128, 274);
-      // Accept / speaker pills
       ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(82, 412, 24, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(174, 412, 24, 0, Math.PI * 2); ctx.fill();
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
+    // Official Rajavithi Hospital Plaque with Real Hospital Emblem Loaded Live
     function makeRajavithiCopyrightPlaqueTexture() {
       const w = 1024, h = 640;
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       const ctx = c.getContext('2d');
-
-      // Archival ivory parchment backdrop
-      const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, '#fcfaf5');
-      bg.addColorStop(0.55, '#f6f1e6');
-      bg.addColorStop(1, '#ede5d5');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-
-      // Prestigious double border (emerald-teal outer + brushed gold inner)
-      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 8; ctx.strokeRect(24, 24, w - 48, h - 48);
-      ctx.strokeStyle = '#b58d3d'; ctx.lineWidth = 3; ctx.strokeRect(40, 40, w - 80, h - 80);
-
-      // Subtle Rajavithi lotus emblem at top center
-      ctx.save();
-      ctx.translate(w * 0.5, 114);
-      ctx.fillStyle = 'rgba(236, 72, 153, 0.14)';
-      ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#be185d'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#db2777';
-      ctx.beginPath();
-      ctx.moveTo(0, -20);
-      ctx.quadraticCurveTo(16, -4, 0, 20);
-      ctx.quadraticCurveTo(-16, -4, 0, -20);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      // Bilingual official header & institution lines
-      ctx.fillStyle = '#0f766e';
-      ctx.font = '600 22px Inter, sans-serif';
-      ctx.fillText('CENTER OF EXCELLENCE IN ORGAN TRANSPLANTATION', w * 0.5, 198);
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '700 36px Anuphan, Sarabun, sans-serif';
-      ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ', w * 0.5, 266);
-
-      ctx.fillStyle = '#334155';
-      ctx.font = '500 26px Anuphan, Sarabun, sans-serif';
-      ctx.fillText('โรงพยาบาลราชวิถี กรมการแพทย์ กระทรวงสาธารณสุข', w * 0.5, 324);
-
-      // Decorative gold divider
-      ctx.strokeStyle = 'rgba(181, 141, 61, 0.65)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(190, 376); ctx.lineTo(w - 190, 376); ctx.stroke();
-
-      // Mission motto & platform mark
-      ctx.fillStyle = '#a16207';
-      ctx.font = '600 23px JetBrains Mono, Inter, monospace';
-      ctx.fillText('1 DONOR SAVES UP TO 8 LIVES  •  ORGAN CLOUD 2.0', w * 0.5, 434);
-
-      // Official copyright notice
-      ctx.fillStyle = '#475569';
-      ctx.font = '500 19px Inter, Anuphan, sans-serif';
-      ctx.fillText('© 2026–2027 Rajavithi Hospital COE • All Rights Reserved', w * 0.5, 502);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = '400 16px Anuphan, sans-serif';
-      ctx.fillText('จัดทำเพื่อการศึกษา พัฒนาสมรรถนะบุคลากรทางการแพทย์ และงานวิจัย (Zero-PII)', w * 0.5, 546);
-
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = maxAniso;
+
+      function paintPlaque(logoImg) {
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#fcfaf5');
+        bg.addColorStop(0.55, '#f6f1e6');
+        bg.addColorStop(1, '#ede5d5');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 8; ctx.strokeRect(24, 24, w - 48, h - 48);
+        ctx.strokeStyle = '#b58d3d'; ctx.lineWidth = 3; ctx.strokeRect(40, 40, w - 80, h - 80);
+
+        // Official Rajavithi Hospital Emblem at top center (lotus fallback while image loads)
+        ctx.save();
+        ctx.translate(w * 0.5, 114);
+        if (logoImg && logoImg.naturalWidth > 16) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(181, 141, 61, 0.55)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(logoImg, -46, -46, 92, 92);
+        } else {
+          ctx.fillStyle = 'rgba(236, 72, 153, 0.14)';
+          ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#be185d'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#db2777';
+          ctx.beginPath();
+          ctx.moveTo(0, -22);
+          ctx.quadraticCurveTo(18, -4, 0, 22);
+          ctx.quadraticCurveTo(-18, -4, 0, -22);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.fillStyle = '#0f766e';
+        ctx.font = '600 22px Inter, sans-serif';
+        ctx.fillText('CENTER OF EXCELLENCE IN ORGAN TRANSPLANTATION', w * 0.5, 202);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 36px Anuphan, Sarabun, sans-serif';
+        ctx.fillText('ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ', w * 0.5, 270);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 26px Anuphan, Sarabun, sans-serif';
+        ctx.fillText('โรงพยาบาลราชวิถี กรมการแพทย์ กระทรวงสาธารณสุข', w * 0.5, 328);
+
+        ctx.strokeStyle = 'rgba(181, 141, 61, 0.65)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(190, 380); ctx.lineTo(w - 190, 380); ctx.stroke();
+
+        ctx.fillStyle = '#a16207';
+        ctx.font = '600 23px JetBrains Mono, Inter, monospace';
+        ctx.fillText('1 DONOR SAVES UP TO 8 LIVES  •  ORGAN CLOUD 2.0', w * 0.5, 438);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '500 19px Inter, Anuphan, sans-serif';
+        ctx.fillText('© 2026–2027 Rajavithi Hospital COE • All Rights Reserved', w * 0.5, 504);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '400 16px Anuphan, sans-serif';
+        ctx.fillText('จัดทำเพื่อการศึกษา พัฒนาสมรรถนะบุคลากรทางการแพทย์ และงานวิจัย (Zero-PII)', w * 0.5, 548);
+
+        tex.needsUpdate = true;
+      }
+
+      paintPlaque(null);
+      try {
+        const logoImg = new Image();
+        logoImg.crossOrigin = 'anonymous';
+        logoImg.onload = function () { paintPlaque(logoImg); };
+        logoImg.src = RAJAVITHI_LOGO_URL;
+      } catch (_) {}
+
       return tex;
     }
 
@@ -631,7 +673,6 @@
       for (let s = 0; s < offsets.length; s++) g.addColorStop(offsets[s], lerpHexColor(k0.c[s], k1.c[s], f));
       ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
 
-      // Soft Solar Halo
       if (h >= 5.6 && h <= 18.7) {
         const dayProg = THREE.MathUtils.clamp((h - 6.0) / 12.2, 0, 1);
         const sunX = 180 + dayProg * 280;
@@ -706,10 +747,6 @@
       return tex;
     }
 
-    /**
-     * Cinematic Glass-Curtain Bangkok Tower Facade (Sky reflection diagonal streaks,
-     * floor spandrels, warm interior lights & specular roughness variation).
-     */
     function makeCinematicTowerTextures(baseHex, glassHex, cols, rows, seed) {
       const w = 512, h = 1024;
       const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h; const ctx = cCol.getContext('2d');
@@ -721,7 +758,6 @@
       const cw = w / cols, rh = h / rows;
 
       for (let r = 0; r < rows; r++) {
-        // Horizontal architectural slab band
         ctx.fillStyle = 'rgba(26,34,46,0.34)'; ctx.fillRect(0, r * rh, w, 5);
         ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(0, r * rh + 5, w, 2);
         for (let c = 0; c < cols; c++) {
@@ -737,19 +773,16 @@
           if (hash > 0.66) {
             const roomCol = (hash * 10) % 2 > 1 ? '#fae8c2' : '#dcedfa';
             ctx.fillStyle = roomCol; ctx.fillRect(x + 2, y + 2, ww - 4, wh - 4);
-            // Subtle venetian blind texture inside lit offices
             ctx.fillStyle = 'rgba(30,40,55,0.14)';
             ctx.fillRect(x + 2, y + 2, ww - 4, wh * 0.28);
             eCtx.fillStyle = roomCol; eCtx.fillRect(x + 2, y + 2, ww - 4, wh - 4);
           } else {
-            // Diagonal sky reflection highlight on glass
             ctx.fillStyle = 'rgba(218,238,255,0.22)';
             ctx.beginPath();
             ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + ww * 0.68, y + 2);
             ctx.lineTo(x + ww * 0.24, y + wh - 2); ctx.lineTo(x + 2, y + wh - 2);
             ctx.closePath(); ctx.fill();
           }
-          // Vertical glass mullion
           ctx.fillStyle = 'rgba(22,28,38,0.42)'; ctx.fillRect(x + ww * 0.5, y, 1.5, wh);
         }
       }
@@ -881,7 +914,6 @@
     );
     floor.rotation.x = -Math.PI / 2; floor.position.set(windowX + floorW * 0.5, 0, 0.3); floor.receiveShadow = true; room.add(floor);
 
-    // Beveled Rounded-Corner Woven Rug + Subtle Floor Shadow
     const rugGeo = createBeveledSlabGeo(2.92, 0.016, 2.82, 0.12, 0.006);
     const rug = new THREE.Mesh(
       rugGeo,
@@ -890,7 +922,6 @@
     rug.position.set(0.18, 0.008, 0.35); rug.receiveShadow = true; room.add(rug);
     addContactShadow(room, 0.18, 0.35, 3.18, 3.08, 0.34, 0.002);
 
-    // Wall-to-Floor Linear AO Strips (eliminates hard corner seam)
     const backFloorAo = new THREE.Mesh(new THREE.PlaneGeometry(floorW, 0.42), new THREE.MeshBasicMaterial({ map: linearAoTex, transparent: true, opacity: 0.65, depthWrite: false }));
     backFloorAo.rotation.x = -Math.PI / 2; backFloorAo.position.set(windowX + floorW * 0.5, 0.003, -1.96); room.add(backFloorAo);
     const rightFloorAo = new THREE.Mesh(new THREE.PlaneGeometry(floorD, 0.42), new THREE.MeshBasicMaterial({ map: linearAoTex, transparent: true, opacity: 0.65, depthWrite: false }));
@@ -913,15 +944,13 @@
       bulb.rotation.x = Math.PI / 2; bulb.position.set(d[0], 3.065, d[1]); room.add(bulb);
     });
 
-    // 3.3 Venetian Plaster Walls + Architectural Wall Molding Frames + Walnut Slats
+    // 3.3 Venetian Plaster Walls + Architectural Wall Molding Frames + Non-Overlapping Walnut Slats
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(floorW, 3.12, 0.14), wallMat); backWall.position.set(windowX + floorW * 0.5, 1.56, -2.25); backWall.receiveShadow = true; room.add(backWall);
     const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.12, floorD), wallMat); rightWall.position.set(windowX + floorW, 1.56, 0.3); rightWall.receiveShadow = true; room.add(rightWall);
 
-    // Baseboards + Crown Trim
     const baseBack = new THREE.Mesh(new THREE.BoxGeometry(floorW, 0.11, 0.032), bronzeMat); baseBack.position.set(windowX + floorW * 0.5, 0.055, -2.17); room.add(baseBack);
     const baseRight = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.11, floorD), bronzeMat); baseRight.position.set(windowX + floorW - 0.08, 0.055, 0.3); room.add(baseRight);
 
-    // Architectural Molding Frame on Back Wall (Right of Door — breaks flat brown emptiness)
     const addWallMoldingRect = function (x, y, z, w, h, rotY) {
       const mg = new THREE.Group();
       const th = 0.028, dp = 0.018;
@@ -932,11 +961,11 @@
       mg.position.set(x, y, z); mg.rotation.y = rotY || 0;
       room.add(mg);
     };
-    addWallMoldingRect(2.68, 1.88, -2.172, 1.75, 1.38, 0);
-    addWallMoldingRect(2.68, 0.58, -2.172, 1.75, 0.72, 0);
+    addWallMoldingRect(2.74, 1.84, -2.172, 1.75, 1.38, 0);
+    addWallMoldingRect(2.74, 0.58, -2.172, 1.75, 0.72, 0);
     addWallMoldingRect(windowX + floorW - 0.075, 1.62, -0.35, 1.48, 1.65, -Math.PI / 2);
 
-    // Warm Minimalist Framed Artwork centered inside the right back-wall molding
+    // Warm Minimalist Framed Artwork centered cleanly to the right of the floor lamp
     const backArtGrp = new THREE.Group();
     const backArtFrame = new THREE.Mesh(createBeveledSlabGeo(1.12, 0.88, 0.036, 0.016, 0.006), brassMat);
     backArtFrame.castShadow = true; backArtGrp.add(backArtFrame);
@@ -944,18 +973,19 @@
     backArtGrp.add(backArtMatBoard);
     const backArtCanvas = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.68), new THREE.MeshStandardMaterial({ map: makeWarmMinimalWallArtTexture(), roughness: 0.76 }));
     backArtCanvas.position.z = 0.021; backArtGrp.add(backArtCanvas);
-    backArtGrp.position.set(2.68, 1.88, -2.148);
+    backArtGrp.position.set(2.74, 1.84, -2.148);
     room.add(backArtGrp);
 
-    // Travertine Feature Wall + Vertical Walnut Acoustic Slats with Rounded Caps
+    // Travertine Feature Wall + 7 Non-Overlapping Vertical Walnut Slats (Zero Z-Fighting!)
     const travPanel = new THREE.Mesh(createBeveledSlabGeo(1.78, 0.04, 2.86, 0.02, 0.008), travMat);
     travPanel.rotation.x = Math.PI / 2; travPanel.position.set(-0.45, 1.48, -2.16); travPanel.receiveShadow = true; room.add(travPanel);
 
-    for (let i = 0; i < 12; i++) {
+    // 7 walnut slats strictly left of travPanel (x = -2.14 to -1.43, completely clear of travPanel edge at x = -1.34)
+    for (let i = 0; i < 7; i++) {
       const slat = new THREE.Mesh(createBeveledSlabGeo(0.056, 2.94, 0.046, 0.010, 0.006), walnutMat);
-      slat.position.set(-2.12 + i * 0.115, 1.49, -2.155); slat.castShadow = true; slat.receiveShadow = true; room.add(slat);
+      slat.position.set(-2.14 + i * 0.118, 1.49, -2.155); slat.castShadow = true; slat.receiveShadow = true; room.add(slat);
     }
-    const wallLed = new THREE.Mesh(new THREE.BoxGeometry(0.018, 2.84, 0.015), ledWarmMat); wallLed.position.set(-1.33, 1.48, -2.16); room.add(wallLed);
+    const wallLed = new THREE.Mesh(new THREE.BoxGeometry(0.018, 2.84, 0.015), ledWarmMat); wallLed.position.set(-1.355, 1.48, -2.152); room.add(wallLed);
 
     // Framed Serene Art + Brass Picture Light + Official Rajavithi COE Copyright Plaque
     const artGrp = new THREE.Group();
@@ -1019,7 +1049,6 @@
     const book2 = new THREE.Mesh(createBeveledSlabGeo(0.21, 0.024, 0.16, 0.010, 0.004), new THREE.MeshStandardMaterial({ color: 0xc5b6a0, roughness: 0.80 }));
     book2.position.set(0.27, 0.894, 0.01); book2.rotation.y = -0.10; credGrp.add(book2);
 
-    // Digital Clock shifted left toward vase so Nicha's hair/shoulder never clips the 4 digits
     const clk = makeLiveClockTexture();
     bkkAnim.clockCtx = clk.ctx; bkkAnim.clockTex = clk.tex;
     drawLiveClock(clk.ctx, clk.tex, null);
@@ -1030,7 +1059,7 @@
     credGrp.position.set(-0.45, 0, -1.94); room.add(credGrp);
     addContactShadow(room, -0.45, -1.94, 1.48, 0.62, 0.72, 0.004);
 
-    // 3.5 Architectural Paneled Consultation Door (with Recessed Molding + Brass Lever)
+    // 3.5 Architectural Paneled Consultation Door (Unobstructed Frosted Glass + Brass Lever)
     const doorGrp = new THREE.Group();
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.48 });
     const doorLeafMat = new THREE.MeshPhysicalMaterial({ color: 0x7c5c43, roughness: 0.52, metalness: 0.04, clearcoat: 0.14 });
@@ -1040,17 +1069,17 @@
     const headerBar = new THREE.Mesh(new THREE.BoxGeometry(1.13, 0.095, 0.12), frameMat); headerBar.position.set(0, 2.30, 0); doorGrp.add(headerBar);
     const doorLeaf = new THREE.Mesh(createBeveledSlabGeo(0.95, 2.24, 0.052, 0.014, 0.006), doorLeafMat);
     doorLeaf.position.set(0, 1.12, 0.004); doorLeaf.castShadow = true; doorLeaf.receiveShadow = true; doorGrp.add(doorLeaf);
-    // Upper & lower recessed architectural door panels
-    const panelUpper = new THREE.Mesh(createBeveledSlabGeo(0.68, 0.96, 0.018, 0.016, 0.005), doorInsetMat);
-    panelUpper.position.set(0, 1.56, 0.032); doorGrp.add(panelUpper);
-    const panelLower = new THREE.Mesh(createBeveledSlabGeo(0.68, 0.66, 0.018, 0.016, 0.005), doorInsetMat);
-    panelLower.position.set(0, 0.58, 0.032); doorGrp.add(panelLower);
-    // Frosted sidelight vision panel + brass lever handle
+    // Upper & lower recessed door panels shifted cleanly right of the frosted glass sidelight
+    const panelUpper = new THREE.Mesh(createBeveledSlabGeo(0.54, 0.94, 0.016, 0.014, 0.004), doorInsetMat);
+    panelUpper.position.set(0.11, 1.56, 0.032); doorGrp.add(panelUpper);
+    const panelLower = new THREE.Mesh(createBeveledSlabGeo(0.54, 0.64, 0.016, 0.014, 0.004), doorInsetMat);
+    panelLower.position.set(0.11, 0.58, 0.032); doorGrp.add(panelLower);
+    // Frosted sidelight vision panel (100% unobstructed) + brass lever handle
     const doorGlass = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.14, 1.62),
+      new THREE.PlaneGeometry(0.13, 1.62),
       new THREE.MeshPhysicalMaterial({ color: 0xdfe8f0, roughness: 0.24, metalness: 0.05, clearcoat: 0.6, transparent: true, opacity: 0.72 })
     );
-    doorGlass.position.set(-0.32, 1.24, 0.033); doorGrp.add(doorGlass);
+    doorGlass.position.set(-0.30, 1.24, 0.035); doorGrp.add(doorGlass);
     const handlePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 16), brassMat);
     handlePlate.rotation.x = Math.PI / 2; handlePlate.position.set(-0.37, 1.02, 0.038); doorGrp.add(handlePlate);
     const handleLever = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.11, 6, 10), brassMat);
@@ -1060,7 +1089,7 @@
     doorGrp.position.set(1.04, 0, -2.14);
     room.add(doorGrp);
 
-    // 3.6 Architectural Floor Lamp + Warm Double-Cone IES Wall-Wash Glow
+    // 3.6 Architectural Floor Lamp + Borderless Warm Double-Cone IES Wall-Wash Glow
     const lampGrp = new THREE.Group();
     const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.195, 0.036, 28), travMat);
     lampBase.position.y = 0.018; lampBase.castShadow = true; lampBase.receiveShadow = true; lampGrp.add(lampBase);
@@ -1080,46 +1109,44 @@
     lampShade.position.y = 1.66; lampShade.castShadow = true; lampGrp.add(lampShade);
     const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 12), ledWarmMat);
     lampBulb.position.y = 1.62; lampGrp.add(lampBulb);
-    lampGrp.position.set(2.08, 0, -1.72);
+    lampGrp.position.set(1.88, 0, -1.78);
     room.add(lampGrp);
-    addContactShadow(room, 2.08, -1.72, 0.52, 0.52, 0.62, 0.004);
+    addContactShadow(room, 1.88, -1.78, 0.52, 0.52, 0.62, 0.004);
 
-    // Soft IES Double-Cone Warm Wall-Wash projected onto back wall behind the floor lamp
     const iesMat = new THREE.MeshBasicMaterial({
       map: iesWashTex,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.30,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
     dayNight.iesWashMats.push(iesMat);
-    const iesPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 2.40), iesMat);
-    iesPlane.position.set(2.08, 1.62, -2.165);
+    const iesPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 2.32), iesMat);
+    iesPlane.position.set(1.88, 1.62, -2.165);
     room.add(iesPlane);
 
-    // 3.7 Sculpted Bouclé Barrel Accent Chair (Solid Seamless Curved Back + Pillow, Zero Floating Gap)
+    // 3.7 Sculpted Bouclé Barrel Accent Chair (Solid Seamless Curved Back + Pillow)
     const accentChairGrp = new THREE.Group();
     const acApron = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.036, 28), walnutMat);
     acApron.position.y = 0.325; acApron.castShadow = true; accentChairGrp.add(acApron);
 
-    const acSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.145, 32), boucleMat);
-    acSeat.scale.set(1.04, 1.0, 1.04); acSeat.position.y = 0.41; acSeat.castShadow = true; acSeat.receiveShadow = true; accentChairGrp.add(acSeat);
+    const acSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.295, 0.145, 32), boucleMat);
+    acSeat.scale.set(1.03, 1.0, 1.03); acSeat.position.y = 0.41; acSeat.castShadow = true; acSeat.receiveShadow = true; accentChairGrp.add(acSeat);
 
-    const acSeatRim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.048, 12, 32), boucleMat);
-    acSeatRim.rotation.x = Math.PI / 2; acSeatRim.scale.set(1.03, 1.03, 0.72); acSeatRim.position.y = 0.455;
+    const acSeatRim = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.046, 12, 32), boucleMat);
+    acSeatRim.rotation.x = Math.PI / 2; acSeatRim.scale.set(1.02, 1.02, 0.72); acSeatRim.position.y = 0.455;
     accentChairGrp.add(acSeatRim);
 
-    // Solid closed C-shaped curved barrel backrest & wrap-around armrests anchored straight into the seat
     const barrelShape = new THREE.Shape();
-    const bOut = 0.355, bIn = 0.250, a0 = -Math.PI * 0.06, a1 = Math.PI * 1.06;
+    const bOut = 0.352, bIn = 0.282, a0 = -Math.PI * 0.05, a1 = Math.PI * 1.05;
     barrelShape.absarc(0, 0, bOut, a0, a1, false);
     barrelShape.absarc(0, 0, bIn, a1, a0, true);
     barrelShape.closePath();
     const barrelGeo = new THREE.ExtrudeGeometry(barrelShape, {
-      depth: 0.31,
+      depth: 0.30,
       bevelEnabled: true,
       bevelThickness: 0.034,
-      bevelSize: 0.024,
+      bevelSize: 0.022,
       bevelSegments: 4,
       curveSegments: 28
     });
@@ -1130,7 +1157,6 @@
     acBarrel.castShadow = true; acBarrel.receiveShadow = true;
     accentChairGrp.add(acBarrel);
 
-    // Soft warm-taupe linen throw pillow nestled seamlessly against the backrest
     const pillowMat = new THREE.MeshPhysicalMaterial({
       color: 0xb7a796, roughness: 0.92, sheen: 0.48, sheenRoughness: 0.85, sheenColor: new THREE.Color(0xefe6db)
     });
@@ -1148,10 +1174,10 @@
       leg.castShadow = true;
       accentChairGrp.add(leg);
     });
-    accentChairGrp.position.set(2.42, 0, -0.58);
-    accentChairGrp.rotation.y = -0.68;
+    accentChairGrp.position.set(2.46, 0, -0.52);
+    accentChairGrp.rotation.y = -0.82;
     room.add(accentChairGrp);
-    addContactShadow(room, 2.42, -0.58, 0.88, 0.88, 0.62, 0.004);
+    addContactShadow(room, 2.46, -0.52, 0.88, 0.88, 0.62, 0.004);
 
     // Small Round Travertine & Brass Side Table + Ceramic Candle next to Bouclé Chair
     const sideTblGrp = new THREE.Group();
@@ -1176,7 +1202,7 @@
     realTree.position.set(treeWorldPos.x, 0, treeWorldPos.z); room.add(realTree);
     addContactShadow(room, treeWorldPos.x, treeWorldPos.z, 0.68, 0.68, 0.68, 0.004);
 
-    // 3.9 Curtain Wall Window (-X) + Fresnel Reflection + Flowing Drapes + Dual Volumetric Sunbeams
+    // 3.9 Curtain Wall Window (-X) + Rain-on-Glass Shader + Foliage Gobo + Drapes + Sunbeams
     const mullMat = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.34, metalness: 0.68 });
     const glassPane = new THREE.Mesh(
       new THREE.PlaneGeometry(7.0, 3.06),
@@ -1184,7 +1210,7 @@
     );
     glassPane.rotation.y = Math.PI / 2; glassPane.position.set(windowX, 1.53, 0.3); room.add(glassPane);
 
-    // Approach 6: Animated Glass Raindrops & Rolling Water Streaks Shader (0 KB Procedural)
+    // Animated Glass Raindrops & Rolling Water Streaks Shader (0 KB Procedural)
     const rainUniforms = {
       uTime: { value: 0.0 },
       uRainAmount: { value: weatherState.rainAmount },
@@ -1228,7 +1254,6 @@
         '  if (uRainAmount < 0.005) discard;\n' +
         '  vec2 l1 = rainLayer(vUv, uTime, vec2(26.0, 11.0), 1.00);\n' +
         '  vec2 l2 = rainLayer(vUv + vec2(0.37, 0.19), uTime * 0.85, vec2(44.0, 18.0), 0.72);\n' +
-        '  // Fine static mist condensation beads clinging to glass\n' +
         '  vec2 mGrid = vUv * vec2(84.0, 42.0);\n' +
         '  vec2 mId = floor(mGrid); vec2 mF = fract(mGrid) - 0.5;\n' +
         '  float mRnd = hash21(mId);\n' +
@@ -1250,7 +1275,7 @@
     weatherState.rainUniforms = rainUniforms;
     weatherState.rainGlassMesh = rainGlassMesh;
 
-    // Approach 7B: Soft Animated Foliage & Window Mullion Gobo Light Patches on Plaster Wall & Oak Floor
+    // Soft Animated Foliage & Window Mullion Gobo Light Patches on Plaster Wall & Oak Floor
     const addGoboPatch = function (w, h, pos, rot, baseOp) {
       const mat = new THREE.MeshBasicMaterial({
         map: foliageGoboTex,
@@ -1270,6 +1295,7 @@
     };
     addGoboPatch(2.75, 2.05, [1.58, 1.56, -2.162], [0, 0, 0], 0.14);
     addGoboPatch(2.65, 2.45, [-0.88, 0.019, 0.34], [-Math.PI / 2, 0, 0.22], 0.12);
+
     [-2.1, -0.45, 1.2, 2.85].forEach(function (zPos) {
       const vb = new THREE.Mesh(new THREE.BoxGeometry(0.082, 3.08, 0.072), mullMat); vb.position.set(windowX, 1.54, zPos); vb.castShadow = true; room.add(vb);
     });
@@ -1277,7 +1303,6 @@
       const hb = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.062, 7.0), mullMat); hb.position.set(windowX, yPos, 0.3); room.add(hb);
     });
 
-    // Architectural Low Window Sill & Exterior Parapet Ledge (hides lower-left exterior clipping edge)
     const windowSill = new THREE.Mesh(createBeveledSlabGeo(0.24, 0.055, 7.1, 0.014, 0.006), travMat);
     windowSill.position.set(windowX + 0.06, 0.028, 0.3); windowSill.receiveShadow = true; room.add(windowSill);
     const extParapet = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.42, 7.6), new THREE.MeshStandardMaterial({ color: 0x353b42, roughness: 0.78, metalness: 0.12 }));
@@ -1350,7 +1375,7 @@
     room.add(chairGrp);
     chairRig.group = chairGrp; chairRig.seatGroup = seatGrp; chairRig.stemMesh = stemMesh;
 
-    // 3.11 Organic Rounded-Edge Pebble Coffee Table + Curved Props + Contact AO
+    // 3.11 Organic Rounded-Edge Pebble Coffee Table + Curved Props + Feathered Coffee Steam
     const tableGrp = new THREE.Group();
     const tTop = new THREE.Mesh(createBeveledSlabGeo(0.88, 0.036, 0.52, 0.16, 0.012), travMat);
     tTop.position.y = 0.485; tTop.castShadow = true; tTop.receiveShadow = true; tableGrp.add(tTop);
@@ -1361,11 +1386,9 @@
       tl.position.set(p[0], 0.235, p[1]); tl.castShadow = true; tableGrp.add(tl);
     });
 
-    // Sculpted Round Brass Tray with raised rim
     const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.158, 0.012, 32), brassMat); tray.position.set(-0.16, 0.509, 0.02); tray.receiveShadow = true; tableGrp.add(tray);
     const trayRim = new THREE.Mesh(new THREE.TorusGeometry(0.168, 0.007, 10, 32), brassMat); trayRim.rotation.x = Math.PI / 2; trayRim.position.set(-0.16, 0.517, 0.02); tableGrp.add(trayRim);
 
-    // Rounded Ceramic Tissue Box + Soft Draped Tissue Wave
     const tBox = new THREE.Mesh(createBeveledSlabGeo(0.215, 0.088, 0.120, 0.024, 0.012), new THREE.MeshPhysicalMaterial({ color: 0xebe4d8, roughness: 0.48, clearcoat: 0.28 }));
     tBox.position.set(0.20, 0.547, -0.02); tBox.rotation.y = -0.18; tBox.castShadow = true; tableGrp.add(tBox);
     const tSlot = new THREE.Mesh(createBeveledSlabGeo(0.085, 0.008, 0.022, 0.008, 0.002), bronzeMat);
@@ -1373,7 +1396,6 @@
     const tPlume = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.088, 12), new THREE.MeshStandardMaterial({ color: 0xfdfcf9, roughness: 0.92, side: THREE.DoubleSide }));
     tPlume.position.set(0.20, 0.622, -0.02); tPlume.rotation.set(0.14, 0.32, 0.22); tableGrp.add(tPlume);
 
-    // Sculpted Ceramic Coffee Set + Glass Pour-Over Carafe
     const ceramicMat = new THREE.MeshPhysicalMaterial({ color: 0xf6f0e8, roughness: 0.22, clearcoat: 0.68, clearcoatRoughness: 0.16 });
     const coffeeLiqMat = new THREE.MeshPhysicalMaterial({ color: 0x3a2012, roughness: 0.12, clearcoat: 0.90 });
     const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.010, 26), ceramicMat); saucer.position.set(-0.12, 0.520, 0.05); saucer.castShadow = true; tableGrp.add(saucer);
@@ -1390,7 +1412,7 @@
     const serverFill = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.046, 0.056, 18), coffeeLiqMat); serverFill.position.set(-0.23, 0.545, -0.04); tableGrp.add(serverFill);
     const serverLid = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.034, 0.012, 18), bronzeMat); serverLid.position.set(-0.23, 0.642, -0.04); tableGrp.add(serverLid);
 
-    // Khun Nicha's Smartphone on Coffee Table (links visually with Mother Speakerphone Call)
+    // Khun Nicha's Smartphone on Coffee Table + Dynamic Bounce Light
     const phoneGrp = new THREE.Group();
     const phoneBodyMat = new THREE.MeshPhysicalMaterial({ color: 0x22272f, roughness: 0.24, metalness: 0.82, clearcoat: 0.45 });
     const phoneChassis = new THREE.Mesh(createBeveledSlabGeo(0.074, 0.009, 0.150, 0.012, 0.0025), phoneBodyMat);
@@ -1420,7 +1442,6 @@
     phoneGlowRing.rotation.x = -Math.PI / 2;
     phoneGlowRing.position.y = 0.0025;
     phoneGrp.add(phoneGlowRing);
-    // Approach 7A: Dynamic PointLight bouncing off the Travertine Coffee Table & Tissue Box during Mom's call
     const phoneTableLight = new THREE.PointLight(0x38bdf8, 0.0, 1.45, 2.0);
     phoneTableLight.position.set(0, 0.095, 0);
     phoneGrp.add(phoneTableLight);
@@ -1435,10 +1456,16 @@
     tableGrp.position.set(0.02, 0, 0.90); room.add(tableGrp);
     addContactShadow(room, 0.02, 0.90, 1.05, 0.68, 0.58, 0.018);
 
-    const steamGeo = new THREE.SphereGeometry(0.018, 8, 6);
+    // Soft Feathered Wispy Coffee Vapor Planes (Replaces solid gray spheres)
+    const steamGeo = new THREE.PlaneGeometry(0.088, 0.088);
     for (let i = 0; i < 4; i++) {
-      const sm = new THREE.Mesh(steamGeo, new THREE.MeshBasicMaterial({ color: 0xfff5e8, transparent: true, opacity: 0.16, depthWrite: false }));
-      sm.position.set(-0.10, 0.62, 0.95); sm.userData.phase = i * 0.25;
+      const sm = new THREE.Mesh(
+        steamGeo,
+        new THREE.MeshBasicMaterial({ map: softSteamTex, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide })
+      );
+      sm.position.set(-0.10, 0.62, 0.95);
+      sm.rotation.y = (i * Math.PI) / 4;
+      sm.userData.phase = i * 0.25;
       room.add(sm); bkkAnim.steam.push(sm);
     }
 
@@ -1448,7 +1475,6 @@
     const vista = new THREE.Group();
     const vmX = bkkAnim.rbCenterX, vmZ = bkkAnim.rbCenterZ, gndY = -12.5;
 
-    // Atmospheric Perspective Fog (Interior < 6m stays 99.9% sharp; distant city softens naturally!)
     scene.fog = new THREE.FogExp2(0xc4d8ec, 0.0046);
 
     const dynSky = createDynamicSkyCanvas();
@@ -1459,7 +1485,6 @@
       new THREE.MeshBasicMaterial({ map: dynSky.tex, side: THREE.BackSide, fog: false })
     ));
 
-    // Soft Horizon Mist Cylinder (Completely erases the hard gray floor-to-sky cut line!)
     const horizonMistMat = new THREE.MeshBasicMaterial({
       color: 0xdbe7f3,
       alphaMap: makeHorizonMistTexture(),
@@ -1474,7 +1499,6 @@
     horizonMistCyl.position.set(-30, gndY + 12, 0);
     vista.add(horizonMistCyl);
 
-    // Distant Bangkok Skyline Silhouette Ring (Layer 3 Depth behind Main Towers)
     const distantSkylineMat = new THREE.MeshBasicMaterial({ color: 0x9cb3c9, transparent: true, opacity: 0.68, fog: true });
     dayNight.distantSkylineMat = distantSkylineMat;
     for (let ds = 0; ds < 24; ds++) {
@@ -1582,7 +1606,7 @@
     for (let i = 0; i < 4; i++) bkkAnim.rbBusData.push({ angle: (i / 4) * Math.PI * 2 + 0.4, radius: 19.2, speed: 0.085 + (i % 2) * 0.015 });
     vista.add(bkkAnim.rbCarsMesh); vista.add(bkkAnim.rbBusesMesh);
 
-    // Stepped Cinematic Bangkok Towers (Podium + Tower + Recessed Crown + Roof Spire)
+    // Stepped Cinematic Bangkok Towers
     const beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.25, 0.18) });
     bkkAnim.beaconMats.push(beaconMat);
     const facadePool = [
@@ -1727,7 +1751,7 @@
 
       if (dayNight.lampShadeMat) dayNight.lampShadeMat.emissiveIntensity = 0.58 + nightAmt * 1.18;
       for (let wi = 0; wi < dayNight.iesWashMats.length; wi++) {
-        dayNight.iesWashMats[wi].opacity = 0.28 + nightAmt * 0.48 + goldenAmt * 0.14;
+        dayNight.iesWashMats[wi].opacity = 0.26 + nightAmt * 0.44 + goldenAmt * 0.12;
       }
       for (let bi = 0; bi < dayNight.beamMats.length; bi++) {
         const bm = dayNight.beamMats[bi];
@@ -1755,7 +1779,6 @@
     const tmpBtsPos = new THREE.Vector3(), tmpBtsTan = new THREE.Vector3();
 
     function updateEnvironment(dt, t, timeOverrideHour) {
-      // Botanical leaves & sheer curtain gentle AC airflow sway
       for (let i = 0; i < treeLeafPivots.length; i++) {
         const pv = treeLeafPivots[i];
         pv.rotation.x = pv.userData.baseX + Math.sin(t * 1.15 + pv.userData.phase) * 0.018;
@@ -1775,7 +1798,7 @@
         applyTimeOfDayAtmosphere(effHr);
       }
 
-      // Approach 6: Smooth Rain-on-Glass Weather Transition & Atmospheric Mist Sync
+      // Smooth Rain-on-Glass Weather Transition & Atmospheric Mist Sync
       const rainLerp = 1 - Math.exp(-dt * 1.45);
       weatherState.rainAmount += (weatherState.targetRain - weatherState.rainAmount) * rainLerp;
       if (Math.abs(weatherState.targetRain - weatherState.rainAmount) < 0.002) {
@@ -1799,7 +1822,7 @@
       }
       lights.sunLight.intensity = dayNight.baseSunIntensity * (1.0 - weatherState.rainAmount * 0.34);
 
-      // Approach 7B: Gently Swaying Foliage & Window Gobo Light Dapples
+      // Gently Swaying Foliage & Window Gobo Light Dapples
       if (goboRig.meshes.length) {
         const goboVis = Math.max(0.0, (dayNight.dayAmt * 0.85 + dayNight.goldenAmt * 0.55) * (1.0 - weatherState.rainAmount * 0.72));
         for (let gi = 0; gi < goboRig.meshes.length; gi++) {
@@ -1814,13 +1837,17 @@
         }
       }
 
+      // Feathered Wispy Coffee Vapor Drift
       for (let i = 0; i < bkkAnim.steam.length; i++) {
-        const st = bkkAnim.steam[i], ph = (t * 0.55 + st.userData.phase) % 1.0;
-        st.position.y = 0.64 + ph * 0.14; st.position.x = -0.10 + Math.sin(t * 2 + st.userData.phase) * 0.012;
-        st.scale.setScalar(0.75 + ph * 0.9); st.material.opacity = Math.sin(ph * Math.PI) * 0.16;
+        const st = bkkAnim.steam[i], ph = (t * 0.48 + st.userData.phase) % 1.0;
+        st.position.y = 0.63 + ph * 0.16;
+        st.position.x = -0.10 + Math.sin(t * 1.6 + st.userData.phase * 6.28) * 0.016;
+        st.rotation.z = Math.sin(t * 1.1 + i) * 0.35;
+        st.scale.setScalar(0.65 + ph * 1.15);
+        st.material.opacity = Math.sin(ph * Math.PI) * 0.32;
       }
 
-      // Approach 7A: Living Smartphone Vibration + Dynamic Emerald-Cyan Table Bounce Light
+      // Living Smartphone Vibration + Dynamic Emerald-Cyan Table Bounce Light
       if (phoneRig.screenMat) {
         if (phoneRig.ringing) {
           const buzzPhase = t % 1.8;
