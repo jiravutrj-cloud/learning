@@ -4,1383 +4,1138 @@
  * Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
  * All Rights Reserved.
  *
- * Project: organ cloud 2.0 — International Clinical Examination Bank (40 Questions)
- * File   : learning-exam-bank.js (v2027.229 • Physician & Transplant Nurse Board Standard)
- * Export : window.RJCLOUD_EXAM_BANK & window.EXAM_BANK_40
- *
- * Key Upgrades in v2027.229 (Phase 2 — Single Source of Truth):
- *   1. 40 Bilingual (TH/EN) Clinical Questions mapped 2:1 across all 20 Video Modules:
- *      • Pre-test (Q01–Q20)  : Clinical Foundations, Guidelines & Pathophysiology
- *      • Post-test (Q21–Q40) : Applied Bedside Clinical Vignettes (Apply / Analyze / Evaluate)
- *   2. Universal Dual-Schema Normalization:
- *      • Every question exposes both standard & legacy aliases (optionsTH/optsTH,
- *        answer/ans, moduleId/mod, explainTH/expTH) for 100% compatibility across
- *        admin.html (v2027.214+), learning-index.html (v2027.229+), and bridges.
- *   3. Domain-Level Clinical Analytics & Weak-Module Remediation Engine (`gradeSubmission`)
- *   4. Real-Time Firestore Sync (`artifacts/{appId}/public/data/elearning_config/exams`)
- *      and Zero-Alert Visual Admin Exam Editor (`mountAdminEditor`).
+ * Project: organ cloud 2.0 — e-Learning Academy (learn.coerj.com)
+ * File   : learning-exam-bank.js (v2027.317 • 3-Set 120-Question Bilingual KPI Bank)
+ * Export : window.RJCLOUD_EXAM_BANK
+ * Role   : Official 3-Set (40 questions/set = 120 total) Thai & English Clinical Exam Bank
+ *          with automatic random Set 1–3 assignment on Pre-test and strict paired-set
+ *          persistence so each learner takes the EXACT same set for Post-test (KPI Gain).
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.241-international-board-40-kpi-unified';
-  var DEFAULT_APP_ID = 'rjcloud-organ-2027';
-  var DEFAULT_PASS_PERCENT = 80;
-  var STORAGE_CACHE_KEY = 'rjcloud_exam_bank_cache_v2027_241';
+  var VERSION = '2027.317-3sets-120q-bilingual-kpi';
+  var LOCAL_SET_PREFIX = 'rjcloud_exam_set_v1_';
 
-  var DEFAULT_EXAM_BANK = [
-    // ======================= PRE-TEST (Q01–Q20 • MODULES 01–20) =======================
-    {
-      id: 'Q01', set: 'pre', moduleId: 1, bloomLevel: 'Analyze',
-      competencyDomain: 'Service Plan & Health Systems',
-      reference: 'MOPH Service Plan (Organ Donation & Transplantation) / WHO GODT',
-      qTH: 'ตามกรอบยุทธศาสตร์ Service Plan สาขารับบริจาคและปลูกถ่ายอวัยวะ ตัวชี้วัดหลัก (KPI) ใดสะท้อนประสิทธิภาพการค้นหาและเปลี่ยนผู้ป่วยสมองตายให้เป็นผู้บริจาคอวัยวะในโรงพยาบาลระดับตติยภูมิได้ดีที่สุด?',
-      qEN: 'Under the Ministry of Public Health Service Plan for Organ Donation and Transplantation, which key performance indicator (KPI) best reflects a tertiary hospital’s efficiency in converting brain-dead patients into actual organ donors?',
-      optionsTH: [
-        'จำนวนบัตรแสดงความจำนงบริจาคอวัยวะที่ประชาชนลงทะเบียนใหม่ในเขตสุขภาพ',
-        'อัตราการเปลี่ยนผู้บริจาคที่มีศักยภาพเป็นผู้บริจาคจริง (Conversion Rate) และจำนวนผู้บริจาคต่อล้านประชากร (PMP)',
-        'จำนวนเตียง ICU ทั้งหมดของโรงพยาบาลเมื่อเทียบกับจำนวนประชากรในจังหวัด',
-        'ร้อยละของผู้ป่วยโรคไตเรื้อรังระยะสุดท้ายที่เริ่มฟอกเลือดด้วยเครื่องไตเทียม'
-      ],
-      optionsEN: [
-        'Number of newly signed public organ donor registry cards within the health region',
-        'Potential-to-actual donor conversion rate and deceased donors per million population (PMP)',
-        'Total ICU bed capacity relative to the provincial population',
-        'Percentage of end-stage renal disease patients initiating maintenance hemodialysis'
-      ],
-      answer: 1,
-      explainTH: 'มาตรฐานสากล (WHO/GODT) และ Service Plan ใช้ Conversion Rate (ร้อยละของผู้ป่วยสมองตายที่เหมาะสมซึ่งได้รับการยินยอมและบริจาคจริง) ร่วมกับ PMP (Per Million Population) เป็นตัวชี้วัดสมรรถนะของระบบค้นหา ประเมิน และประสานงานในโรงพยาบาล',
-      explainEN: 'International benchmarks (WHO/GODT) and the Service Plan utilize the donor Conversion Rate and deceased donors per million population (PMP) to measure hospital-level donor identification, evaluation, and family consent effectiveness.'
-    },
-    {
-      id: 'Q02', set: 'pre', moduleId: 2, bloomLevel: 'Apply',
-      competencyDomain: 'Ocular & Corneal Donation',
-      reference: 'Eye Bank Association of America (EBAA) / Thai Red Cross Eye Bank Standards',
-      qTH: 'ข้อใดเป็นข้อห้ามเด็ดขาด (Absolute Contraindication) ในการคัดกรองผู้เสียชีวิตเพื่อบริจาคกระจกตาสำหรับการปลูกถ่ายเชิงแสง (Optical Keratoplasty)?',
-      qEN: 'Which of the following represents an absolute contraindication to corneal donation for optical keratoplasty during donor screening?',
-      optionsTH: [
-        'ผู้เสียชีวิตอายุ 72 ปี ที่มีประวัติผ่าตัดต้อกระจกและใส่เลนส์แก้วตาเทียม (Pseudophakia) มาแล้ว 3 ปี',
-        'ผู้เสียชีวิตจากมะเร็งตับระยะลุกลามที่ไม่มีการแพร่กระจายเข้าลูกตา',
-        'ผู้เสียชีวิตที่มีภาวะติดเชื้อพิษสุนัขบ้า (Rabies) หรือโรคพรีออน (Creutzfeldt-Jakob Disease)',
-        'ผู้เสียชีวิตที่มีภาวะสายตาสั้นร่วมกับโรคเบาหวานชนิดที่ 2 ที่ควบคุมระดับน้ำตาลได้'
-      ],
-      optionsEN: [
-        'A 72-year-old decedent with a history of uncomplicated cataract extraction and intraocular lens implantation 3 years prior',
-        'A decedent with metastatic hepatocellular carcinoma without intraocular involvement',
-        'A decedent with confirmed rabies encephalitis or Creutzfeldt-Jakob disease (prion disease)',
-        'A decedent with myopia and well-controlled type 2 diabetes mellitus'
-      ],
-      answer: 2,
-      explainTH: 'ตามมาตรฐาน EBAA และศูนย์ดวงตาสภากาชาดไทย โรคติดเชื้อระบบประสาทที่รุนแรงและติดต่อผ่านเนื้อเยื่อตาได้ เช่น Rabies, CJD (Prion), HIV, Active Viral Hepatitis และมะเร็งของลูกตา/เม็ดเลือดขาว เป็นข้อห้ามเด็ดขาด ส่วนมะเร็งอวัยวะแข็งนอกลูกตาหรือเบาหวานที่คุมได้ไม่ถือเป็นข้อห้ามเด็ดขาด',
-      explainEN: 'Per EBAA and Thai Red Cross Eye Bank standards, transmissible fatal neurological infections (rabies, prion/CJD), HIV, active viral hepatitis, and hematologic/ocular malignancies are absolute contraindications.'
-    },
-    {
-      id: 'Q03', set: 'pre', moduleId: 3, bloomLevel: 'Analyze',
-      competencyDomain: 'Medical Ethics & Law',
-      reference: 'Declaration of Istanbul / WHO Guiding Principles / Thai Medical Council Regulations',
-      qTH: 'ตามหลักจริยธรรมสากล (Declaration of Istanbul) และข้อบังคับแพทยสภาว่าด้วยการปลูกถ่ายอวัยวะ ข้อใดถูกต้องเกี่ยวกับหลักความโปร่งใสและบทบาทของแพทย์?',
-      qEN: 'According to the Declaration of Istanbul and Thai Medical Council transplantation regulations, which principle accurately governs ethical transparency and physician roles?',
-      optionsTH: [
-        'แพทย์ผู้ลงนามวินิจฉัยภาวะสมองตายต้องไม่มีส่วนเกี่ยวข้องกับทีมผ่าตัดปลูกถ่ายอวัยวะหรือการดูแลผู้รับอวัยวะ',
-        'ครอบครัวผู้บริจาคสามารถระบุเลือกผู้รับอวัยวะนอกระบบบัญชีรอรับของศูนย์รับบริจาคอวัยวะได้หากมีความคุ้นเคย',
-        'โรงพยาบาลสามารถมอบเงินชดเชยเชิงพาณิชย์ให้ครอบครัวผู้บริจาคเพื่อเพิ่มอัตราการยินยอม',
-        'ผู้บริจาคที่มีบัตรแสดงความจำนงแล้วสามารถนำอวัยวะออกได้ทันทีโดยไม่จำเป็นต้องแจ้งญาติสายตรง'
-      ],
-      optionsEN: [
-        'Physicians certifying brain death must be completely independent from the organ procurement and recipient transplant teams',
-        'Donor families may bypass the national waiting list to direct deceased donor organs to acquaintances',
-        'Hospitals may provide commercial financial incentives to families to improve organ consent rates',
-        'A signed donor card permits immediate organ recovery without informing or obtaining family consent'
-      ],
-      answer: 0,
-      explainTH: 'หลัก Conflict-of-Interest Separation บังคับให้คณะแพทย์ผู้วินิจฉัยสมองตายแยกขาดจากทีมจัดเก็บและทีมปลูกถ่ายอวัยวะอย่างเด็ดขาด (Dead Donor Rule) และในประเทศไทยการจัดสรรอวัยวะต้องผ่านศูนย์รับบริจาคอวัยวะสภากาชาดไทยอย่างเป็นธรรม',
-      explainEN: 'Strict separation of duties requires that physicians certifying brain death have no involvement in organ recovery or recipient care (Dead Donor Rule), with equitable allocation solely via the Thai Red Cross Organ Donation Centre.'
-    },
-    {
-      id: 'Q04', set: 'pre', moduleId: 4, bloomLevel: 'Analyze',
-      competencyDomain: 'Transplant Coordination',
-      reference: 'TPM-DTI International Transplant Procurement Management / Rajavithi COE Protocol',
-      qTH: 'บทบาทเชิงระบบของพยาบาลผู้ประสานงานการรับบริจาคอวัยวะ (Donor Coordinator / TC) ที่ส่งผลโดยตรงต่อความปลอดภัยของผู้รับอวัยวะมากที่สุดคือข้อใด?',
-      qEN: 'Which systemic responsibility of the Organ Donor Coordinator (TC) most directly safeguards recipient clinical safety?',
-      optionsTH: [
-        'การเป็นผู้ลงนามรับรองใบมรณบัตรแทนแพทย์เจ้าของไข้ในหอผู้ป่วย ICU',
-        'การเจรจาค่าใช้จ่ายในการผ่าตัดปลูกถ่ายกับบริษัทประกันชีวิตของผู้รับอวัยวะ',
-        'การกำหนดสูตรยากดภูมิคุ้มกันระยะยาวให้แก่ผู้รับอวัยวะทุกรายหลังผ่าตัด',
-        'การรวบรวมประวัติพฤติกรรมเสี่ยง การตรวจคัดกรองเชื้อโรคและมะเร็ง การประสานเวลาผ่าตัด และการส่งต่อข้อมูลคลินิกที่ถูกต้องครบถ้วน'
-      ],
-      optionsEN: [
-        'Certifying the legal death certificate in place of the attending ICU physician',
-        'Negotiating surgical reimbursement fees with recipients’ private insurance providers',
-        'Prescribing long-term maintenance immunosuppressive regimens for all transplant recipients',
-        'Conducting comprehensive donor medical/behavioral risk assessment, infectious/malignancy screening, OR logistics, and accurate clinical handover'
-      ],
-      answer: 3,
-      explainTH: 'Donor Coordinator ทำหน้าที่เป็นแกนกลางคุณภาพและความปลอดภัย (Biovigilance) ตั้งแต่การซักประวัติเสี่ยง (DRAI) ตรวจเลือดคัดกรองเชื้อโรค ประสานทีมผ่าตัดหลายสถาบัน และส่งมอบข้อมูลสรีรวิทยาของอวัยวะอย่างแม่นยำ',
-      explainEN: 'The Donor Coordinator anchors biovigilance—completing Donor Risk Assessment Interviews (DRAI), verifying infectious/malignancy panels, orchestrating multi-center OR timelines, and transmitting accurate donor physiology.'
-    },
-    {
-      id: 'Q05', set: 'pre', moduleId: 5, bloomLevel: 'Apply',
-      competencyDomain: 'Brain Death Coordination',
-      reference: 'Thai Medical Council Brain Death Criteria / World Brain Death Project (JAMA 2020)',
-      qTH: 'ตามเกณฑ์แพทยสภาของประเทศไทย การวินิจฉัยภาวะสมองตายในผู้ใหญ่ต้องมีองค์ประกอบด้านบุคลากรและระยะเวลาการตรวจประเมินซ้ำอย่างไร?',
-      qEN: 'Under Thai Medical Council criteria, what are the mandatory staffing and repeat-examination requirements for adult brain death determination?',
-      optionsTH: [
-        'แพทย์ 1 ท่านตรวจประเมินเพียงครั้งเดียวหากผล CT สมองพบเลือดออกขนาดใหญ่',
-        'คณะแพทย์อย่างน้อย 3 ท่าน (ห้ามรวมแพทย์ทีมปลูกถ่าย) ตรวจประเมินซ้ำห่างกันอย่างน้อย 6 ชั่วโมง และต้องได้รับการรับรองจากผู้อำนวยการโรงพยาบาลหรือผู้ได้รับมอบหมาย',
-        'พยาบาล ICU 2 ท่านร่วมกับแพทย์เวรห้องฉุกเฉินตรวจซ้ำห่างกัน 2 ชั่วโมง',
-        'แพทย์ 2 ท่านตรวจประเมินห่างกัน 24 ชั่วโมงโดยไม่ต้องทำ Apnea Test'
-      ],
-      optionsEN: [
-        'A single physician performing one clinical examination when head CT demonstrates catastrophic hemorrhage',
-        'At least 3 physicians (excluding transplant team members) confirming absence of brain function across 2 examinations at least 6 hours apart, countersigned by the hospital director or designee',
-        'Two ICU nurses and one emergency physician repeating neurological checks 2 hours apart',
-        'Two physicians examining the patient 24 hours apart without performing an apnea test'
-      ],
-      answer: 1,
-      explainTH: 'เกณฑ์แพทยสภาไทยกำหนดให้ใช้คณะแพทย์ไม่น้อยกว่า 3 ท่านที่เป็นอิสระจากทีมปลูกถ่ายอวัยวะ ตรวจยืนยัน 2 ครั้งห่างกันอย่างน้อย 6 ชั่วโมง (ในผู้ใหญ่) และลงนามรับรองโดยผู้อำนวยการโรงพยาบาลหรือผู้รับมอบอำนาจ',
-      explainEN: 'Thai Medical Council regulations require at least 3 independent physicians (unrelated to transplantation) to perform two complete clinical assessments at least 6 hours apart in adults, officially endorsed by the hospital director.'
-    },
-    {
-      id: 'Q06', set: 'pre', moduleId: 6, bloomLevel: 'Apply',
-      competencyDomain: 'Kidney Transplant Care',
-      reference: 'KDIGO Clinical Practice Guideline on Kidney Transplantation',
-      qTH: 'ในการดูแลผู้ป่วยระยะ 24 ชั่วโมงแรกหลังผ่าตัดปลูกถ่ายไต (Early Post-Kidney Transplant) ข้อใดเป็นสัญญาณเตือนเร่งด่วนที่ต้องสงสัยภาวะหลอดเลือดไตอุดตัน (Renal Vascular Thrombosis) หรือการรั่วของท่อไต?',
-      qEN: 'During the first 24 hours after kidney transplantation, which clinical finding warrants urgent evaluation for renal vascular thrombosis or technical surgical complication?',
-      optionsTH: [
-        'ปัสสาวะออก 250 mL/hr ต่อเนื่องใน 6 ชั่วโมงแรกและระดับ Creatinine ลดลงร้อยละ 25',
-        'ระดับโพแทสเซียมในเลือดลดลงจาก 4.8 เป็น 3.9 mEq/L',
-        'ปัสสาวะลดลงอย่างฉับพลันจนเกือบไม่มีปัสสาวะ (Sudden Anuria) หลังเคยมีปัสสาวะออกดี ร่วมกับอาการปวดตึงบริเวณแผลปลูกถ่ายไต',
-        'ความดันโลหิต 130/80 mmHg และชีพจร 78 ครั้ง/นาที'
-      ],
-      optionsEN: [
-        'Sustained urine output of 250 mL/hr over the first 6 hours with a 25% drop in serum creatinine',
-        'Serum potassium declining from 4.8 to 3.9 mEq/L',
-        'Abrupt onset of oliguria/anuria following initial robust diuresis, accompanied by allograft tenderness or swelling',
-        'Blood pressure of 130/80 mmHg and heart rate of 78 bpm'
-      ],
-      answer: 2,
-      explainTH: 'การหยุดออกของปัสสาวะอย่างฉับพลัน (Sudden Anuria) หลังเคยมีปัสสาวะดีใน 24 ชั่วโมงแรก เป็นภาวะฉุกเฉินทางศัลยกรรม ต้องตรวจสายสวนปัสสาวะว่าไม่พับ/อุดตันจากลิ่มเลือดทันที และทำ Bedside Doppler Ultrasound ประเมินหลอดเลือดไตปลูกถ่าย',
-      explainEN: 'Abrupt anuria after initial post-transplant diuresis is a surgical emergency: after ruling out Foley catheter obstruction/clot, urgent bedside Doppler ultrasonography is mandatory to exclude renal arterial or venous thrombosis.'
-    },
-    {
-      id: 'Q07', set: 'pre', moduleId: 7, bloomLevel: 'Understand',
-      competencyDomain: 'Public Advocacy & Donor Honor',
-      reference: 'Thai Red Cross Organ Donation Centre / Thailand PDPA B.E. 2562',
-      qTH: 'การสื่อสารสาธารณะและการจัดพิธีเชิดชูเกียรติผู้บริจาคอวัยวะที่ถูกต้องตามหลักจริยธรรมสากลและกฎหมายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ควรยึดหลักใด?',
-      qEN: 'Which standard governs ethical public awareness campaigns and donor recognition ceremonies in compliance with international norms and PDPA?',
-      optionsTH: [
-        'เคารพความยินยอมของครอบครัวผู้บริจาค รักษาความลับข้อมูลเชื่อมโยงระหว่างผู้บริจาคกับผู้รับ (Double-Blind Confidentiality) และสื่อสารข้อเท็จจริงทางการแพทย์ที่ถูกต้อง',
-        'เผยแพร่ชื่อ–นามสกุลและภาพถ่ายผู้รับอวัยวะคู่กับครอบครัวผู้บริจาคบนโซเชียลมีเดียโดยอัตโนมัติเพื่อสร้างแรงบันดาลใจ',
-        'ใช้ข้อความเชิงกดดันทางศาสนาเพื่อให้ญาติรู้สึกผิดหากไม่บริจาคอวัยวะ',
-        'เปิดเผยประวัติการรักษาในหอผู้ป่วย ICU ของผู้บริจาคเพื่อยืนยันความโปร่งใสต่อสาธารณะ'
-      ],
-      optionsEN: [
-        'Obtaining explicit family consent, maintaining donor–recipient confidentiality (anonymity), and communicating accurate medical facts',
-        'Automatically publishing donor family and recipient identities together on social media to maximize outreach',
-        'Using guilt-inducing religious pressure to compel family consent',
-        'Publicly releasing donor ICU medical records to demonstrate transparency'
-      ],
-      answer: 0,
-      explainTH: 'การประชาสัมพันธ์และพิธีเชิดชูเกียรติต้องได้รับความยินยอมจากครอบครัวผู้บริจาคอย่างชัดเจน และต้องรักษาความลับไม่เปิดเผยตัวตนเชื่อมโยงระหว่างผู้บริจาคและผู้รับอวัยวะตามมาตรฐานสภากาชาดไทยและ PDPA',
-      explainEN: 'Donor recognition and public advocacy must secure explicit family consent, uphold strict anonymity between donor families and recipients per Thai Red Cross and PDPA rules, and communicate medically accurate facts.'
-    },
-    {
-      id: 'Q08', set: 'pre', moduleId: 8, bloomLevel: 'Analyze',
-      competencyDomain: 'Transplant Nursing Governance',
-      reference: 'International Transplant Nurses Society (ITNS) / Rajavithi COE Standards',
-      qTH: 'โครงสร้างการทำงานของกลุ่มงานการพยาบาลรับบริจาค ปลูกถ่ายอวัยวะและเนื้อเยื่อ ที่มีประสิทธิภาพระดับมาตรฐานสากลควรบูรณาการกระบวนการใดมากที่สุด?',
-      qEN: 'An internationally benchmarked Organ & Tissue Donation and Transplant Nursing Unit should primarily integrate which clinical governance workflow?',
-      optionsTH: [
-        'การทำงานแบบแยกส่วนระหว่างหอผู้ป่วย ICU ห้องผ่าตัด และคลินิกผู้ป่วยนอกโดยไม่มีระบบส่งต่อกลาง',
-        'การจำกัดบทบาทเฉพาะงานเอกสารธุรการหลังการผ่าตัดเสร็จสิ้นแล้วเท่านั้น',
-        'การมอบหมายให้พยาบาลหอผู้ป่วยทั่วไปรับผิดชอบการเจรจาขอบริจาคโดยไม่ต้องผ่านการอบรมเฉพาะทาง',
-        'ระบบประสานงานแบบไร้รอยต่อ (End-to-End Care Pathway) ครอบคลุม Donor Surveillance, Family Support, Pre/Post-Transplant Case Management และตัวชี้วัดคุณภาพคลินิก'
-      ],
-      optionsEN: [
-        'Siloed operation between ICU, OR, and outpatient transplant clinics without centralized handover',
-        'Restricting nursing responsibilities exclusively to post-operative clerical documentation',
-        'Assigning untrained general ward nurses to conduct brain-death family approaches',
-        'An end-to-end clinical pathway integrating donor surveillance, family support, pre/post-transplant case management, and quality outcome audits'
-      ],
-      answer: 3,
-      explainTH: 'มาตรฐาน ITNS และศูนย์ความเป็นเลิศทางการแพทย์ รพ.ราชวิถี เน้น Seamless End-to-End Pathway เชื่อมโยงตั้งแต่การเฝ้าระวังผู้บริจาคใน ICU/ER การดูแลครอบครัว การจัดการผู้ป่วยรอปลูกถ่ายและหลังปลูกถ่ายระยะยาว จนถึงการติดตามผลลัพธ์ทางคลินิก',
-      explainEN: 'ITNS and Rajavithi COE standards emphasize an integrated end-to-end pathway linking ICU/ER donor surveillance, compassionate family care, recipient case management, and longitudinal clinical quality auditing.'
-    },
-    {
-      id: 'Q09', set: 'pre', moduleId: 9, bloomLevel: 'Apply',
-      competencyDomain: 'Potential Donor Identification',
-      reference: 'UNOS/OPTN & Thai Red Cross Clinical Referral Triggers',
-      qTH: 'เกณฑ์สัญญาณเตือนทางคลินิก (Clinical Trigger) ที่พยาบาล ICU/ER ควรรีบแจ้งเตือนทีมผู้ประสานงานรับบริจาคอวัยวะตั้งแต่ระยะเริ่มต้นคือข้อใด?',
-      qEN: 'Which clinical trigger in the ICU or Emergency Department should prompt early referral to the Organ Donor Coordination Team?',
-      optionsTH: [
-        'ผู้ป่วยที่ได้รับการวินิจฉัยสมองตายครบทั้ง 2 ครั้งและถอดเครื่องช่วยหายใจแล้วเท่านั้น',
-        'ผู้ป่วยที่เพิ่งเข้ารับการผ่าตัดไส้ติ่งอักเสบและมีไข้ต่ำๆ',
-        'ผู้ป่วยบาดเจ็บสมองรุนแรงหรือโรคหลอดเลือดสมองที่มี GCS ≤ 5 (หรือ ≤ 8 ร่วมกับสูญเสียรีเฟล็กซ์ก้านสมองอย่างน้อย 1 ข้อ) และใช้เครื่องช่วยหายใจ',
-        'ผู้ป่วยสมองเสื่อมเรื้อรังที่หายใจได้เองในหอผู้ป่วยอายุรกรรม'
-      ],
-      optionsEN: [
-        'Only after both brain death examinations are completed and mechanical ventilation has been withdrawn',
-        'A postoperative appendectomy patient with low-grade fever',
-        'A mechanically ventilated patient with severe structural brain injury and GCS ≤ 5 (or ≤ 8 with loss of at least one brainstem reflex)',
-        'A spontaneously breathing patient with chronic dementia on a general medical ward'
-      ],
-      answer: 2,
-      explainTH: 'ระบบ Clinical Trigger สากล (เช่น GCS ≤ 5 หรือ GCS ≤ 8 ร่วมกับใช้เครื่องช่วยหายใจและสูญเสีย Brainstem Reflex) ช่วยให้ทีมประสานงานเข้าเฝ้าระวังและสนับสนุนการดูแลรักษาอวัยวะได้ทันท่วงทีก่อนหัวใจหยุดเต้น',
-      explainEN: 'Early clinical referral triggers (ventilated patients with catastrophic brain injury and GCS ≤ 5 or deteriorating brainstem reflexes) allow timely donor assessment and physiological stabilization before cardiac arrest occurs.'
-    },
-    {
-      id: 'Q10', set: 'pre', moduleId: 10, bloomLevel: 'Apply',
-      competencyDomain: 'Organ Packaging & Cold Chain',
-      reference: 'OPTN/UNOS Policy 16 / Thai Red Cross Packaging Standards',
-      qTH: 'ข้อใดคือมาตรฐานการบรรจุและควบคุมอุณหภูมิอวัยวะสำหรับการขนส่ง (Static Cold Storage) ที่ถูกต้องเพื่อป้องกันการบาดเจ็บของเนื้อเยื่อจากความเย็นจัด?',
-      qEN: 'Which protocol accurately describes standard static cold storage packaging and temperature control to prevent cold-induced cellular injury during organ transport?',
-      optionsTH: [
-        'บรรจุอวัยวะในถุงปลอดเชื้อ 1 ชั้น แช่ในน้ำแข็งแห้ง (Dry Ice) ที่อุณหภูมิ -20°C เพื่อยืดเวลาเก็บให้นานที่สุด',
-        'บรรจุอวัยวะในถุงปลอดเชื้อ 3 ชั้น (Triple Sterile Barrier) โดยชั้นในแช่น้ำยารักษาสภาพอวัยวะ (UW/HTK) แล้ววางในกระติกที่มีน้ำแข็งบดละลายควบคุมอุณหภูมิที่ 2–4°C',
-        'แช่อวัยวะในน้ำเกลือปลอดเชื้ออุณหภูมิห้อง (25°C) เพื่อรักษาการเผาผลาญของเซลล์',
-        'วางอวัยวะสัมผัสก้อนน้ำแข็งโดยตรงโดยไม่ต้องใส่น้ำยารักษาสภาพอวัยวะเพื่อลดน้ำหนักกระติก'
-      ],
-      optionsEN: [
-        'Single sterile bag packed in dry ice at -20°C to maximize preservation duration',
-        'Triple sterile barrier packaging with the organ submerged in preservation solution (UW/HTK) inside an insulated container of melting crushed ice maintained at 2–4°C',
-        'Immersion in room-temperature normal saline (25°C) to preserve basal cellular metabolism',
-        'Direct placement of the organ onto solid ice cubes without preservation solution to reduce container weight'
-      ],
-      answer: 1,
-      explainTH: 'มาตรฐานการบรรจุอวัยวะต้องใช้ Triple Sterile Barrier (3 ชั้น) โดยชั้นในสุดแช่ในน้ำยา UW หรือ HTK เย็นจัด และชั้นนอกวางในน้ำแข็งบดละลายคุมอุณหภูมิ 2–4°C ห้ามใช้น้ำแข็งแห้งหรือสัมผัสน้ำแข็งตรงๆ เพราะเกิด Freezing Injury',
-      explainEN: 'Standard static cold storage uses a triple sterile barrier with the organ bathed in chilled UW or HTK solution, surrounded by melting crushed ice to hold 2–4°C. Dry ice or direct ice contact causes freezing necrosis.'
-    },
-    {
-      id: 'Q11', set: 'pre', moduleId: 11, bloomLevel: 'Apply',
-      competencyDomain: 'Family Approach & SPIKES',
-      reference: 'SPIKES Protocol / International Organ Donation Family Approach Best Practices',
-      qTH: 'หลักการ "Decoupling" ในกระบวนการสื่อสารกับครอบครัวผู้ป่วยสมองตายหมายถึงข้อใด และเหตุใดจึงมีความสำคัญอย่างยิ่ง?',
-      qEN: 'What does the principle of "Decoupling" mean in brain-death family communication, and why is it critical?',
-      optionsTH: [
-        'การแยกแจ้งข่าวภาวะสมองตายให้ญาติเข้าใจและยอมรับการเสียชีวิตก่อน จึงค่อยเปิดประเด็นเรื่องการบริจาคอวัยวะในช่วงเวลาที่แยกออกจากกัน',
-        'การแยกครอบครัวออกเป็นกลุ่มย่อยเพื่อโน้มน้าวทีละคนให้รีบเซ็นยินยอม',
-        'การถอดเครื่องช่วยหายใจออกก่อนแจ้งข่าวการเสียชีวิตแก่ครอบครัว',
-        'การให้พยาบาลเป็นผู้แจ้งข่าวสมองตายแทนแพทย์เพื่อลดความตึงเครียด'
-      ],
-      optionsEN: [
-        'Separating the notification and family acceptance of brain death from the subsequent conversation offering the option of organ donation',
-        'Separating family members into individual rooms to persuade each person rapidly to sign consent',
-        'Disconnecting mechanical ventilation prior to notifying the family of brain death',
-        'Having nursing staff deliver the brain-death diagnosis instead of physicians to reduce tension'
-      ],
-      answer: 0,
-      explainTH: 'Decoupling คือการแยกช่วงเวลา “การแจ้งข่าวสมองตาย” ออกจาก “การเสนอทางเลือกบริจาคอวัยวะ” อย่างชัดเจน เพื่อให้ครอบครัวมีพื้นที่รับรู้ความสูญเสียและไม่เกิดความระแวงเรื่องผลประโยชน์ทับซ้อน',
-      explainEN: 'Decoupling temporally separates brain-death disclosure from the donation request, allowing families time to comprehend death first and significantly improving both consent rates and bereavement trust.'
-    },
-    {
-      id: 'Q12', set: 'pre', moduleId: 12, bloomLevel: 'Apply',
-      competencyDomain: 'ICU Donor Management (DMGs)',
-      reference: 'UNOS/OPTN Donor Management Goals (DMGs) / SCCM Consensus Statement',
-      qTH: 'ข้อใดสอดคล้องกับเป้าหมายการดูแลรักษาสภาพผู้บริจาคอวัยวะสมองตายในหอผู้ป่วย ICU (Donor Management Goals: DMGs) มาตรฐานสากล?',
-      qEN: 'Which physiological target set aligns with international ICU Donor Management Goals (DMGs) for a brain-dead organ donor?',
-      optionsTH: [
-        'ควบคุมระดับน้ำตาลในเลือด < 70 mg/dL และใช้ Dopamine ขนาด > 20 mcg/kg/min เป็นยาหลัก',
-        'MAP 45–55 mmHg เพื่อลดแรงดันในหลอดเลือด, Tidal Volume 12 mL/kg และปล่อยให้ Na⁺ > 165 mEq/L',
-        'จำกัดสารน้ำให้น้อยที่สุดจนปัสสาวะ < 0.2 mL/kg/hr และตั้ง PEEP = 0 cmH₂O',
-        'MAP ≥ 65 mmHg, อุณหภูมิกาย 36–37.5°C, ปัสสาวะ 0.5–3 mL/kg/hr, ระดับ Na⁺ 135–150 mEq/L และ Tidal Volume 6–8 mL/kg IBW'
-      ],
-      optionsEN: [
-        'Intensive glucose control < 70 mg/dL with high-dose dopamine > 20 mcg/kg/min as first-line vasopressor',
-        'Permissive hypotension (MAP 45–55 mmHg), Vt 12 mL/kg, and serum Na⁺ > 165 mEq/L',
-        'Strict fluid restriction targeting urine output < 0.2 mL/kg/hr with PEEP 0 cmH₂O',
-        'MAP ≥ 65 mmHg, core temperature 36–37.5°C, urine output 0.5–3 mL/kg/hr, serum Na⁺ 135–150 mEq/L, and lung-protective Vt 6–8 mL/kg IBW'
-      ],
-      answer: 3,
-      explainTH: 'DMGs มาตรฐานสากล (SCCM/UNOS) กำหนดให้รักษาภาวะการไหลเวียน (MAP ≥ 65 mmHg), ป้องกันการบาดเจ็บปอด (Vt 6–8 mL/kg IBW, PEEP 5–10 cmH₂O), คุมอุณหภูมิ 36–37.5°C, คุม Na⁺ < 150–155 mEq/L และคุมน้ำตาล 120–180 mg/dL',
-      explainEN: 'Standardized DMGs prioritize hemodynamic stability (MAP ≥ 65 mmHg), lung-protective ventilation (Vt 6–8 mL/kg IBW, PEEP 5–10 cmH₂O), normothermia (36–37.5°C), and serum sodium < 150–155 mEq/L.'
-    },
-    {
-      id: 'Q13', set: 'pre', moduleId: 13, bloomLevel: 'Apply',
-      competencyDomain: 'Brain Death Clinical Examination',
-      reference: 'World Brain Death Project (2020) / AAN Brain Death Guideline (2023)',
-      qTH: 'ก่อนเริ่มทำการทดสอบหยุดหายใจ (Apnea Test) เพื่อวินิจฉัยภาวะสมองตาย ข้อใดเป็นเงื่อนไขพื้นฐาน (Prerequisites) ที่ต้องแก้ไขให้ผ่านเกณฑ์ก่อนทุกครั้ง?',
-      qEN: 'Prior to initiating an apnea test for brain death determination, which physiological prerequisites must be confirmed?',
-      optionsTH: [
-        'ให้ยา Midazolam และ Cisatracurium ต่อเนื่องเพื่อป้องกันผู้ป่วยดิ้นระหว่างทดสอบ',
-        'อุณหภูมิกาย 33°C (Therapeutic Hypothermia), PaCO₂ เริ่มต้น 65 mmHg และปิดเครื่องติดตาม SpO₂',
-        'อุณหภูมิกาย ≥ 35–36°C, ความดันโลหิต SBP ≥ 90–100 mmHg (หรือ MAP ≥ 60–65 mmHg), ไม่มีฤทธิ์ยากดประสาท/ยาหย่อนกล้ามเนื้อ และให้ออกซิเจน 100% ล่วงหน้า 10 นาที',
-        'ไม่ต้องตรวจ Arterial Blood Gas ก่อนทดสอบ หากผู้ป่วยไม่หายใจเองเกิน 2 นาทีถือว่าสมองตาย'
-      ],
-      optionsEN: [
-        'Continuous infusion of midazolam and cisatracurium to prevent movement during testing',
-        'Core temperature 33°C (therapeutic hypothermia), baseline PaCO₂ 65 mmHg, and suspending SpO₂ monitoring',
-        'Core temperature ≥ 35–36°C, SBP ≥ 90–100 mmHg (or MAP ≥ 60–65 mmHg), absence of sedatives/neuromuscular blockers, and pre-oxygenation with 100% FiO₂ for ~10 minutes',
-        'Skipping baseline arterial blood gas; absence of breaths for 2 minutes suffices for confirmation'
-      ],
-      answer: 2,
-      explainTH: 'การทำ Apnea Test ที่ปลอดภัยและแม่นยำต้องคุมอุณหภูมิกาย ≥ 35–36°C, คุม SBP/MAP ให้เพียงพอ, ปลอดฤทธิ์ยากดประสาท/ยาหย่อนกล้ามเนื้อ และ Pre-oxygenation ด้วย FiO₂ 1.0 เพื่อป้องกัน Hypoxemia ระหว่างรอ PaCO₂ ≥ 60 mmHg',
-      explainEN: 'Safe, valid apnea testing requires normothermia (≥ 35–36°C), hemodynamic stability (SBP ≥ 90–100 mmHg), clearance of sedatives/paralytics, and 100% FiO₂ pre-oxygenation so PaCO₂ safely rises to ≥ 60 mmHg.'
-    },
-    {
-      id: 'Q14', set: 'pre', moduleId: 14, bloomLevel: 'Analyze',
-      competencyDomain: 'Transplant Immunology & HLA',
-      reference: 'ASHI Standards / KDIGO Transplant Immunology Guidelines',
-      qTH: 'ผลตรวจ Complement-Dependent Cytotoxicity (CDC) T-cell Crossmatch ที่เป็นบวก (Positive) ก่อนผ่าตัดปลูกถ่ายไต มีความหมายทางคลินิกอย่างไร?',
-      qEN: 'What is the clinical significance of a positive pre-transplant Complement-Dependent Cytotoxicity (CDC) T-cell crossmatch in kidney transplantation?',
-      optionsTH: [
-        'แสดงว่าผู้รับมีภูมิคุ้มกันป้องกันการติดเชื้อไวรัส CMV สูง จึงสามารถผ่าตัดได้ทันที',
-        'บ่งชี้ว่าผู้รับมี Preformed Donor-Specific Anti-HLA Class I Antibodies ที่กระตุ้น Complement ได้ เสี่ยงสูงมากต่อภาวะ Hyperacute Rejection จึงเป็นข้อห้ามในการปลูกถ่าย',
-        'แสดงว่าหมู่เลือด ABO ของผู้บริจาคและผู้รับตรงกัน 100%',
-        'บ่งชี้ว่าผู้รับไม่จำเป็นต้องรับประทานยากดภูมิคุ้มกันหลังผ่าตัด'
-      ],
-      optionsEN: [
-        'Indicates protective recipient immunity against CMV, allowing immediate transplantation',
-        'Indicates high-titer preformed complement-fixing donor-specific anti-HLA Class I antibodies, posing a severe risk of hyperacute rejection and contraindicating transplantation',
-        'Confirms 100% ABO blood group identity between donor and recipient',
-        'Indicates operational tolerance, eliminating the need for post-transplant immunosuppression'
-      ],
-      answer: 1,
-      explainTH: 'T-lymphocyte แสดงออกเฉพาะ HLA Class I บนผิวเซลล์ ผล CDC T-cell Crossmatch บวกหมายถึงมีแอนติบอดีต่อ HLA Class I ที่กระตุ้น Complement ทำลายหลอดเลือดไตทันที (Hyperacute Rejection) จึงห้ามปลูกถ่าย',
-      explainEN: 'T-cells express HLA Class I; a positive CDC T-cell crossmatch detects preformed complement-fixing DSAs that trigger immediate endothelial thrombosis and hyperacute rejection upon reperfusion, constituting a strict contraindication.'
-    },
-    {
-      id: 'Q15', set: 'pre', moduleId: 15, bloomLevel: 'Apply',
-      competencyDomain: 'Multi-Organ Recovery Surgery',
-      reference: 'ASTS / ESOT Multi-Organ Procurement Manual',
-      qTH: 'ในขั้นตอนการผ่าตัดจัดเก็บอวัยวะหลายระบบ (Multi-Organ Recovery) การให้ยา Heparin ขนาดสูงก่อนทำ Aortic Cross-Clamping และ Cold Perfusion มีวัตถุประสงค์หลักเพื่ออะไร?',
-      qEN: 'During multi-organ recovery surgery, what is the primary purpose of administering high-dose systemic intravenous heparin prior to aortic cross-clamping and in-situ cold perfusion?',
-      optionsTH: [
-        'ลดระดับโพแทสเซียมในเลือดของผู้บริจาคก่อนเปิดน้ำยารักษาอวัยวะ',
-        'ป้องกันการติดเชื้อแบคทีเรียในช่องท้องระหว่างการผ่าตัด',
-        'กระตุ้นการบีบตัวของกล้ามเนื้อหัวใจก่อนหยุดการเต้นของหัวใจ',
-        'ป้องกันการเกิดลิ่มเลือดขนาดเล็กในหลอดเลือดฝอย (Microvascular Thrombosis) เพื่อให้การล้างเลือดและกระจายน้ำยารักษาสภาพอวัยวะทั่วถึง'
-      ],
-      optionsEN: [
-        'To acutely lower donor serum potassium before cold flushing',
-        'To provide broad-spectrum antimicrobial prophylaxis during laparotomy',
-        'To augment myocardial contractility immediately before cardioplegia',
-        'To prevent microvascular thrombosis so blood is completely cleared and cold preservation solution distributes uniformly throughout the microcirculation'
-      ],
-      answer: 3,
-      explainTH: 'การให้ Systemic Heparin (300–400 IU/kg IV) ล่วงหน้า 3–5 นาทีก่อน Cannulation และ Cross-Clamp ช่วยป้องกัน Microthrombi ในหลอดเลือดฝอย ทำให้น้ำยา UW/HTK ล้างเลือดและเข้าถึงเนื้อเยื่อได้ทั่วถึง',
-      explainEN: 'Administering systemic heparin (300–400 IU/kg IV) 3–5 minutes prior to cannulation and aortic cross-clamping prevents microvascular thrombosis, ensuring thorough blood washout and uniform cold perfusion.'
-    },
-    {
-      id: 'Q16', set: 'pre', moduleId: 16, bloomLevel: 'Apply',
-      competencyDomain: 'Thoracic Organ Assessment',
-      reference: 'ISHLT Consensus Statement on Donor Heart and Lung Selection',
-      qTH: 'ระยะเวลาขาดเลือดเย็นสูงสุดที่ยอมรับได้โดยทั่วไป (Standard Cold Ischemia Time: CIT) สำหรับการปลูกถ่ายหัวใจ และเกณฑ์การประเมินเบื้องต้นที่เหมาะสมคือข้อใด?',
-      qEN: 'What is the standard acceptable upper limit for Cold Ischemia Time (CIT) in heart transplantation, alongside key baseline donor heart suitability criteria?',
-      optionsTH: [
-        'CIT ≤ 4–6 ชั่วโมง, LVEF ≥ 50% และไม่มีความผิดปกติของลิ้นหัวใจหรือหลอดเลือดหัวใจตีบรุนแรง',
-        'CIT ≤ 24–36 ชั่วโมง และ LVEF ≥ 25%',
-        'CIT ≤ 18 ชั่วโมง และสามารถใช้ผู้บริจาคที่มีภาวะกล้ามเนื้อหัวใจตายเฉียบพลันได้โดยไม่จำกัด',
-        'CIT ≤ 12 ชั่วโมง และไม่จำเป็นต้องตรวจ Echocardiography ก่อนจัดเก็บ'
-      ],
-      optionsEN: [
-        'CIT ≤ 4–6 hours, LVEF ≥ 50%, and absence of significant valvular or coronary artery disease',
-        'CIT ≤ 24–36 hours and LVEF ≥ 25%',
-        'CIT ≤ 18 hours, including donors with acute transmural myocardial infarction',
-        'CIT ≤ 12 hours without requiring pre-recovery echocardiography'
-      ],
-      answer: 0,
-      explainTH: 'กล้ามเนื้อหัวใจไวต่อภาวะขาดเลือดมากที่สุด มาตรฐาน ISHLT จำกัด Static CIT ไว้ที่ ≤ 4–6 ชั่วโมง โดยประเมินด้วย Echocardiography (LVEF ≥ 50%) และตัดโรคหลอดเลือด/ลิ้นหัวใจรุนแรง',
-      explainEN: 'Myocardium is highly vulnerable to ischemia; ISHLT guidelines target static CIT ≤ 4–6 hours with echocardiographic verification of LVEF ≥ 50% and exclusion of significant valvular or coronary artery disease.'
-    },
-    {
-      id: 'Q17', set: 'pre', moduleId: 17, bloomLevel: 'Analyze',
-      competencyDomain: 'Hepatic & Pancreatic Donation',
-      reference: 'AASLD / EASL / ILTS Liver Donor Assessment Guidelines',
-      qTH: 'ปัจจัยใดของผู้บริจาคอวัยวะสมองตายที่สัมพันธ์กับความเสี่ยงสูงต่อภาวะตับปลูกถ่ายไม่ทำงานตั้งแต่ต้น (Primary Non-Function: PNF) มากที่สุด?',
-      qEN: 'Which deceased donor factor is most strongly associated with an increased risk of hepatic Primary Non-Function (PNF) after liver transplantation?',
-      optionsTH: [
-        'ผู้บริจาคมีประวัติผ่าตัดไส้ติ่งในวัยเด็ก',
-        'ระดับ Albumin ในเลือดผู้บริจาค 3.6 g/dL',
-        'ภาวะไขมันพอกตับชนิด Macrovesicular Steatosis รุนแรง (> 60%) ร่วมกับภาวะโซเดียมในเลือดสูงรุนแรง (> 160–165 mEq/L) และ CIT ยาวนาน (> 12 ชั่วโมง)',
-        'ระยะเวลานอน ICU 2 วันโดยไม่มีภาวะติดเชื้อในกระแสเลือด'
-      ],
-      optionsEN: [
-        'A history of uncomplicated appendectomy during childhood',
-        'Donor serum albumin of 3.6 g/dL',
-        'Severe macrovesicular hepatic steatosis (> 60%) combined with severe hypernatremia (> 160–165 mEq/L) and prolonged CIT (> 12 hours)',
-        'A 2-day ICU stay without bacteremia'
-      ],
-      answer: 2,
-      explainTH: 'Macrovesicular Steatosis > 60%, ภาวะ Hypernatremia รุนแรง (> 155–160 mEq/L ที่ทำให้เซลล์ตับบวมเมื่อรับเลือดใหม่) และ CIT > 12 ชั่วโมง ล้วนเป็นปัจจัยเสี่ยงสำคัญของภาวะ Hepatic PNF',
-      explainEN: 'Severe macrovesicular steatosis (> 60%), uncorrected donor hypernatremia (> 155–160 mEq/L causing osmotic hepatocyte swelling upon reperfusion), and prolonged CIT (> 12 hours) are major predictors of hepatic PNF.'
-    },
-    {
-      id: 'Q18', set: 'pre', moduleId: 18, bloomLevel: 'Apply',
-      competencyDomain: 'Immunosuppression & Complications',
-      reference: 'KDIGO Care of Kidney Transplant Recipients / AST ID Guidelines',
-      qTH: 'ยากดภูมิคุ้มกันกลุ่ม Calcineurin Inhibitors (เช่น Tacrolimus) มีผลข้างเคียงเด่นทางคลินิกที่แพทย์และพยาบาลต้องติดตามระดับยา (Trough Level) อย่างใกล้ชิดคือข้อใด?',
-      qEN: 'Which characteristic adverse effect profile of Calcineurin Inhibitors (e.g., tacrolimus) mandates close therapeutic drug monitoring (trough levels) by physicians and transplant nurses?',
-      optionsTH: [
-        'พิษต่อไตจากหลอดเลือด Afferent Arteriole หดตัว (Nephrotoxicity), ภาวะโพแทสเซียมสูง, แมกนีเซียมต่ำ, เบาหวานหลังปลูกถ่าย (PTDM) และพิษต่อระบบประสาท',
-        'ภาวะความดันโลหิตต่ำเรื้อรังร่วมกับโพแทสเซียมในเลือดต่ำรุนแรง',
-        'ภาวะเลือดออกง่ายจากเกล็ดเลือดถูกทำลายเฉียบพลันภายใน 1 ชั่วโมง',
-        'ไม่มีอันตรกิริยากับยาปฏิชีวนะหรือยาต้านเชื้อราผ่านเอนไซม์ CYP3A4'
-      ],
-      optionsEN: [
-        'Afferent arteriolar vasoconstriction causing nephrotoxicity, hyperkalemia, hypomagnesemia, post-transplant diabetes mellitus (PTDM), and neurotoxicity',
-        'Chronic hypotension accompanied by severe hypokalemia',
-        'Immediate thrombocytopenic hemorrhage within 1 hour of dosing',
-        'Complete absence of drug–drug interactions with CYP3A4 inhibitors such as azole antifungals or macrolides'
-      ],
-      answer: 0,
-      explainTH: 'Tacrolimus มีช่วงการรักษาแคบและผ่าน CYP3A4 ผลข้างเคียงเด่นคือ Afferent Arteriolar Vasoconstriction (Nephrotoxicity), Hyperkalemia, Hypomagnesemia, Tremor/PRES และ PTDM ต้องเจาะ C0 Trough ก่อนกินยามื้อเช้าเสมอ',
-      explainEN: 'Tacrolimus has a narrow therapeutic index metabolized via CYP3A4; key toxicities include afferent arteriolar nephrotoxicity, hyperkalemia, hypomagnesemia, neurotoxicity (tremor/PRES), and PTDM.'
-    },
-    {
-      id: 'Q19', set: 'pre', moduleId: 19, bloomLevel: 'Apply',
-      competencyDomain: 'Tissue & Eye Banking',
-      reference: 'Thai Red Cross Eye Bank / AATB Standards for Tissue Banking',
-      qTH: 'ระยะเวลาทอง (Golden Window) ที่เหมาะสมในการจัดเก็บดวงตา/กระจกตาหลังผู้บริจาคหัวใจหยุดเต้น (Cardiac Death) เพื่อคงคุณภาพเซลล์เยื่อบุชั้นในกระจกตา (Corneal Endothelium) คือข้อใด?',
-      qEN: 'What is the optimal time window for ocular/corneal recovery after cessation of circulation (cardiac death) to preserve corneal endothelial cell viability?',
-      optionsTH: [
-        'ภายใน 30 นาทีหลังเสียชีวิตเท่านั้น หากเกิน 1 ชั่วโมงไม่สามารถบริจาคกระจกตาได้',
-        'ภายใน 72 ชั่วโมงหลังเสียชีวิตโดยไม่ต้องควบคุมอุณหภูมิ',
-        'ต้องจัดเก็บก่อนที่ผู้ป่วยจะเสียชีวิตเท่านั้น',
-        'ภายใน 6–8 ชั่วโมงหลังเสียชีวิต (และไม่เกิน 12 ชั่วโมงหากมีการแช่เย็นร่างอย่างเหมาะสมและปิดเปลือกตาชุ่มชื้น)'
-      ],
-      optionsEN: [
-        'Strictly within 30 minutes; corneal recovery is impossible after 1 hour',
-        'Within 72 hours post-mortem without temperature control',
-        'Exclusively prior to legal declaration of death',
-        'Ideally within 6–8 hours post-mortem (up to 12 hours with proper body refrigeration and moist eyelid closure)'
-      ],
-      answer: 3,
-      explainTH: 'กระจกตาไม่มีหลอดเลือดมาเลี้ยงโดยตรง จึงจัดเก็บได้หลังหัวใจหยุดเต้นภายใน 6–8 ชั่วโมง (หรือไม่เกิน 12 ชั่วโมงหากแช่เย็น 2–8°C และปิดตาด้วยผ้าก๊อซชุ่ม NSS)',
-      explainEN: 'Because the cornea is avascular, recovery is feasible after circulatory death—ideally within 6–8 hours (extending up to ~12 hours with refrigeration and moist saline gauze over closed eyelids).'
-    },
-    {
-      id: 'Q20', set: 'pre', moduleId: 20, bloomLevel: 'Analyze',
-      competencyDomain: 'Quality Audit & PDPA Governance',
-      reference: 'Donor Action Methodology / Thailand PDPA B.E. 2562',
-      qTH: 'การทำ Medical Record Review (Potential Donor Audit) ในหอผู้ป่วย ICU เพื่อพัฒนาคุณภาพระบบรับบริจาคอวัยวะของโรงพยาบาลมีเป้าหมายหลักเพื่อสิ่งใด?',
-      qEN: 'What is the primary objective of conducting a systematic ICU Medical Record Review (Potential Donor Audit) in a hospital quality improvement program?',
-      optionsTH: [
-        'เพื่อลงโทษทางวินัยแก่แพทย์และพยาบาลที่ญาติปฏิเสธการบริจาคอวัยวะ',
-        'เพื่อระบุจุดรั่วไหลในห่วงโซ่การบริจาค (Missed Potential Donors) ตั้งแต่การค้นหา การวินิจฉัยสมองตาย การดูแลใน ICU จนถึงการเจรจากับครอบครัว เพื่อนำไปปรับปรุงเชิงระบบ',
-        'เพื่อส่งออกชื่อ–นามสกุลและเลขประจำตัวประชาชนของผู้เสียชีวิตทั้งหมดไปยังระบบสาธารณะ',
-        'เพื่อลดจำนวนการสั่งตรวจทางห้องปฏิบัติการของผู้ป่วยวิกฤตทุกราย'
-      ],
-      optionsEN: [
-        'To impose disciplinary sanctions on clinicians when families decline organ donation',
-        'To identify systemic gaps (missed potential donors) across identification, brain-death testing, ICU maintenance, and family approach for targeted quality improvement',
-        'To export full patient names and national ID numbers into public dashboards',
-        'To restrict diagnostic laboratory orders across all critically ill patients'
-      ],
-      answer: 1,
-      explainTH: 'Potential Donor Audit (Donor Action) ทบทวนเวชระเบียนผู้เสียชีวิตใน ICU แบบ Zero-PII เพื่อระบุจุดรั่วไหลในแต่ละขั้นตอน (เช่น ไม่แจ้ง TC, หัวใจหยุดเต้นก่อนตรวจ, ไม่ทำ Decoupling) เพื่อพัฒนาคุณภาพระบบ',
-      explainEN: 'Potential Donor Auditing reviews de-identified ICU deaths to pinpoint systemic leakage—missed referrals, hemodynamic collapse, or suboptimal family approaches—for targeted quality improvement.'
-    },
+  // Compact schema per question:
+  // [num, moduleId, answerIdx, qTH, optsTH, expTH, qEN, optsEN, expEN]
 
-    // ======================= POST-TEST (Q21–Q40 • CLINICAL VIGNETTES MODULES 01–20) =======================
-    {
-      id: 'Q21', set: 'post', moduleId: 1, bloomLevel: 'Evaluate',
-      competencyDomain: 'Service Plan & Health Systems',
-      reference: 'MOPH Service Plan / Spanish Model of Organ Donation (ONT)',
-      qTH: 'โรงพยาบาลศูนย์แห่งหนึ่งมีผู้ป่วยเสียชีวิตจากบาดเจ็บสมองและโรคหลอดเลือดสมองใน ICU ปีละ 120 ราย แต่มีการแจ้งทีมผู้ประสานงานเพียง 18 ราย และได้ผู้บริจาคจริง 4 ราย ในฐานะผู้บริหาร/หัวหน้าทีม Service Plan มาตรการเชิงระบบใดควรดำเนินการเป็นอันดับแรก?',
-      qEN: 'A regional referral hospital records 120 ICU deaths from severe brain injury/stroke annually, yet only 18 cases are referred to the transplant team, yielding 4 actual donors. As Service Plan lead, which system-level intervention has the highest immediate impact?',
-      optionsTH: [
-        'จัดตั้งระบบ Clinical Trigger Notification อัตโนมัติเมื่อผู้ป่วยใช้เครื่องช่วยหายใจมี GCS ≤ 5 พร้อมแต่งตั้งแพทย์–พยาบาล Key Person ประจำ ICU และทำ Audit รายเดือน',
-        'รณรงค์แจกแผ่นพับบริจาคอวัยวะเฉพาะที่ห้างสรรพสินค้านอกโรงพยาบาลเพียงอย่างเดียว',
-        'รอให้ญาติผู้ป่วยเป็นฝ่ายเอ่ยปากขอบริจาคอวัยวะเองก่อนจึงค่อยติดต่อศูนย์รับบริจาค',
-        'เพิ่มจำนวนห้องผ่าตัดปลูกถ่ายหัวใจในโรงพยาบาลก่อนปรับปรุงระบบค้นหาผู้บริจาค'
-      ],
-      optionsEN: [
-        'Implement mandatory automated ICU/ER Clinical Trigger referrals (GCS ≤ 5 on ventilator), appoint dedicated ICU donor champions, and conduct monthly missed-donor audits',
-        'Rely exclusively on external shopping mall donor-card campaigns',
-        'Wait for grieving families to spontaneously request organ donation before notifying the coordination team',
-        'Construct a new cardiac transplant operating suite prior to fixing donor identification workflows'
-      ],
-      answer: 0,
-      explainTH: 'ปัญหาคอขวดอยู่ที่ Referral Rate เพียง 15% ตาม Spanish Model (ONT) และ Service Plan การตั้ง Clinical Trigger อัตโนมัติ แต่งตั้ง Key Person ใน ICU และทำ Missed Donor Audit รายเดือนคือจุดคานงัดที่มีผลสูงสุด',
-      explainEN: 'With a 15% referral rate, donor identification is the primary bottleneck. Following the Spanish ONT model, instituting automated ICU/ER clinical triggers, designated donor champions, and monthly audits yields the highest sustainable improvement.'
-    },
-    {
-      id: 'Q22', set: 'post', moduleId: 2, bloomLevel: 'Apply',
-      competencyDomain: 'Ocular & Corneal Donation',
-      reference: 'Thai Red Cross Eye Bank / Corneal Preservation Nursing Care Protocol',
-      qTH: 'ผู้ป่วยชายอายุ 58 ปี เสียชีวิตด้วยภาวะกล้ามเนื้อหัวใจขาดเลือดเฉียบพลันในหอผู้ป่วย CCU ครอบครัวแสดงความจำนงบริจาคดวงตาและทีมศูนย์ดวงตาจะเดินทางมาจัดเก็บในอีก 3 ชั่วโมง การดูแลดวงตาก่อนจัดเก็บข้อใดถูกต้องที่สุด?',
-      qEN: 'A 58-year-old man dies of acute myocardial infarction in the CCU. His family consents to eye donation, and the Eye Bank recovery team will arrive in 3 hours. What is the most appropriate immediate pre-recovery ocular care?',
-      optionsTH: [
-        'เปิดเปลือกตาค้างไว้และส่องไฟอุ่นเพื่อประเมินรูม่านตาจนกว่าทีมจัดเก็บจะมาถึง',
-        'ประคบน้ำแข็งก้อนแข็งทับลูกตาโดยตรงเป็นเวลา 3 ชั่วโมงโดยไม่รองผ้า',
-        'ใช้น้ำยา Povidone-Iodine เข้มข้น 10% หยอดลงบนกระจกตาโดยตรงทันทีหลังเสียชีวิต',
-        'หยอดน้ำตาเทียมหรือน้ำเกลือปลอดเชื้อ ปิดเปลือกตาให้สนิท วางผ้าก๊อซชุ่ม NSS ปิดเบาๆ หนุนศีรษะสูงประมาณ 15–30 องศา และเก็บเจาะเลือดคัดกรองก่อนย้ายร่างเข้าห้องเย็น'
-      ],
-      optionsEN: [
-        'Keep the eyelids taped open under warm lighting to monitor pupillary size until recovery',
-        'Place bare ice cubes directly onto the globes for 3 hours without a barrier',
-        'Instill full-strength 10% povidone-iodine directly onto the corneal epithelium immediately',
-        'Instill sterile saline/lubricating drops, gently close eyelids with moist saline gauze, elevate the head 15–30°, collect required serology blood samples, and cool the body appropriately'
-      ],
-      answer: 3,
-      explainTH: 'การดูแลหลังเสียชีวิตเพื่อบริจาคดวงตาต้องป้องกัน Exposure Keratopathy และเปลือกตาบวม โดยหยอด NSS/น้ำตาเทียม ปิดเปลือกตาด้วยก๊อซชุ่ม NSS หนุนศีรษะสูง 15–30 องศา และเจาะเลือดตรวจ Serology ก่อนเข้าห้องเย็น',
-      explainEN: 'Proper ocular preservation prevents corneal desiccation and periorbital edema: instill sterile saline/lubricant, close eyelids under moist saline gauze, elevate the head 15–30°, draw serology blood, and refrigerate.'
-    },
-    {
-      id: 'Q23', set: 'post', moduleId: 3, bloomLevel: 'Evaluate',
-      competencyDomain: 'Medical Ethics & Law',
-      reference: 'Thai Red Cross Organ Donation Regulations / Clinical Bioethics',
-      qTH: 'ผู้ป่วยหญิงอายุ 34 ปี ได้รับการวินิจฉัยสมองตายสมบูรณ์ เธอมีบัตรผู้แสดงความจำนงบริจาคอวัยวะของสภากาชาดไทย แต่บิดามารดาซึ่งเป็นญาติสายตรงคัดค้านอย่างหนักด้วยความสะเทือนใจและไม่ยินยอมลงนาม ทีมแพทย์และพยาบาลควรปฏิบัติอย่างไรตามแนวทางประเทศไทย?',
-      qEN: 'A 34-year-old woman is certified brain dead and carries a Thai Red Cross donor card, but her grieving parents strongly object and refuse to sign consent. How should the clinical team proceed under Thai legal and ethical practice?',
-      optionsTH: [
-        'ดำเนินการผ่าตัดจัดเก็บอวัยวะทันทีโดยไม่ต้องให้ญาติลงนามเพราะมีบัตรแสดงความจำนงแล้ว',
-        'รับฟังความรู้สึกด้วยความเคารพ ให้ข้อมูลที่ชัดเจนเกี่ยวกับเจตนารมณ์ของผู้เสียชีวิตอย่างนุ่มนวล แต่หากญาติสายตรงยังคงยืนยันปฏิเสธ ต้องเคารพการตัดสินใจของครอบครัวและยุติกระบวนการบริจาคอวัยวะ',
-        'แจ้งเจ้าหน้าที่ตำรวจให้บังคับญาติลงนามยินยอมตามบัตรผู้บริจาค',
-        'จัดเก็บเฉพาะไตทั้งสองข้างโดยไม่แจ้งครอบครัวเพื่อทำตามความต้องการของผู้เสียชีวิต'
-      ],
-      optionsEN: [
-        'Proceed immediately to organ recovery without family signature based on the donor card alone',
-        'Listen empathetically and gently clarify the patient’s documented wishes; however, if the next of kin persistently refuses consent, respect the family’s decision and discontinue organ donation',
-        'Request law enforcement intervention to compel parental consent',
-        'Quietly recover only the kidneys without informing the family to honor the patient’s card'
-      ],
-      answer: 1,
-      explainTH: 'ภายใต้ระเบียบสภากาชาดไทย (Soft Opt-in) แม้ผู้เสียชีวิตมีบัตรแสดงความจำนง แต่ยังคงต้องได้รับความยินยอมเป็นลายลักษณ์อักษรจากญาติสายตรง หากญาติยืนยันปฏิเสธต้องเคารพการตัดสินใจและยุติกระบวนการทันที',
-      explainEN: 'Under Thailand’s opt-in framework, written next-of-kin consent remains mandatory even when a donor card exists; persistent family refusal must be respected unconditionally.'
-    },
-    {
-      id: 'Q24', set: 'post', moduleId: 4, bloomLevel: 'Analyze',
-      competencyDomain: 'Transplant Coordination & Biovigilance',
-      reference: 'OPTN/UNOS Hemodilution Policy / Thai Red Cross Serology Guidelines',
-      qTH: 'ผู้บริจาคอวัยวะสมองตายชายอายุ 26 ปี ประสบอุบัติเหตุจราจร ได้รับ Packed Red Cells 6 ยูนิต, FFP 4 ยูนิต และ Crystalloid 5,000 mL ในช่วง 12 ชั่วโมงที่ผ่านมา ก่อนส่งเลือดตรวจคัดกรอง HIV, HBV, HCV และ Syphilis พยาบาลผู้ประสานงานต้องดำเนินการอย่างไรเพื่อให้ผลตรวจน่าเชื่อถือ?',
-      qEN: 'A 26-year-old brain-dead trauma donor received 6 units of PRBCs, 4 units of FFP, and 5,000 mL of crystalloids over the past 12 hours. Before sending infectious serology (HIV, HBV, HCV, syphilis), what critical biovigilance action must the Donor Coordinator perform?',
-      optionsTH: [
-        'เจาะเลือดจากแขนข้างที่กำลังให้สารน้ำเพื่อให้ได้ปริมาณเลือดเพียงพอเร็วที่สุด',
-        'งดการตรวจคัดกรองเชื้อไวรัสทั้งหมดเพราะเลือดจากคลังเลือดผ่านการตรวจมาแล้ว',
-        'ตรวจสอบหาตัวอย่างเลือด Pre-transfusion (เลือดที่เก็บไว้ในคลังเลือดก่อนได้รับเลือด/สารน้ำปริมาณมาก) หรือคำนวณเกณฑ์ Hemodilution และแจ้งศูนย์รับบริจาคอวัยวะพร้อมตรวจ NAT ควบคู่',
-        'รออีก 14 วันใน ICU เพื่อให้สารน้ำถูกขับออกหมดก่อนจึงเจาะเลือดตรวจ'
-      ],
-      optionsEN: [
-        'Draw the serology specimen directly from the intravenous infusion line to expedite collection',
-        'Omit donor infectious screening because transfused blood bank units are already screened',
-        'Locate pre-transfusion admission blood samples from the blood bank, calculate plasma/blood hemodilution status, notify the allocation center, and ensure NAT testing is performed',
-        'Maintain the donor in the ICU for 14 days until infused fluids clear before testing'
-      ],
-      answer: 2,
-      explainTH: 'การรับเลือดและสารน้ำปริมาณมากทำให้เกิด Hemodilution (> 50% Plasma/Blood Volume) เสี่ยง False Negative จึงต้องค้นหา Pre-transfusion Sample จากคลังเลือดเป็นอันดับแรก คำนวณ Hemodilution และตรวจ NAT ควบคู่',
-      explainEN: 'Massive transfusion causes hemodilution risking false-negative serology; coordinators must retrieve pre-transfusion blood bank samples first, report hemodilution status, and ensure NAT testing.'
-    },
-    {
-      id: 'Q25', set: 'post', moduleId: 5, bloomLevel: 'Evaluate',
-      competencyDomain: 'Brain Death Coordination',
-      reference: 'World Brain Death Project (2020) / AAN 2023 Guidelines',
-      qTH: 'ผู้ป่วยหญิงอายุ 48 ปี เลือดออกใต้เยื่อหุ้มสมองชั้นกลาง (SAH) มี GCS 3 ไม่มีรีเฟล็กซ์ก้านสมองทุกข้อ แต่ระหว่างเริ่มทำ Apnea Test ได้ 4 นาที ความดันโลหิตตกลงเหลือ 72/44 mmHg และ SpO₂ ลดลงเหลือ 84% ทีมแพทย์ควรดำเนินการอย่างไร?',
-      qEN: 'A 48-year-old woman with subarachnoid hemorrhage has GCS 3 and absent brainstem reflexes. Four minutes into the apnea test, her blood pressure drops to 72/44 mmHg and SpO₂ falls to 84%. What is the correct immediate clinical action?',
-      optionsTH: [
-        'ดำเนิน Apnea Test ต่อไปอีก 6 นาทีเพื่อให้ PaCO₂ สูงพอแล้วค่อยต่อเครื่องช่วยหายใจกลับ',
-        'ถอดท่อช่วยหายใจออกเพื่อลดแรงต้านในทางเดินหายใจ',
-        'สรุปผลว่าสมองตายทันทีโดยไม่ต้องอาศัยผล ABG หรือการตรวจเสริมใดๆ',
-        'ยุติ Apnea Test ทันที รีบเจาะ ABG ณ ขณะนั้น (ถ้าทำได้โดยไม่ล่าช้า) แล้วต่อเครื่องช่วยหายใจกลับทันที พร้อมพิจารณาใช้วิธีตรวจเสริมยืนยัน (Ancillary Test) เช่น Cerebral Angiography หรือ Scintigraphy หาก ABG ยังไม่ถึงเกณฑ์'
-      ],
-      optionsEN: [
-        'Continue the apnea test for 6 more minutes to ensure PaCO₂ reaches threshold before reconnecting the ventilator',
-        'Extubate the patient to reduce airway resistance',
-        'Declare brain death immediately without ABG confirmation or ancillary testing',
-        'Abort the apnea test immediately, draw an ABG if feasible without delay, reconnect mechanical ventilation, and proceed to a validated ancillary test (e.g., 4-vessel cerebral angiography or radionuclide perfusion scan) if PaCO₂ criteria were not met'
-      ],
-      answer: 3,
-      explainTH: 'หากเกิด Hypotension (SBP < 90 mmHg) หรือ SpO₂ < 85% ระหว่าง Apnea Test ต้องยุติและต่อเครื่องช่วยหายใจกลับทันทีเพื่อความปลอดภัยของอวัยวะ หาก ABG ขณะยุติยังไม่ถึงเกณฑ์ PaCO₂ ≥ 60 mmHg ต้องใช้ Ancillary Test ยืนยันแทน',
-      explainEN: 'Hemodynamic instability or desaturation mandates immediate abortion of the apnea test and ventilator reconnection; if the aborted ABG fails to meet PaCO₂ criteria, a validated ancillary cerebral perfusion study is required.'
-    },
-    {
-      id: 'Q26', set: 'post', moduleId: 6, bloomLevel: 'Analyze',
-      competencyDomain: 'Kidney Transplant Care',
-      reference: 'KDIGO Transplant Guideline / Post-Transplant Clinical Management',
-      qTH: 'ผู้ป่วยหลังผ่าตัดปลูกถ่ายไตวันที่ 4 มีปัสสาวะลดลงเหลือ 20 mL/hr, Serum Creatinine เพิ่มขึ้นจาก 1.6 เป็น 2.5 mg/dL, ไข้ 38.2°C, กดเจ็บบริเวณไตปลูกถ่าย, ผล Ultrasound ไม่พบการอุดกั้นหรือลิ่มเลือด และ Tacrolimus Trough 7.5 ng/mL (ปกติ) ขั้นตอนการวินิจฉัยที่สำคัญที่สุดคือข้อใด?',
-      qEN: 'On postoperative day 4 after kidney transplantation, a recipient develops oliguria (20 mL/hr), serum creatinine rising from 1.6 to 2.5 mg/dL, fever (38.2°C), and graft tenderness. Doppler ultrasound excludes obstruction and vascular thrombosis; tacrolimus trough is therapeutic at 7.5 ng/mL. What is the definitive diagnostic next step?',
-      optionsTH: [
-        'ลดขนาดยากดภูมิคุ้มกันทุกชนิดลงครึ่งหนึ่งและรอดูอาการอีก 7 วัน',
-        'ประเมินภาวะ Acute Rejection (ร่วมกับแยกภาวะติดเชื้อ) โดยพิจารณาทำ Allograft Kidney Biopsy เพื่อยืนยันชนิด (TCMR vs ABMR) และตรวจ Donor-Specific Antibodies (DSA)',
-        'ให้ยา NSAIDs ขนาดสูงเพื่อลดไข้และลดอาการปวดตึงบริเวณไตปลูกถ่าย',
-        'หยุดยา Tacrolimus ถาวรทันทีโดยไม่ให้ยาอื่นทดแทน'
-      ],
-      optionsEN: [
-        'Halve all immunosuppressive doses and observe for 7 days',
-        'Evaluate for acute allograft rejection (while excluding infection) via ultrasound-guided allograft kidney biopsy (Banff classification: TCMR vs ABMR) and Donor-Specific Antibody (DSA) testing',
-        'Administer high-dose NSAIDs to relieve fever and graft tenderness',
-        'Permanently discontinue tacrolimus without alternative immunosuppression'
-      ],
-      answer: 1,
-      explainTH: 'เมื่อตัดสาเหตุทางศัลยกรรมและพิษยา CNI ออกแล้ว ต้องสงสัย Acute Rejection เป็นอันดับต้น การทำ Kidney Allograft Biopsy (Banff Criteria) ร่วมกับตรวจ DSA เป็น Gold Standard เพื่อแยก TCMR vs ABMR และห้ามให้ NSAIDs เด็ดขาด',
-      explainEN: 'After excluding technical/vascular issues and CNI toxicity, rising creatinine with fever and graft tenderness warrants allograft biopsy (Banff classification) plus DSA testing to distinguish TCMR from ABMR; NSAIDs are contraindicated.'
-    },
-    {
-      id: 'Q27', set: 'post', moduleId: 7, bloomLevel: 'Evaluate',
-      competencyDomain: 'Public Advocacy & Misconception Management',
-      reference: 'WHO / Thai Red Cross Public Communication & Cultural Competence',
-      qTH: 'ระหว่างการบรรยายให้ความรู้เรื่องการบริจาคอวัยวะแก่ประชาชน มีผู้ร่วมงานสอบถามด้วยความกังวลว่า "หากทำบัตรบริจาคอวัยวะไว้ เวลาประสบอุบัติเหตุเข้าห้องฉุกเฉิน แพทย์จะไม่ช่วยชีวิตเต็มที่เพื่อรอเอาอวัยวะจริงหรือไม่?" คำตอบทางวิชาการที่ถูกต้องและสร้างความเชื่อมั่นได้ดีที่สุดคือข้อใด?',
-      qEN: 'During a public organ donation seminar, an attendee asks: "If I carry a donor card and arrive at the ER after an accident, will doctors withhold full resuscitation to harvest my organs?" Which evidence-based response best addresses this misconception?',
-      optionsTH: [
-        'อธิบายว่าทีมแพทย์ฉุกเฉินและ ICU มีหน้าที่ช่วยชีวิตผู้ป่วยอย่างเต็มความสามารถสูงสุดและไม่ทราบข้อมูลบัตรบริจาค กระบวนการบริจาคจะเริ่มพิจารณาต่อเมื่อช่วยชีวิตสุดความสามารถแล้วจนเกิดภาวะสมองตาย ซึ่งวินิจฉัยโดยคณะแพทย์อิสระอย่างน้อย 3 ท่านที่ไม่เกี่ยวข้องกับทีมปลูกถ่าย',
-        'ตอบว่าแพทย์จะช่วยชีวิตเฉพาะผู้ที่มีประกันสุขภาพเอกชนเท่านั้น',
-        'แนะนำว่าไม่ควรพกบัตรแสดงความจำนงไว้กับตัวเพื่อหลีกเลี่ยงปัญหานี้',
-        'แจ้งว่าหากมีบัตรบริจาคจะได้รับสิทธิ์ลัดคิวตรวจรักษาในห้องฉุกเฉินก่อนผู้ป่วยรายอื่น'
-      ],
-      optionsEN: [
-        'Explain that ER/ICU teams focus solely on life-saving resuscitation independent of donor registry status; donation is only considered after exhaustive life-saving efforts fail and brain death is independently certified by ≥ 3 physicians unrelated to transplantation',
-        'State that full resuscitation depends on private insurance status',
-        'Advise the public not to carry donor cards to avoid potential bias',
-        'Promise priority triage in the emergency department for registered donor cardholders'
-      ],
-      answer: 0,
-      explainTH: 'การคลายความกังวลเรื่อง “แพทย์จะไม่ช่วยชีวิตเต็มที่” ต้องยืนยันระบบกำแพงจริยธรรม 2 ชั้น ได้แก่ (1) ทีมฉุกเฉิน/ICU ช่วยชีวิตเต็มที่โดยแยกจากระบบบริจาค (2) การวินิจฉัยสมองตายทำโดยคณะแพทย์อิสระ ≥ 3 ท่านที่ไม่เกี่ยวข้องกับทีมปลูกถ่าย',
-      explainEN: 'Effective reassurance highlights institutional firewalls: ER/ICU resuscitation teams act independently of donor status, and brain death requires certification by ≥ 3 physicians completely separate from transplant teams.'
-    },
-    {
-      id: 'Q28', set: 'post', moduleId: 8, bloomLevel: 'Analyze',
-      competencyDomain: 'Transplant Nursing Governance',
-      reference: 'ITNS / Clinical Nursing Handover & SBAR Standards',
-      qTH: 'พยาบาลผู้ประสานงานต้องรายงานข้อมูลผู้บริจาคอวัยวะสมองตายให้ศูนย์รับบริจาคอวัยวะสภากาชาดไทยทางโทรศัพท์อย่างกระชับและปลอดภัยตามหลัก SBAR และ PDPA ข้อมูลชุดใดเหมาะสมที่สุด?',
-      qEN: 'When a Donor Coordinator calls the national allocation center using structured SBAR handover under PDPA compliance, which information set is most clinically appropriate and compliant?',
-      optionsTH: [
-        'บอกชื่อ–นามสกุลจริง เลขบัตรประชาชน 13 หลัก และที่อยู่บ้านผู้ป่วยก่อนเป็นอันดับแรก',
-        'แจ้งเพียงว่ามีผู้ป่วยสมองตาย 1 รายและให้ทีมผ่าตัดเดินทางมาตรวจข้อมูลเองหน้างาน',
-        'ระบุรหัสอ้างอิงเคส/โรงพยาบาล, อายุ, เพศ, น้ำหนัก–ส่วนสูง, หมู่เลือด ABO, สาเหตุการเสียชีวิต, สถานะการตรวจสมองตายครั้งที่ 1–2, ผล Lab สำคัญ (Cr, LFT, Serology), สัญญาณชีพ/ยา Vasopressor และสถานะความยินยอมของญาติ',
-        'ส่งภาพถ่ายหน้าจอเวชระเบียนที่มีชื่อ–นามสกุลผู้ป่วยเข้ากลุ่มแชทสาธารณะ'
-      ],
-      optionsEN: [
-        'Lead with the patient’s full legal name, 13-digit national ID number, and home address',
-        'State only that one brain-dead patient is present and instruct the surgical team to review charts upon arrival',
-        'Report anonymized case ID/hospital, age, sex, height/weight, ABO blood group, cause of death, brain-death certification status (1st/2nd exam), key labs (Cr, LFTs, serology), hemodynamics/vasopressors, and family consent status',
-        'Post unredacted EMR screenshots containing full patient identifiers into a public messaging group'
-      ],
-      answer: 2,
-      explainTH: 'การรายงานแบบ SBAR ที่ได้มาตรฐานสากลต้องให้ข้อมูลครบสำหรับการจับคู่ขนาด–หมู่เลือดและการประเมินการทำงานของอวัยวะ โดยไม่เปิดเผย PII เกินความจำเป็นตามกฎหมาย PDPA',
-      explainEN: 'Standardized SBAR donor referral conveys essential matching and organ-viability metrics—ABO, anthropometrics, cause of death, certification timing, organ labs, vasopressors, and consent status—while enforcing PDPA privacy.'
-    },
-    {
-      id: 'Q29', set: 'post', moduleId: 9, bloomLevel: 'Evaluate',
-      competencyDomain: 'Potential Donor Evaluation',
-      reference: 'Council of Europe Guide to Quality & Safety of Organs / OPTN DTAC',
-      qTH: 'ผู้ป่วยสมองตายอายุ 52 ปี มีภาวะปอดอักเสบจากเครื่องช่วยหายใจ (VAP) ผลเพาะเชื้อเสมหะพบ Klebsiella pneumoniae (ไวต่อยาปฏิชีวนะ) และ Hemoculture เป็นลบ ได้รับยาปฏิชีวนะตรงเชื้อครบ 48 ชม. อุณหภูมิ 37.2°C และ WBC ลดลง ข้อใดคือการประเมินความเหมาะสมในการบริจาคอวัยวะที่ถูกต้อง?',
-      qEN: 'A 52-year-old brain-dead donor has ventilator-associated pneumonia with antibiotic-susceptible Klebsiella pneumoniae in sputum, negative blood cultures, 48 hours of targeted antibiotic therapy, temperature 37.2°C, and improving WBC count. What is the appropriate organ suitability assessment?',
-      optionsTH: [
-        'ตัดสิทธิ์การบริจาคอวัยวะทุกอวัยวะทันทีเนื่องจากมีการติดเชื้อแบคทีเรียในเสมหะ',
-        'ไม่ถือเป็นข้อห้ามเด็ดขาดสำหรับการบริจาคอวัยวะนอกปอด (เช่น ไต ตับ หัวใจ) สามารถประสานส่งข้อมูลผลเพาะเชื้อและยาปฏิชีวนะที่ได้รับให้ทีมปลูกถ่ายพิจารณาใช้อวัยวะและให้ยาปฏิชีวนะครอบคลุมในผู้รับได้',
-        'สามารถนำปอดไปปลูกถ่ายได้โดยไม่ต้องแจ้งผลเพาะเชื้อให้ทีมปลูกถ่ายทราบ',
-        'ต้องรอให้เพาะเชื้อเสมหะซ้ำเป็นลบอีก 14 วันก่อนจึงจะพิจารณาบริจาคอวัยวะได้'
-      ],
-      optionsEN: [
-        'Immediately rule out all solid organs due to bacterial colonization/infection in sputum',
-        'Localized susceptible bacterial pneumonia is not an absolute contraindication to non-pulmonary organs (e.g., kidneys, liver, heart); share culture/susceptibility data and antibiotic duration with transplant centers for targeted recipient prophylaxis',
-        'Proceed with lung transplantation without disclosing sputum culture results',
-        'Delay organ recovery for 14 days until repeat sputum cultures turn negative'
-      ],
-      answer: 1,
-      explainTH: 'ตามแนวทาง OPTN/DTAC และ Council of Europe การติดเชื้อแบคทีเรียเฉพาะที่ซึ่งไวต่อยา ไม่มี Bacteremia และได้รับยาตรงเชื้อครบ 24–48 ชม. ไม่เป็นข้อห้ามสำหรับอวัยวะนอกปอด (ไต ตับ หัวใจ) โดยต้องสื่อสารผลเพาะเชื้ออย่างโปร่งใส',
-      explainEN: 'Per OPTN/DTAC guidelines, localized non-MDR bacterial pneumonia with negative blood cultures and ≥ 24–48 hours of targeted therapy does not preclude non-pulmonary organs when full microbiology data are shared.'
-    },
-    {
-      id: 'Q30', set: 'post', moduleId: 10, bloomLevel: 'Analyze',
-      competencyDomain: 'Organ Packaging & Cold Chain',
-      reference: 'OPTN/UNOS Policy 16 / Cold Chain & Ischaemia Management',
-      qTH: 'ขณะขนส่งไตบริจาคทางรถยนต์จากโรงพยาบาลต่างจังหวัดมายังโรงพยาบาลราชวิถี (ใช้เวลา 4 ชั่วโมง) เจ้าหน้าที่ตรวจพบว่าน้ำแข็งในกระติกเริ่มละลายเกือบหมดและอุณหภูมิภายในสูงขึ้นเป็น 11°C การแก้ไขหน้างานที่ถูกต้องที่สุดคือข้อใด?',
-      qEN: 'During a 4-hour ground transport of a recovered donor kidney to Rajavithi Hospital, the transport monitor shows melting ice with internal container temperature rising to 11°C. What is the most appropriate immediate corrective action?',
-      optionsTH: [
-        'รีบเติมน้ำแข็งแห้ง (Dry Ice) ลงในกระติกทันทีเพื่อดึงอุณหภูมิลงต่ำกว่า 0°C',
-        'เปิดถุงปลอดเชื้อชั้นในสุดออกแล้วเทน้ำแข็งก้อนใส่ลงไปในน้ำยา UW โดยตรง',
-        'ปล่อยให้อุณหภูมิอยู่ที่ 11°C ต่อไปโดยไม่ต้องแก้ไขเพราะไตทนขาดเลือดได้นานถึง 36 ชั่วโมง',
-        'เติมน้ำแข็งบดสะอาด (Crushed Ice) ลงในช่องบรรจุภายนอกถุงปลอดเชื้อทั้ง 3 ชั้นโดยห้ามเปิดถุงปลอดเชื้อ ควบคุมอุณหภูมิกลับสู่ 2–4°C และบันทึกเหตุการณ์แจ้งทีมปลูกถ่ายปลายทางทันที'
-      ],
-      optionsEN: [
-        'Add dry ice immediately to force the container temperature below 0°C',
-        'Open the innermost sterile bag and pour solid ice directly into the UW preservation fluid',
-        'Leave the temperature at 11°C uncorrected because kidneys tolerate up to 36 hours of ischemia',
-        'Replenish clean crushed wet ice in the outer cooler compartment without breaching the triple sterile barrier, restore 2–4°C, and document/notify the receiving transplant team immediately'
-      ],
-      answer: 3,
-      explainTH: 'อุณหภูมิ > 4–8°C เร่งการเผาผลาญของเซลล์ไตและเพิ่มความเสี่ยง Delayed Graft Function (DGF) ต้องเติมน้ำแข็งบดเปียกสะอาดเฉพาะด้านนอกถุงปลอดเชื้อทั้ง 3 ชั้น (ห้ามเปิดถุงและห้ามใช้น้ำแข็งแห้ง) พร้อมบันทึกแจ้งทีมปลายทาง',
-      explainEN: 'Temperatures above 4–8°C accelerate ATP depletion and DGF risk; replenish clean wet crushed ice outside the intact triple sterile barrier (never opening sterile bags or using dry ice) to restore 2–4°C and report the excursion.'
-    },
-    {
-      id: 'Q31', set: 'post', moduleId: 11, bloomLevel: 'Evaluate',
-      competencyDomain: 'Family Approach & SPIKES',
-      reference: 'SPIKES Protocol / Bereavement & Brain Death Communication Standards',
-      qTH: 'หลังแพทย์แจ้งข่าวภาวะสมองตายแก่ภรรยาผู้ป่วย ภรรยาร้องไห้และพูดว่า "แต่หน้าอกพี่ยังขยับหายใจอยู่ ตัวพี่ยังอุ่น และจอมอนิเตอร์หัวใจยังเต้นอยู่เลย พี่เขายังไม่ตายใช่ไหมคะ?" การตอบสนองของแพทย์/พยาบาลในขั้น Empathize & Clarify ข้อใดเหมาะสมที่สุด?',
-      qEN: 'After brain death is disclosed, the patient’s wife cries and says: "His chest is still rising, his skin is warm, and the heart monitor is beating—he isn’t really dead, is he?" Which response best exemplifies clinical empathy and clarity?',
-      optionsTH: [
-        '"เข้าใจเลยค่ะว่าภาพที่เห็นทำให้ทำใจเชื่อได้ยากมาก ขอให้เวลาคุณสักครู่นะคะ... สาเหตุที่หน้าอกยังขยับและหัวใจยังเต้นอยู่เป็นเพราะเครื่องช่วยหายใจและยากระตุ้นกำลังทำงานแทน แต่สมองซึ่งเป็นศูนย์ควบคุมชีวิตหยุดทำงานถาวรแล้วและไม่สามารถฟื้นคืนได้อีกค่ะ"',
-        '"คุณต้องยอมรับความจริงนะครับ ใบตรวจสมองตายลงนามแล้ว ตอนนี้เราต้องรีบคุยเรื่องบริจาคอวัยวะก่อนที่หัวใจจะหยุดเต้น"',
-        '"ใช่ครับ เขามีโอกาสฟื้นน้อยมาก แต่ถ้าบริจาคอวัยวะเขาจะได้บุญใหญ่และไปเกิดใหม่ที่ดีกว่า"',
-        '"อาการนี้เรียกว่า Hemodynamic Autonomy จาก Intrinsic Pacemaker ของ SA Node ภายใต้ Positive Pressure Ventilation ครับ"'
-      ],
-      optionsEN: [
-        '"I can see how heartbreaking and confusing it is to see his chest moving and feel his warmth. Take a moment... The ventilator is pushing air into his lungs and medications are keeping his heart beating temporarily, but his brain has permanently stopped functioning and cannot recover."',
-        '"You need to accept reality; the brain-death certificate is signed, and we must urgently discuss organ donation before his heart stops."',
-        '"His chance of waking up is very slim, so donating his organs will bring great spiritual merit."',
-        '"What you are observing is intrinsic SA-node automaticity sustained by positive-pressure mechanical ventilation."'
-      ],
-      answer: 0,
-      explainTH: 'การสื่อสารตามหลัก SPIKES ต้องเริ่มจากรับรองอารมณ์ ใช้ความเงียบเยียวยา และอธิบายกลไกเครื่องช่วยหายใจกับสมองตายด้วยภาษาคนทั่วไปที่ชัดเจน ไม่ให้ความหวังลวง ไม่ใช้ศัพท์แพทย์ และไม่เร่งรัดเข้าเรื่องบริจาค',
-      explainEN: 'Best-practice SPIKES communication validates emotional dissonance, allows silence, and clarifies in plain language that ventilator/medications sustain temporary movement while brain death is permanent—avoiding false hope or jargon.'
-    },
-    {
-      id: 'Q32', set: 'post', moduleId: 12, bloomLevel: 'Evaluate',
-      competencyDomain: 'ICU Donor Management (DMGs)',
-      reference: 'SCCM/UNOS Donor Management Guidelines / Endocrine Resuscitation',
-      qTH: 'ผู้บริจาคอวัยวะสมองตายอายุ 31 ปี อยู่ใน ICU มีปัสสาวะออกมาก 750 mL/hr ต่อเนื่อง 2 ชั่วโมง, Urine Specific Gravity 1.002, Serum Na⁺ เพิ่มขึ้นจาก 142 เป็น 158 mEq/L และ MAP ลดเหลือ 58 mmHg การรักษาที่ตรงกลไกพยาธิสรีรวิทยามากที่สุดคือข้อใด?',
-      qEN: 'A 31-year-old brain-dead donor in the ICU develops polyuria of 750 mL/hr for 2 consecutive hours, urine specific gravity 1.002, serum Na⁺ rising from 142 to 158 mEq/L, and MAP dropping to 58 mmHg. Which intervention directly targets the underlying pathophysiology?',
-      optionsTH: [
-        'ให้ Furosemide 40 mg IV เพื่อขับโซเดียมส่วนเกินออกทางปัสสาวะ',
-        'จำกัดสารน้ำทุกชนิดและให้ 3% Hypertonic Saline เพื่อเพิ่มความดันโลหิต',
-        'ให้ Desmopressin (DDAVP) 1–4 mcg IV หรือเริ่ม Vasopressin infusion (0.01–0.04 U/min) ร่วมกับทดแทนสารน้ำชนิด Hypotonic (เช่น 0.45% NSS หรือ 5% D/W) ตามปริมาณปัสสาวะและติดตาม Na⁺ ทุก 2–4 ชั่วโมง',
-        'เริ่มให้สารละลาย Mannitol เพื่อลดความดันในกะโหลกศีรษะ'
-      ],
-      optionsEN: [
-        'Administer furosemide 40 mg IV to enhance urinary sodium excretion',
-        'Restrict all fluids and infuse 3% hypertonic saline to raise blood pressure',
-        'Administer IV desmopressin (DDAVP 1–4 mcg) or initiate low-dose vasopressin infusion (0.01–0.04 U/min), replace free-water losses with hypotonic fluid (e.g., 0.45% NaCl or D5W), and recheck serum Na⁺ every 2–4 hours',
-        'Initiate intravenous mannitol to reduce intracranial pressure'
-      ],
-      answer: 2,
-      explainTH: 'ผู้บริจาคสมองตายเกิดภาวะ Central Diabetes Insipidus (ขาด ADH) ทำให้ปัสสาวะเจือจางมาก (Urine Sp.Gr. < 1.005), Hypernatremia และ Hypovolemia ต้องให้ Vasopressin (ช่วยทั้งคุม DI และเพิ่ม MAP) หรือ DDAVP ร่วมกับทดแทน Free Water เพื่อดึง Na⁺ < 150 mEq/L',
-      explainEN: 'Posterior pituitary necrosis causes Central Diabetes Insipidus (polyuria, Sp.Gr. < 1.005, hypernatremia, hypotension). Targeted therapy uses low-dose vasopressin or DDAVP plus hypotonic free-water replacement to lower Na⁺ < 150 mEq/L.'
-    },
-    {
-      id: 'Q33', set: 'post', moduleId: 13, bloomLevel: 'Analyze',
-      competencyDomain: 'Brain Death Pitfalls & Confounders',
-      reference: 'AAN 2023 Brain Death Guidelines / World Brain Death Project',
-      qTH: 'ขณะพลิกตะแคงตัวผู้ป่วยสมองตายที่ได้รับการยืนยันครบเกณฑ์แล้ว ทีมพยาบาลและญาติสังเกตเห็นแขนทั้งสองข้างของผู้ป่วยยกงอขึ้นมาแนบอกชั่วขณะแล้วตกลงข้างลำตัว (Lazarus Sign) ข้อใดคือการตีความทางคลินิกและการสื่อสารที่ถูกต้องที่สุด?',
-      qEN: 'While repositioning a certified brain-dead patient, nurses and family members witness both arms briefly flexing across the chest before dropping back to the sides (Lazarus sign). What is the most accurate clinical interpretation and response?',
-      optionsTH: [
-        'ยกเลิกการวินิจฉัยสมองตายทันทีเพราะการขยับแขนแสดงว่าสมองส่วนหน้าฟื้นตัวแล้ว',
-        'เป็นรีเฟล็กซ์ระดับไขสันหลัง (Spinal-Mediated Reflex) ที่เกิดขึ้นได้ในผู้ป่วยสมองตาย ไม่ได้ขัดแย้งกับการวินิจฉัยสมองตาย และควรอธิบายให้ญาติและทีมงานเข้าใจด้วยความอ่อนโยนเพื่อไม่ให้เกิดความสับสน',
-        'รีบให้ยาต้านชัก Phenytoin ขนาดสูงเพราะเป็นอาการชักจากเปลือกสมอง',
-        'สั่งตรวจ CT สมองซ้ำและเลื่อนการบริจาคอวัยวะออกไป 72 ชั่วโมง'
-      ],
-      optionsEN: [
-        'Immediately revoke the brain-death diagnosis because arm elevation indicates cortical recovery',
-        'Recognize it as a spinal-cord-mediated reflex compatible with brain death (not cortical or brainstem activity), and compassionately explain this phenomenon to family and staff to prevent distress',
-        'Administer loading-dose intravenous phenytoin for cortical seizure activity',
-        'Order repeat head CT and postpone organ recovery for 72 hours'
-      ],
-      answer: 1,
-      explainTH: 'Lazarus Sign เป็น Spinal Automatism ที่เกิดจากเซลล์ประสาทในไขสันหลัง ไม่ใช่สมองหรือก้านสมอง จึงยังคงยืนยันภาวะสมองตายได้ แต่จำเป็นอย่างยิ่งที่ทีมต้องสื่อสารอธิบายให้ญาติเข้าใจอย่างอ่อนโยน',
-      explainEN: 'The Lazarus sign originates purely from cervical/thoracic spinal interneurons rather than brainstem or cortical pathways; it is fully compatible with brain death, requiring clear, empathetic explanation to family.'
-    },
-    {
-      id: 'Q34', set: 'post', moduleId: 14, bloomLevel: 'Analyze',
-      competencyDomain: 'Transplant Immunology & Allocation',
-      reference: 'ASHI / OPTN Histocompatibility & Virtual Crossmatch Standards',
-      qTH: 'ผู้ป่วยรอรับการปลูกถ่ายไตหญิงอายุ 42 ปี เคยตั้งครรภ์ 3 ครั้งและเคยได้รับเลือดหลายครั้ง มีค่า cPRA (Calculated Panel Reactive Antibody) 94% เมื่อพบผู้บริจาคที่หมู่เลือดเข้ากันได้ การประเมินความเสี่ยงทางภูมิคุ้มกันก่อนผ่าตัดข้อใดแม่นยำที่สุด?',
-      qEN: 'A 42-year-old female kidney transplant candidate with 3 prior pregnancies and multiple transfusions has a cPRA of 94%. When an ABO-compatible deceased donor becomes available, which pre-transplant immunological evaluation provides the highest precision?',
-      optionsTH: [
-        'ดูเฉพาะความเข้ากันได้ของหมู่เลือด ABO ก็เพียงพอในผู้ป่วยที่มี cPRA สูง',
-        'ใช้เฉพาะการตรวจ ABO Typing ซ้ำ 2 ครั้งโดยไม่ต้องตรวจ Crossmatch',
-        'ตัดสิทธิ์ผู้ป่วยออกจากบัญชีรอรับไตถาวรเพราะ cPRA > 80% ไม่สามารถปลูกถ่ายไตได้',
-        'ทำ Virtual Crossmatch เทียบกับประวัติ Single-Antigen Bead (Luminex) Anti-HLA Antibodies ร่วมกับทำ Flow Cytometry Crossmatch (FCXM) เพื่อตรวจจับ Donor-Specific Antibodies (DSA) ความไวสูงและวางแผน Induction Therapy'
-      ],
-      optionsEN: [
-        'Confirming ABO blood group compatibility alone is sufficient for high-cPRA candidates',
-        'Repeat ABO typing twice without crossmatch evaluation',
-        'Permanently remove the patient from the waiting list because cPRA > 80% precludes transplantation',
-        'Perform a Virtual Crossmatch using Single-Antigen Bead (Luminex) anti-HLA profiles combined with a high-sensitivity Flow Cytometry Crossmatch (FCXM) to identify DSAs and guide induction immunosuppression'
-      ],
-      answer: 3,
-      explainTH: 'ผู้ป่วย Highly Sensitized (cPRA 94%) เสี่ยงสูงต่อ ABMR การใช้ Luminex Single-Antigen Bead (Virtual Crossmatch) ร่วมกับ Flow Cytometry Crossmatch (FCXM) ช่วยคัดกรอง DSA ความไวสูงและเลือกยา Induction อย่างปลอดภัย',
-      explainEN: 'Highly sensitized recipients (cPRA 94%) face high ABMR risk; combining Luminex Single-Antigen Bead virtual crossmatch with high-sensitivity FCXM accurately detects DSAs and guides potent induction.'
-    },
-    {
-      id: 'Q35', set: 'post', moduleId: 15, bloomLevel: 'Apply',
-      competencyDomain: 'Multi-Organ Recovery & Dignity',
-      reference: 'ASTS Multi-Organ Procurement Protocol / Rajavithi COE Standards',
-      qTH: 'ในห้องผ่าตัดจัดเก็บอวัยวะหลายระบบ (Multi-Organ Recovery: หัวใจ ปอด ตับ ไต) ลำดับการผ่าตัดนำอวัยวะออกหลัง Aortic Cross-Clamp และ Cold Perfusion รวมถึงการดูแลร่างผู้บริจาคหลังเสร็จสิ้นที่ถูกต้องคือข้อใด?',
-      qEN: 'During a multi-organ recovery (heart, lungs, liver, kidneys), what is the standard sequence of organ explantation after aortic cross-clamping/cold perfusion, and what post-recovery care of the donor body is mandatory?',
-      optionsTH: [
-        'นำไตออกก่อนแล้วตามด้วยหัวใจและปอดเป็นลำดับสุดท้าย และปิดแผลด้วยผ้าก๊อซปิดทับไว้เฉยๆ',
-        'นำตับออกก่อนหัวใจเสมอเพื่อให้มองเห็นหลอดเลือดดำใหญ่ชัดเจนขึ้น',
-        'นำหัวใจและปอดออกก่อน (ไวต่อภาวะขาดเลือดมากที่สุด) ตามด้วยตับ ตับอ่อน และไตเป็นลำดับท้าย จากนั้นเย็บปิดแผลผ่าตัดอย่างประณีต ทำความสะอาดร่าง แต่งกายและจัดเตรียมร่างด้วยความเคารพสูงสุดเพื่อส่งคืนครอบครัว',
-        'ทิ้งท่อช่วยหายใจและสายสวนทุกเส้นไว้ในร่างเพื่อให้ห้องเก็บศพเป็นผู้ถอดออกเอง'
-      ],
-      optionsEN: [
-        'Recover kidneys first followed by heart and lungs last, leaving the incision loosely packed with gauze',
-        'Always explant the liver prior to the heart to improve vena cava visualization',
-        'Recover thoracic organs first (heart/lungs—shortest ischemia tolerance), followed by liver, pancreas, and kidneys last; then meticulously suture incisions, cleanse, and prepare the donor’s body with utmost dignity for return to the family',
-        'Leave endotracheal tubes and vascular lines in situ for mortuary personnel to remove'
-      ],
-      answer: 2,
-      explainTH: 'ลำดับการนำอวัยวะออกยึดตามความทนทานต่อภาวะขาดเลือด (Heart/Lungs → Liver/Pancreas → Kidneys) และหลังจัดเก็บเสร็จต้องเย็บปิดแผลอย่างประณีต ถอดสายอุปกรณ์ และทำความสะอาดร่างด้วยความเคารพศักดิ์ศรีความเป็นมนุษย์สูงสุด',
-      explainEN: 'Explantation follows ischemic vulnerability (thoracic organs first, then liver/pancreas, kidneys last), followed by meticulous layered closure, cleansing, and dignified preparation for return to the family.'
-    },
-    {
-      id: 'Q36', set: 'post', moduleId: 16, bloomLevel: 'Analyze',
-      competencyDomain: 'Thoracic Organ Optimization',
-      reference: 'ISHLT Lung Donor Optimization / Mascia et al. JAMA Lung-Protective Trial',
-      qTH: 'ผู้บริจาคอวัยวะสมองตายอายุ 29 ปี ไม่มีประวัติสูบบุหรี่ CXR ปกติ แต่ค่า PaO₂/FiO₂ อยู่ที่ 240 mmHg ที่ PEEP 5 cmH₂O (กำลังตั้ง Tidal Volume 10 mL/kg) มาตรการดูแลปอดใน ICU ข้อใดช่วยฟื้นฟูค่า PaO₂/FiO₂ ให้ผ่านเกณฑ์บริจาคปอด (≥ 300 mmHg) ได้ดีที่สุดตามหลักฐานเชิงประจักษ์?',
-      qEN: 'A 29-year-old non-smoking brain-dead donor has a clear chest radiograph but a PaO₂/FiO₂ ratio of 240 mmHg on PEEP 5 cmH₂O and Vt 10 mL/kg. Which evidence-based ICU lung-optimization bundle most effectively improves PaO₂/FiO₂ toward lung donation suitability (≥ 300 mmHg)?',
-      optionsTH: [
-        'ปรับสู่ Lung-Protective Ventilation (Vt 6–8 mL/kg IBW, PEEP 8–10 cmH₂O), ทำ Recruitment Maneuver อย่างปลอดภัย, ดูดเสมหะด้วยระบบปิด/ส่องกล้องหลอดลม (Bronchoscopy), พลิกตัวจัดท่า และควบคุมสมดุลสารน้ำไม่ให้ปอดบวมน้ำ (Conservative Fluid Strategy)',
-        'เพิ่ม Tidal Volume เป็น 12–14 mL/kg และให้สารน้ำ Crystalloid เพิ่มอีก 4,000 mL',
-        'ปิด PEEP เหลือ 0 cmH₂O และลด FiO₂ เหลือ 0.21 ทันที',
-        'ตัดสิทธิ์การบริจาคปอดทันทีโดยไม่ต้องลองปรับเครื่องช่วยหายใจหรือทำ Recruitment'
-      ],
-      optionsEN: [
-        'Switch to lung-protective ventilation (Vt 6–8 mL/kg IBW, PEEP 8–10 cmH₂O), perform controlled recruitment maneuvers, use closed-circuit suction/bronchoscopy for secretion clearance, reposition, and maintain a conservative fluid balance',
-        'Increase tidal volume to 12–14 mL/kg and infuse 4,000 mL of crystalloids',
-        'Reduce PEEP to 0 cmH₂O and drop FiO₂ to 0.21 immediately',
-        'Immediately discard lung donation eligibility without attempting ventilator optimization'
-      ],
-      answer: 0,
-      explainTH: 'งานวิจัย RCT (Mascia et al., JAMA) พิสูจน์ว่าการใช้ Lung-Protective Strategy (Vt 6–8 mL/kg IBW, PEEP 8–10 cmH₂O, Recruitment Maneuver, Bronchoscopy และ Conservative Fluid) ช่วยแก้ Atelectasis และเพิ่มจำนวนปอดที่ใช้ปลูกถ่ายได้เกือบเท่าตัว',
-      explainEN: 'The landmark JAMA RCT (Mascia et al.) proved that lung-protective ventilation (Vt 6–8 mL/kg IBW, PEEP 8–10 cmH₂O, gentle recruitment, bronchoscopy clearance, and conservative fluid management) reverses atelectasis and nearly doubles eligible lungs.'
-    },
-    {
-      id: 'Q37', set: 'post', moduleId: 17, bloomLevel: 'Analyze',
-      competencyDomain: 'Hepatic & Pancreatic Donation',
-      reference: 'ILTS / AASLD Extended Criteria Liver Donor Assessment',
-      qTH: 'ผู้บริจาคสมองตายอายุ 44 ปี หลังได้รับการกู้ชีพ (CPR) นาน 10 นาทีก่อนเข้า ICU มีค่า AST 820 U/L และ ALT 760 U/L ในวันแรก แต่หลังปรับการไหลเวียนเลือด 24 ชั่วโมงต่อมา AST ลดลงเหลือ 290 U/L, ALT 340 U/L, Total Bilirubin 1.1 mg/dL และ INR 1.15 การประเมินความเหมาะสมของตับข้อใดถูกต้องที่สุด?',
-      qEN: 'A 44-year-old brain-dead donor who underwent 10 minutes of CPR before ICU admission initially had AST 820 U/L and ALT 760 U/L. After 24 hours of hemodynamic stabilization, AST falls to 290 U/L, ALT to 340 U/L, total bilirubin is 1.1 mg/dL, and INR is 1.15. What is the correct hepatic suitability interpretation?',
-      optionsTH: [
-        'ตับไม่สามารถใช้ปลูกถ่ายได้เด็ดขาดเพราะค่า AST เคยสูงเกิน 500 U/L',
-        'แนวโน้มเอนไซม์ตับที่ลดลงอย่างชัดเจน (Downward Trend) ร่วมกับ Bilirubin และ INR ปกติ บ่งชี้ว่าเป็นการบาดเจ็บชั่วคราวจาก Ischemic Hepatitis ที่กำลังฟื้นตัว ตับยังคงมีศักยภาพในการปลูกถ่ายสูงและควรส่งข้อมูลให้ทีมศัลยแพทย์ตับประเมินต่อ',
-        'ต้องรอให้ค่า AST และ ALT ลดลงต่ำกว่า 40 U/L ก่อนจึงจะยอมรับตับได้',
-        'ค่า INR 1.15 บ่งชี้ว่าตับวายเฉียบพลันระยะสุดท้าย'
-      ],
-      optionsEN: [
-        'The liver is strictly unusable because AST previously exceeded 500 U/L',
-        'A clear downward trend in transaminases with normal total bilirubin and INR indicates resolving ischemic hepatitis; the liver remains potentially transplantable and warrants full surgical evaluation',
-        'Liver acceptance must wait until AST and ALT fall below 40 U/L',
-        'An INR of 1.15 indicates irreversible fulminant hepatic failure'
-      ],
-      answer: 1,
-      explainTH: 'ภาวะ Transaminitis ชั่วคราวหลัง CPR ที่มีแนวโน้มลดลงชัดเจนภายใน 24–48 ชั่วโมง ร่วมกับ Synthetic Function (INR, Bilirubin) ปกติ ไม่ใช่ข้อห้ามในการปลูกถ่ายตับ ควรส่งต่อให้ทีมศัลยแพทย์ตับประเมินร่วมกับภาพและลักษณะเนื้อตับจริง',
-      explainEN: 'Transient post-CPR ischemic hepatitis showing a clear downward trend with preserved synthetic function (normal INR and bilirubin) is not a contraindication to liver transplantation.'
-    },
-    {
-      id: 'Q38', set: 'post', moduleId: 18, bloomLevel: 'Evaluate',
-      competencyDomain: 'Post-Transplant Complications & ID',
-      reference: 'AST Infectious Diseases Community of Practice / KDIGO',
-      qTH: 'ผู้ป่วยหลังปลูกถ่ายไตเดือนที่ 4 (Donor CMV IgG+ / Recipient CMV IgG−) เพิ่งหยุดยา Valganciclovir ป้องกันเมื่อ 3 สัปดาห์ก่อน มาตรวจด้วยอาการไข้ อ่อนเพลีย ท้องเสีย, WBC 2,400/µL, เกล็ดเลือด 110,000/µL และ AST/ALT สูงขึ้นเล็กน้อย การวินิจฉัยที่ต้องนึกถึงอันดับแรกและการจัดการที่ถูกต้องคือข้อใด?',
-      qEN: 'Four months post-kidney transplant, a high-risk CMV (D+/R−) recipient who completed valganciclovir prophylaxis 3 weeks ago presents with fever, fatigue, diarrhea, leukopenia (WBC 2,400/µL), thrombocytopenia (110,000/µL), and mild transaminitis. What is the primary suspected diagnosis and initial management?',
-      optionsTH: [
-        'ภาวะ Late-Onset CMV Disease — ส่งตรวจ Quantitative CMV DNA PCR ในเลือดทันที เริ่มยาต้านไวรัส (IV Ganciclovir หรือ Oral Valganciclovir ตามความรุนแรง) และพิจารณาลดขนาดยา Antimetabolite (MMF) ชั่วคราว',
-        'ภาวะ Hyperacute Rejection — ให้ Methylprednisolone 1,000 mg IV ทันทีโดยไม่ต้องตรวจหาเชื้อไวรัส',
-        'ภาวะอาหารเป็นพิษทั่วไป — ให้ยาแก้ท้องเสียและนัดตรวจซ้ำอีก 2 เดือน',
-        'พิษจากยา Paracetamol — หยุดยากดภูมิคุ้มกันทุกตัวถาวร'
-      ],
-      optionsEN: [
-        'Late-onset CMV disease — obtain quantitative blood CMV DNA PCR immediately, initiate antiviral therapy (IV ganciclovir or oral valganciclovir based on severity), and consider temporary reduction of antimetabolite (MMF)',
-        'Hyperacute rejection — administer IV methylprednisolone 1,000 mg immediately without viral testing',
-        'Benign food poisoning — prescribe loperamide and schedule routine follow-up in 2 months',
-        'Acetaminophen hepatotoxicity — permanently discontinue all immunosuppressive agents'
-      ],
-      answer: 0,
-      explainTH: 'ผู้รับกลุ่มเสี่ยงสูง CMV D+/R− มักเกิด Late-Onset CMV Disease หลังหยุดยา Prophylaxis ภายใน 1–3 เดือน อาการจำเพาะคือไข้ ท้องเสีย Leukopenia Thrombocytopenia และ Transaminitis ต้องตรวจ Quantitative CMV PCR และเริ่ม Ganciclovir/Valganciclovir ร่วมกับปรับลด MMF ชั่วคราว',
-      explainEN: 'High-risk CMV D+/R− recipients commonly develop late-onset CMV disease 1–3 months post-prophylaxis (fever, diarrhea, leukopenia, thrombocytopenia, transaminitis); obtain quantitative CMV PCR, start ganciclovir/valganciclovir, and reduce MMF.'
-    },
-    {
-      id: 'Q39', set: 'post', moduleId: 19, bloomLevel: 'Analyze',
-      competencyDomain: 'Tissue & Eye Banking',
-      reference: 'EBAA Medical Standards / Thai Red Cross Eye Bank QA',
-      qTH: 'ข้อใดอธิบายความแตกต่างทางคลินิกและข้อได้เปรียบของการประสานงาน "บริจาคดวงตา/เนื้อเยื่อ" เมื่อเทียบกับ "บริจาคอวัยวะแข็ง (Solid Organs)" ได้ถูกต้องที่สุด?',
-      qEN: 'Which statement accurately differentiates the clinical eligibility and coordination logistics of "corneal/tissue donation" compared with "solid organ donation"?',
-      optionsTH: [
-        'ผู้เสียชีวิตต้องอยู่ในภาวะสมองตายและใช้เครื่องช่วยหายใจเท่านั้นจึงจะสามารถบริจาคดวงตาได้',
-        'ผู้บริจาคอายุเกิน 60 ปีไม่สามารถบริจาคกระจกตาได้ทุกกรณี',
-        'การบริจาคกระจกตาต้องตรวจ CDC Crossmatch และให้ยากดภูมิคุ้มกันทางหลอดเลือดดำตลอดชีวิตเช่นเดียวกับการปลูกถ่ายหัวใจ',
-        'ผู้เสียชีวิตจากภาวะหัวใจหยุดเต้น (Cardiac Death) ในหอผู้ป่วยทั่วไปหรือ ER ที่ไม่มีข้อห้ามทางโลหิตวิทยา/เชื้อโรคสามารถบริจาคกระจกตาได้ภายใน 6–8 ชั่วโมง โดยไม่ต้องใช้ระบบจับคู่ HLA และหมู่เลือด ABO'
-      ],
-      optionsEN: [
-        'Corneal donation is strictly restricted to mechanically ventilated brain-dead patients',
-        'Donors over 60 years of age are universally ineligible for corneal donation',
-        'Corneal transplantation requires pre-operative CDC crossmatching and lifelong intravenous immunosuppression identical to heart transplantation',
-        'Patients dying of circulatory/cardiac arrest in general wards or the ER without systemic infectious/hematologic contraindications can donate corneas within 6–8 hours, without requiring ABO or HLA matching'
-      ],
-      answer: 3,
-      explainTH: 'กระจกตาไร้หลอดเลือดและมีภาวะ Immune Privilege จึงจัดเก็บได้จากผู้เสียชีวิตหัวใจหยุดเต้นในทุกหอผู้ป่วยภายใน 6–8 ชม. โดยไม่ต้องจับคู่ ABO/HLA ทำให้โรงพยาบาลทุกระดับมีส่วนร่วมคืนแสงสว่างได้กว้างขวาง',
-      explainEN: 'Being avascular and immunologically privileged, corneas can be recovered after circulatory death across general wards/ER within 6–8 hours without ABO or HLA matching.'
-    },
-    {
-      id: 'Q40', set: 'post', moduleId: 20, bloomLevel: 'Evaluate',
-      competencyDomain: 'Quality Audit, Ethics & PDPA',
-      reference: 'Thailand PDPA B.E. 2562 / ICH-GCP & R2R Governance',
-      qTH: 'ทีมพยาบาลศูนย์รับบริจาคอวัยวะต้องการนำข้อมูลผลการฝึกทักษะสื่อสาร (AI Skill Lab) และสถิติอัตราการยินยอมของโรงพยาบาล 13 เขตสุขภาพไปวิเคราะห์งานวิจัย R2R และแสดงบน Executive Dashboard แนวทางจัดการข้อมูลข้อใดสอดคล้องกับมาตรฐานจริยธรรมการวิจัยและ PDPA 100%?',
-      qEN: 'A transplant nursing team plans to analyze AI Skill Lab simulation scores and regional organ consent rates across 13 health regions for an R2R study and an Executive Dashboard. Which data governance practice achieves 100% compliance with research ethics and PDPA?',
-      optionsTH: [
-        'แสดงรายชื่อ–นามสกุล เลขใบอนุญาต และคะแนนสอบรายบุคคลบน Dashboard สาธารณะเพื่อกระตุ้นการแข่งขัน',
-        'ส่งไฟล์ Excel ที่มีเบอร์โทรศัพท์และอีเมลของผู้เรียนทุกคนให้หน่วยงานภายนอกช่วยวิเคราะห์โดยไม่ตัดข้อมูลส่วนบุคคล',
-        'ใช้ระบบ Zero-PII / De-identification แปลงรหัสเคสแบบไม่ระบุตัวตน (Blind Case ID) สรุปผลเป็นสถิติภาพรวมระดับเขต/กลุ่มวิชาชีพ และขอรับรองจริยธรรมการวิจัยในมนุษย์ (IRB/EC) ก่อนเผยแพร่ผลงานวิจัย',
-        'บันทึกเสียงสนทนาจริงของญาติผู้ป่วยในห้อง ICU แล้วอัปโหลดขึ้นเว็บไซต์เปิดสาธารณะโดยไม่ขอความยินยอม'
-      ],
-      optionsEN: [
-        'Display full names, license numbers, and individual exam scores on the public dashboard to encourage competition',
-        'Share unredacted spreadsheets containing learners’ phone numbers and emails with external analysts',
-        'Apply Zero-PII de-identification (blind case IDs), publish only aggregated regional/professional metrics on dashboards, and obtain IRB/EC ethical approval before publishing R2R research',
-        'Record real ICU family conversations and upload them publicly without consent'
-      ],
-      answer: 2,
-      explainTH: 'หลัก PDPA และจริยธรรมการวิจัยสากล (Belmont Report / ICH-GCP) กำหนดให้ Dashboard และชุดข้อมูล R2R ต้องทำ Zero-PII De-identification (Blind ID + สถิติรวม) และผ่านการรับรองจากคณะกรรมการจริยธรรมการวิจัยในมนุษย์ (IRB/EC) ก่อนเผยแพร่',
-      explainEN: 'Under PDPA and ICH-GCP ethics, executive dashboards and R2R datasets must enforce Zero-PII de-identification (blind case IDs and aggregated metrics only), with formal IRB/EC approval prior to publication.'
-    }
+  var RAW_SET_1 = [
+    [1, 1, 0,
+      'ระดับของโรงพยาบาลใน Service plan ที่มีศักยภาพในการผ่าตัดนำอวัยวะออก (Procurement) คือระดับใด?',
+      ['ระดับ A (ศูนย์ความเชี่ยวชาญระดับสูง)', 'ระดับ F (โรงพยาบาลส่งเสริมสุขภาพตำบล)', 'ระดับ M2', 'ระดับ S'],
+      'โรงพยาบาลระดับ A จะเป็นจุดหลักที่มีความพร้อมด้านทีมผ่าตัดและเครื่องมือในการนำอวัยวะออก',
+      'Which hospital level in the Service Plan has the capability to perform organ procurement surgery?',
+      ['Level A (Advanced-level center of excellence)', 'Level F (Sub-district health promoting hospital)', 'Level M2', 'Level S'],
+      'Level A hospitals serve as primary hubs equipped with surgical teams and instruments for organ procurement.'
+    ],
+    [2, 1, 1,
+      'เป้าหมายหลักของ Service Plan สาขาการรับบริจาคและปลูกถ่ายอวัยวะคือข้อใด?',
+      ['ลดค่าใช้จ่ายในการดูแลผู้ป่วยวิกฤต', 'เพิ่มจำนวนผู้บริจาคอวัยวะสมองตายและผู้ได้รับการปลูกถ่ายอวัยวะให้เพียงพอ', 'ลดภาระงานของบุคลากรทางการแพทย์ในห้อง ICU', 'สร้างศูนย์ปลูกถ่ายอวัยวะในทุกชุมชน'],
+      'เป้าหมายหลักของ Service Plan คือการพัฒนาระบบเพื่อให้ผู้ป่วยเข้าถึงการรักษาได้มากขึ้น โดยเพิ่มยอดผู้บริจาคสมองตาย',
+      'What is the primary goal of the Organ Donation and Transplantation Service Plan?',
+      ['Reduce critical care expenses', 'Increase brain-dead organ donors and ensure adequate transplants for waiting patients', 'Reduce ICU staff workload', 'Build a transplant center in every community'],
+      'The Service Plan aims to expand patient access to transplantation by increasing brain-dead organ donors.'
+    ],
+    [3, 1, 2,
+      'ตัวชี้วัดความสำเร็จ (KPI) ที่สำคัญของกระทรวงสาธารณสุขในงานรับบริจาคอวัยวะคือข้อใด?',
+      ['จำนวนผู้เสียชีวิตในตึกอุบัติเหตุ', 'งบประมาณที่ประหยัดได้ต่อปี', 'อัตราผู้บริจาคอวัยวะสมองตายต่อล้านประชากร (PMP)', 'ระยะเวลาเฉลี่ยในการรักษาผู้ป่วยสมองตาย'],
+      'อัตราผู้บริจาคอวัยวะต่อล้านประชากร (Per Million Population - PMP) เป็นตัวชี้วัดมาตรฐานสากล',
+      'Which key performance indicator (KPI) is used by the Ministry of Public Health for organ donation?',
+      ['Number of trauma ward deaths', 'Annual budget saved', 'Deceased organ donor rate per million population (PMP)', 'Average length of treatment for brain-dead patients'],
+      'Donors Per Million Population (PMP) is the international benchmark indicator for organ donation performance.'
+    ],
+    [4, 2, 3,
+      'การจัดเก็บดวงตา (Eye procurement) ควรดำเนินการให้แล้วเสร็จอย่างช้าที่สุดภายในกี่ชั่วโมงหลังผู้ป่วยเสียชีวิต?',
+      ['ภายใน 2 ชั่วโมง', 'ภายใน 24-48 ชั่วโมง', 'ภายใน 3 วัน', 'ภายใน 6-8 ชั่วโมง (หากมีการประคบเย็นอาจยืดได้)'],
+      'เพื่อรักษาคุณภาพของกระจกตา ควรจัดเก็บภายใน 6-8 ชั่วโมงหลังเสียชีวิต หากประคบเย็นอาจยืดเวลาได้แต่ยิ่งเร็วยิ่งดี',
+      'Eye procurement should ideally be completed within how many hours after death at the latest?',
+      ['Within 2 hours', 'Within 24-48 hours', 'Within 3 days', 'Within 6-8 hours (slightly longer with cold compresses)'],
+      'To preserve corneal endothelial quality, recovery should be completed within 6-8 hours post-mortem.'
+    ],
+    [5, 2, 0,
+      'โรคใดเป็น "ข้อห้ามเด็ดขาด" (Absolute Contraindication) ในการรับบริจาคดวงตา?',
+      ['โรคพิษสุนัขบ้า (Rabies)', 'โรคความดันโลหิตสูง', 'โรคเบาหวาน', 'โรคต้อกระจกตาเสื่อมตามวัย'],
+      'โรคพิษสุนัขบ้าและโรคติดเชื้อรุนแรงทางระบบประสาทเป็นข้อห้ามเด็ดขาดเนื่องจากสามารถติดต่อสู่ผู้รับได้',
+      'Which condition is an absolute contraindication for eye donation?',
+      ['Rabies', 'Hypertension', 'Diabetes mellitus', 'Age-related cataract'],
+      'Rabies and severe central nervous system infections are absolute contraindications due to transmission risk.'
+    ],
+    [6, 5, 2,
+      'องค์กรใดทำหน้าที่เป็นศูนย์กลางของชาติในการจัดสรรอวัยวะในประเทศไทย?',
+      ['กรมการแพทย์', 'แพทยสภา', 'ศูนย์รับบริจาคอวัยวะ สภากาชาดไทย', 'สมาคมปลูกถ่ายอวัยวะแห่งประเทศไทย'],
+      'ศูนย์รับบริจาคอวัยวะ สภากาชาดไทย เป็นองค์กรกลางที่ทำหน้าที่บริหารจัดการและจัดสรรอวัยวะอย่างโปร่งใส',
+      'Which organization serves as Thailand’s national center for organ allocation?',
+      ['Department of Medical Services', 'Medical Council of Thailand', 'Thai Red Cross Organ Donation Center', 'Thai Transplantation Society'],
+      'The Thai Red Cross Organ Donation Center transparently coordinates and allocates donated organs nationwide.'
+    ],
+    [7, 3, 1,
+      'การซื้อขายอวัยวะในประเทศไทยมีความผิดตามข้อกำหนดใด?',
+      ['ไม่ผิดกฎหมายหากผู้ขายยินยอม', 'ผิดหลักจริยธรรมทางการแพทย์และกฎหมาย ข้อบังคับแพทยสภาว่าด้วยการค้ามนุษย์', 'มีความผิดเฉพาะทางวินัยสงฆ์เท่านั้น', 'เป็นสิ่งที่สามารถทำได้อย่างเสรีผ่านนายหน้า'],
+      'การซื้อขายอวัยวะในประเทศไทยเป็นสิ่งผิดกฎหมายอย่างร้ายแรงและขัดต่อหลักจริยธรรมวิชาชีพ',
+      'Under what rules is organ commercialization prohibited in Thailand?',
+      ['Not illegal if the seller consents', 'Violates medical ethics, national anti-trafficking law, and Medical Council regulations', 'Only a religious disciplinary offense', 'Permitted freely through brokers'],
+      'Organ buying and selling is strictly illegal and a severe violation of medical ethics in Thailand.'
+    ],
+    [8, 3, 0,
+      'หลักจริยธรรมที่สำคัญที่สุดในการเจรจาขอรับบริจาคอวัยวะจากครอบครัวคือข้อใด?',
+      ['การเคารพสิทธิในการตัดสินใจของครอบครัว (Autonomy) โดยปราศจากการบีบบังคับ', 'การให้ผลตอบแทนเป็นตัวเงินแก่ญาติเพื่อเป็นแรงจูงใจ', 'การปกปิดข้อมูลบางส่วนเพื่อไม่ให้ญาติสะเทือนใจ', 'การใช้กฎหมายบังคับผู้ป่วยสมองตายทุกราย'],
+      'ต้องให้ข้อมูลอย่างรอบด้านและปล่อยให้ครอบครัวเป็นผู้ตัดสินใจอย่างอิสระโดยไม่ผูกมัด',
+      'What is the most important ethical principle during family organ donation discussions?',
+      ['Respecting family autonomy without any coercion', 'Offering financial compensation as an incentive', 'Withholding facts to spare family feelings', 'Legally mandating donation for every brain-dead patient'],
+      'Families must receive full, honest information and decide freely without pressure or obligation.'
+    ],
+    [9, 4, 3,
+      'ประโยชน์สูงสุดของการปลูกถ่ายไตเมื่อเทียบกับการฟอกเลือด (Dialysis) คืออะไร?',
+      ['ผู้ป่วยไม่ต้องทานยากดภูมิคุ้มกันอีกเลย', 'แพทย์ทำงานง่ายขึ้นโดยไม่ต้องตรวจติดตามผล', 'สามารถรับประทานอาหารได้ทุกชนิดโดยไม่มีข้อจำกัด', 'ผู้ป่วยมีคุณภาพชีวิตที่ดีขึ้น อัตราการรอดชีวิตสูง และลดภาระค่าใช้จ่ายระยะยาว'],
+      'การปลูกถ่ายไตเป็นวิธีการบำบัดทดแทนไตที่ดีที่สุด ช่วยยืดอายุขัย ทำให้ผู้ป่วยกลับไปใช้ชีวิตใกล้เคียงปกติ',
+      'What is the greatest benefit of kidney transplantation compared with lifelong dialysis?',
+      ['Patients never need immunosuppressants', 'Doctors no longer need follow-up visits', 'Patients can eat any food without restriction', 'Better quality of life, higher survival rate, and lower long-term healthcare cost'],
+      'Kidney transplantation is the optimal renal replacement therapy, improving survival and returning patients to near-normal life.'
+    ],
+    [10, 8, 1,
+      'ข้อใดคือบทบาทสำคัญของพยาบาลผู้ประสานงาน (Transplant Coordinator)?',
+      ['เป็นผู้ผ่าตัดนำอวัยวะออกด้วยตนเอง', 'เป็นศูนย์กลางในการประสานงานระหว่างทีมแพทย์ ญาติผู้บริจาค และสภากาชาดไทย', 'เป็นผู้ประเมินวินิจฉัยภาวะสมองตายแทนแพทย์', 'เป็นผู้อนุมัติงบประมาณการผ่าตัด'],
+      'พยาบาลประสานงานทำหน้าที่เสมือนโซ่ข้อกลาง ที่เชื่อมโยงทุกฝ่ายตั้งแต่การดูแลผู้บริจาคไปจนถึงการจัดเก็บอวัยวะ',
+      'What is the core role of a Transplant Coordinator nurse?',
+      ['Perform organ retrieval surgery personally', 'Serve as the central link coordinating medical teams, donor families, and the Thai Red Cross', 'Certify brain death in place of physicians', 'Approve surgical hospital budgets'],
+      'Transplant Coordinators bridge every stakeholder from donor care and family support to organ procurement.'
+    ],
+    [11, 11, 2,
+      'ในกระบวนการแจ้งข่าวร้าย (Breaking Bad News) สมาชิกในทีมที่เหมาะสมที่สุดในการแจ้งข่าวคือใคร?',
+      ['เจ้าหน้าที่เวชระเบียน', 'พยาบาลจบใหม่ที่เข้าเวร', 'แพทย์เจ้าของไข้ผู้ทำการรักษาผู้ป่วย', 'อาสาสมัครสภากาชาดไทย'],
+      'แพทย์เจ้าของไข้เป็นผู้ที่มีความน่าเชื่อถือและรู้ข้อมูลทางคลินิกดีที่สุด',
+      'Who is the most appropriate team member to deliver bad news (Breaking Bad News) to the family?',
+      ['Medical records clerk', 'Newly graduated on-duty nurse', 'The attending physician caring for the patient', 'Thai Red Cross volunteer'],
+      'The attending physician holds clinical authority and knows the patient’s medical details best.'
+    ],
+    [12, 5, 0,
+      'หลักเกณฑ์การจัดสรรอวัยวะของสภากาชาดไทยยึดถือหลักการใดเป็นสำคัญ?',
+      ['จัดสรรตามความยุติธรรม ระยะเวลารอคอย และความเข้ากันได้ของเนื้อเยื่อ (HLA matching)', 'จัดสรรให้ผู้ที่มีฐานะทางการเงินดีที่สุดก่อน', 'จัดสรรให้ผู้ป่วยในโรงพยาบาลเอกชนก่อนเสมอ', 'ผู้บริจาคสามารถระบุชื่อผู้รับได้อย่างอิสระทุกกรณี'],
+      'ระบบจัดสรรอวัยวะใช้ระบบคอมพิวเตอร์ประมวลผลความเข้ากันได้ เพื่อความโปร่งใสและยุติธรรมที่สุด',
+      'What principle governs organ allocation by the Thai Red Cross?',
+      ['Fairness, waiting time, and tissue compatibility (HLA matching)', 'Financial wealth of the recipient', 'Priority for private hospital patients', 'Free nomination of any recipient by the donor'],
+      'A computerized matching system allocates organs transparently based on compatibility and fairness.'
+    ],
+    [13, 9, 3,
+      'เมื่อพบผู้ป่วยที่มีโอกาสสมองตาย (Potential Donor) ทีมผู้ดูแลควรดำเนินการอย่างไรเป็นอันดับแรก?',
+      ['หยุดการรักษาและถอดเครื่องช่วยหายใจทันที', 'รีบโทรศัพท์ไปขออวัยวะจากญาติทันที', 'แจ้งห้องดับจิตให้เตรียมพื้นที่', 'ประเมินอาการทางคลินิกอย่างต่อเนื่องและรักษาสัญญาณชีพให้อวัยวะมีเลือดไปเลี้ยงเพียงพอ'],
+      'ต้องรักษาคุณภาพอวัยวะโดยควบคุมความดันโลหิตและการหายใจ จนกว่าจะมีการวินิจฉัยสมองตายและญาติยินยอม',
+      'What should the care team do first upon identifying a potential brain-dead donor?',
+      ['Stop treatment and disconnect the ventilator immediately', 'Call the family immediately to request organs', 'Notify the morgue to prepare space', 'Continuously assess clinical status and maintain vital signs for adequate organ perfusion'],
+      'Maintaining blood pressure and oxygenation protects organ quality until brain death is confirmed and family consent is obtained.'
+    ],
+    [14, 5, 2,
+      'การประสานงานแจ้งศูนย์รับบริจาคอวัยวะ สภากาชาดไทย ควรเริ่มต้นเมื่อใด?',
+      ['เมื่อผู้ป่วยเข้ามารับการรักษาในวันแรก', 'หลังจากผ่าตัดนำอวัยวะออกเสร็จสิ้นแล้ว', 'เมื่อสงสัยว่าผู้ป่วยมีภาวะสมองตายและเข้าสู่กระบวนการเตรียมทดสอบ', 'เมื่อผู้ป่วยหัวใจหยุดเต้นไปแล้ว 2 วัน'],
+      'ควรแจ้งสภากาชาดแต่เนิ่นๆ (Early trigger) เพื่อเตรียมทีมและหาผู้รับที่เหมาะสมรอไว้',
+      'When should notification to the Thai Red Cross Organ Donation Center begin?',
+      ['On the patient’s first day of admission', 'After organ procurement surgery finishes', 'When brain death is suspected and testing preparation begins (Early Trigger)', 'Two days after cardiac arrest'],
+      'Early trigger notification gives teams time to evaluate the donor and match suitable recipients.'
+    ],
+    [15, 16, 3,
+      'ก่อนการปลูกถ่ายไต การตรวจ Tissue Typing (ตรวจความเข้ากันได้ของเนื้อเยื่อ) มีความสำคัญอย่างไร?',
+      ['เพื่อกำหนดราคาค่าผ่าตัด', 'เพื่อตรวจสอบว่าผู้บริจาคมีโรคติดต่อทางพันธุกรรมหรือไม่', 'เพื่อดูว่าไตมีขนาดพอดีกับช่องท้องหรือไม่', 'เพื่อลดโอกาสที่ร่างกายของผู้รับจะสร้างภูมิคุ้มกันมาต่อต้านและปฏิเสธไตใหม่'],
+      'การตรวจ HLA และ Crossmatch สำคัญมากในการหลีกเลี่ยงภาวะปฏิเสธอวัยวะอย่างรุนแรงหลังผ่าตัด',
+      'Why is Tissue Typing (HLA matching) crucial before kidney transplantation?',
+      ['To determine surgical fees', 'To check for genetic diseases in the donor', 'To check if the kidney fits the abdomen', 'To minimize the risk of the recipient’s immune system rejecting the new kidney'],
+      'HLA typing and crossmatching prevent severe acute organ rejection after transplantation.'
+    ],
+    [16, 6, 2,
+      'ภาวะแทรกซ้อนสำคัญที่ผู้ป่วยต้องเฝ้าระวังอย่างใกล้ชิดในระยะแรกหลังการปลูกถ่ายไตคือข้อใด?',
+      ['ภาวะผมร่วงอย่างรุนแรง', 'ภาวะกระดูกพรุนทันทีหลังผ่าตัด', 'ภาวะติดเชื้อ (Infection) และภาวะการปฏิเสธอวัยวะ (Rejection)', 'ภาวะสายตาสั้นเฉียบพลัน'],
+      'ผู้ป่วยต้องได้รับยากดภูมิคุ้มกันขนาดสูงในระยะแรก ทำให้เสี่ยงต่อการติดเชื้อและการปฏิเสธไตใหม่',
+      'Which major complications require close monitoring in the early post-kidney transplant period?',
+      ['Severe hair loss', 'Immediate post-op osteoporosis', 'Infection and organ rejection', 'Acute nearsightedness'],
+      'High early immunosuppression creates twin risks of opportunistic infection and graft rejection.'
+    ],
+    [17, 7, 0,
+      'วัตถุประสงค์หลักของการจัดกิจกรรมส่งเสริมการบริจาคอวัยวะคืออะไร?',
+      ['เพื่อสร้างความตระหนักรู้และปรับเปลี่ยนทัศนคติของประชาชนให้เห็นถึงความสำคัญของการให้ชีวิตใหม่', 'เพื่อหารายได้เข้าโรงพยาบาล', 'เพื่อขายสินค้าของที่ระลึกของสภากาชาด', 'เพื่อโฆษณาชื่อเสียงของแพทย์ผู้ผ่าตัด'],
+      'การประชาสัมพันธ์ช่วยลบล้างความเชื่อที่ผิดและสร้างทัศนคติเชิงบวกต่อการบริจาคอวัยวะ',
+      'What is the main objective of organ donation public awareness campaigns?',
+      ['Build public awareness and foster positive attitudes toward giving the gift of new life', 'Generate hospital revenue', 'Sell Red Cross souvenirs', 'Advertise individual surgeons'],
+      'Public advocacy dispels myths and cultivates positive community attitudes toward donation.'
+    ],
+    [18, 7, 1,
+      'ใครเป็นผู้ที่สามารถ "แสดงความจำนง" บริจาคอวัยวะล่วงหน้าผ่านสภากาชาดไทยได้?',
+      ['ต้องเป็นผู้ที่สุขภาพแข็งแรงสมบูรณ์และไม่มีโรคประจำตัวใดๆ เท่านั้น', 'บุคคลทั่วไปทุกเพศทุกวัย (หากมีอวัยวะที่ใช้ได้แพทย์จะพิจารณาอีกครั้งเมื่อเสียชีวิต)', 'เฉพาะข้าราชการกระทรวงสาธารณสุข', 'เฉพาะผู้ที่มีอายุเกิน 60 ปีขึ้นไป'],
+      'ทุกคนสามารถแสดงความจำนงไว้ก่อนได้ เพื่อเป็นพินัยกรรมทางใจแจ้งให้ญาติทราบ',
+      'Who is eligible to register advance intent to donate organs with the Thai Red Cross?',
+      ['Only completely healthy people without any chronic illness', 'Anyone of any gender or age (organ suitability is evaluated medically upon death)', 'Only Ministry of Public Health civil servants', 'Only individuals over 60 years old'],
+      'Anyone can register their wishes in advance to guide their family; medical suitability is assessed at death.'
+    ],
+    [19, 13, 2,
+      'บทบาทพยาบาลไอซียูในการดูแลผู้ป่วยสมองตาย (Donor Management) คือข้อใด?',
+      ['ปิดเครื่องช่วยหายใจทันทีเมื่อผู้ป่วยไม่รู้สึกตัว', 'งดการทำความสะอาดร่างกายผู้ป่วยเพื่อเตรียมส่งห้องดับจิต', 'ดูแลให้สารน้ำ ปรับยา และรักษาสัญญาณชีพให้อวัยวะต่างๆ มีเลือดไปเลี้ยงเพียงพอ', 'งดให้ยาทุกชนิดเพื่อให้อวัยวะปลอดสารเคมี'],
+      'พยาบาลต้องคงสภาพร่างกายผู้บริจาคให้อวัยวะมีเลือดและออกซิเจนไปหล่อเลี้ยงให้ดีที่สุดจนถึงเวลาผ่าตัด',
+      'What is the ICU nurse’s role in brain-dead donor management?',
+      ['Turn off the ventilator as soon as the patient is unresponsive', 'Stop hygiene care to prepare for the morgue', 'Administer fluids, titrate medications, and maintain vital signs for optimal organ perfusion', 'Withhold all medications so organs stay chemical-free'],
+      'ICU nurses optimize hemodynamics and oxygenation to keep donor organs viable until retrieval.'
+    ],
+    [20, 11, 3,
+      'สิ่งที่พยาบาลประสานงานต้องคำนึงถึงเสมอในการเจรจาขอบริจาคอวัยวะคืออะไร?',
+      ['ต้องทำให้ญาติเซ็นเอกสารให้ได้ภายใน 10 นาที', 'การใช้คำพูดเชิงบังคับเพื่อให้ผู้รอรับอวัยวะได้อวัยวะเร็วที่สุด', 'การอธิบายกระบวนการผ่าตัดอย่างละเอียดและน่ากลัวเพื่อให้ญาติเข้าใจความยากลำบาก', 'การดูแลจิตใจของครอบครัวที่สูญเสียต้องมาเป็นอันดับแรก (Family Care first)'],
+      'หากพยาบาลดูแลประคับประคองจิตใจญาติได้ดี ครอบครัวจะรู้สึกไว้วางใจและพิจารณาบริจาคอวัยวะด้วยตนเอง',
+      'What must a Transplant Coordinator prioritize during family donation conversations?',
+      ['Get family signatures within 10 minutes', 'Use pressuring language to obtain organs faster', 'Describe graphic surgical details to show difficulty', 'Emotional care and support for the grieving family come first (Family Care First)'],
+      'Compassionate family care builds trust and allows relatives to consider donation freely.'
+    ],
+    [21, 12, 2,
+      'สัญญาณทางคลินิกใดที่เป็นข้อบ่งชี้สำคัญว่าผู้ป่วยอาจเข้าสู่ภาวะสมองตาย?',
+      ['ผู้ป่วยยังสามารถลืมตาตามเสียงเรียกได้', 'ผู้ป่วยมีอาการกระตุกของแขนขาทุกครั้งที่สัมผัส', 'ผู้ป่วยมีคะแนน GCS = 3, หายใจเองไม่ได้ และไม่มีรีเฟล็กซ์ก้านสมอง', 'ผู้ป่วยหายใจหอบลึกและรวดเร็ว'],
+      'เกณฑ์เบื้องต้นของการสงสัยภาวะสมองตายคือ ไม่รู้สึกตัวอย่างสมบูรณ์ (GCS 3) และไม่มีการหายใจเอง',
+      'Which clinical finding strongly indicates possible brain death?',
+      ['Patient opens eyes to verbal command', 'Limb jerking with every touch', 'GCS = 3, no spontaneous breathing, and absent brainstem reflexes', 'Deep, rapid spontaneous breathing'],
+      'Core indicators of suspected brain death are deep coma (GCS 3), apnea, and absent brainstem reflexes.'
+    ],
+    [22, 9, 3,
+      'อวัยวะหลักใดบ้างที่สามารถรับบริจาคได้จากผู้เสียชีวิตจากภาวะสมองตาย?',
+      ['เส้นผม เล็บ และกระดูกอ่อน', 'สมองและไขสันหลัง', 'ต่อมไทรอยด์และต่อมน้ำเหลือง', 'หัวใจ ปอด ตับ ไต ตับอ่อน และลำไส้เล็ก'],
+      'อวัยวะสำคัญที่สามารถปลูกถ่ายได้เพื่อช่วยชีวิต (Solid Organs) ได้แก่ หัวใจ ปอด ตับ ไต ตับอ่อน และลำไส้เล็ก',
+      'Which major solid organs can be donated from a brain-dead donor?',
+      ['Hair, nails, and cartilage', 'Brain and spinal cord', 'Thyroid and lymph nodes', 'Heart, lungs, liver, kidneys, pancreas, and small intestine'],
+      'Life-saving solid organs include the heart, lungs, liver, kidneys, pancreas, and small intestine.'
+    ],
+    [23, 9, 1,
+      'การประเมินเบื้องต้นเพื่อดูการทำงานของไตในผู้บริจาค (Kidney Function) พิจารณาจากค่าใด?',
+      ['Troponin และ CK-MB', 'BUN, Creatinine และปริมาณปัสสาวะต่อชั่วโมง', 'AST, ALT', 'Amylase และ Lipase'],
+      'การทำงานของไตประเมินจากการขจัดของเสีย (BUN, Cr) และการผลิตปัสสาวะอย่างเหมาะสม',
+      'Which parameters are used to assess donor kidney function initially?',
+      ['Troponin and CK-MB', 'BUN, Creatinine, and hourly urine output', 'AST and ALT', 'Amylase and Lipase'],
+      'Donor renal function is evaluated via waste clearance markers (BUN, Cr) and adequate urine output.'
+    ],
+    [24, 10, 0,
+      'สารละลายสำหรับเก็บรักษาอวัยวะ (Preservation Solution) ทำหน้าที่สำคัญอะไร?',
+      ['ลดกระบวนการเมตาบอลิซึม ชะลอความเสื่อมของเซลล์ระหว่างที่ขาดเลือด', 'ทำให้เซลล์ตายอย่างรวดเร็วเพื่อให้ผ่าตัดง่าย', 'เปลี่ยนหมู่เลือดของอวัยวะให้เข้ากับทุกคนได้', 'ทำให้เนื้อเยื่อเปลี่ยนเป็นสีชมพูเพื่อความสวยงาม'],
+      'สารละลายเย็นจัด (Cold flush) จะเข้าไปแทนที่เลือดและลดการเผาผลาญพลังงานของเซลล์',
+      'What is the primary function of an organ preservation solution?',
+      ['Reduce cellular metabolism and slow ischemic injury during storage', 'Accelerate cell death for easier surgery', 'Change the organ’s blood type to universal', 'Turn tissues pink for appearance'],
+      'Cold preservation solutions flush out blood and markedly reduce cellular metabolic demand.'
+    ],
+    [25, 10, 2,
+      'การบรรจุไตเพื่อขนส่ง (Kidney Packaging) ต้องรักษาอุณหภูมิให้อยู่ในช่วงใด?',
+      ['แช่แข็งในน้ำแข็งแห้ง (-20 องศาเซลเซียส)', 'อุณหภูมิห้อง (25 องศาเซลเซียส)', '2-4 องศาเซลเซียส (แช่ในน้ำแข็งเกล็ดที่กำลังละลาย)', 'แช่ในน้ำอุ่น (37 องศาเซลเซียส)'],
+      'อวัยวะต้องถูกเก็บในความเย็นระดับ 2-4°C (Cold Ischemia) ห้ามแช่แข็งเด็ดขาด',
+      'What temperature range must be maintained when packaging a kidney for transport?',
+      ['Frozen in dry ice (-20°C)', 'Room temperature (25°C)', '2-4°C (in melting crushed ice)', 'Warm water bath (37°C)'],
+      'Organs must be maintained at 2-4°C using melting ice; freezing is strictly prohibited.'
+    ],
+    [26, 14, 2,
+      'การขนส่งอวัยวะใดที่ต้องแข่งขันกับเวลามากที่สุด (Ischemic time สั้นที่สุด)?',
+      ['ไต (Kidney)', 'ตับ (Liver)', 'หัวใจ (Heart)', 'ดวงตา (Cornea)'],
+      'หัวใจและปอดมีระยะเวลาขาดเลือดที่สั้นมากที่สุด โดยทั่วไปไม่ควรเกิน 4-6 ชั่วโมง',
+      'Which organ has the shortest tolerable cold ischemic time during transport?',
+      ['Kidney', 'Liver', 'Heart', 'Cornea'],
+      'The heart (and lungs) have the shortest ischemic window, typically limited to 4-6 hours.'
+    ],
+    [27, 11, 1,
+      'หลักการ Decoupling ในกระบวนการ Family Approach คืออะไร?',
+      ['การแยกส่วนอวัยวะผู้ป่วยออกจากกัน', 'การแยกเวลาแจ้งข่าวร้ายเรื่องสมองตาย ออกจากการเจรจาขอรับบริจาคอวัยวะ', 'การแยกญาติออกจากผู้ป่วยให้เร็วที่สุด', 'การแยกระบบการรักษาของแพทย์และพยาบาล'],
+      'Decoupling คือการให้เวลาญาติยอมรับความจริงว่าผู้ป่วยเสียชีวิตแล้ว ก่อนที่จะเสนอทางเลือกบริจาคอวัยวะ',
+      'What does the principle of "Decoupling" mean in Family Approach?',
+      ['Separating donor organs surgically', 'Separating brain-death notification from the organ donation discussion', 'Separating relatives from the bedside rapidly', 'Separating physician and nursing care systems'],
+      'Decoupling gives families time to comprehend and accept death before organ donation is introduced.'
+    ],
+    [28, 11, 3,
+      'หากครอบครัวปฏิเสธการบริจาคอวัยวะอย่างเด็ดขาด พยาบาลผู้ประสานงานควรมีท่าทีอย่างไร?',
+      ['ขู่ว่าจะไม่ทำการรักษาผู้ป่วยต่อ', 'พยายามตื้อและพูดซ้ำๆ จนกว่าญาติจะใจอ่อน', 'ตำหนิญาติว่าไม่มีความเสียสละ', 'เคารพการตัดสินใจของญาติ และให้การดูแลผู้ป่วยในระยะท้ายอย่างสมศักดิ์ศรี'],
+      'พยาบาลต้องมีใจเป็นกลาง เคารพในสิทธิส่วนบุคคล และดูแลแบบ Palliative Care ต่อไป',
+      'How should a Transplant Coordinator respond if the family firmly declines organ donation?',
+      ['Threaten to stop medical care', 'Keep insisting repeatedly until they agree', 'Blame the family for lacking generosity', 'Respect their decision unconditionally and provide dignified end-of-life care'],
+      'Coordinators remain neutral, honor family autonomy, and continue respectful end-of-life support.'
+    ],
+    [29, 11, 0,
+      'เทคนิคที่ช่วยให้การสนทนาขอบริจาคอวัยวะประสบความสำเร็จมากขึ้นคือข้อใด?',
+      ['การจัดเตรียมห้องพูดคุยที่เป็นสัดส่วน เงียบสงบ และมีสมาชิกครอบครัวสำคัญอยู่พร้อม', 'แจ้งผ่านทางโทรศัพท์เพื่อให้จบเร็วๆ', 'การพูดคุยที่หน้าเตียงผู้ป่วยท่ามกลางผู้คนพลุกพล่าน', 'การใช้ศัพท์ทางการแพทย์ให้มากที่สุดเพื่อให้ดูน่าเชื่อถือ'],
+      'สถานที่ที่เหมาะสมและบรรยากาศที่สงบช่วยให้ญาติมีสมาธิและรับข้อมูลได้อย่างเต็มที่',
+      'Which technique best supports a compassionate and effective family donation conversation?',
+      ['Preparing a quiet, private room with key family decision-makers present', 'Delivering the request quickly by phone', 'Discussing at a crowded bedside', 'Using heavy medical jargon to sound authoritative'],
+      'A quiet, private setting with key relatives present fosters focus, trust, and emotional safety.'
+    ],
+    [30, 3, 1,
+      'แพทย์ผู้มีสิทธิ์วินิจฉัยและลงนามในใบรับรองภาวะสมองตาย ต้องมีคุณสมบัติตามกฎหมายอย่างไร?',
+      ['ต้องเป็นแพทย์เฉพาะทางระบบประสาทเท่านั้น', 'ต้องประกอบด้วยแพทย์อย่างน้อย 2 ท่าน ที่ไม่ใช่แพทย์ในทีมผ่าตัดปลูกถ่ายอวัยวะ', 'ต้องเป็นแพทย์ผู้ทำการผ่าตัดนำอวัยวะออก', 'แพทย์เวชปฏิบัติทั่วไปเพียง 1 ท่านก็สามารถลงนามได้'],
+      'กฎหมายระบุให้องค์คณะแพทย์ผู้ทดสอบสมองตายต้องไม่เกี่ยวข้องกับทีมที่จะนำอวัยวะไปใช้',
+      'What are the legal qualifications of physicians certifying brain death?',
+      ['Must be neurologists only', 'At least 2 independent physicians who are NOT part of the transplant surgical team', 'Must be the organ procurement surgeon', 'A single general practitioner is sufficient'],
+      'Regulations mandate independent physicians completely separate from the transplant team to prevent conflict of interest.'
+    ],
+    [31, 12, 1,
+      'การทำ Apnea Test เป็นขั้นตอนสำคัญเพื่อพิสูจน์สิ่งใด?',
+      ['เพื่อดูว่าหัวใจยังเต้นอยู่หรือไม่', 'เพื่อพิสูจน์ว่าศูนย์ควบคุมการหายใจที่ก้านสมองสูญเสียการทำงานอย่างถาวร', 'เพื่อกระตุ้นให้ผู้ป่วยฟื้นคืนสติ', 'เพื่อดูการทำงานของปอดก่อนบริจาค'],
+      'เป็นการทดสอบว่าเมื่อระดับคาร์บอนไดออกไซด์ในเลือดสูงขึ้น ก้านสมองยังสั่งการให้หายใจเองได้หรือไม่',
+      'What is the purpose of performing an Apnea Test?',
+      ['Check whether the heart is still beating', 'Prove permanent loss of brainstem respiratory center drive', 'Stimulate the patient to wake up', 'Evaluate lung suitability before donation'],
+      'The apnea test verifies whether rising arterial CO2 fails to trigger spontaneous breathing from the brainstem.'
+    ],
+    [32, 12, 1,
+      'เงื่อนไขใดต่อไปนี้ต้องได้รับการ "แก้ไข" ก่อนที่จะเริ่มทำการทดสอบสมองตาย?',
+      ['ระดับน้ำตาลในเลือดสูง', 'ภาวะอุณหภูมิกายต่ำรุนแรง (Hypothermia) ช็อก หรือได้รับยากดประสาท', 'อาการไข้สูง', 'ผู้ป่วยไม่มีญาติมาติดต่อ'],
+      'การทดสอบสมองตายจะแม่นยำก็ต่อเมื่อผู้ป่วยไม่มีปัจจัยรบกวนที่ทำให้ก้านสมองถูกกดทับชั่วคราว',
+      'Which confounding condition MUST be corrected before initiating brain death testing?',
+      ['Mildly elevated blood glucose', 'Severe hypothermia, shock, or residual sedative/CNS depressant drugs', 'High fever', 'Absence of visiting relatives'],
+      'Confounders like hypothermia, shock, and sedatives reversibly suppress brainstem function and must be excluded first.'
+    ],
+    [33, 13, 2,
+      'เป้าหมายหลักของการดูแลรักษาร่างกายผู้บริจาค (Donor Management) หลังวินิจฉัยสมองตายคือข้อใด?',
+      ['เพื่อรอปาฏิหาริย์ให้ผู้ป่วยฟื้น', 'เพื่อยืดเวลาให้ญาติที่อยู่ต่างจังหวัดเดินทางมาดูใจ', 'รักษาระดับการไหลเวียนเลือดและปริมาณออกซิเจนให้เพียงพอต่ออวัยวะที่รอจัดเก็บ', 'เพื่อให้ยาปฏิชีวนะทำลายเชื้อโรคทุกชนิด'],
+      'ต้องรักษาเสถียรภาพของสัญญาณชีพ (Hemodynamic stability) เพื่อให้อวัยวะไม่เน่าเสีย',
+      'What is the main goal of Donor Management after brain death is confirmed?',
+      ['Wait for a miracle recovery', 'Delay time indefinitely for distant relatives', 'Maintain adequate blood perfusion and oxygenation to preserve transplantable organs', 'Sterilize the body with broad antibiotics'],
+      'Hemodynamic stability and tissue oxygenation preserve organ viability until surgical recovery.'
+    ],
+    [34, 13, 1,
+      'ภาวะแทรกซ้อนทางต่อมไร้ท่อที่พบได้บ่อยที่สุดเมื่อผู้ป่วยเกิดภาวะสมองตายคือข้อใด?',
+      ['ต่อมไทรอยด์เป็นพิษรุนแรง', 'โรคเบาจืด (Diabetes Insipidus) ทำให้ปัสสาวะออกมากผิดปกติ', 'เบาหวานชนิดที่ 1', 'ภาวะแคลเซียมในเลือดสูงเกิน'],
+      'เมื่อก้านสมองตาย ร่างกายจะไม่หลั่งฮอร์โมน ADH ทำให้ไตไม่ดูดกลับน้ำ เกิดปัสสาวะออกปริมาณมหาศาล',
+      'What is the most common endocrine complication following brain death?',
+      ['Thyroid storm', 'Central Diabetes Insipidus causing massive polyuria', 'Type 1 diabetes mellitus', 'Severe hypercalcemia'],
+      'Loss of hypothalamic ADH secretion causes Diabetes Insipidus with profuse dilute urine output.'
+    ],
+    [35, 13, 2,
+      'เป้าหมายการควบคุมความดันโลหิต (MAP) ในผู้บริจาคสมองตายควรให้อยู่ในระดับใด?',
+      ['MAP มากกว่า 100 mmHg', 'MAP น้อยกว่า 50 mmHg', 'MAP ระหว่าง 65 - 90 mmHg', 'รักษาระดับความดันตัวบนที่ 180 mmHg ตลอดเวลา'],
+      'เป้าหมายมาตรฐาน ควรรักษา MAP ให้ >= 65 mmHg เพื่อรับประกันว่ามีเลือดไปเลี้ยงอวัยวะเพียงพอ',
+      'What is the recommended Mean Arterial Pressure (MAP) target in a brain-dead donor?',
+      ['MAP > 100 mmHg', 'MAP < 50 mmHg', 'MAP between 65 and 90 mmHg', 'Maintain systolic BP at 180 mmHg continuously'],
+      'Standard Donor Management Goals maintain MAP ≥ 65 mmHg (65-90 mmHg) for adequate organ perfusion.'
+    ],
+    [36, 14, 1,
+      'บทบาทสำคัญของพยาบาลห้องผ่าตัดในกระบวนการผ่าตัดนำอวัยวะออก (Organ Procurement) คือข้อใด?',
+      ['เป็นผู้วินิจฉัยสมองตายซ้ำในห้องผ่าตัด', 'จัดการเตรียมสารละลายเย็น (Preservation Solution) และน้ำแข็งสเตอไรล์', 'เจรจาเรื่องค่าใช้จ่ายในการผ่าตัดกับสภากาชาด', 'ทำหน้าที่แจ้งญาติให้มารับศพ'],
+      'พยาบาลมีบทบาทสำคัญในการเตรียมเครื่องมือ น้ำแข็งปราศจากเชื้อ และสารละลายเย็นให้พร้อม',
+      'What is a key responsibility of operating room nurses during organ procurement?',
+      ['Re-certify brain death in the OR', 'Prepare chilled preservation solutions and sterile slush ice', 'Negotiate surgical fees with the Red Cross', 'Notify relatives to pick up the body'],
+      'OR nurses ensure sterile instruments, cold preservation solutions, and sterile ice are staged accurately.'
+    ],
+    [37, 14, 2,
+      'ในกระบวนการตัดอวัยวะออก ทีมแพทย์ต้องพยายามลดระยะเวลาใดให้สั้นที่สุดเพื่อป้องกันความเสียหายของเซลล์?',
+      ['ระยะเวลาญาติเยี่ยมศพ', 'ระยะเวลาผ่าตัดเปิดหน้าท้อง', 'ระยะเวลา Warm Ischemic Time (ระยะเวลาขาดเลือดขณะร่างกายอุ่น)', 'ระยะเวลาเย็บปิดแผล'],
+      'Warm Ischemic Time เป็นช่วงที่เซลล์ขาดเลือดแต่อุณหภูมิอุ่นอยู่ ซึ่งเซลล์จะตายเร็วมาก',
+      'Which time interval must the surgical team minimize most strictly to prevent rapid cellular injury?',
+      ['Family visitation duration', 'Abdominal incision time', 'Warm Ischemic Time (ischemia at body temperature)', 'Skin closure duration'],
+      'Cells deteriorate extremely rapidly during Warm Ischemic Time before cold flush cooling begins.'
+    ],
+    [38, 1, 0,
+      'การประเมินและการบันทึกข้อมูลศักยภาพผู้บริจาค (Potential Donor) ระดับโรงพยาบาล มีเป้าหมายหลักเพื่ออะไร?',
+      ['เพื่อวิเคราะห์ช่องว่าง (Gap analysis) และพัฒนาระบบรับบริจาคอวัยวะของเครือข่าย', 'เพื่อลงโทษแพทย์ที่ไม่สามารถเจรจาขออวัยวะได้สำเร็จ', 'เพื่อส่งข้อมูลให้บริษัทประกันภัยประเมินค่าชดเชย', 'เพื่อจัดอันดับโรงพยาบาลที่ดีที่สุด'],
+      'การจัดเก็บฐานข้อมูลทำให้เครือข่ายทราบถึงข้อจำกัดเพื่อนำไปสู่การปรับปรุงกลยุทธ์',
+      'What is the main purpose of auditing and recording Potential Donor data at the hospital level?',
+      ['Conduct gap analysis and improve network donation workflows', 'Punish doctors who do not obtain consent', 'Submit data to insurance companies', 'Rank the best hospitals competitively'],
+      'Structured donor audits reveal bottlenecks and guide continuous quality improvement across networks.'
+    ],
+    [39, 16, 2,
+      'ผู้ป่วยโรคไตระดับใดที่เข้าเกณฑ์พิจารณาเตรียมตัวรับการปลูกถ่ายไต?',
+      ['โรคไตเรื้อรังระยะที่ 1', 'ผู้ป่วยที่มีนิ่วในไตขนาดเล็ก', 'โรคไตเรื้อรังระยะสุดท้าย (ESRD) ที่จำเป็นต้องได้รับการบำบัดทดแทนไต', 'ผู้ป่วยโรคกระเพาะปัสสาวะอักเสบ'],
+      'การปลูกถ่ายไตสงวนไว้สำหรับผู้ป่วยโรคไตเรื้อรังระยะสุดท้ายที่ไตสูญเสียการทำงานถาวร',
+      'Which kidney patients qualify for evaluation as kidney transplant candidates?',
+      ['Chronic kidney disease Stage 1', 'Patients with small kidney stones', 'End-Stage Renal Disease (ESRD) requiring renal replacement therapy', 'Patients with simple cystitis'],
+      'Kidney transplantation is indicated for End-Stage Renal Disease with irreversible renal failure.'
+    ],
+    [40, 12, 2,
+      'ในกรณีที่ผู้ป่วยมีสภาวะ Hypothermia (ตัวเย็นจัด) สามารถวินิจฉัยสมองตายได้หรือไม่?',
+      ['ได้ทันที', 'ได้หากญาติอนุญาต', 'ไม่ได้ ต้องทำให้อุณหภูมิกายกลับมาอุ่น (>35 องศา) ก่อนจึงจะทดสอบได้', 'ได้หากแพทย์มีเวลาจำกัด'],
+      'อุณหภูมิกายที่ต่ำเกินไปอาจกดการทำงานของก้านสมองชั่วคราว ทำให้ผลทดสอบผิดพลาดได้',
+      'Can brain death be certified while a patient has severe hypothermia?',
+      ['Yes, immediately', 'Yes, if the family consents', 'No—core temperature must be rewarmed (>35°C) before clinical testing', 'Yes, if physicians are short on time'],
+      'Low core temperature can reversibly mimic absent brainstem reflexes and invalidate testing.'
+    ]
   ];
 
-  // ==========================================================================
-  // 2. UNIVERSAL DUAL-SCHEMA NORMALIZER (100% COMPATIBLE WITH ADMIN & LEARNER)
-  // ==========================================================================
-  function deepClone(obj) {
-    try { return JSON.parse(JSON.stringify(obj)); } catch (_) { return obj; }
-  }
+  var RAW_SET_2 = [
+    [1, 1, 1,
+      'ข้อใดคือความท้าทายหลักของ Service Plan สาขาการปลูกถ่ายอวัยวะในปัจจุบัน?',
+      ['มีจำนวนแพทย์เฉพาะทางล้นระบบ', 'อัตราการปฏิเสธการบริจาคของญาติยังคงสูง', 'ไม่มีผู้ป่วยรอรับอวัยวะในคิว', 'งบประมาณในการฟอกเลือดมีมากเกินไป'],
+      'แม้ระบบจะพัฒนาขึ้น แต่อัตราการปฏิเสธจากญาติ (Refusal rate) ยังคงเป็นอุปสรรคสำคัญในการเพิ่มยอดอวัยวะ',
+      'What remains a primary challenge for Thailand’s Organ Transplantation Service Plan today?',
+      ['An oversupply of specialist surgeons', 'High family refusal rates for organ donation', 'No patients on the transplant waitlist', 'Excess dialysis budgets'],
+      'Despite stronger hospital systems, family refusal rates remain a key barrier to expanding organ supply.'
+    ],
+    [2, 1, 0,
+      'การพัฒนาระบบรับบริจาคอวัยวะสอดคล้องกับนโยบายใดของกระทรวงสาธารณสุข?',
+      ['การลดความเหลื่อมล้ำและลดอัตราตายของผู้ป่วยวิกฤต', 'การเพิ่มรายได้จากนักท่องเที่ยวต่างชาติ', 'การลดจำนวนพยาบาลในตึกผู้ป่วยหนัก', 'การส่งเสริมการใช้ยาสมุนไพร'],
+      'การปลูกถ่ายอวัยวะช่วยรักษาชีวิตผู้ป่วยวิกฤตระยะสุดท้าย ลดอัตราตาย และทำให้เกิดความเท่าเทียมในการรักษา',
+      'Strengthening the organ donation system aligns with which Ministry of Public Health policy?',
+      ['Reducing health inequity and lowering mortality among critically ill patients', 'Increasing medical tourism revenue', 'Reducing ICU nurse staffing', 'Promoting herbal medicine use'],
+      'Transplantation saves end-stage patients, reduces mortality, and expands equitable access to care.'
+    ],
+    [3, 1, 2,
+      'โรงพยาบาลระดับ M1 มีบทบาทอย่างไรใน Service Plan รับบริจาคอวัยวะ?',
+      ['สามารถทำผ่าตัดปลูกถ่ายหัวใจได้', 'ไม่มีส่วนเกี่ยวข้องใดๆ', 'สามารถวินิจฉัยสมองตายและบำรุงรักษาอวัยวะเบื้องต้นเพื่อรอทีมผ่าตัด', 'รับเฉพาะบริจาคดวงตาเท่านั้น'],
+      'รพ. ระดับ M (เช่น รพ.ทั่วไป) เป็นเครือข่ายสำคัญที่ต้องค้นหา วินิจฉัย และดูแลผู้ป่วยสมองตายเบื้องต้น',
+      'What is the role of Level M1 hospitals in the Organ Donation Service Plan?',
+      ['Perform heart transplant surgery', 'No involvement at all', 'Diagnose brain death and stabilize donor organs while awaiting the retrieval team', 'Accept eye donations only'],
+      'Level M1 general hospitals are vital network nodes for donor identification, brain-death diagnosis, and stabilization.'
+    ],
+    [4, 2, 1,
+      'ผู้ป่วยที่เสียชีวิตจากโรคใดต่อไปนี้ ไม่สามารถบริจาคดวงตาได้?',
+      ['โรคเบาหวาน', 'มะเร็งเม็ดเลือดขาว (Leukemia)', 'โรคความดันโลหิตสูง', 'โรคหัวใจขาดเลือดเฉียบพลัน'],
+      'มะเร็งระบบเลือดและต่อมน้ำเหลือง รวมถึงโรคติดเชื้อรุนแรง เป็นข้อห้ามเด็ดขาดในการบริจาคดวงตา',
+      'Patients who died from which condition CANNOT donate their eyes/corneas?',
+      ['Diabetes mellitus', 'Leukemia (hematologic malignancy)', 'Hypertension', 'Acute myocardial infarction'],
+      'Hematologic malignancies (such as leukemia/lymphoma) and severe infections are absolute contraindications.'
+    ],
+    [5, 2, 2,
+      'การประคบเย็นที่ดวงตาของผู้เสียชีวิตโดยใช้ Ice pack ช่วยในเรื่องใด?',
+      ['ทำให้ศพดูเหมือนกำลังหลับ', 'เพื่อป้องกันไม่ให้ดวงตาเปิดออก', 'ชะลอความเสื่อมของเซลล์กระจกตาระหว่างรอทีมจัดเก็บ', 'เพื่อให้เลือดแข็งตัวเร็วขึ้น'],
+      'ความเย็นช่วยลดอัตราการเผาผลาญและรักษาความใสของกระจกตาไว้ได้นานขึ้น',
+      'What is the main benefit of applying cool compresses (ice packs) over a deceased donor’s closed eyes?',
+      ['Make the body look asleep', 'Prevent eyelids from opening', 'Slow corneal cellular degeneration while awaiting the eye recovery team', 'Accelerate blood clotting'],
+      'Cooling lowers metabolic activity and preserves corneal clarity until recovery.'
+    ],
+    [6, 2, 0,
+      'หากผู้เสียชีวิตมีประวัติติดเชื้อ HIV สามารถบริจาคดวงตาได้หรือไม่?',
+      ['ไม่ได้ ถือเป็นข้อห้ามเด็ดขาดในการรับบริจาคเนื้อเยื่อ', 'ได้ หากผู้ตายทานยาต้านไวรัสสม่ำเสมอ', 'ได้ หากนำไปล้างด้วยแอลกอฮอล์', 'ได้เฉพาะผู้รับที่ติดเชื้อ HIV เหมือนกัน'],
+      'การติดเชื้อ HIV, ไวรัสตับอักเสบ B, C, ซิฟิลิส และพิษสุนัขบ้า เป็นข้อห้ามเด็ดขาดเพื่อความปลอดภัยของผู้รับ',
+      'Can a deceased person with HIV infection donate corneas?',
+      ['No—it is an absolute contraindication for tissue donation', 'Yes, if they took antiretroviral therapy regularly', 'Yes, after rinsing with alcohol', 'Yes, only for HIV-positive recipients'],
+      'HIV, Hepatitis B/C, syphilis, and rabies are strict contraindications to protect recipient safety.'
+    ],
+    [7, 3, 1,
+      'การวินิจฉัยสมองตายตามมาตรฐานแพทยสภา ต้องกระทำโดยแพทย์จำนวนกี่ท่าน?',
+      ['แพทย์เฉพาะทาง 1 ท่าน', 'แพทย์อย่างน้อย 2 ท่าน และต้องไม่เป็นทีมเดียวกับผู้ผ่าตัดปลูกถ่าย', 'แพทย์เวรและพยาบาลวิชาชีพรวม 2 ท่าน', 'แพทย์ 3 ท่านจากสถาบันนิติเวช'],
+      'ต้องใช้แพทย์อย่างน้อย 2 ท่าน (หนึ่งในนั้นควรเป็นอายุรแพทย์ประสาทวิทยาหรือศัลยแพทย์ประสาท) เพื่อความรัดกุม',
+      'Under Medical Council standards, how many physicians must certify brain death?',
+      ['1 specialist physician', 'At least 2 independent physicians not belonging to the transplant team', '1 on-call doctor and 1 registered nurse', '3 forensic pathologists'],
+      'At least two independent physicians (typically including a neurology/neurosurgery specialist) must confirm brain death.'
+    ],
+    [8, 3, 0,
+      'หากผู้ป่วยเคยทำหนังสือแสดงความจำนงบริจาคอวัยวะไว้ แต่ญาติสายตรงปฏิเสธเด็ดขาด จะดำเนินการอย่างไร?',
+      ['เคารพการตัดสินใจของญาติ และยุติกระบวนการรับบริจาค', 'แจ้งความดำเนินคดีกับญาติ', 'แอบผ่าตัดนำอวัยวะออกโดยไม่ให้ญาติรู้', 'บังคับให้ญาติทำตามพินัยกรรมของผู้ตาย'],
+      'แม้ผู้ตายจะแสดงความจำนงไว้ แต่ในทางปฏิบัติและจริยธรรมของไทย หากญาติสายตรงปฏิเสธ จะไม่มีการบังคับผ่าตัดอวัยวะเด็ดขาด',
+      'If a decedent registered a donor card but direct next of kin firmly refuse donation, what must be done?',
+      ['Respect the family’s decision and stop the donation process', 'File legal charges against the relatives', 'Recover organs secretly without telling relatives', 'Legally force relatives to comply'],
+      'In Thai ethical and clinical practice, organ procurement never proceeds without next-of-kin consent.'
+    ],
+    [9, 3, 2,
+      'สมาคมปลูกถ่ายอวัยวะแห่งประเทศไทย มีหน้าที่หลักในเรื่องใด?',
+      ['จ่ายเงินชดเชยให้ครอบครัวผู้บริจาค', 'รับผิดชอบการจัดส่งอวัยวะด้วยเฮลิคอปเตอร์', 'กำหนดมาตรฐานวิชาการ แนวทางการรักษา และจรรยาบรรณด้านการปลูกถ่ายอวัยวะ', 'เป็นเจ้าของศูนย์รับบริจาคอวัยวะทั้งหมด'],
+      'สมาคมฯ เป็นองค์กรวิชาชีพที่ดูแลด้านวิชาการ มาตรฐานการรักษา และให้ความรู้แก่แพทย์เฉพาะทาง',
+      'What is the primary role of the Thai Transplantation Society?',
+      ['Pay compensation to donor families', 'Operate organ transport helicopters', 'Establish academic standards, clinical guidelines, and ethics in transplantation', 'Own all organ donation centers'],
+      'The society serves as the professional body guiding clinical standards, education, and transplant ethics.'
+    ],
+    [10, 4, 1,
+      'การผ่าตัดปลูกถ่ายตับ (Liver Transplantation) เหมาะสมที่สุดสำหรับผู้ป่วยกลุ่มใด?',
+      ['ผู้ป่วยไขมันพอกตับระยะแรก', 'ผู้ป่วยตับวายระยะสุดท้าย (End Stage Liver Disease) ที่รักษาด้วยยาไม่ได้ผล', 'ผู้ที่ต้องการลดความอ้วน', 'ผู้ป่วยที่ติดเชื้อไวรัสตับอักเสบเอ (HAV)'],
+      'การปลูกถ่ายตับเป็นการรักษามาตรฐานสำหรับผู้ป่วยตับวายเรื้อรัง ตับแข็งระยะท้าย หรือมะเร็งตับบางชนิด',
+      'Which patient group is the primary candidate for liver transplantation?',
+      ['Early fatty liver disease', 'End-Stage Liver Disease refractory to medical therapy', 'Individuals seeking weight loss', 'Uncomplicated Hepatitis A infection'],
+      'Liver transplantation is standard therapy for end-stage cirrhosis, chronic liver failure, and selected liver cancers.'
+    ],
+    [11, 9, 1,
+      'บทบาทเบื้องต้นที่สำคัญที่สุดของพยาบาลวิกฤต (ICU Nurse) ในระบบรับบริจาคอวัยวะคือข้อใด?',
+      ['การซักประวัติเรื่องพินัยกรรมจากญาติ', 'ค้นหา เฝ้าระวังผู้ป่วยที่มีโอกาสสมองตาย และแจ้งเตือนศูนย์ประสานงาน (Early Trigger)', 'การผ่าตัดศพ', 'การสั่งเจาะเลือดตรวจความเข้ากันได้ของเนื้อเยื่อ'],
+      'พยาบาล ICU คือด่านแรกที่ใกล้ชิดผู้ป่วยที่สุด การค้นหาและส่งต่อข้อมูลที่รวดเร็วคือหัวใจสำคัญของความสำเร็จ',
+      'What is the most critical initial role of an ICU nurse in the organ donation pathway?',
+      ['Question relatives about financial wills', 'Identify and monitor potential brain-dead patients and alert the coordinator early (Early Trigger)', 'Perform post-mortem surgery', 'Independently order HLA matching'],
+      'ICU nurses are the frontline watchers whose early identification and referral launch the donation chain.'
+    ],
+    [12, 16, 2,
+      'ข้อใดคือความสำคัญของการตรวจ Tissue Typing (HLA) ก่อนปลูกถ่ายอวัยวะ?',
+      ['เพื่อหากรุ๊ปเลือดที่ตรงกัน', 'เพื่อระบุเพศของผู้บริจาคและผู้รับ', 'เพื่อลดอัตราการเกิดภาวะต่อต้านอวัยวะ (Rejection) จากระบบภูมิคุ้มกัน', 'เพื่อตรวจสอบว่าผู้รับมีประวัติอาชญากรรมหรือไม่'],
+      'เนื้อเยื่อ (HLA) ที่ตรงกันมากที่สุด จะทำให้ระบบภูมิคุ้มกันของผู้รับไม่ทำลายอวัยวะใหม่ และอวัยวะมีอายุการใช้งานนานขึ้น',
+      'Why is HLA Tissue Typing performed before organ transplantation?',
+      ['Determine ABO blood group', 'Identify donor and recipient gender', 'Reduce immune-mediated organ rejection and improve graft longevity', 'Verify recipient background history'],
+      'Better HLA matching minimizes immune attack on the graft and prolongs long-term organ survival.'
+    ],
+    [13, 5, 0,
+      'การจัดสรร (Matching) อวัยวะ "หัวใจ" ให้ความสำคัญกับปัจจัยใดเพิ่มเติมจากระยะเวลารอคอย?',
+      ['ขนาดของหัวใจและน้ำหนักตัวของผู้บริจาคเทียบกับผู้รับ', 'ศาสนาของผู้บริจาค', 'อาชีพของผู้รับอวัยวะ', 'ระยะทางจากบ้านผู้รับถึงโรงพยาบาล'],
+      'นอกจากหมู่เลือดตรงกันแล้ว หัวใจต้องมีขนาดพอดีกับช่องอกของผู้รับ (บวกลบน้ำหนักตัวไม่เกิน 20-30%)',
+      'Besides waiting time and ABO match, what additional factor is critical for heart allocation?',
+      ['Donor-to-recipient heart size and body weight matching', 'Donor’s religion', 'Recipient’s occupation', 'Distance from recipient’s home to hospital'],
+      'A donated heart must fit the recipient’s chest cavity properly (typically within ±20-30% body weight).'
+    ],
+    [14, 17, 3,
+      'ยาประเภทใดที่ผู้ป่วยปลูกถ่ายอวัยวะทุกคน "ต้องรับประทานอย่างเคร่งครัดตลอดชีวิต"?',
+      ['ยาแก้ปวดกลุ่มสเตียรอยด์', 'ยาปฏิชีวนะฆ่าเชื้อแบคทีเรีย', 'ยาลดกรดในกระเพาะอาหาร', 'ยากดภูมิคุ้มกัน (Immunosuppressants)'],
+      'ยากดภูมิคุ้มกันมีความจำเป็นตลอดชีวิต เพื่อป้องกันไม่ให้เม็ดเลือดขาวไปทำลายอวัยวะใหม่ที่ร่างกายมองว่าเป็นสิ่งแปลกปลอม',
+      'Which medication class must all solid-organ transplant recipients take strictly for life?',
+      ['Steroid painkillers only', 'Oral antibiotics', 'Stomach antacids', 'Immunosuppressants'],
+      'Lifelong immunosuppressants prevent white blood cells from rejecting the transplanted organ.'
+    ],
+    [15, 6, 1,
+      'ภาวะใดที่เป็น "ข้อห้าม" ในการเข้ารับการปลูกถ่ายไตสำหรับผู้ป่วยโรคไตเรื้อรัง?',
+      ['ผู้ป่วยมีภาวะโลหิตจางจากโรคไต', 'ผู้ป่วยที่มีการติดเชื้อรุนแรงที่ยังควบคุมไม่ได้ หรือมะเร็งที่กำลังลุกลาม', 'ผู้ป่วยที่ฟอกเลือดมาแล้วกว่า 10 ปี', 'ผู้ป่วยที่มีอายุ 50 ปี'],
+      'การปลูกถ่ายอวัยวะต้องให้ยากดภูมิคุ้มกัน หากผู้ป่วยมีเชื้อรุนแรงหรือมะเร็ง ยากดภูมิจะทำให้โรคลุกลามจนเสียชีวิตได้รวดเร็ว',
+      'Which condition is a contraindication to receiving a kidney transplant?',
+      ['Renal anemia', 'Active uncontrolled severe infection or progressing malignancy', 'Being on dialysis for over 10 years', 'Age of 50 years'],
+      'Immunosuppression would rapidly worsen active infections or progressing cancers.'
+    ],
+    [16, 7, 2,
+      'ช่องทางหลักในการแสดงความจำนงบริจาคอวัยวะล่วงหน้าในปัจจุบันที่สะดวกที่สุดคือช่องทางใด?',
+      ['การส่งไปรษณียบัตรเท่านั้น', 'การเดินไปที่ศาลากลางจังหวัด', 'ผ่านแอปพลิเคชัน "บริจาคดวงตา-อวัยวะ" หรือเว็บไซต์สภากาชาดไทย', 'แจ้งกับโรงพยาบาลส่งเสริมสุขภาพตำบล'],
+      'สภากาชาดไทยได้พัฒนาระบบ e-Donation ผ่านแอปพลิเคชันและเว็บไซต์ เพื่อให้ประชาชนลงทะเบียนได้ง่ายและรวดเร็ว',
+      'What is the most convenient channel today to register advance intent for organ donation?',
+      ['Postcard mail only', 'Visiting the provincial hall in person', 'The Thai Red Cross Organ & Eye Donation mobile app or official website', 'Reporting to a local health center only'],
+      'The Thai Red Cross e-Donation app and website allow quick, accessible public registration.'
+    ],
+    [17, 7, 0,
+      'หากผู้แสดงความจำนงบริจาคอวัยวะต้องการ "ยกเลิก" การบริจาคในภายหลัง สามารถทำได้หรือไม่?',
+      ['ทำได้ตลอดเวลา โดยการแจ้งยกเลิกกับศูนย์รับบริจาคอวัยวะฯ หรือครอบครัว', 'ทำไม่ได้ ถือเป็นสัญญาผูกมัดทางกฎหมายแล้ว', 'ทำได้ แต่ต้องจ่ายค่าปรับ', 'ทำได้เฉพาะเมื่อมีอายุเกิน 60 ปีเท่านั้น'],
+      'การบริจาคอวัยวะเป็นความสมัครใจอย่างแท้จริง สามารถเปลี่ยนแปลงการตัดสินใจได้เสมอ',
+      'Can a registered organ donor cancel their donation intent later?',
+      ['Yes, at any time by notifying the Organ Donation Center or family', 'No, it is legally irrevocable', 'Yes, after paying a cancellation fee', 'Only after turning 60 years old'],
+      'Organ donation is entirely voluntary, and individuals may change or withdraw their intent anytime.'
+    ],
+    [18, 5, 1,
+      'พยาบาลผู้ประสานงานการปลูกถ่ายอวัยวะ (Transplant Coordinator) ต้องติดต่อกับหน่วยงานใดเป็นอันดับแรกเมื่อญาติเซ็นยินยอมบริจาค?',
+      ['บริษัทประกันชีวิต', 'ศูนย์รับบริจาคอวัยวะ สภากาชาดไทย', 'สถานีตำรวจในพื้นที่', 'สำนักงานเขตเพื่อขอใบมรณบัตร'],
+      'ต้องแจ้งศูนย์รับบริจาคอวัยวะ สภากาชาดไทย ทันที เพื่อนำข้อมูลผู้บริจาคไปเข้าระบบจัดสรรอวัยวะส่วนกลางและเตรียมทีมผ่าตัด',
+      'Which agency must the Transplant Coordinator contact first once the family signs donation consent?',
+      ['Life insurance company', 'Thai Red Cross Organ Donation Center', 'Local police station', 'District office for death certificate'],
+      'Immediate notification to the Thai Red Cross initiates national recipient matching and retrieval coordination.'
+    ],
+    [19, 9, 0,
+      'ผู้บริจาคอวัยวะสมองตายที่มีอายุ 70 ปี สามารถพิจารณาบริจาคอวัยวะใดได้บ้าง?',
+      ['ตับและไต (หากประเมินการทำงานและค่าผลเลือดพบว่ายังอยู่ในเกณฑ์ดี)', 'บริจาคหัวใจเท่านั้น', 'ไม่สามารถบริจาคอวัยวะได้เลยเนื่องจากอายุเกิน', 'บริจาคได้เฉพาะผิวหนัง'],
+      'ปัจจุบันไม่มีข้อจำกัดอายุด้านบนที่ตายตัวสำหรับตับและไต หากแพทย์ประเมินการทำงาน (Function) ของอวัยวะนั้นว่าดี ก็สามารถใช้ได้',
+      'Which organs may still be considered from a 70-year-old brain-dead donor?',
+      ['Liver and kidneys (if organ function and labs remain satisfactory)', 'Heart only', 'No organs at all due to age', 'Skin only'],
+      'There is no rigid upper age cutoff for liver and kidneys; organ suitability is based on physiological function.'
+    ],
+    [20, 9, 2,
+      'การประเมินการทำงานของ "ตับ" (Liver Function) ในผู้บริจาคสมองตาย เบื้องต้นดูจากค่าผลเลือดใด?',
+      ['BUN, Creatinine', 'Troponin, CK-MB', 'AST, ALT, Total Bilirubin', 'Amylase, Lipase'],
+      'ค่าเอนไซม์ตับ (AST, ALT) และค่าบิลิรูบิน เป็นตัวบ่งชี้การบาดเจ็บและการทำงานของเซลล์ตับ',
+      'Which baseline blood tests evaluate donor liver function?',
+      ['BUN and Creatinine', 'Troponin and CK-MB', 'AST, ALT, and Total Bilirubin', 'Amylase and Lipase'],
+      'Transaminases (AST, ALT) and bilirubin indicate hepatocellular integrity and liver function.'
+    ],
+    [21, 9, 1,
+      'ผู้ป่วยภาวะใดที่จัดเป็น "ข้อห้ามเด็ดขาด" (Absolute Contraindication) ในการเป็นผู้บริจาคอวัยวะแบบสมองตาย?',
+      ['ผู้ป่วยกระดูกต้นขาหัก', 'ผู้ป่วยมะเร็งที่แพร่กระจายแล้ว (Metastatic Malignancy) หรือติดเชื้อ HIV', 'ผู้ป่วยเบาหวานที่คุมน้ำตาลได้', 'ผู้ป่วยอายุ 50 ปีที่มีสายตายาว'],
+      'มะเร็งที่แพร่กระจายแล้วและโรคติดเชื้อรุนแรงบางชนิด ถือเป็นข้อห้ามเพราะสามารถแพร่ไปยังผู้รับอวัยวะที่ต้องกินยากดภูมิได้',
+      'Which condition is an absolute contraindication for deceased organ donation?',
+      ['Femur fracture', 'Metastatic malignancy or HIV infection', 'Well-controlled diabetes', 'Age 50 with farsightedness'],
+      'Metastatic cancers and high-risk systemic infections can transmit to immunosuppressed recipients.'
+    ],
+    [22, 10, 1,
+      'สารละลาย (Solution) ชนิดใดที่เป็นมาตรฐานในการใช้หล่อเย็นและถนอมอวัยวะ (Cold Flush)?',
+      ['Normal Saline 0.9%', 'HTK Solution หรือ UW (University of Wisconsin) Solution', 'Lactated Ringer’s', 'Glucose 5% in water'],
+      'สารละลาย HTK และ UW ถูกออกแบบมาพิเศษให้มีอิเล็กโทรไลต์ที่ป้องกันไม่ให้เซลล์บวมแตกขณะขาดเลือดและอยู่ในอุณหภูมิเย็นจัด',
+      'Which preservation solutions are standard for cold-flushing and storing solid organs?',
+      ['Normal Saline 0.9%', 'HTK Solution or UW (University of Wisconsin) Solution', 'Lactated Ringer’s', '5% Dextrose in water'],
+      'HTK and UW solutions are specially formulated to prevent cellular swelling and ischemic damage during cold storage.'
+    ],
+    [23, 10, 2,
+      'ในขั้นตอนการบรรจุอวัยวะ (Organ Packaging) เพื่อป้องกันการปนเปื้อนเชื้อ โดยทั่วไปต้องบรรจุในถุงพลาสติกปราศจากเชื้อกี่ชั้น?',
+      ['1 ชั้น', '2 ชั้น', '3 ชั้น', 'ไม่ต้องใส่ถุงพลาสติก ใส่ในกล่องน้ำแข็งได้เลย'],
+      'มาตรฐานการแพ็คอวัยวะต้องใส่ถุงสเตอไรล์ซ้อนกัน 3 ชั้น โดยมีสารละลายเย็นหล่อเลี้ยง เพื่อให้มั่นใจในความสะอาดก่อนนำลงกล่องน้ำแข็ง',
+      'How many sterile plastic barrier bags are standard for packaging a donated organ?',
+      ['1 layer', '2 layers', '3 layers (Triple Sterile Barrier)', 'No bags needed—place directly on ice'],
+      'Standard organ packaging requires three nested sterile bags with preservation solution before placing in the ice cooler.'
+    ],
+    [24, 11, 1,
+      'หากในขณะสนทนาขอบริจาคอวัยวะ ญาติผู้ป่วยมีภาวะร้องไห้ฟูมฟายและโกรธเกรี้ยว พยาบาลผู้ประสานงานควรทำสิ่งใดเป็นอันดับแรก?',
+      ['เรียก รปภ. มาควบคุมตัว', 'อยู่เคียงข้าง ให้เวลา และใช้ความเงียบเพื่อรับฟังอย่างสงบ (Active Listening)', 'พูดแทรกเพื่ออธิบายถึงบุญกุศลที่จะได้รับ', 'เดินหนีออกจากห้องทันที'],
+      'การตอบสนองต่อความสูญเสีย (Grief response) แตกต่างกัน พยาบาลต้องใช้ความเห็นอกเห็นใจ (Empathy) และให้เวลาญาติในการระบายอารมณ์',
+      'If a grieving relative cries intensely or expresses anger during the meeting, what should the coordinator do first?',
+      ['Call hospital security immediately', 'Stay present, give space, and listen calmly with empathy (Active Listening)', 'Interrupt to explain spiritual merit', 'Walk out of the room immediately'],
+      'Grief responses vary widely; staying present with empathy and silence helps relatives process shock safely.'
+    ],
+    [25, 11, 2,
+      'ข้อใด "ไม่ใช่" เทคนิคที่ดีในการทำ Family Approach ขอบริจาคอวัยวะ?',
+      ['การให้ข้อมูลที่ถูกต้อง ซื่อสัตย์ และโปร่งใส', 'การดูแลผู้ป่วยอย่างสมศักดิ์ศรีจนถึงวาระสุดท้าย', 'การเกลี้ยกล่อมและให้สัญญาว่าจะลดค่ารักษาพยาบาลหากยินยอมบริจาค', 'การจัดเตรียมสถานที่เงียบสงบในการพูดคุย'],
+      'การบริจาคต้องเกิดจากความสมัครใจโดยปราศจากข้อแลกเปลี่ยนหรือการติดสินบนทางผลประโยชน์ (Financial coercion)',
+      'Which of the following is NOT an ethical Family Approach practice?',
+      ['Providing honest, accurate, and transparent information', 'Caring for the patient with dignity until the end', 'Promising hospital bill discounts in exchange for donation consent', 'Preparing a quiet, private room for discussion'],
+      'Organ donation must be completely voluntary without financial inducement or coercion.'
+    ],
+    [26, 12, 3,
+      'การทดสอบรีเฟล็กซ์ก้านสมอง (Brainstem Reflexes) ข้อใดที่ใช้วิธี "ฉีดน้ำเย็นจัดเข้ารูหู" เพื่อดูการตอบสนอง?',
+      ['Pupillary light reflex', 'Gag reflex', 'Corneal reflex', 'Caloric test (Oculovestibular reflex)'],
+      'Caloric test ทำโดยใช้น้ำเย็น 50cc ฉีดเข้าไปในรูหู หากก้านสมองยังทำงาน ตาจะเกิดการกระตุก (Nystagmus) หากสมองตายตาจะไม่ขยับเลย',
+      'Which brainstem reflex test involves irrigating ice-cold water into the external ear canal?',
+      ['Pupillary light reflex', 'Gag reflex', 'Corneal reflex', 'Caloric test (Oculovestibular reflex)'],
+      'In the caloric test, instilling 50 mL of cold water elicits zero eye movement when brainstem function is absent.'
+    ],
+    [27, 12, 1,
+      'หากผู้ป่วยมีระดับโซเดียมในเลือดผิดปกติอย่างรุนแรง (Severe Hyper/Hyponatremia) จะสามารถทำทดสอบสมองตายได้หรือไม่?',
+      ['ทำได้ทันที', 'ทำไม่ได้ ต้องแก้ไขระดับโซเดียมให้กลับมาใกล้เคียงค่าปกติก่อน', 'ทำได้ แต่ต้องบันทึกหมายเหตุไว้', 'ทำได้หากญาติยินยอมเซ็นชื่อ'],
+      'ความผิดปกติของอิเล็กโทรไลต์อย่างรุนแรงสามารถทำให้เกิดภาวะหมดสติลึก (Metabolic coma) ซึ่งรบกวนผลการทดสอบสมองตายได้',
+      'Can clinical brain death testing be performed during severe hypernatremia or hyponatremia?',
+      ['Yes, immediately', 'No—severe electrolyte imbalances must be corrected near normal first', 'Yes, with a chart note', 'Yes, if relatives sign consent'],
+      'Severe electrolyte disturbances can cause reversible metabolic coma that confounds brain-death examination.'
+    ],
+    [28, 13, 1,
+      'ตามหลัก "Rule of 100s" ในการดูแลรักษาร่างกายผู้บริจาค (Donor Management) เป้าหมายใดต่อไปนี้ถูกต้อง?',
+      ['Heart Rate > 100', 'Systolic Blood Pressure > 100 mmHg, Urine Output > 100 ml/hr, PaO2 > 100 mmHg', 'Temperature > 100°F', 'Blood Sugar < 100 mg/dL'],
+      'เป้าหมายหลักคือรักษาความดันตัวบนให้เกิน 100, ปัสสาวะออกดีเกิน 100 ซีซี/ชม. และออกซิเจนในเลือดเกิน 100 เพื่อคุณภาพอวัยวะ',
+      'Which target correctly describes the "Rule of 100s" in Donor Management?',
+      ['Heart rate > 100 bpm', 'Systolic BP > 100 mmHg, Urine Output > 100 mL/hr, PaO2 > 100 mmHg', 'Temperature > 100°F', 'Blood glucose < 100 mg/dL'],
+      'The classic Rule of 100s targets SBP > 100, urine output > 100 mL/hr, and PaO2 > 100 mmHg to optimize organ viability.'
+    ],
+    [29, 13, 1,
+      'การรักษาภาวะ "เบาจืด" (Diabetes Insipidus) ในผู้ป่วยสมองตายที่มีปัสสาวะออกมากกว่า 500-1000 ซีซีต่อชั่วโมง ควรทำอย่างไร?',
+      ['ให้ยาลดความดัน', 'ให้สารน้ำทดแทนตามปริมาณปัสสาวะที่สูญเสียไป ร่วมกับการให้ยา Vasopressin หรือ Desmopressin', 'งดน้ำและอาหารทุกชนิด', 'เจาะเลือดทิ้งเพื่อลดปริมาณน้ำในร่างกาย'],
+      'ต้องทดแทนสารน้ำ (Fluid replacement) ควบคู่กับการให้ฮอร์โมนต้านการขับปัสสาวะ (ADH/Vasopressin) เพื่อหยุดการสูญเสียน้ำทางไต',
+      'How should Central Diabetes Insipidus (urine output > 500-1000 mL/hr) in a brain-dead donor be treated?',
+      ['Give antihypertensive drugs', 'Replace urinary fluid losses and administer Vasopressin or Desmopressin (DDAVP)', 'Restrict all fluids completely', 'Perform phlebotomy'],
+      'Fluid replacement paired with ADH replacement (DDAVP or Vasopressin) stops excessive renal water loss.'
+    ],
+    [30, 13, 1,
+      'ภาวะใดมักเกิดร่วมกับภาวะสมองตายและต้องเฝ้าระวังรักษาความอบอุ่นให้ผู้ป่วยอย่างใกล้ชิด?',
+      ['ภาวะไข้สูงเกิน 40 องศาเซลเซียส', 'ภาวะอุณหภูมิกายต่ำ (Hypothermia) จากการที่สมองส่วนไฮโปทาลามัสไม่ทำงาน', 'ภาวะเหงื่อออกมากผิดปกติ', 'ภาวะกล้ามเนื้อกระตุกเกร็งตลอดเวลา'],
+      'ผู้ป่วยสมองตายจะสูญเสียการควบคุมอุณหภูมิ ทำให้ตัวเย็นลงเรื่อยๆ (Poikilothermia) พยาบาลต้องใช้ผ้าห่มลมร้อน (Bair Hugger) ช่วยให้อบอุ่น',
+      'Which thermoregulatory complication commonly accompanies brain death and requires active warming?',
+      ['Fever above 40°C', 'Hypothermia due to loss of hypothalamic thermoregulation', 'Excessive sweating', 'Continuous rigid muscle spasms'],
+      'Brain-dead donors lose hypothalamic temperature control (poikilothermia) and require active warming blankets.'
+    ],
+    [31, 14, 1,
+      'การผ่าตัดนำอวัยวะออก (Organ Procurement) โดยทีมแพทย์เฉพาะทาง โดยเฉลี่ยใช้ระยะเวลาประมาณเท่าใด?',
+      ['30 นาที', '2-4 ชั่วโมง', '10-12 ชั่วโมง', '24 ชั่วโมง'],
+      'กระบวนการผ่าตัดจัดเก็บอวัยวะในช่องท้องและช่องอก มักใช้เวลาเตรียมและทำผ่าตัดประมาณ 2 ถึง 4 ชั่วโมง',
+      'On average, how long does multi-organ procurement surgery take?',
+      ['30 minutes', '2-4 hours', '10-12 hours', '24 hours'],
+      'Thoracic and abdominal organ procurement typically requires around 2 to 4 hours.'
+    ],
+    [32, 14, 2,
+      'หลังจากการผ่าตัดนำอวัยวะออกเสร็จสิ้น ทีมผ่าตัดและพยาบาลมีหน้าที่สำคัญประการสุดท้ายคืออะไร?',
+      ['ทิ้งบาดแผลเปิดไว้เพื่อส่งชันสูตรต่อ', 'รีบเดินทางกลับโรงพยาบาลโดยไม่สนใจร่างผู้ตาย', 'เย็บตกแต่งบาดแผลและทำความสะอาดร่างผู้บริจาคให้เรียบร้อยสมบูรณ์ที่สุดเพื่อเป็นการให้เกียรติ', 'ทำลายเอกสารผู้ป่วยทิ้งทั้งหมด'],
+      'การเย็บปิดแผลอย่างประณีตและส่งมอบร่างผู้บริจาคคืนให้ครอบครัวอย่างสมศักดิ์ศรี เป็นขั้นตอนที่สำคัญและเป็นข้อบังคับทางจริยธรรม',
+      'What is the final essential duty of the surgical and nursing team after organ procurement?',
+      ['Leave the incision open for autopsy', 'Leave immediately without tending to the body', 'Meticulously suture and restore the donor’s body with utmost dignity and respect', 'Destroy all patient records'],
+      'Respectful layered closure and restoration honor the donor and enable normal family funeral rites.'
+    ],
+    [33, 3, 2,
+      'ในกรณีที่ผู้ตายประสบอุบัติเหตุจราจรและเป็น "คดีความ" ใครต้องเป็นผู้อนุมัติร่วมจึงจะสามารถผ่าตัดบริจาคอวัยวะได้?',
+      ['ทนายความฝ่ายจำเลย', 'ผู้ใหญ่บ้าน', 'ตำรวจเจ้าของคดีและแพทย์นิติเวช', 'บริษัทประกันภัยรถยนต์'],
+      'ศพคดีต้องผ่านความเห็นชอบจากพนักงานสอบสวน (ตำรวจ) และแพทย์นิติเวช เพื่อยืนยันว่าการผ่าตัดอวัยวะจะไม่ทำลายหลักฐานรูปคดี',
+      'For a medico-legal traffic accident death, who must provide clearance before organ procurement?',
+      ['Defense attorney', 'Village headman', 'Investigating police officer and forensic pathologist', 'Auto insurance company'],
+      'Police investigators and forensic pathologists must confirm retrieval will not compromise legal evidence.'
+    ],
+    [34, 10, 2,
+      'กระบวนการประสานงานการขนส่งอวัยวะ (เช่น หัวใจ) ในภาวะเร่งด่วนจราจรติดขัด มักใช้ช่องทางใดเพื่อความรวดเร็วสูงสุด?',
+      ['ส่งผ่านทางไปรษณีย์ EMS', 'ใช้รถแท็กซี่สาธารณะ', 'ขอความร่วมมือตำรวจจราจรนำขบวนรถพยาบาลฉุกเฉิน หรือใช้การขนส่งทางอากาศ (เครื่องบิน/เฮลิคอปเตอร์)', 'ใช้รถจักรยานยนต์ส่วนตัว'],
+      'อวัยวะที่ทนการขาดเลือดได้น้อยมากอย่างหัวใจ จำเป็นต้องใช้การประสานงานขั้นสูง (ตำรวจนำขบวน หรือเที่ยวบินพาณิชย์/ทหาร)',
+      'How are urgent, time-critical organs (such as hearts) transported during heavy traffic?',
+      ['Standard postal EMS', 'Public street taxi', 'Traffic police ambulance escort or air transport (commercial/military flight or helicopter)', 'Personal motorcycle'],
+      'Organs with short ischemic windows rely on police escorts and dedicated organ flights.'
+    ],
+    [35, 3, 1,
+      'หากผู้เสียชีวิตด้วยภาวะสมองตายเป็น "ชาวต่างชาติ" สามารถรับบริจาคอวัยวะในประเทศไทยได้หรือไม่?',
+      ['ไม่ได้ ถือว่าผิดกฎหมายระหว่างประเทศ', 'ได้ หากมีเอกสารระบุตัวตนชัดเจนและสามารถติดต่อสถานทูตหรือญาติสายตรงให้เซ็นยินยอมได้ตามกฎหมาย', 'ได้ โดยไม่ต้องขออนุญาตใคร', 'ได้เฉพาะประเทศเพื่อนบ้านเท่านั้น'],
+      'ชาวต่างชาติสามารถบริจาคอวัยวะเพื่อช่วยเหลือคนในไทยได้ แต่กระบวนการติดต่อญาติและทำเอกสารทางกฎหมายผ่านสถานทูตต้องครบถ้วนและรัดกุม',
+      'Can a brain-dead foreign national donate organs in Thailand?',
+      ['No, it violates international law', 'Yes, with verified identity and lawful consent from direct next of kin/embassy coordination', 'Yes, without needing anyone’s permission', 'Only citizens of neighboring countries'],
+      'Foreign nationals may donate once identity, embassy coordination, and lawful next-of-kin consent are completed.'
+    ],
+    [36, 1, 1,
+      'หน้าที่สำคัญประการหนึ่งของ ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี คืออะไร?',
+      ['เก็บภาษีการนำเข้าเครื่องมือแพทย์', 'เป็นศูนย์ประสานงาน รับส่งต่อ และสนับสนุนวิชาการเครือข่ายการปลูกถ่ายอวัยวะในระดับภูมิภาค', 'ผลิตยาปฏิชีวนะขายให้โรงพยาบาลชุมชน', 'ทำหน้าที่ชันสูตรพลิกศพผู้เสียชีวิตทั้งหมด'],
+      'โรงพยาบาลราชวิถีเป็นโหนด (Node) หลักที่มีศักยภาพระดับ A ในการให้คำปรึกษา เป็นศูนย์ผ่าตัดปลูกถ่าย และสนับสนุนเครือข่ายทั่วประเทศ',
+      'What is a key mission of the Center of Excellence in Organ Transplantation at Rajavithi Hospital?',
+      ['Collect medical import taxes', 'Serve as a referral, coordination, transplant, and academic support hub for regional networks', 'Manufacture antibiotics for community hospitals', 'Perform all national forensic autopsies'],
+      'Rajavithi Hospital is a Level A hub providing clinical consultation, transplantation, and nationwide network training.'
+    ],
+    [37, 11, 1,
+      'ในการจำลองสถานการณ์ (Workshop) การแจ้งข่าวร้าย (Breaking Bad News) สิ่งแรกที่แพทย์/พยาบาลควรทำเมื่อพบญาติคือข้อใด?',
+      ['แจ้งผลการวินิจฉัยสมองตายทันทีที่เดินเข้าห้อง', 'ประเมินความรู้ความเข้าใจเดิมของญาติเกี่ยวกับการเจ็บป่วยของผู้ป่วยในปัจจุบัน (Ask what they know)', 'พูดเรื่องการบริจาคอวัยวะก่อนเรื่องการเสียชีวิต', 'แจกกระดาษทิชชูให้ญาติร้องไห้ก่อนเริ่มคุย'],
+      'ตามหลัก SPIKES protocol การเริ่มต้นที่ดีคือประเมินว่าญาติตามอาการผู้ป่วยทันหรือไม่ เพื่อปรับระดับข้อมูลที่จะแจ้งต่อไป',
+      'According to the SPIKES protocol, what should clinicians assess first when meeting relatives to break bad news?',
+      ['Announce brain death the moment they walk in', 'Assess the family’s current understanding of the patient’s illness (Perception)', 'Mention organ donation before announcing death', 'Hand out tissues and ask them to cry first'],
+      'Assessing perception ("Ask what they know") lets clinicians tailor information with clarity and compassion.'
+    ],
+    [38, 7, 2,
+      'การจัดกิจกรรมวัน "ชีวิตใหม่" (New Life Day) มีวัตถุประสงค์หลักเพื่ออะไร?',
+      ['เพื่อรับบริจาคเงินเข้ามูลนิธิ', 'เพื่อแข่งขันยอดผู้บริจาคอวัยวะระหว่างโรงพยาบาล', 'เพื่อเชิดชูเกียรติและรำลึกถึงพระคุณของผู้บริจาคอวัยวะและครอบครัว', 'เพื่อฉลองความสำเร็จของทีมแพทย์ผ่าตัด'],
+      'วันชีวิตใหม่จัดขึ้นเพื่อเป็นเกียรติแก่ความเสียสละอันยิ่งใหญ่ของผู้บริจาคอวัยวะ และสร้างความตระหนักรู้ในสังคม',
+      'What is the main purpose of hosting "New Life Day" events?',
+      ['Fundraise for private foundations', 'Compete for donor rankings among hospitals', 'Honor and remember the noble generosity of organ donors and their families', 'Celebrate surgical teams exclusively'],
+      'New Life Day honors donor families’ extraordinary gift and raises positive public awareness.'
+    ],
+    [39, 11, 1,
+      'คำถามใดที่เหมาะสมในการเริ่มเชื่อมโยงเข้าสู่การขอบริจาคอวัยวะ หลังจากญาติเข้าใจและยอมรับภาวะสมองตายแล้ว?',
+      ['เซ็นยินยอมตรงนี้ได้เลยไหมคะ?', 'ก่อนผู้ป่วยจะประสบอุบัติเหตุ เขาเคยพูดเรื่องการทำบุญครั้งสุดท้าย หรือเคยทำพินัยกรรมบริจาคอวัยวะไว้บ้างไหมคะ?', 'โรงพยาบาลเราต้องการตับมาก ญาติช่วยบริจาคหน่อยได้ไหม?', 'ถ้าไม่บริจาคศพจะเน่าไปเปล่าๆ นะคะ ทราบไหม?'],
+      'การถามถึงความตั้งใจเดิมหรืออุปนิสัยชอบช่วยเหลือผู้อื่นของผู้ตาย เป็นการเกริ่นนำที่ให้เกียรติและเปิดโอกาสให้ญาติได้พิจารณาด้วยมุมมองเชิงบวก',
+      'Which phrasing respectfully introduces organ donation after the family has acknowledged brain death?',
+      ['Can you sign the consent form right here now?', 'Before the accident, had your loved one ever spoken about helping others or wishing to donate organs?', 'Our hospital urgently needs a liver—can you give it?', 'Do you realize the body will just decompose if you don’t donate?'],
+      'Exploring the decedent’s generous values and prior wishes honors them and invites positive reflection.'
+    ],
+    [40, 11, 1,
+      'ในกรณีที่ญาติมีความเชื่อว่า "หากบริจาคอวัยวะไป ชาติหน้าเกิดมาอวัยวะจะไม่ครบ" พยาบาลผู้ประสานงานควรให้คำแนะนำที่เหมาะสมที่สุดอย่างไร?',
+      ['บอกญาติว่าชาติหน้าไม่มีจริง', 'อธิบายว่าการบริจาคอวัยวะคือการทำทานบารมีขั้นสูงสุด (ทานอุปบารมี) ซึ่งจะส่งผลให้ชาติหน้าเกิดมามีร่างกายที่สมบูรณ์แข็งแรงยิ่งขึ้น', 'ข้ามไปขอให้บริจาคส่วนอื่นที่ญาติยอมรับแทน', 'บอกให้ญาติไปปรึกษาพระสงฆ์ก่อนแล้วค่อยมาให้คำตอบ'],
+      'การใช้หลักศาสนาพุทธเรื่องการให้ทานบารมี จะช่วยปรับเปลี่ยนความเชื่อที่ผิดและสร้างความมั่นใจให้ญาติได้อย่างลึกซึ้ง',
+      'How should a coordinator sensitively address a Buddhist family’s fear of being reborn incomplete after organ donation?',
+      ['Tell the family the afterlife does not exist', 'Explain respectfully that organ donation is a supreme act of generosity (Dāna-upapāramī) believed to bring great merit and wholeness', 'Skip directly to asking for other tissues', 'Tell them to leave and ask a monk first'],
+      'Framing donation through compassionate spiritual values of supreme merit comforts families without dismissing their faith.'
+    ]
+  ];
 
-  function normalizeQuestion(q, idx) {
-    var src = (q && typeof q === 'object') ? q : {};
-    var rawTH = (Array.isArray(src.optionsTH) && src.optionsTH.length)
-      ? src.optionsTH
-      : ((Array.isArray(src.optsTH) && src.optsTH.length) ? src.optsTH : (Array.isArray(src.options) ? src.options : ['', '', '', '']));
-    var rawEN = (Array.isArray(src.optionsEN) && src.optionsEN.length)
-      ? src.optionsEN
-      : ((Array.isArray(src.optsEN) && src.optsEN.length) ? src.optsEN : rawTH);
+  var RAW_SET_3 = [
+    [1, 1, 3,
+      'โหนด (Node) ระดับใดใน Service Plan ที่รับผิดชอบการผ่าตัดปลูกถ่ายอวัยวะที่ซับซ้อน เช่น หัวใจ หรือ ตับ?',
+      ['ระดับ F', 'ระดับ M1', 'ระดับ S', 'ระดับ A'],
+      'โรงพยาบาลระดับ A (ศูนย์ความเชี่ยวชาญระดับสูง) จะมีความพร้อมทั้งด้านทีมแพทย์เฉพาะทางและเครื่องมือในการปลูกถ่ายอวัยวะที่ซับซ้อน',
+      'Which hospital node level in the Service Plan performs complex transplants such as heart or liver transplantation?',
+      ['Level F', 'Level M1', 'Level S', 'Level A'],
+      'Level A centers of excellence possess the specialized multidisciplinary teams and infrastructure for complex transplants.'
+    ],
+    [2, 11, 2,
+      'การแจ้งข่าวร้าย (Breaking Bad News) ควรดำเนินการในสภาพแวดล้อมแบบใด?',
+      ['แจ้งทางโทรศัพท์เพื่อความรวดเร็ว', 'แจ้งที่หน้าเตียงผู้ป่วยท่ามกลางคนพลุกพล่าน', 'ห้องที่เป็นสัดส่วน เงียบสงบ และเป็นส่วนตัว', 'แจ้งในห้องอาหารของโรงพยาบาล'],
+      'ควรใช้ห้องที่มิดชิดและเงียบสงบ เพื่อให้เกียรติและให้เวลาครอบครัวในการรับมือกับความสูญเสีย',
+      'What physical environment is best suited for Breaking Bad News?',
+      ['Over the telephone for speed', 'At a crowded open bedside', 'A quiet, private, dedicated consultation room', 'In the hospital cafeteria'],
+      'A private, calm room respects the family’s dignity and gives them safe space to process grief.'
+    ],
+    [3, 5, 2,
+      'องค์กรใดทำหน้าที่เป็นศูนย์กลางของชาติในการบริหารจัดการอวัยวะบริจาค?',
+      ['แพทยสภา', 'กระทรวงสาธารณสุข', 'ศูนย์รับบริจาคอวัยวะ สภากาชาดไทย', 'สถาบันการแพทย์ฉุกเฉินแห่งชาติ'],
+      'ศูนย์รับบริจาคอวัยวะ สภากาชาดไทย ทำหน้าที่เป็นศูนย์กลางในการจัดสรรอวัยวะอย่างโปร่งใสและยุติธรรมทั่วประเทศ',
+      'Which organization acts as the national hub managing donated organs in Thailand?',
+      ['Medical Council of Thailand', 'Ministry of Public Health', 'Thai Red Cross Organ Donation Center', 'National Institute for Emergency Medicine'],
+      'The Thai Red Cross Organ Donation Center oversees transparent and equitable national organ allocation.'
+    ],
+    [4, 12, 2,
+      'การทำ Apnea test มีวัตถุประสงค์เพื่อประเมินอะไร?',
+      ['การทำงานของไขสันหลัง', 'การตอบสนองของรูม่านตา', 'การทำงานของศูนย์ควบคุมการหายใจที่ก้านสมอง', 'การเต้นของหัวใจ'],
+      'Apnea test ใช้ประเมินว่าก้านสมองสูญเสียความสามารถในการสั่งการให้ร่างกายหายใจเองหรือไม่เมื่อระดับคาร์บอนไดออกไซด์สูงขึ้น',
+      'What does the Apnea Test specifically evaluate?',
+      ['Spinal cord reflexes', 'Pupillary light reactivity', 'Brainstem respiratory center function', 'Cardiac rhythm'],
+      'Apnea testing confirms whether elevated PaCO2 fails to stimulate spontaneous breathing from the brainstem.'
+    ],
+    [5, 5, 1,
+      'หลักการสำคัญที่สุดในการจัดสรรอวัยวะ (Organ Allocation) คืออะไร?',
+      ['ความสามารถในการจ่ายค่ารักษาพยาบาล', 'ความยุติธรรม โปร่งใส และข้อบ่งชี้ทางการแพทย์', 'ความใกล้ชิดกับทีมแพทย์ผู้ผ่าตัด', 'ระดับชั้นยศและตำแหน่งของผู้รอรับอวัยวะ'],
+      'การจัดสรรอวัยวะยึดหลักความยุติธรรม ความเข้ากันได้ของเนื้อเยื่อ และระยะเวลารอคอยเป็นสำคัญ',
+      'What is the guiding principle of Organ Allocation?',
+      ['Ability to pay medical bills', 'Fairness, transparency, and objective medical criteria', 'Personal connection with surgeons', 'Social rank or official title'],
+      'Allocation relies strictly on medical compatibility, urgency, waiting time, and transparency.'
+    ],
+    [6, 9, 2,
+      'โรคใดเป็นข้อห้ามเด็ดขาด (Absolute contraindication) ในการรับบริจาคอวัยวะ?',
+      ['ความดันโลหิตสูงที่ควบคุมได้', 'โรคเบาหวาน', 'มะเร็งที่แพร่กระจายไปทั่วร่างกาย (Metastatic cancer)', 'โรคหอบหืด'],
+      'มะเร็งที่แพร่กระจายแล้วหรือโรคติดเชื้อรุนแรงถือเป็นข้อห้ามเด็ดขาด เนื่องจากสามารถแพร่กระจายไปยังผู้รับอวัยวะได้',
+      'Which disease is an absolute contraindication for organ donation?',
+      ['Controlled hypertension', 'Diabetes mellitus', 'Metastatic cancer', 'Bronchial asthma'],
+      'Metastatic malignancies can be transmitted through transplanted organs to immunosuppressed recipients.'
+    ],
+    [7, 2, 1,
+      'การประคบเย็นที่ดวงตาของผู้เสียชีวิตช่วยในเรื่องใดมากที่สุด?',
+      ['ลดรอยคล้ำใต้ตา', 'ชะลอการเสื่อมสภาพของเซลล์กระจกตาระหว่างรอการจัดเก็บ', 'ทำให้ผู้เสียชีวิตหลับตาได้สนิท', 'ป้องกันการติดเชื้อแบคทีเรีย'],
+      'ความเย็นจะช่วยลดอัตราการเผาผลาญของเซลล์ ทำให้กระจกตายังคงคุณภาพดีและใสอยู่ได้นานขึ้น',
+      'How does applying cool compresses to a deceased donor’s eyes help most?',
+      ['Reduce under-eye dark circles', 'Slow corneal endothelial degeneration before recovery', 'Keep eyelids permanently shut', 'Sterilize bacteria on the skin'],
+      'Cooling reduces cellular metabolism and keeps the cornea clear and viable longer.'
+    ],
+    [8, 11, 2,
+      'ในกระบวนการ Family Approach ระยะเวลาที่เหมาะสมที่สุดในการเสนอเรื่องบริจาคอวัยวะคือตอนใด?',
+      ['ทันทีที่ผู้ป่วยมาถึงห้องฉุกเฉิน', 'พร้อมกับการแจ้งข่าวร้ายเรื่องสมองตายในประโยคเดียวกัน', 'หลังจากแจ้งข่าวสมองตาย และให้เวลาญาติยอมรับความสูญเสียระยะหนึ่งแล้ว (Decoupling)', 'ระหว่างที่แพทย์กำลังทำ CPR'],
+      'หลักการ Decoupling คือการแยกเวลาแจ้งการตายออกจากการขอบริจาคอวัยวะ เพื่อให้ญาติมีเวลาประมวลผลความรู้สึก',
+      'When is the most appropriate time to introduce organ donation during Family Approach?',
+      ['Immediately upon ER arrival', 'In the exact same sentence as breaking brain-death news', 'After brain death is explained and the family has had time to process the loss (Decoupling)', 'While the team is performing CPR'],
+      'Decoupling separates death notification from the donation offer so relatives can first acknowledge permanent loss.'
+    ],
+    [9, 2, 1,
+      'ข้อใดคือระยะเวลาที่เหมาะสมที่สุดในการจัดเก็บกระจกตา (Eye procurement) หลังเสียชีวิต?',
+      ['ไม่เกิน 24 ชั่วโมง', 'ภายใน 6-8 ชั่วโมง', 'ภายใน 2 วัน', 'ไม่จำกัดเวลาหากเก็บในห้องเย็น'],
+      'เพื่อให้เซลล์กระจกตามีคุณภาพดีที่สุด ควรดำเนินการจัดเก็บให้เสร็จสิ้นภายใน 6-8 ชั่วโมง',
+      'What is the optimal timeframe to complete eye/corneal procurement after death?',
+      ['Within 24 hours', 'Within 6-8 hours', 'Within 2 days', 'No time limit if refrigerated'],
+      'Completing recovery within 6-8 hours maximizes corneal endothelial cell quality.'
+    ],
+    [10, 11, 0,
+      'หากญาติปฏิเสธการบริจาคอวัยวะ ทีมแพทย์และพยาบาลควรปฏิบัติอย่างไร?',
+      ['เคารพการตัดสินใจของญาติและดูแลผู้ป่วยในวาระสุดท้ายอย่างสมศักดิ์ศรี', 'อธิบายซ้ำๆ จนกว่าญาติจะเปลี่ยนใจ', 'ยุติการดูแลผู้ป่วยทันที', 'ให้ญาติเซ็นรับผิดชอบค่าใช้จ่ายทั้งหมด'],
+      'การบริจาคอวัยวะต้องเกิดจากความสมัครใจ หากญาติปฏิเสธ ต้องเคารพสิทธิ์และให้การดูแลแบบ Palliative care ต่อไป',
+      'How must clinicians act if relatives decline organ donation?',
+      ['Respect their decision and provide dignified end-of-life care', 'Repeat arguments until they change their minds', 'Withdraw all nursing care immediately', 'Make them sign extra penalty bills'],
+      'Donation is strictly voluntary; clinicians unconditionally honor family autonomy and continue compassionate care.'
+    ],
+    [11, 13, 2,
+      'ภาวะแทรกซ้อนใดที่พบบ่อยที่สุดในผู้ป่วยสมองตาย ซึ่งส่งผลให้ปัสสาวะออกมากผิดปกติ?',
+      ['โรคเบาหวาน', 'ภาวะน้ำคั่งในสมอง', 'โรคเบาจืด (Diabetes Insipidus)', 'ไตวายเฉียบพลัน'],
+      'ภาวะสมองตายทำให้ต่อมใต้สมองไม่หลั่งฮอร์โมน ADH ส่งผลให้เกิดโรคเบาจืดและปัสสาวะออกปริมาณมาก',
+      'Which complication most frequently causes massive polyuria in brain-dead donors?',
+      ['Diabetes mellitus', 'Hydrocephalus', 'Central Diabetes Insipidus', 'Acute renal failure'],
+      'Pituitary failure halts ADH release, causing Central Diabetes Insipidus with profuse dilute urine.'
+    ],
+    [12, 13, 0,
+      'เป้าหมายการดูแลผู้บริจาค (Donor Management) ตาม Rule of 100s ข้อใดถูกต้อง?',
+      ['Systolic BP > 100 mmHg, Urine output > 100 ml/hr', 'Heart rate > 100 bpm', 'Blood sugar < 100 mg/dL', 'Temperature > 100°F'],
+      'Rule of 100s เน้นที่การรักษาความดันโลหิตตัวบนให้เกิน 100 และให้มีปัสสาวะออกมากกว่า 100 ซีซีต่อชั่วโมง',
+      'Which target correctly reflects the "Rule of 100s" in Donor Management?',
+      ['Systolic BP > 100 mmHg and Urine output > 100 mL/hr', 'Heart rate > 100 bpm', 'Blood glucose < 100 mg/dL', 'Temperature > 100°F'],
+      'The Rule of 100s focuses on SBP > 100 mmHg, urine output > 100 mL/hr, and PaO2 > 100 mmHg.'
+    ],
+    [13, 3, 1,
+      'การทดสอบสมองตายตามกฎหมายไทย ต้องดำเนินการโดยแพทย์กี่ท่าน?',
+      ['1 ท่าน', 'อย่างน้อย 2 ท่าน', '3 ท่าน', '4 ท่าน'],
+      'กฎหมายและแพทยสภากำหนดให้องค์คณะแพทย์ผู้ทดสอบสมองตายประกอบด้วยแพทย์อย่างน้อย 2 ท่าน',
+      'Under Thai Medical Council standards, brain death testing requires at least how many physicians?',
+      ['1 physician', 'At least 2 physicians', '3 physicians', '4 physicians'],
+      'Thai regulations mandate a panel of at least two independent physicians to certify brain death.'
+    ],
+    [14, 3, 2,
+      'แพทย์กลุ่มใดที่ "ไม่มีสิทธิ์" เป็นผู้ลงนามวินิจฉัยสมองตาย?',
+      ['แพทย์ทั่วไปที่ผ่านการอบรม', 'อายุรแพทย์ระบบประสาท', 'แพทย์ในทีมผ่าตัดปลูกถ่ายอวัยวะของผู้รับบริจาค', 'ศัลยแพทย์ทั่วไป'],
+      'เพื่อป้องกันผลประโยชน์ทับซ้อน แพทย์ในทีมที่จะนำอวัยวะไปปลูกถ่ายห้ามเป็นผู้วินิจฉัยสมองตาย',
+      'Which group of physicians is strictly PROHIBITED from certifying brain death?',
+      ['Trained general physicians', 'Neurologists', 'Physicians on the recipient’s transplant surgical team', 'General surgeons'],
+      'To avoid conflict of interest, transplant team members may never participate in brain-death certification.'
+    ],
+    [15, 10, 1,
+      'การให้สารละลาย HTK หรือ UW solution ระหว่างการนำอวัยวะออก มีประโยชน์อย่างไร?',
+      ['เพื่อฆ่าเชื้อแบคทีเรีย', 'เพื่อล้างลิ่มเลือดและลดการเผาผลาญพลังงานของเซลล์อวัยวะ (Cold flush)', 'เพื่อให้เนื้อเยื่อมีสีสดใส', 'เพื่อเปลี่ยนกรุ๊ปเลือดของอวัยวะ'],
+      'สารละลายเย็นจัดช่วยปกป้องเซลล์จากการขาดเลือด โดยลดเมตาบอลิซึมและรักษาสมดุลเกลือแร่',
+      'What is the purpose of flushing organs with cold HTK or UW solution during retrieval?',
+      ['Kill bacterial pathogens', 'Flush out blood clots and drastically lower cellular metabolism (Cold flush)', 'Brighten tissue color', 'Alter organ blood group'],
+      'Cold perfusion removes blood and protects cells from ischemic swelling and energy depletion.'
+    ],
+    [16, 14, 2,
+      'อวัยวะใดมีระยะเวลาทนต่อการขาดเลือด (Ischemic time) สั้นที่สุด และต้องรีบขนส่งมากที่สุด?',
+      ['ไต', 'ตับ', 'หัวใจ', 'ดวงตา'],
+      'หัวใจทนต่อการขาดเลือดได้น้อยที่สุด (ประมาณ 4 ชั่วโมง) จึงต้องแข่งกับเวลาในการขนส่ง',
+      'Which organ tolerates the shortest cold ischemic time and requires the fastest transport?',
+      ['Kidney', 'Liver', 'Heart', 'Cornea'],
+      'The heart has the shortest ischemic tolerance (~4-6 hours) and demands top transport urgency.'
+    ],
+    [17, 1, 2,
+      'ข้อใดคือเป้าหมายหลักของการพัฒนาระบบรับบริจาคอวัยวะ (Service Plan)?',
+      ['เพื่อแข่งขันกับโรงพยาบาลเอกชน', 'เพื่อให้แพทย์มีรายได้เพิ่มขึ้น', 'เพื่อเพิ่มอัตราการเข้าถึงอวัยวะของผู้ป่วยรอคอยและลดอัตราการเสียชีวิต', 'เพื่อนำอวัยวะไปขายในต่างประเทศ'],
+      'เป้าหมายสูงสุดคือการช่วยเหลือผู้ป่วยระยะสุดท้ายให้ได้รับการปลูกถ่ายและกลับมามีคุณภาพชีวิตที่ดี',
+      'What is the overarching goal of developing the Organ Donation Service Plan?',
+      ['Compete with private hospitals', 'Increase physician income', 'Expand transplant access for waitlisted patients and reduce mortality', 'Export organs overseas'],
+      'The ultimate goal is saving end-stage patients and restoring their quality of life.'
+    ],
+    [18, 12, 2,
+      'การเกิดภาวะสมองตาย (Brain death) หมายถึงการสูญเสียการทำงานของสมองส่วนใดอย่างถาวร?',
+      ['สมองส่วนหน้า (Cerebrum) เท่านั้น', 'ก้านสมอง (Brainstem) เท่านั้น', 'สมองทั้งระบบรวมถึงก้านสมองอย่างถาวร', 'สมองส่วนหลัง (Cerebellum)'],
+      'ภาวะสมองตายคือภาวะที่สมองทุกส่วนรวมถึงก้านสมองสูญเสียการทำงานอย่างสิ้นเชิงและถาวร',
+      'Brain death is defined as the irreversible loss of function of which brain regions?',
+      ['Cerebrum only', 'Brainstem only', 'The entire brain including the brainstem permanently', 'Cerebellum only'],
+      'Brain death means complete, permanent loss of all cerebral and brainstem functions.'
+    ],
+    [19, 3, 1,
+      'เมื่อมีการบริจาคอวัยวะในคดีอุบัติเหตุจราจร ใครต้องเป็นผู้รับทราบและอนุญาตตามกฎหมาย?',
+      ['บริษัทประกันภัย', 'แพทย์นิติเวชและพนักงานสอบสวน (ตำรวจ)', 'นายอำเภอในพื้นที่', 'นักข่าว'],
+      'ศพคดีต้องได้รับการยินยอมจากพนักงานสอบสวนและแพทย์นิติเวช เพื่อไม่ให้เสียรูปคดี',
+      'In a traffic-accident medico-legal donation case, who must legally review and approve retrieval?',
+      ['Insurance company', 'Forensic pathologist and investigating police officer', 'District chief officer', 'News reporters'],
+      'Forensic and police authorization ensures organ procurement does not interfere with legal proceedings.'
+    ],
+    [20, 16, 3,
+      'ผู้ป่วยที่จะรับการปลูกถ่ายไต ควรอยู่ในระยะใดของโรคไต?',
+      ['ระยะที่ 1', 'ระยะที่ 2', 'ระยะที่ 3', 'โรคไตเรื้อรังระยะสุดท้าย (End Stage Renal Disease)'],
+      'การปลูกถ่ายไตสงวนไว้เป็นทางเลือกที่ดีที่สุดสำหรับผู้ป่วยโรคไตเรื้อรังระยะสุดท้าย',
+      'At which stage of kidney disease are patients indicated for kidney transplantation?',
+      ['CKD Stage 1', 'CKD Stage 2', 'CKD Stage 3', 'End-Stage Renal Disease (ESRD)'],
+      'Kidney transplantation is the treatment of choice for patients with End-Stage Renal Disease.'
+    ],
+    [21, 12, 1,
+      'ก่อนทดสอบสมองตาย สิ่งใดที่ "ต้องแน่ใจว่าไม่มี" เพื่อป้องกันผลคลาดเคลื่อน?',
+      ['ญาติผู้ป่วย', 'ภาวะอุณหภูมิกายต่ำรุนแรง (Hypothermia) หรือฤทธิ์จากยากดประสาท', 'การติดเชื้อในกระแสเลือด', 'โรคเบาหวาน'],
+      'ต้องแก้ไขภาวะอุณหภูมิต่ำ ช็อก และหมดฤทธิ์ยากดประสาท/กล้ามเนื้อ ก่อนเสมอ จึงจะทดสอบสมองตายได้แม่นยำ',
+      'What must be confirmed ABSENT before performing brain death tests to avoid false results?',
+      ['Family visitors', 'Severe hypothermia or residual sedative/CNS depressant drugs', 'Bloodstream infection', 'Diabetes mellitus'],
+      'Hypothermia, shock, and sedative/paralytic effects must be completely excluded before clinical testing.'
+    ],
+    [22, 8, 1,
+      'บทบาทสำคัญของพยาบาลประสานงาน (Transplant Coordinator) คือข้อใด?',
+      ['ผ่าตัดอวัยวะด้วยตนเอง', 'เป็นสื่อกลางประสานงานระหว่างญาติ ทีมแพทย์ และศูนย์รับบริจาคอวัยวะ', 'วินิจฉัยสมองตาย', 'เจรจาค่าใช้จ่ายกับญาติผู้รับ'],
+      'พยาบาลประสานงานทำหน้าที่จัดการทุกขั้นตอนตั้งแต่การเจรจา ประสานทีม ดูแลผู้บริจาค และการจัดส่งอวัยวะ',
+      'What is the primary role of a Transplant Coordinator?',
+      ['Perform retrieval surgery personally', 'Coordinate seamlessly between donor families, medical teams, and the Organ Donation Center', 'Diagnose brain death independently', 'Negotiate recipient hospital bills'],
+      'Coordinators manage every link from family care and donor stabilization to retrieval logistics.'
+    ],
+    [23, 10, 2,
+      'ในขั้นตอนการแพ็คอวัยวะเพื่อขนส่ง นิยมใช้ถุงพลาสติกปราศจากเชื้อกี่ชั้น?',
+      ['1 ชั้น', '2 ชั้น', '3 ชั้น', 'ไม่ต้องใช้ถุง ใช้กล่องโฟมได้เลย'],
+      'มาตรฐานความปลอดภัยต้องแพ็คอวัยวะในถุงปราศจากเชื้อ 3 ชั้นพร้อมสารละลายเย็น ก่อนนำลงกล่องน้ำแข็ง',
+      'How many sterile plastic bag layers are used when packaging an organ for transport?',
+      ['1 layer', '2 layers', '3 layers', 'No bags—place straight in a foam box'],
+      'Triple sterile bagging with cold preservation solution guarantees sterility inside the ice cooler.'
+    ],
+    [24, 17, 3,
+      'ผู้ที่ได้รับอวัยวะใหม่ จำเป็นต้องรับประทานยาชนิดใดไปตลอดชีวิต?',
+      ['ยาปฏิชีวนะ', 'ยาแก้ปวด', 'ยาลดความดัน', 'ยากดภูมิคุ้มกัน (Immunosuppressants)'],
+      'ยากดภูมิคุ้มกันมีความจำเป็นอย่างยิ่งเพื่อป้องกันร่างกายต่อต้านและทำลายอวัยวะที่ปลูกถ่ายใหม่',
+      'Which medication must every organ transplant recipient take lifelong?',
+      ['Antibiotics', 'Analgesics', 'Antihypertensives only', 'Immunosuppressants'],
+      'Immunosuppressants are indispensable to prevent immune rejection of the transplanted organ.'
+    ],
+    [25, 7, 3,
+      'ข้อใดเป็นความเชื่อที่ผิดเกี่ยวกับการบริจาคอวัยวะ?',
+      ['สามารถบริจาคได้ทั้งขณะมีชีวิตและหลังเสียชีวิต', 'ศาสนาส่วนใหญ่สนับสนุนการบริจาคอวัยวะ', 'ศพผู้บริจาคจะถูกเย็บตกแต่งอย่างดี', 'ทีมแพทย์จะไม่รักษาผู้ป่วยอย่างเต็มที่หากรู้ว่าเป็นผู้ประสงค์บริจาคอวัยวะ'],
+      'เป็นความเชื่อที่ผิดอย่างยิ่ง ทีมแพทย์มีจรรยาบรรณที่จะรักษาชีวิตผู้ป่วยอย่างเต็มที่จนถึงที่สุดเสมอ',
+      'Which statement is a MYTH (false belief) about organ donation?',
+      ['Donation is possible both while living and after death', 'Major religions support organ donation', 'Donor bodies are restored with dignity', 'Doctors will not try as hard to save a patient’s life if they are a registered donor'],
+      'Emergency and ICU teams always make every effort to save a patient’s life regardless of donor registration.'
+    ],
+    [26, 9, 1,
+      'ข้อใดคือตัวชี้วัดการทำงานของตับ (Liver function) เบื้องต้นในผู้บริจาคสมองตาย?',
+      ['BUN, Cr', 'AST, ALT, Bilirubin', 'Amylase, Lipase', 'Troponin, CK-MB'],
+      'เอนไซม์ตับ (AST, ALT) และค่าบิลิรูบินเป็นตัวชี้วัดสำคัญในการประเมินความสมบูรณ์ของตับ',
+      'Which laboratory panel assesses baseline liver function in a brain-dead donor?',
+      ['BUN, Cr', 'AST, ALT, Bilirubin', 'Amylase, Lipase', 'Troponin, CK-MB'],
+      'Liver enzymes (AST, ALT) and bilirubin are key indicators of donor hepatic integrity.'
+    ],
+    [27, 7, 2,
+      'กิจกรรม "ชีวิตใหม่" (New Life Day) จัดขึ้นเพื่อจุดประสงค์ใด?',
+      ['หาทุนเข้าโรงพยาบาล', 'โปรโมทยารักษาโรค', 'เชิดชูเกียรติและรำลึกถึงผู้บริจาคอวัยวะที่เสียสละชีวิต', 'ฉลองให้ทีมแพทย์ผ่าตัด'],
+      'กิจกรรมนี้จัดขึ้นเพื่อให้เกียรติและขอบคุณครอบครัวผู้บริจาคที่ได้มอบชีวิตใหม่ให้ผู้อื่น',
+      'Why is "New Life Day" organized?',
+      ['Raise hospital capital', 'Promote pharmaceutical brands', 'Honor and remember selfless organ donors and their families', 'Celebrate surgical teams only'],
+      'New Life Day expresses deep gratitude to donor families who granted others a second chance at life.'
+    ],
+    [28, 4, 2,
+      'ทัศนคติสำคัญที่บุคลากรทางการแพทย์ควรมีต่องานรับบริจาคอวัยวะคืออะไร?',
+      ['มองว่าเป็นภาระงานที่เพิ่มขึ้น', 'มองว่าการเจรจาขออวัยวะเป็นการรบกวนญาติ', 'มองว่าเป็นการช่วยเหลือเพื่อนมนุษย์ขั้นสูงสุด และเป็นการให้ที่ยิ่งใหญ่', 'ทำเฉพาะเมื่อมีคำสั่งจากผู้บริหาร'],
+      'ทัศนคติเชิงบวกต่อการบริจาคอวัยวะของบุคลากร เป็นกุญแจสำคัญที่ทำให้การเจรจาประสบความสำเร็จ',
+      'What core attitude should healthcare professionals hold toward organ donation work?',
+      ['View it as extra unwanted burden', 'View family approach as an intrusion', 'View it as the highest act of humanitarian service and giving life', 'Participate only when ordered by executives'],
+      'Positive, compassionate clinician attitudes are key to supportive, successful family conversations.'
+    ],
+    [29, 11, 2,
+      'เมื่อต้องสื่อสารกับครอบครัวที่กำลังร้องไห้ฟูมฟาย พยาบาลควรทำสิ่งใด?',
+      ['ห้ามไม่ให้ร้องไห้', 'เดินหนีไปทำหน้าที่อื่น', 'อยู่เป็นเพื่อน รับฟังด้วยความเห็นอกเห็นใจ (Active listening & Empathy) และให้เวลาระบาย', 'อธิบายหลักวิชาการแทรกทันที'],
+      'การให้ความเห็นอกเห็นใจและให้เวลากับกระบวนการเศร้าโศก (Grief process) เป็นหัวใจสำคัญของ Family care',
+      'How should a nurse respond when communicating with a family weeping heavily?',
+      ['Tell them to stop crying', 'Walk away to do other tasks', 'Stay beside them with active listening, empathy, and space to grieve', 'Interrupt immediately with technical lectures'],
+      'Compassionate presence and giving space to grieve form the heart of Family Care.'
+    ],
+    [30, 5, 2,
+      'ปัจจัยใดที่ใช้พิจารณาความเหมาะสมในการจัดสรร "หัวใจ" นอกเหนือจากหมู่เลือด?',
+      ['ฐานะทางการเงิน', 'ระยะทางจากบ้านผู้รับถึงโรงพยาบาล', 'ความเข้ากันได้ของขนาด (Size matching) และน้ำหนักตัว', 'อาชีพของผู้รับ'],
+      'หัวใจผู้บริจาคและผู้รับควรมีขนาดและน้ำหนักตัวที่ใกล้เคียงกัน (ไม่ต่างกันเกิน 20-30%)',
+      'Which factor is crucial when matching a donor heart besides ABO blood group?',
+      ['Financial status', 'Distance from home to hospital', 'Anatomical size matching and body weight compatibility', 'Recipient’s profession'],
+      'Donor and recipient body weights should closely match (within ~20-30%) for proper cardiac fit.'
+    ],
+    [31, 16, 1,
+      'การตรวจหาแอนติบอดีและแอนติเจนของเนื้อเยื่อเรียกว่าอะไร?',
+      ['Blood typing', 'Tissue Typing (HLA) และ Crossmatch', 'CBC', 'Electrolyte panel'],
+      'การทำ Tissue Typing (HLA) มีความสำคัญมากในการจับคู่ผู้บริจาคกับผู้รับเพื่อป้องกันภาวะ Rejection',
+      'What is the laboratory test for matching tissue antigens and donor-specific antibodies called?',
+      ['Blood typing', 'Tissue Typing (HLA) and Crossmatch', 'Complete Blood Count (CBC)', 'Electrolyte panel'],
+      'HLA Tissue Typing and Crossmatching are vital for safe donor-recipient matching to prevent rejection.'
+    ],
+    [32, 7, 0,
+      'หากผู้เสียชีวิตเป็นผู้บริจาคอวัยวะ ญาติจะต้องเสียค่าใช้จ่ายในการผ่าตัดนำอวัยวะออกหรือไม่?',
+      ['ญาติผู้บริจาคไม่ต้องเสียค่าใช้จ่ายใดๆ ในกระบวนการผ่าตัดนำอวัยวะออก', 'ญาติผู้บริจาคต้องจ่ายครึ่งหนึ่ง', 'เบิกได้เฉพาะผู้มีสิทธิ์ข้าราชการ', 'ต้องจ่ายทั้งหมด'],
+      'ค่าใช้จ่ายในการบำรุงรักษาและการผ่าตัดอวัยวะ สภากาชาดไทยและระบบของรัฐจะเป็นผู้รับผิดชอบทั้งหมด',
+      'Do donor families have to pay for the organ procurement surgery?',
+      ['No—donor families incur zero cost for organ procurement surgery', 'They must pay half the fee', 'Only civil servants are covered', 'They must pay the full cost'],
+      'All donor stabilization and retrieval surgical costs are fully covered by the Thai Red Cross and public system.'
+    ],
+    [33, 9, 2,
+      'พยาบาลไอซียูมีบทบาทในขั้นตอน Early trigger อย่างไร?',
+      ['ผ่าตัดอวัยวะ', 'วินิจฉัยสมองตายด้วยตนเอง', 'เฝ้าระวังผู้ป่วยบาดเจ็บทางสมองรุนแรง และแจ้งศูนย์รับบริจาคฯ ทันทีเมื่อผู้ป่วยมีเกณฑ์สงสัยสมองตาย', 'แจ้งญาติให้มารับศพ'],
+      'การแจ้งเตือนตั้งแต่เนิ่นๆ (Early trigger) ช่วยให้ทีมมีเวลาเตรียมตัวประเมินและดูแลผู้ป่วยได้อย่างมีประสิทธิภาพ',
+      'What is the ICU nurse’s role in the Early Trigger step?',
+      ['Perform organ retrieval', 'Certify brain death independently', 'Monitor severe brain injury patients and alert the donation team as soon as brain-death triggers appear', 'Ask relatives to claim the body'],
+      'Early trigger alerts enable timely donor evaluation and organ-preserving ICU management.'
+    ],
+    [34, 11, 2,
+      'ในการอธิบายเรื่องสมองตาย ควรใช้คำศัพท์แบบใด?',
+      ['ใช้ศัพท์ทางการแพทย์ (Medical Jargon) ให้มากที่สุด', 'ใช้คำเปรียบเทียบที่กำกวม เช่น "ผู้ป่วยหลับลึก"', 'ใช้ภาษาง่ายๆ ชัดเจนตรงไปตรงมา และยืนยันว่าสมองตายคือการเสียชีวิตแล้ว', 'บอกว่าผู้ป่วยยังมีโอกาสรอดถ้าปาฏิหาริย์มีจริง'],
+      'ต้องใช้ภาษาที่เข้าใจง่ายและไม่ให้ความหวังที่ผิด เพื่อให้ญาติยอมรับความจริงได้เร็วที่สุด',
+      'What language style should clinicians use when explaining brain death to a family?',
+      ['Use heavy medical jargon', 'Use ambiguous euphemisms like "deep sleep"', 'Use simple, clear, honest language confirming that brain death means permanent death', 'Say the patient might still recover by a miracle'],
+      'Clear, plain, compassionate language prevents false hope and helps families understand reality.'
+    ],
+    [35, 14, 2,
+      'การจัดเก็บอวัยวะ (Organ Procurement) ในห้องผ่าตัด ควรกระทำโดยใคร?',
+      ['พยาบาลทั่วไป', 'ศัลยแพทย์ทั่วไปของโรงพยาบาลชุมชน', 'ทีมศัลยแพทย์เฉพาะทางด้านการปลูกถ่ายอวัยวะที่ได้รับการรับรอง', 'นักศึกษาแพทย์ชั้นปีที่ 1'],
+      'การนำอวัยวะออกเป็นกระบวนการละเอียดอ่อน ต้องอาศัยทีมศัลยแพทย์เฉพาะทางที่มีประสบการณ์',
+      'Who should perform surgical organ procurement in the operating room?',
+      ['General ward nurses', 'Community hospital generalists', 'Certified specialist transplant procurement surgical teams', 'First-year medical students'],
+      'Organ retrieval is delicate microsurgery performed exclusively by accredited specialist transplant surgeons.'
+    ],
+    [36, 13, 1,
+      'การดูแลผู้ป่วยสมองตาย (Donor management) ที่มีภาวะความดันตก ควรเริ่มให้การรักษาอย่างไร?',
+      ['ให้ยากระตุ้นความดันขนาดสูงทันที', 'ให้สารน้ำทางหลอดเลือดดำ (IV Fluid resuscitation) เป็นอันดับแรก', 'งดน้ำงดอาหาร', 'เจาะเลือดทิ้ง'],
+      'การให้สารน้ำ (Volume resuscitation) เป็นก้าวแรกที่สำคัญที่สุดในการรักษาความดันตกในผู้บริจาคสมองตาย',
+      'What is the first-line intervention for hypotension in a brain-dead donor?',
+      ['Start high-dose vasopressors immediately without fluids', 'Intravenous fluid resuscitation (volume replacement) first', 'Keep strictly dry', 'Perform bloodletting'],
+      'Restoring intravascular volume with IV fluids is the primary initial step before titrating vasopressors.'
+    ],
+    [37, 9, 3,
+      'ข้อใดไม่ใช่ อวัยวะหลัก (Solid organs) ที่ปลูกถ่ายได้?',
+      ['หัวใจ', 'ตับ', 'ไต', 'ผมและเล็บ'],
+      'ผมและเล็บไม่ใช่อวัยวะที่นำไปปลูกถ่ายเพื่อช่วยชีวิตได้',
+      'Which of the following is NOT a transplantable solid organ?',
+      ['Heart', 'Liver', 'Kidney', 'Hair and nails'],
+      'Hair and nails are not life-saving transplantable solid organs.'
+    ],
+    [38, 14, 1,
+      'การเตรียมสารละลายเย็นและน้ำแข็งเกล็ดปราศจากเชื้อ เป็นหน้าที่สำคัญของบุคลากรใดในห้องผ่าตัด?',
+      ['เจ้าหน้าที่รักษาความปลอดภัย', 'พยาบาลห้องผ่าตัด (Scrub / Circulate Nurse)', 'เจ้าหน้าที่เวชระเบียน', 'พนักงานขับรถ'],
+      'พยาบาลห้องผ่าตัดมีบทบาทสำคัญในการจัดการเครื่องมือและความเย็นเพื่อปกป้องอวัยวะจากการขาดเลือด',
+      'Who in the operating room is primarily responsible for preparing cold preservation solutions and sterile slush ice?',
+      ['Security staff', 'Operating room nurses (Scrub / Circulating Nurse)', 'Medical records clerk', 'Ambulance driver'],
+      'Scrub and circulating OR nurses stage sterile slush ice and cold preservation solutions for organ protection.'
+    ],
+    [39, 12, 2,
+      'เมื่อผู้ป่วยเข้าสู่ภาวะสมองตาย ร่างกายจะไม่สามารถทำสิ่งใดได้เองอีกเลย?',
+      ['ผลิตปัสสาวะ', 'ย่อยอาหาร', 'ควบคุมอุณหภูมิกายและการหายใจ', 'หลั่งน้ำตา'],
+      'ก้านสมองมีหน้าที่ควบคุมสัญญาณชีพพื้นฐาน เมื่อตายลงจะไม่สามารถหายใจเองและควบคุมอุณหภูมิตัวเองได้',
+      'Once brain death occurs, which vital functions can the body no longer perform on its own?',
+      ['Produce urine', 'Digest food', 'Regulate body temperature and breathe spontaneously', 'Produce tears'],
+      'Loss of the hypothalamus and brainstem permanently eliminates spontaneous breathing and thermoregulation.'
+    ],
+    [40, 1, 1,
+      'วัตถุประสงค์ของการรวบรวมข้อมูล Potential Donor ไว้ในระบบคืออะไร?',
+      ['เพื่อฟ้องร้องญาติที่ปฏิเสธ', 'เพื่อเป็นฐานข้อมูลในการพัฒนาระบบ วิเคราะห์ปัญหา และวางแผนเชิงรุก', 'เพื่อใช้ในการคำนวณภาษี', 'เพื่อจัดประกวดโรงพยาบาลยอดเยี่ยม'],
+      'การมีฐานข้อมูลที่แม่นยำช่วยให้เครือข่ายสามารถหาแนวทางแก้ไขปัญหาอุปสรรคได้อย่างตรงจุด',
+      'What is the purpose of compiling Potential Donor data in the hospital registry?',
+      ['Sue families who decline', 'Serve as an evidence base for system improvement, gap analysis, and proactive planning', 'Calculate institutional taxes', 'Run hospital popularity contests'],
+      'Accurate potential donor registries empower networks to pinpoint barriers and strengthen proactive care.'
+    ]
+  ];
 
-    var optionsTH = rawTH.map(function (x) { return String(x || ''); }).slice(0, 4);
-    var optionsEN = rawEN.map(function (x) { return String(x || ''); }).slice(0, 4);
-    while (optionsTH.length < 4) optionsTH.push('');
-    while (optionsEN.length < 4) optionsEN.push('');
-
-    var rawSet = String(src.set || src.phase || (idx < 20 ? 'pre' : 'post')).toLowerCase();
-    var set = rawSet === 'both' ? 'both' : (rawSet.indexOf('post') !== -1 ? 'post' : 'pre');
-    var modNum = Math.max(1, Math.min(20, parseInt(src.moduleId || src.mod || src.module || ((idx % 20) + 1), 10) || 1));
-    var ansIdx = Math.max(0, Math.min(3, parseInt(src.answer !== undefined ? src.answer : (src.ans !== undefined ? src.ans : (src.correctIndex || 0)), 10) || 0));
-    var qTH = String(src.qTH || src.questionTH || src.question || '');
-    var qEN = String(src.qEN || src.questionEN || qTH);
-    var expTH = String(src.explainTH || src.expTH || src.rationaleTH || src.explanation || '');
-    var expEN = String(src.explainEN || src.expEN || src.rationaleEN || expTH);
-
-    return {
-      id: String(src.id || ('Q' + String(idx + 1).padStart(2, '0'))),
-      set: set,
-      active: src.active !== false,
-      moduleId: modNum,
-      mod: modNum,
-      bloomLevel: String(src.bloomLevel || 'Apply'),
-      competencyDomain: String(src.competencyDomain || 'Clinical Transplantation'),
-      reference: String(src.reference || 'Rajavithi COE / Thai Red Cross / International Guidelines'),
-      qTH: qTH,
-      qEN: qEN,
-      optionsTH: optionsTH,
-      optsTH: optionsTH.slice(),
-      optionsEN: optionsEN,
-      optsEN: optionsEN.slice(),
-      answer: ansIdx,
-      ans: ansIdx,
-      explainTH: expTH,
-      expTH: expTH,
-      explainEN: expEN,
-      expEN: expEN
-    };
-  }
-
-  function normalizeBankConfig(raw) {
-    var base = (raw && typeof raw === 'object') ? raw : {};
-    var cfgObj = (base.config && typeof base.config === 'object') ? base.config : base;
-    var rawQs = Array.isArray(base)
-      ? base
-      : (Array.isArray(base.questions) && base.questions.length ? base.questions : DEFAULT_EXAM_BANK);
-    var questions = rawQs.map(normalizeQuestion);
-    // Unified 40-question KPI mode: identical 40 items for both Pre-test and Post-test
-    var mode = 'all_40';
-    var passPercent = Math.max(50, Math.min(100, Number(cfgObj.passPercent || base.passPercent || DEFAULT_PASS_PERCENT)));
-    var shuffleQuestions = Boolean(cfgObj.shuffleQuestions);
-
-    return {
-      version: String(base.version || VERSION),
-      mode: mode,
-      passPercent: passPercent,
-      shuffleQuestions: shuffleQuestions,
-      config: { mode: mode, passPercent: passPercent, shuffleQuestions: shuffleQuestions },
-      totalCount: questions.length,
-      preCount: questions.filter(function (q) { return q.active !== false; }).length,
-      postCount: questions.filter(function (q) { return q.active !== false; }).length,
-      updatedAt: String(base.updatedAt || ''),
-      updatedBy: String(base.updatedBy || ''),
-      source: String(base.source || 'default_40'),
-      questions: questions
-    };
-  }
-
-  var _cachedBank = normalizeBankConfig({
-    version: VERSION,
-    mode: 'all_40',
-    passPercent: DEFAULT_PASS_PERCENT,
-    source: 'default_40',
-    questions: deepClone(DEFAULT_EXAM_BANK)
-  });
-
-  try {
-    var savedCache = localStorage.getItem(STORAGE_CACHE_KEY);
-    if (savedCache) {
-      var parsedCache = JSON.parse(savedCache);
-      if (parsedCache && Array.isArray(parsedCache.questions) && parsedCache.questions.length > 0) {
-        _cachedBank = normalizeBankConfig(Object.assign({}, parsedCache, { mode: 'all_40', source: 'local_cache' }));
-      }
-    }
-  } catch (_) {}
-
-  function getDefaultBank() {
-    return normalizeBankConfig({
-      version: VERSION,
-      mode: 'all_40',
-      passPercent: DEFAULT_PASS_PERCENT,
-      source: 'default_40',
-      questions: deepClone(DEFAULT_EXAM_BANK)
+  function unpackSet(rawList, setId) {
+    return rawList.map(function (r, idx) {
+      return {
+        id: 'S' + setId + '_Q' + String(r[0] || (idx + 1)).padStart(2, '0'),
+        setId: setId,
+        index: idx,
+        moduleId: r[1] || 1,
+        answer: r[2],
+        qTH: r[3],
+        optionsTH: r[4],
+        explainTH: r[5],
+        qEN: r[6],
+        optionsEN: r[7],
+        explainEN: r[8],
+        reference: 'โครงการ e-Learning เครือข่ายรับบริจาคและปลูกถ่ายอวัยวะ รพ.ราชวิถี (ชุดที่ ' + setId + ')'
+      };
     });
   }
 
-  function getAllQuestions(bank) {
-    var cfg = bank ? normalizeBankConfig(bank) : _cachedBank;
-    return deepClone(cfg.questions);
+  var SET_1 = unpackSet(RAW_SET_1, 1);
+  var SET_2 = unpackSet(RAW_SET_2, 2);
+  var SET_3 = unpackSet(RAW_SET_3, 3);
+  var EXAM_SETS = { 1: SET_1, 2: SET_2, 3: SET_3 };
+
+  function normalizeSetId(val) {
+    var n = parseInt(String(val || '').replace(/\D/g, ''), 10);
+    return (n === 1 || n === 2 || n === 3) ? n : 0;
   }
 
-  function getQuestionsForPhase(phase, bank) {
-    var cfg = bank ? normalizeBankConfig(bank) : _cachedBank;
-    var activeList = cfg.questions.filter(function (q) { return q.active !== false; });
-    // Always return the exact same 40-question set for both Pre-test and Post-test to measure KPI accurately
-    var out = deepClone(activeList);
-    if (cfg.shuffleQuestions) {
-      for (var i = out.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = out[i]; out[i] = out[j]; out[j] = tmp;
-      }
+  function getUserKey(user) {
+    if (!user || typeof user !== 'object') return 'GUEST';
+    var raw = String(user.license || user.id || user.email || 'GUEST').trim().toUpperCase();
+    return raw || 'GUEST';
+  }
+
+  /**
+   * Assigns a random exam set (1, 2, or 3) on first Pre-test and locks it to the learner
+   * so both Pre-test and Post-test use the exact same set for valid KPI Learning Gain.
+   */
+  function assignOrGetUserExamSet(user) {
+    var existing = user ? normalizeSetId(user.examSetId || user.examSet) : 0;
+    var uKey = getUserKey(user);
+
+    if (!existing) {
+      try {
+        existing = normalizeSetId(localStorage.getItem(LOCAL_SET_PREFIX + uKey));
+      } catch (_) {}
     }
-    return out;
-  }
 
-  // ==========================================================================
-  // 3. FIRESTORE SYNC (artifacts/{appId}/public/data/elearning_config/exams)
-  // ==========================================================================
-  function getDocRef(db, fs, appId) {
-    if (!db || !fs || typeof fs.doc !== 'function') return null;
-    var aid = String(appId || (global.RJCLOUD_CONFIG && global.RJCLOUD_CONFIG.appId) || DEFAULT_APP_ID);
-    return fs.doc(db, 'artifacts', aid, 'public', 'data', 'elearning_config', 'exams');
-  }
+    if (!existing) {
+      existing = Math.floor(Math.random() * 3) + 1; // Random 1, 2, or 3
+    }
 
-  function applyRemoteData(rawData) {
-    if (!rawData || typeof rawData !== 'object') return false;
-    _cachedBank = normalizeBankConfig(Object.assign({}, rawData, { source: 'firestore_admin' }));
-    try { localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(_cachedBank)); } catch (_) {}
-    return true;
-  }
-
-  async function loadFromFirestore(db, fs, appId) {
-    var ref = getDocRef(db, fs, appId);
-    if (!ref || typeof fs.getDoc !== 'function') {
-      return { ok: false, fromCloud: false, data: deepClone(_cachedBank) };
+    if (user && typeof user === 'object') {
+      user.examSetId = existing;
     }
     try {
-      var snap = await fs.getDoc(ref);
-      if (snap && snap.exists()) {
-        var data = snap.data();
-        if (data && Array.isArray(data.questions) && data.questions.length > 0) {
-          applyRemoteData(data);
-          return { ok: true, fromCloud: true, data: deepClone(_cachedBank) };
-        }
-      }
-      return { ok: true, fromCloud: false, data: deepClone(_cachedBank) };
-    } catch (err) {
-      return { ok: false, fromCloud: false, error: (err && err.message) || 'Firestore read error', data: deepClone(_cachedBank) };
-    }
+      localStorage.setItem(LOCAL_SET_PREFIX + uKey, String(existing));
+    } catch (_) {}
+
+    return existing;
   }
 
-  async function saveToFirestore(db, fs, arg3, arg4, arg5) {
-    var appId = DEFAULT_APP_ID;
-    var bankPayload = _cachedBank;
-    var adminName = 'Admin';
-    if (typeof arg3 === 'string') {
-      appId = arg3 || DEFAULT_APP_ID;
-      bankPayload = arg4 || _cachedBank;
-      adminName = arg5 || 'Admin';
-    } else if (arg3 && typeof arg3 === 'object') {
-      bankPayload = arg3;
-      adminName = arg4 || 'Admin';
-    }
-
-    var payload = normalizeBankConfig(bankPayload);
-    payload.updatedAt = new Date().toISOString();
-    payload.updatedBy = String(adminName || 'Admin');
-    payload.source = 'firestore_admin';
-    _cachedBank = deepClone(payload);
-    try { localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(_cachedBank)); } catch (_) {}
-
-    var ref = getDocRef(db, fs, appId);
-    if (!ref || typeof fs.setDoc !== 'function') {
-      return { ok: false, error: 'Firestore reference unavailable', data: payload };
-    }
-    try {
-      await fs.setDoc(ref, payload, { merge: true });
-      return { ok: true, data: payload };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'Firestore write error', data: payload };
-    }
+  function getQuestionsForSet(setId) {
+    var sid = normalizeSetId(setId) || 1;
+    return (EXAM_SETS[sid] || SET_1).slice();
   }
 
-  // ==========================================================================
-  // 4. CLINICAL GRADING, DOMAIN ANALYTICS & WEAK-MODULE REMEDIATION ENGINE
-  // ==========================================================================
-  function gradeSubmission(questions, answersMap, passPercent) {
-    var list = Array.isArray(questions) ? questions : [];
-    var ans = (answersMap && typeof answersMap === 'object') ? answersMap : {};
-    var threshold = Math.max(50, Math.min(100, Number(passPercent || _cachedBank.passPercent || DEFAULT_PASS_PERCENT)));
-    var score = 0;
-    var weakSet = {};
-    var domainBreakdown = {};
+  function getQuestionsFor(examType, userOrSetId) {
+    var sid = 0;
+    if (typeof userOrSetId === 'number' || typeof userOrSetId === 'string') {
+      sid = normalizeSetId(userOrSetId);
+    } else if (userOrSetId && typeof userOrSetId === 'object') {
+      sid = assignOrGetUserExamSet(userOrSetId);
+    }
+    if (!sid) {
+      try {
+        var savedRaw = localStorage.getItem('rjcloud_user_v2') || localStorage.getItem('rjcloud_user');
+        if (savedRaw) sid = assignOrGetUserExamSet(JSON.parse(savedRaw));
+      } catch (_) {}
+    }
+    return getQuestionsForSet(sid || 1);
+  }
 
-    var itemResults = list.map(function (rawQ, idx) {
-      var q = normalizeQuestion(rawQ, idx);
-      var chosen = ans[idx] !== undefined ? Number(ans[idx]) : (ans[q.id] !== undefined ? Number(ans[q.id]) : -1);
-      var isCorrect = chosen === q.answer;
-      if (isCorrect) score += 1;
-      else weakSet[q.moduleId] = true;
+  function gradeExam(examType, answersMap, questionsOrSetId, passPercent) {
+    var bank = Array.isArray(questionsOrSetId) && questionsOrSetId.length > 0
+      ? questionsOrSetId
+      : getQuestionsFor(examType, questionsOrSetId);
+    var pass = Number.isFinite(Number(passPercent)) ? Number(passPercent) : 80;
+    var ans = answersMap || {};
+    var correct = 0;
+    var itemResults = [];
 
-      var dom = q.competencyDomain || 'Clinical Transplantation';
-      if (!domainBreakdown[dom]) domainBreakdown[dom] = { correct: 0, total: 0 };
-      domainBreakdown[dom].total += 1;
-      if (isCorrect) domainBreakdown[dom].correct += 1;
-
-      return {
-        index: idx,
+    for (var i = 0; i < bank.length; i++) {
+      var q = bank[i];
+      var picked = ans[i];
+      var isCorrect = picked === q.answer;
+      if (isCorrect) correct += 1;
+      itemResults.push({
+        index: i,
         id: q.id,
-        moduleId: q.moduleId,
-        mod: q.moduleId,
-        bloomLevel: q.bloomLevel,
-        competencyDomain: dom,
+        setId: q.setId || 1,
+        moduleId: q.moduleId || 1,
         qTH: q.qTH,
         qEN: q.qEN,
         optionsTH: q.optionsTH,
         optionsEN: q.optionsEN,
-        chosen: chosen,
-        picked: chosen,
+        picked: picked,
         answer: q.answer,
-        correctAns: q.answer,
-        correct: isCorrect,
         isCorrect: isCorrect,
         explainTH: q.explainTH,
         explainEN: q.explainEN,
-        reference: q.reference
-      };
-    });
+        reference: q.reference || ''
+      });
+    }
 
-    var total = list.length;
-    var pct = Math.round((score / Math.max(1, total)) * 100);
-    var weakModules = Object.keys(weakSet).map(function (k) { return parseInt(k, 10); }).sort(function (a, b) { return a - b; });
-
+    var total = Math.max(1, bank.length);
+    var pct = Math.round((correct / total) * 100);
     return {
-      score: score,
-      correct: score,
+      setId: (bank[0] && bank[0].setId) || 1,
+      correct: correct,
       total: total,
-      percent: pct,
       pct: pct,
-      passPercent: threshold,
-      passThreshold: threshold,
-      passed: pct >= threshold,
-      scoreStr: score + '/' + total,
-      weakModules: weakModules,
-      domainBreakdown: domainBreakdown,
-      itemResults: itemResults,
-      breakdown: itemResults
+      scoreStr: correct + '/' + total,
+      passed: pct >= pass,
+      passPercent: pass,
+      itemResults: itemResults
     };
   }
 
-  // ==========================================================================
-  // 5. DROP-IN VISUAL ADMIN EXAM EDITOR (ZERO alert()/confirm())
-  // ==========================================================================
-  function esc(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  function mountAdminEditor(container, opts) {
-    if (!container) return null;
-    var cfgOpts = (opts && typeof opts === 'object') ? opts : {};
-    var state = {
-      bank: deepClone(_cachedBank),
-      filterSet: 'ALL',
-      filterMod: 'ALL',
-      search: '',
-      editingId: null,
-      statusMsg: ''
-    };
-
-    function render() {
-      var qs = state.bank.questions || [];
-      var preCount = qs.filter(function (q) { return q.set === 'pre' || q.set === 'both'; }).length;
-      var postCount = qs.filter(function (q) { return q.set === 'post' || q.set === 'both'; }).length;
-      var qTerm = state.search.trim().toLowerCase();
-      var filtered = qs.filter(function (q) {
-        if (state.filterSet !== 'ALL' && q.set !== state.filterSet) return false;
-        if (state.filterMod !== 'ALL' && Number(q.moduleId) !== Number(state.filterMod)) return false;
-        if (!qTerm) return true;
-        return (q.id + ' ' + q.qTH + ' ' + q.qEN + ' ' + q.competencyDomain + ' ' + q.reference).toLowerCase().indexOf(qTerm) !== -1;
-      });
-
-      container.innerHTML =
-        '<div style="font-family:inherit;color:var(--text-main,#1f2b38);display:flex;flex-direction:column;gap:14px;">' +
-          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">' +
-            '<div>' +
-              '<div style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--accent-text,#247870);">INTERNATIONAL MEDICAL &amp; NURSING EXAM BANK • v' + VERSION + ' (' + qs.length + ' ข้อ • Pre ' + preCount + ' / Post ' + postCount + ')</div>' +
-              '<div style="font-size:12px;color:var(--text-muted,#64768a);margin-top:2px;">มาตรฐานแพทย์/พยาบาล 20 บทเรียน (Bloom Apply–Evaluate + Reference สากล)</div>' +
-            '</div>' +
-            '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-              '<button type="button" data-act="reset40" class="neu-btn" style="padding:8px 14px;font-size:12px;font-weight:700;">โหลดมาตรฐานสากล 40 ข้อ</button>' +
-              '<button type="button" data-act="saveCloud" class="rjc2-pill-btn" style="padding:8px 16px;font-size:12px;font-weight:700;">บันทึกขึ้น Firestore (' + qs.length + ' ข้อ)</button>' +
-            '</div>' +
-          '</div>' +
-          (state.statusMsg ? '<div class="neu-inset" style="padding:10px 14px;font-size:12px;font-weight:600;color:var(--accent-text,#247870);">' + esc(state.statusMsg) + '</div>' : '') +
-          '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-            '<input data-act="search" value="' + esc(state.search) + '" placeholder="ค้นหาข้อสอบ / โดเมน / แหล่งอ้างอิง..." class="spatial-input" style="flex:1;min-width:200px;padding:8px 14px;border-radius:16px;font-size:12px;" />' +
-            '<select data-act="filterSet" class="spatial-input" style="padding:8px 12px;border-radius:16px;font-size:12px;font-weight:700;">' +
-              '<option value="ALL" ' + (state.filterSet === 'ALL' ? 'selected' : '') + '>ทั้งหมด (' + qs.length + ')</option>' +
-              '<option value="pre" ' + (state.filterSet === 'pre' ? 'selected' : '') + '>Pre-test (' + preCount + ')</option>' +
-              '<option value="post" ' + (state.filterSet === 'post' ? 'selected' : '') + '>Post-test (' + postCount + ')</option>' +
-            '</select>' +
-            '<select data-act="filterMod" class="spatial-input" style="padding:8px 12px;border-radius:16px;font-size:12px;font-weight:700;">' +
-              '<option value="ALL">ทุกบทเรียน (1–20)</option>' +
-              Array.from({ length: 20 }, function (_, i) { return '<option value="' + (i + 1) + '" ' + (String(state.filterMod) === String(i + 1) ? 'selected' : '') + '>บทที่ ' + (i + 1) + '</option>'; }).join('') +
-            '</select>' +
-          '</div>' +
-          '<div style="display:flex;flex-direction:column;gap:10px;max-height:560px;overflow-y:auto;padding-right:4px;">' +
-            filtered.map(function (q) {
-              var isEd = state.editingId === q.id;
-              return (
-                '<div class="spatial-soft" style="border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:12px;">' +
-                  '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">' +
-                    '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
-                      '<span style="font-family:monospace;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(36,120,112,0.12);color:var(--accent-text,#247870);">' + esc(q.id) + '</span>' +
-                      '<span style="font-family:monospace;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(3,105,161,0.12);color:var(--accent-prism,#0369a1);">' + (q.set === 'post' ? 'POST-TEST' : 'PRE-TEST') + '</span>' +
-                      '<span style="font-family:monospace;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(180,83,9,0.12);color:var(--neu-amber,#b45309);">MOD ' + String(q.moduleId).padStart(2, '0') + '</span>' +
-                      '<span style="font-size:11px;color:var(--text-muted,#64768a);">' + esc(q.bloomLevel) + ' • ' + esc(q.competencyDomain) + '</span>' +
-                    '</div>' +
-                    '<button type="button" data-edit="' + esc(q.id) + '" class="neu-btn" style="padding:5px 12px;font-size:11px;font-weight:700;">' + (isEd ? 'พับ' : 'แก้ไข') + '</button>' +
-                  '</div>' +
-                  (!isEd
-                    ? '<div style="font-weight:600;font-size:13px;line-height:1.5;">' + esc(q.qTH) + '</div>' +
-                      '<div style="font-size:11.5px;color:var(--text-muted,#64768a);line-height:1.45;">' + esc(q.qEN) + '</div>' +
-                      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;">' +
-                        q.optionsTH.map(function (op, oi) {
-                          return '<div style="padding:6px 10px;border-radius:10px;border:1px solid ' + (Number(q.answer) === oi ? 'var(--neu-teal,#247870)' : 'transparent') + ';font-weight:' + (Number(q.answer) === oi ? '700' : '400') + ';color:' + (Number(q.answer) === oi ? 'var(--accent-text,#247870)' : 'var(--text-secondary,#47586b)') + ';">' + (Number(q.answer) === oi ? '✓ ' : (['ก.', 'ข.', 'ค.', 'ง.'][oi] + ' ')) + esc(op) + '</div>';
-                        }).join('') +
-                      '</div>' +
-                      '<div style="font-size:11px;color:var(--text-secondary,#47586b);padding:8px 10px;border-radius:12px;background:rgba(148,163,184,0.10);"><b>เฉลยคลินิก:</b> ' + esc(q.explainTH) + '<br/><span style="opacity:.8;"><b>Ref:</b> ' + esc(q.reference) + '</span></div>'
-                    : '<div class="neu-inset" style="padding:12px;display:flex;flex-direction:column;gap:8px;">' +
-                        '<label style="font-weight:700;">โจทย์ (TH)</label><textarea data-field="qTH" data-qid="' + esc(q.id) + '" rows="2" class="spatial-input" style="padding:8px;border-radius:12px;font-size:12px;">' + esc(q.qTH) + '</textarea>' +
-                        '<label style="font-weight:700;">Question (EN)</label><textarea data-field="qEN" data-qid="' + esc(q.id) + '" rows="2" class="spatial-input" style="padding:8px;border-radius:12px;font-size:12px;">' + esc(q.qEN) + '</textarea>' +
-                        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-                          [0, 1, 2, 3].map(function (oi) {
-                            return '<input data-opt="optionsTH" data-oi="' + oi + '" data-qid="' + esc(q.id) + '" value="' + esc(q.optionsTH[oi] || '') + '" class="spatial-input" style="padding:7px 10px;border-radius:10px;font-size:12px;" placeholder="ตัวเลือกไทย ' + (oi + 1) + '" />';
-                          }).join('') +
-                        '</div>' +
-                        '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-                          '<label style="font-weight:700;">เฉลย:</label><select data-field="answer" data-qid="' + esc(q.id) + '" class="spatial-input" style="padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;">' +
-                            [0, 1, 2, 3].map(function (oi) { return '<option value="' + oi + '" ' + (Number(q.answer) === oi ? 'selected' : '') + '>ข้อ ' + (oi + 1) + ' (' + ['ก/A', 'ข/B', 'ค/C', 'ง/D'][oi] + ')</option>'; }).join('') +
-                          '</select>' +
-                          '<label style="font-weight:700;">Ref:</label><input data-field="reference" data-qid="' + esc(q.id) + '" value="' + esc(q.reference || '') + '" class="spatial-input" style="flex:1;min-width:180px;padding:6px 10px;border-radius:10px;font-size:11.5px;" />' +
-                        '</div>' +
-                        '<label style="font-weight:700;">คำอธิบายเหตุผล (TH)</label><textarea data-field="explainTH" data-qid="' + esc(q.id) + '" rows="2" class="spatial-input" style="padding:8px;border-radius:12px;font-size:12px;">' + esc(q.explainTH) + '</textarea>' +
-                      '</div>') +
-                '</div>'
-              );
-            }).join('') +
-          '</div>' +
-        '</div>';
-
-      var searchEl = container.querySelector('[data-act="search"]');
-      if (searchEl) searchEl.oninput = function (e) { state.search = e.target.value; render(); };
-      var setEl = container.querySelector('[data-act="filterSet"]');
-      if (setEl) setEl.onchange = function (e) { state.filterSet = e.target.value; render(); };
-      var modEl = container.querySelector('[data-act="filterMod"]');
-      if (modEl) modEl.onchange = function (e) { state.filterMod = e.target.value; render(); };
-
-      var resetBtn = container.querySelector('[data-act="reset40"]');
-      if (resetBtn) resetBtn.onclick = function () {
-        state.bank = getDefaultBank();
-        state.editingId = null;
-        state.statusMsg = 'โหลดชุดข้อสอบมาตรฐานสากล แพทย์/พยาบาล ครบ 40 ข้อแล้ว — กด “บันทึกขึ้น Firestore” เพื่อใช้งานจริงค่ะ';
-        render();
-      };
-
-      var saveBtn = container.querySelector('[data-act="saveCloud"]');
-      if (saveBtn) saveBtn.onclick = async function () {
-        state.statusMsg = 'กำลังบันทึกขึ้น Firestore...';
-        render();
-        var res = await saveToFirestore(cfgOpts.db, cfgOpts.fs, cfgOpts.appId, state.bank, cfgOpts.adminName);
-        state.statusMsg = res.ok
-          ? ('✓ บันทึกคลังข้อสอบมาตรฐานสากลครบ ' + res.data.totalCount + ' ข้อขึ้น Firestore เรียบร้อยแล้วค่ะ')
-          : ('บันทึกในเครื่องแล้ว (' + (res.error || 'ยังไม่เชื่อมต่อ Firestore') + ')');
-        if (typeof cfgOpts.onNotify === 'function') cfgOpts.onNotify(state.statusMsg, !res.ok);
-        render();
-      };
-
-      container.querySelectorAll('[data-edit]').forEach(function (btn) {
-        btn.onclick = function () {
-          var id = btn.getAttribute('data-edit');
-          state.editingId = state.editingId === id ? null : id;
-          render();
-        };
-      });
-
-      container.querySelectorAll('[data-field]').forEach(function (el) {
-        el.onchange = function (e) {
-          var qid = el.getAttribute('data-qid');
-          var field = el.getAttribute('data-field');
-          var val = field === 'answer' ? Number(e.target.value) : e.target.value;
-          state.bank.questions = state.bank.questions.map(function (q) {
-            if (q.id !== qid) return q;
-            var patch = {}; patch[field] = val;
-            if (field === 'answer') patch.ans = val;
-            if (field === 'explainTH') patch.expTH = val;
-            return Object.assign({}, q, patch);
-          });
-        };
-      });
-
-      container.querySelectorAll('[data-opt]').forEach(function (el) {
-        el.onchange = function (e) {
-          var qid = el.getAttribute('data-qid');
-          var oi = Number(el.getAttribute('data-oi'));
-          state.bank.questions = state.bank.questions.map(function (q) {
-            if (q.id !== qid) return q;
-            var next = q.optionsTH.slice();
-            next[oi] = e.target.value;
-            return Object.assign({}, q, { optionsTH: next, optsTH: next.slice() });
-          });
-        };
-      });
-    }
-
-    if (cfgOpts.db && cfgOpts.fs && typeof cfgOpts.fs.getDoc === 'function') {
-      loadFromFirestore(cfgOpts.db, cfgOpts.fs, cfgOpts.appId).then(function (r) {
-        if (r && r.data) state.bank = r.data;
-        render();
-      }).catch(function () { render(); });
-    }
-    render();
-    return { refresh: render };
-  }
-
-  var API = {
+  global.RJCLOUD_EXAM_BANK = {
     version: VERSION,
-    VERSION: VERSION,
-    DEFAULT_PASS_PERCENT: DEFAULT_PASS_PERCENT,
-    DEFAULT_CONFIG: { mode: 'all_40', passPercent: DEFAULT_PASS_PERCENT, shuffleQuestions: false },
-    DEFAULT_EXAM_BANK: deepClone(DEFAULT_EXAM_BANK).map(normalizeQuestion),
-    DEFAULT_EXAM_BANK_40: deepClone(DEFAULT_EXAM_BANK).map(normalizeQuestion),
-    DEFAULT_QUESTIONS: deepClone(DEFAULT_EXAM_BANK).map(normalizeQuestion),
-    QUESTIONS: deepClone(DEFAULT_EXAM_BANK).map(normalizeQuestion),
-    normalizeQuestion: normalizeQuestion,
-    normalizeBankConfig: normalizeBankConfig,
-    getConfig: function () { return Object.assign({}, _cachedBank.config, { mode: _cachedBank.mode, passPercent: _cachedBank.passPercent, updatedAt: _cachedBank.updatedAt, source: _cachedBank.source }); },
-    getDefaultBank: getDefaultBank,
-    getAllQuestions: getAllQuestions,
-    getQuestions: getAllQuestions,
-    getQuestionsFor: getQuestionsForPhase,
-    getQuestionsForPhase: getQuestionsForPhase,
-    getExamSet: getQuestionsForPhase,
-    getExamQuestions: getQuestionsForPhase,
-    applyRemoteData: applyRemoteData,
-    loadFromFirestore: loadFromFirestore,
-    saveToFirestore: saveToFirestore,
-    gradeSubmission: gradeSubmission,
-    mountAdminEditor: mountAdminEditor
+    SET_COUNT: 3,
+    QUESTIONS_PER_SET: 40,
+    SET_1: SET_1,
+    SET_2: SET_2,
+    SET_3: SET_3,
+    EXAM_SETS: EXAM_SETS,
+    EXAM_BANK_40: SET_1,
+    PRETEST_40: SET_1,
+    POSTTEST_40: SET_1,
+    EXAM_BANK_120: SET_1.concat(SET_2, SET_3),
+    normalizeSetId: normalizeSetId,
+    assignOrGetUserExamSet: assignOrGetUserExamSet,
+    getQuestionsForSet: getQuestionsForSet,
+    getQuestionsFor: getQuestionsFor,
+    gradeExam: gradeExam
   };
-
-  global.RJCLOUD_EXAM_BANK = API;
-  global.EXAM_BANK_40 = API.DEFAULT_EXAM_BANK;
 })(typeof window !== 'undefined' ? window : globalThis);
