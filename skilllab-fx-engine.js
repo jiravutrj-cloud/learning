@@ -1024,6 +1024,11 @@
       const autoDirGoalTgt = new THREE.Vector3();
       const headProjVec = new THREE.Vector3();
       const phoneProjVec = new THREE.Vector3();
+
+      function notifyAutoDirectorChange() {
+        if (typeof opts.onAutoDirectorChange === 'function') {
+          try { opts.onAutoDirectorChange(Boolean(state.autoDirector)); } catch (_) {}
+        }
       }
 
       function notifyDirectorShotChange(shotId) {
@@ -2220,6 +2225,65 @@
           }
 
           if (tiaRig.fingerChains.length) {
+            const fGoal = blendScalar('fingerTension', 0.0) + (sobBurst > 0 ? 0.12 : 0) + (state.motherSpeaking ? 0.04 : 0);
+            sim.fingerCur += (fGoal - sim.fingerCur) * (1 - Math.exp(-dt * 4.5));
+            for (let i = 0; i < tiaRig.fingerChains.length; i++) {
+              const fc = tiaRig.fingerChains[i];
+              const segScale = fc.seg === 1 ? 0.55 : (fc.seg === 2 ? 0.90 : 0.70);
+              const micro = Math.sin(t * 1.3 + i * 0.45) * 0.015;
+              const curlAngle = (sim.fingerCur * segScale + micro) * (fc.isThumb ? 0.45 : 1.0);
+              fc.bone.quaternion.copy(fc.restQ);
+              tmpQ.setFromAxisAngle(fc.curlAxis, curlAngle);
+              fc.bone.quaternion.premultiply(tmpQ);
+            }
+          }
+        }
+
+        // Sync SSS & Hair Anisotropic Light Direction with 24h Sun
+        tmpSun.copy(sunLight.position).normalize();
+        sssUniforms.uSssLightDir.value.copy(tmpSun);
+
+        // 5. Full Movie Auto-Director Camera, Manual Preset Glide, Dynamic FOV & Steadicam Breathing
+        if (!userDraggingCam) {
+          camera.position.sub(prevBreathOffset);
+          prevBreathOffset.set(0, 0, 0);
+
+          if (state.autoDirector && state.camPreset !== 'card') {
+            const shotSpec = computeAutoDirectorFraming(t, autoDirGoalPos, autoDirGoalTgt);
+            const camLerp = 1 - Math.exp(-dt * (shotSpec.lerpSpeed || 1.05));
+            camera.position.lerp(autoDirGoalPos, camLerp);
+            controls.target.lerp(autoDirGoalTgt, camLerp);
+            goalCamFov = shotSpec.fov || 34.0;
+          } else if (camAnim) {
+            const cLerp = 1 - Math.exp(-dt * 3.8);
+            camera.position.lerp(camAnim.goalPos, cLerp);
+            controls.target.lerp(camAnim.goalTgt, cLerp);
+            goalCamFov = camAnim.goalFov || 34.0;
+            if (camera.position.distanceTo(camAnim.goalPos) < 0.008 && controls.target.distanceTo(camAnim.goalTgt) < 0.008) {
+              camAnim = null;
+            }
+          }
+
+          if (Math.abs(camera.fov - goalCamFov) > 0.02) {
+            camera.fov += (goalCamFov - camera.fov) * (1 - Math.exp(-dt * 2.2));
+            camera.updateProjectionMatrix();
+          }
+
+          controls.update();
+
+          // Subtle cinematic Steadicam handheld breathing
+          const bAmp = state.camPreset === 'card' ? 0.004 : 0.008;
+          curBreathOffset.set(
+            Math.sin(t * 0.48) * bAmp,
+            Math.cos(t * 0.62) * (bAmp * 0.72),
+            Math.sin(t * 0.36) * (bAmp * 0.50)
+          );
+          camera.position.add(curBreathOffset);
+          prevBreathOffset.copy(curBreathOffset);
+        } else {
+          controls.update();
+        }
+
         // Approach 1, 2 & 3: Depth-Buffer Rack Focus + Dynamic Emotional Color Script + Cinema Optics
         if (cinemaPass && cinemaPass.uniforms) {
           cinemaPass.uniforms.uTime.value = t;
