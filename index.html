@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — e-Learning Academy & AI Skill Lab (learn.coerj.com)
-  File   : index.html (Modular Set A Shell • v2027.314 • SW Cache Purge & Welcome Gate Safety Guard)
+  File   : index.html (Modular Set A Shell • v2027.320 • Faculty Attribution & Audio Cache Sync)
   ============================================================================
 -->
 <html lang="th" data-theme="light">
@@ -24,8 +24,8 @@
   <!-- 1. Instant Theme, Language & Real-Host Environment Detection (Zero-Flash Boot) -->
   <script>
     (function () {
-      window.__RJ_KEYNOTE_AUDIO_VER = '2027256';
-      window.__RJ_LEARN_VER = '2027318';
+      window.__RJ_KEYNOTE_AUDIO_VER = '2027320';
+      window.__RJ_LEARN_VER = '2027320';
 
       // Auto-unregister any legacy Service Worker (sw.js) & clear Cache Storage that may serve stale learn-screens.js
       try {
@@ -598,8 +598,8 @@
   <script src="./learning-curriculum-20.js?v=2027281"></script>
   <script src="./learning-exam-bank.js?v=2027317"></script>
 
-  <!-- Layer B: Media (Galaxy + 24kHz Audio), Cloud Auth/OTP & Certification/A4 Letter Suite -->
-  <script src="./learn-cosmos-audio.js?v=2027274"></script>
+  <!-- Layer B: Media (Galaxy + 24kHz Audio with Faculty Attribution), Cloud Auth/OTP & Certification/A4 Letter Suite -->
+  <script src="./learn-cosmos-audio.js?v=2027320"></script>
   <script src="./learn-auth-cloud.js?v=2027253"></script>
   <script src="./cert-letter-suite.js?v=2027253"></script>
 
@@ -656,11 +656,11 @@
   </script>
 
   <!-- Layer C: Main Screen Renderer & App Controller -->
-  <script src="./learn-screens.js?v=2027318"></script>
+  <script src="./learn-screens.js?v=2027320"></script>
 
   <!-- Layer D: Tactile Sound FX & AI Master Ultra 7.0 (Frameless Draggable Water Slime) -->
   <script src="./keynote-sound-fx.js?v=2027272"></script>
-  <script src="./clinical-mentor-master.js?v=2027311"></script>
+  <script src="./clinical-mentor-master.js?v=2027319"></script>
 
   <!-- Smart AI Master Ultra 7.0 Watchdog & Built-in Crystal Co-Pilot -->
   <script>
@@ -752,16 +752,18 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'callGemini',
+              task: 'mentor_fast',
               prompt: q,
               systemInstruction: isEn
-                ? 'You are Nong Nam AI Assistant at Rajavithi Hospital Organ Transplantation COE. Reply concisely, evidence-based, zero PII.'
-                : 'คุณคือผู้ช่วย AI น้องน้ำ ประจำ รพ.ราชวิถี ตอบภาษาไทยสุภาพ กระชับ อ้างอิงมาตรฐานแพทยสภาและสภากาชาดไทย (Zero-PII)',
-              temperature: 0.4, maxOutputTokens: 700
+                ? 'You are Nong Nam, a warm FEMALE AI Assistant at Rajavithi Hospital Organ Transplantation COE. Reply concisely, evidence-based, zero PII.'
+                : 'คุณคือ "น้องน้ำ" ผู้ช่วย AI หญิง ประจำ รพ.ราชวิถี แทนตัวเองว่า "น้องน้ำ" และลงท้าย "ค่ะ/นะคะ" เสมอ ห้ามใช้ "ครับ" เด็ดขาด ตอบภาษาไทยสุภาพ กระชับ อ้างอิงมาตรฐานแพทยสภาและสภากาชาดไทย (Zero-PII)',
+              temperature: 0.3, maxOutputTokens: 420
             })
           });
           if (res.ok) {
             var data = JSON.parse((await res.text()) || '{}');
             answer = String(data.reply || data.text || '').trim();
+            if (!isEn) answer = answer.replace(/นะครับ/g, 'นะคะ').replace(/ครับ/g, 'ค่ะ');
           }
         } catch (_) {}
 
@@ -855,10 +857,9 @@
         try {
           if (window.RJCLOUD_LEARN_APP && typeof window.RJCLOUD_LEARN_APP.boot === 'function') {
             window.RJCLOUD_LEARN_APP.boot();
-            // Warn softly in console if GitHub still hosts an older learn-screens.js build
             var loadedVer = String(window.RJCLOUD_LEARN_APP.version || '');
-            if (loadedVer && loadedVer.indexOf('2027.318') === -1) {
-              console.warn('[organ cloud 2.0] Detected older learn-screens.js on server:', loadedVer, '— please upload learn-screens.js v2027.318');
+            if (loadedVer && loadedVer.indexOf('2027.320') === -1) {
+              console.warn('[organ cloud 2.0] Detected older learn-screens.js on server:', loadedVer, '— please upload learn-screens.js v2027.320');
             }
             return;
           }
@@ -866,9 +867,9 @@
           if (!root || root.innerHTML.trim().length > 0) return;
           root.innerHTML =
             '<div style="margin:auto;max-width:520px;padding:28px 24px;border-radius:26px;background:rgba(255,255,255,0.74);border:1.25px solid rgba(14,116,144,0.18);box-shadow:0 16px 38px -16px rgba(14,52,88,0.16);text-align:center;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#0f172a;">' +
-              '<div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#0284c7;text-transform:uppercase;">ORGAN CLOUD 2.0 • v2027.314</div>' +
+              '<div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#0284c7;text-transform:uppercase;">ORGAN CLOUD 2.0 • v2027.320</div>' +
               '<h1 style="margin:8px 0 6px;font-size:22px;font-weight:600;">Pearl White &amp; Liquid Glass Shell Ready</h1>' +
-              '<p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">อัปโหลดไฟล์ <strong>index.html</strong> นี้คู่กับ <code>learn-screens.js</code> (v2027.313+), <code>thailand-hospitals-moph.js</code> และ <code>clinical-mentor-master.js</code> บน <strong>learn.coerj.com</strong> ได้ทันทีค่ะ</p>' +
+              '<p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">อัปโหลดไฟล์ <strong>index.html</strong> นี้คู่กับ <code>learn-screens.js</code> (v2027.320), <code>learn-cosmos-audio.js</code> (v2027.320) และ <code>clinical-mentor-master.js</code> (v2027.319) บน <strong>learn.coerj.com</strong> ได้ทันทีค่ะ</p>' +
             '</div>';
         } catch (_) {}
       }
