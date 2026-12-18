@@ -5,12 +5,12 @@
  * All Rights Reserved.
  *
  * Project: organ cloud 2.0 — e-Learning Academy & AI Skill Lab (learn.coerj.com)
- * File   : learn-cosmos-audio.js (Modular Set A — File 2/5 • FULL v2027.256)
+ * File   : learn-cosmos-audio.js (Modular Set A — File 2/5 • FULL v2027.351)
  * Export : window.RJCLOUD_LEARN_COSMOS_AUDIO
  * Role   : Complete, zero-truncation Media & Interaction Module:
- *          1) WebGPU / 2D Cosmos Backdrop Engine (Landing Screens)
- *          2) 24kHz Voice Engine (Updated Welcome AI Script — No CNEU Mention
- *             + Full Detailed Lesson Narration)
+ *          1) WebGPU / WebGL 3D Spiral Galaxy Backdrop Engine (Landing Screens)
+ *          2) 24kHz Voice Engine (Updated Official TH & EN e-Learning Scripts
+ *             + EDM Apple Keynote World 124 BPM Auto-Ducking + Detailed Lessons)
  *          3) 60fps Ocean-Blue Pointer/Touch Text Spotlight (#06b6d4 -> #0284c7 -> #0d9488)
  *          4) Ultra-Smooth 2-Layer Ocean-Blue Tap Ripple & Crystal UI/Transition Sound FX
  * ============================================================================
@@ -18,24 +18,24 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.345-edm-apple-keynote-world';
+  var VERSION = '2027.351-edm-apple-keynote-world';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-  // Fresh Energetic Apple Keynote World Scripts for e-Learning Academy (TH 3 + EN 3)
+  // Updated Official e-Learning Academy Welcome Scripts (TH 3 Clips + EN 3 Clips)
   var FALLBACK_KEYNOTE_SCRIPTS = {
     th: [
       {
         file: 'keynote-edm-1-th.wav',
         bypassCache: true,
         style: 'Energetic, inspiring, warm Thai female Apple Keynote host, crisp studio 24kHz clarity, uplifting modern rhythm',
-        text: 'สวัสดีค่ะ... ยินดีต้อนรับสู่มิติใหม่ของการเรียนรู้ทางการแพทย์... ออร์แกน คลาวด์ สองจุดศูนย์ อีเลิร์นนิง อะคาเดมี... โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ... พื้นที่เรียนรู้มาตรฐานปี 2027 ที่ออกแบบให้ครบทั้งห้าขั้นตอน ตั้งแต่พรีเทสต์ ยี่สิบบทเรียนคลินิกพร้อมสรุปละเอียดสองภาษา โพสต์เทสต์ จนถึงใบประกาศนียบัตรคิวอาร์และหนังสือรับรองเอสี่ค่ะ'
+        text: 'สวัสดีค่ะ... ยินดีต้อนรับสู่มิติใหม่ของการเรียนรู้ทางการแพทย์... ออร์แกน คลาวด์ สองจุดศูนย์ อีเลิร์นนิง เอไอ สกิล แล็บ... โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ค่ะ... สู่มาตรฐานปี 2027 ออกแบบให้ครบทั้งห้าขั้นตอน ตั้งแต่พรีเทสต์ ยี่สิบบทเรียนคลินิกพร้อมสรุปละเอียดสองภาษา โพสต์เทสต์ จนถึงใบประกาศนียบัตรคิวอาร์และหนังสือรับรองค่ะ'
       },
       {
         file: 'keynote-edm-2-th.wav',
         bypassCache: true,
         style: 'Dynamic, confident, enthusiastic Thai female keynote presenter showcasing next-generation 3D AI innovation',
-        text: 'พร้อมสัมผัสสองนวัตกรรมเอไอที่ทำให้การเรียนสนุกและสมจริงกว่าที่เคยค่ะ... หนึ่งคือ น้องน้ำ สามมิติ ผู้ช่วยเอไอมีชีวิตที่คอยนำทางครบสิบขั้น ตอบคำถามคลินิก ติวควิซ และช่วยคำนวณค่าหน้างานไอซียู... และสองคือ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ ระดับภาพยนตร์ พบคุณฌิชาสิบสเต็ป พร้อมสายโทรเข้าเปิดลำโพงจากคุณแม่มาลี ให้คุณฝึกทักษะสไปค์และดีคัปปลิ้งได้เหมือนอยู่หน้างานจริงค่ะ'
+        text: 'พร้อมสัมผัสสองนวัตกรรมเอไอที่ทำให้การเรียนสนุกและสมจริงกว่าที่เคยค่ะ... หนึ่งคือ น้องน้ำ ผู้ช่วยเอไอมีชีวิตที่คอยนำทางครบสิบขั้น ตอบคำถามคลินิก ติวควิซ และช่วยคำนวณค่าหน้างานไอซียู... และสองคือ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ ให้คุณฝึกทักษะการสื่อสารค่ะ'
       },
       {
         file: 'keynote-edm-3-th.wav',
@@ -49,19 +49,19 @@
         file: 'keynote-edm-1-en.wav',
         bypassCache: true,
         style: 'Energetic, inspiring, modern English female Apple Keynote host, crisp studio 24kHz clarity, uplifting pacing',
-        text: 'Hello... and welcome to the next generation of clinical education... Organ Cloud 2.0 e-Learning Academy, by the Center of Excellence in Organ Transplantation, Rajavithi Hospital... Our 2027 pathway unites five seamless steps—from baseline Pre-test and twenty bilingual modules to your Post-test, QR-verified digital certificate, and official confirmation letter.'
+        text: 'Hello... and welcome to a new dimension of medical learning... Organ Cloud 2.0 e-Learning AI Skill Lab... by the Center of Excellence in Organ Transplantation, Rajavithi Hospital, Department of Medical Services... Advancing to the 2027 standard, designed across all five steps—from baseline Pre-test and twenty clinical modules with detailed bilingual summaries to your Post-test, QR-verified certificate, and official confirmation letter.'
       },
       {
         file: 'keynote-edm-2-en.wav',
         bypassCache: true,
         style: 'Dynamic, confident English female keynote presenter revealing 3D AI breakthroughs',
-        text: 'Experience two living AI breakthroughs designed to elevate every shift... First, Nong Nam 3D, your interactive clinical co-pilot for ten-step guidance, flash quizzes, ICU calculators, and live CIT timers... And second, our cinematic 3D AI Skill Lab—featuring the ten-step Khun Nicha case and a live speakerphone call from Mother Malee to master SPIKES and Decoupling.'
+        text: 'Get ready to experience two AI innovations that make learning more engaging and realistic than ever... First, Nong Nam, your living AI assistant guiding you through all ten steps, answering clinical questions, hosting flash quizzes, and assisting with ICU bedside calculations... And second, our 3D AI Skill Lab, designed to let you practice real-world clinical communication skills.'
       },
       {
         file: 'keynote-edm-3-en.wav',
         bypassCache: true,
         style: 'Luminous, heartfelt, uplifting English female keynote finale narrator delivering a warm One More Thing close',
-        text: 'With deep gratitude to our distinguished partner faculty nationwide whose lecture copyrights remain with their respective speakers and institutions... while the Organ Cloud 2.0 platform, 3D AI Skill Lab, and Nong Nam AI are proud intellectual property of Rajavithi Hospital for non-commercial medical education... And one more thing... Because one donor can save up to eight lives... let’s begin your journey. Thank you.'
+        text: 'We extend our heartfelt gratitude to the distinguished faculty and specialists from partner institutions nationwide who contributed their knowledge across all twenty modules, with lecture copyrights remaining with their respective speakers and institutions... Meanwhile, this platform, the 3D simulation lab, and Nong Nam AI Assistant are the intellectual property of Rajavithi Hospital for education and public benefit... And most importantly... because one donor can save up to eight lives... whenever you are ready, let’s begin this journey together. Thank you.'
       }
     ]
   };
@@ -138,7 +138,6 @@
         var r, angle, x, y, z, cPick;
 
         if (isCore) {
-          // Dense swirling galactic core
           r = Math.pow(Math.random(), 1.9) * 0.48;
           angle = Math.random() * Math.PI * 2;
           x = Math.cos(angle) * r;
@@ -148,7 +147,6 @@
           kind[i] = isNebula ? 1.0 : 0.0;
           sz[i] = isNebula ? (24.0 + Math.random() * 28.0) : (2.2 + Math.random() * 4.4);
         } else if (isHalo) {
-          // Outer deep-space background stars
           var hr = 1.05 + Math.random() * 2.15;
           var theta = Math.random() * Math.PI * 2;
           var phi = Math.acos(2 * Math.random() - 1);
@@ -159,11 +157,10 @@
           kind[i] = 0.0;
           sz[i] = 1.6 + Math.random() * 2.8;
         } else {
-          // Wide sweeping logarithmic 4-arm spiral disk
           r = 0.16 + Math.pow(Math.random(), 0.74) * 2.15;
           var armIdx = i % arms;
           var armAngle = (armIdx / arms) * Math.PI * 2;
-          var spin = r * 2.85; // Tight unmistakable spiral curvature
+          var spin = r * 2.85;
           var spread = (isNebula ? 0.22 : 0.34) * (0.55 + r * 0.36);
           var gauss = ((Math.random() + Math.random() + Math.random()) / 3.0 - 0.5) * 2.2;
           angle = armAngle + spin + gauss * spread;
@@ -188,7 +185,6 @@
       return { pos: pos, col: col, sz: sz, sd: sd, kind: kind, count: count };
     }
 
-    // Attempt GPU WebGL Spiral Galaxy first (Explicit premultipliedAlpha: true)
     var gl = null;
     try {
       gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' })
@@ -215,7 +211,6 @@
         '  float ang = uTime * (0.075 + 0.14 / (0.40 + r)) + uWarp * 1.55;',
         '  float cs = cos(ang), sn = sin(ang);',
         '  vec3 p = vec3(aPos.x * cs - aPos.z * sn, aPos.y, aPos.x * sn + aPos.z * cs);',
-        '  // Galactic inclination (~42 deg) + diagonal roll (~14 deg) + subtle pointer tilt',
         '  float tx = 0.72 + uTilt.y;',
         '  float ty = uTilt.x;',
         '  float tz = -0.24;',
@@ -239,7 +234,6 @@
         '}'
       ].join('\n');
 
-      // Premultiplied-alpha fragment shader: prevents white wash-out on Light Pearl background!
       var fsSrc = [
         'precision mediump float;',
         'uniform float uIsDark;',
@@ -254,17 +248,14 @@
         '  float a = 0.0;',
         '  vec3 col = vColor;',
         '  if (vKind > 0.5) {',
-        '    // Soft swirling galactic nebula dust',
         '    float neb = pow(core, 2.2);',
         '    a = neb * vAlpha * (uIsDark > 0.5 ? 0.14 : 0.085);',
         '  } else {',
-        '    // Crisp jewel-like spiral stars',
         '    float star = pow(core, 1.55);',
         '    if (uIsDark > 0.5) {',
         '      col = mix(vColor, vec3(1.0), pow(core, 3.2) * 0.65);',
         '      a = star * vAlpha * 0.92;',
         '    } else {',
-        '      // Keep rich jewel saturation on Pearl-White (no white core bleaching)',
         '      a = star * vAlpha * 0.76;',
         '    }',
         '  }',
@@ -343,7 +334,6 @@
           gl.clearColor(0, 0, 0, 0);
           gl.clear(gl.COLOR_BUFFER_BIT);
           gl.enable(gl.BLEND);
-          // Premultiplied blending: ONE, ONE for dark glowing stars | ONE, ONE_MINUS_SRC_ALPHA for crisp jewel stars on light pearl
           if (curDark) gl.blendFunc(gl.ONE, gl.ONE);
           else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -500,7 +490,7 @@
   function createAudioEngine(opts) {
     var o = opts || {};
     var workerUrl = o.workerUrl || DEFAULT_WORKER_URL;
-    var audioVer = global.__RJ_KEYNOTE_AUDIO_VER || '2027345';
+    var audioVer = global.__RJ_KEYNOTE_AUDIO_VER || '2027351';
     var audioEl = null;
     try { audioEl = new Audio(); audioEl.playsInline = true; } catch (_) {}
 
@@ -614,30 +604,24 @@
             var ch = EDM_CHORDS[b % EDM_CHORDS.length];
             var isAltBar = (b % 2 === 1);
 
-            // Euphoric Supersaw Chord Swell (pumping feel on beat 1 and beat 3)
             if (s === 0 || s === 8) {
               edmRig.pad.triggerAttackRelease(ch.pad, '2n', time, s === 0 ? 0.22 : 0.17);
             }
-            // Rolling Progressive EDM Bassline (octave bounce on off-beats)
             if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) {
               var bNote = (s === 3 || s === 11) ? ch.bassHi : ch.bass;
               edmRig.bass.triggerAttackRelease(bNote, '16n', time, s % 4 === 0 ? 0.62 : 0.46);
             }
-            // Bright Apple Glass Pluck Arpeggio
             var arpPat = isAltBar ? EDM_ARP_PAT_B : EDM_ARP_PAT_A;
             var deg = arpPat[s];
             if (deg !== null && EDM_ARP_NOTES[deg]) {
               edmRig.pluck.triggerAttackRelease(EDM_ARP_NOTES[deg], '16n', time, s % 4 === 0 ? 0.60 : 0.44);
             }
-            // 4-on-the-Floor Kick
             if (s % 4 === 0) {
               edmRig.kick.triggerAttackRelease('C1', '8n', time, 0.72);
             }
-            // Crisp Club Clap on beats 2 & 4
             if (s === 4 || s === 12) {
               edmRig.clap.triggerAttackRelease('16n', time, 0.48);
             }
-            // Energetic Off-Beat Hi-Hat
             if (s % 2 === 1 || s === 14) {
               edmRig.hat.triggerAttackRelease('32n', time, (s === 2 || s === 6 || s === 10 || s === 14) ? 0.28 : 0.14);
             }
