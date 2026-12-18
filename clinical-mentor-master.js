@@ -25,14 +25,15 @@
 (function (global) {
   'use strict';
 
-  if (global.__RJ_AI_MASTER_SLIME_V341) return;
+  if (global.__RJ_AI_MASTER_SLIME_V342) return;
+  global.__RJ_AI_MASTER_SLIME_V342 = true;
   global.__RJ_AI_MASTER_SLIME_V341 = true;
   global.__RJ_AI_MASTER_SLIME_V340 = true;
   global.__RJ_AI_MASTER_SLIME_V330 = true;
   global.__RJ_AI_MASTER_SLIME_V273 = true;
   global.__RJ_AI_MASTER_SLIME_V272 = true;
 
-  var VERSION = '2027.341-nong-nam-3d-full-no-edge-aura';
+  var VERSION = '2027.342-nong-nam-3d-zero-legacy-btn';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var POS_STORAGE_KEY = 'rjcloud_slime_pos_v1';
   var ROAM_STORAGE_KEY = 'rjcloud_slime_roam_v1';
@@ -41,432 +42,64 @@
   var NODE_COUNT = 24;
 
   // ==========================================================================
-  // 1. STATE & PHYSICS PARTICLES
+  // 4. STYLES & DOM MANAGEMENT (ZERO OUTER VIEWPORT EDGE AURA & ZERO LEGACY BTN)
   // ==========================================================================
-  var state = {
-    lang: 'th',
-    open: false,
-    tab: 'mentor', // 'guide' | 'mentor' | 'quiz' | 'tools' | 'cit' | 'sbar'
-    liveVoiceMode: false,
-    listening: false,
-    speaking: false,
-    busy: false,
-    mood: 'happy', // 'happy' | 'curious' | 'thinking' | 'speaking' | 'excited' | 'love' | 'puddle_sleep' | 'mitosis'
-    aiOverrideMood: false,
-    hovering: false,
-    dragging: false,
-    dragMoved: 0,
-    dragStartX: 0,
-    dragStartY: 0,
-    dragOffsetX: 0,
-    dragOffsetY: 0,
-    lastTapTs: 0,
-    posX: 16,
-    posY: 420,
-    moveVelX: 0,
-    moveVelY: 0,
-    lookX: 0,
-    lookY: 0,
-    targetLookX: 0,
-    targetLookY: 0,
-    squish: 0,
-    squishVel: 0,
-    hopY: 0,
-    hopVel: 0,
-    spinAngle: 0,
-    meltAmount: 0,
-    blush: 0,
-    mitosisActive: false,
-    mitosisPhase: 0,
-    mitosisProgress: 0,
-    blinkTimer: 0,
-    blinking: false,
-    sleepBubblePhase: 0,
-    nextAutoMoodAt: 6,
-    fftLow: 0,
-    fftMid: 0,
-    fftHigh: 0,
-    fftEnergy: 0,
-    // 3D Living Companion Kinematics, Water Spray & Autonomous Roaming
-    roamEnabled: true,
-    roamMode: 'idle', // 'idle' | 'hop' | 'glide' | 'fling'
-    roamTargetX: 16,
-    roamTargetY: 420,
-    roamWaitUntil: 0,
-    vx: 0,
-    vy: 0,
-    facingDir: 1,
-    yaw3d: 0,
-    targetYaw3d: 0,
-    pitch3d: 0,
-    targetPitch3d: 0,
-    roll3d: 0,
-    spinYawVel: 0,
-    flipPitchVel: 0,
-    sprayUntil: 0,
-    sprayDirX: 1,
-    sprayDirY: -0.95,
-    sprayEmitAccum: 0,
-    trickCycle: 0,
-    dragSamples: [],
-    // Clinical Tabs State
-    guideStepView: 1,
-    messages: [],
-    inputDraft: '',
-    quizItems: [],
-    quizIdx: 0,
-    quizScore: 0,
-    quizPicked: null,
-    calcSex: 'male',
-    calcHeightCm: 168,
-    calcSbp: 108,
-    calcDbp: 68,
-    calcUop: 140,
-    citOrgan: 'heart',
-    citClampTime: '',
-    sbarForm: {
-      ageSex: 'ชาย 32 ปี',
-      dx: 'Severe TBI, GCS 3, no brainstem reflexes',
-      vitals: 'MAP 74, SpO2 99%, UOP 120 mL/hr, Na 142',
-      request: 'ขอประสานทีม TC ประเมิน Potential Donor และเตรียมครอบครัว'
-    }
-  };
+  var legacyObserverStarted = false;
 
-  var nodes = [];
-  for (var ni = 0; ni < NODE_COUNT; ni++) nodes.push({ rOff: 0, rVel: 0 });
-
-  var internalBubbles = [];
-  for (var bi = 0; bi < 12; bi++) {
-    var bTheta = Math.random() * Math.PI * 2;
-    var bRad = 0.25 + Math.random() * 0.56;
-    internalBubbles.push({
-      x3: Math.cos(bTheta) * bRad,
-      y3: (Math.random() - 0.5) * 1.15,
-      z3: Math.sin(bTheta) * bRad,
-      r: 1.15 + Math.random() * 2.35,
-      spd: 0.24 + Math.random() * 0.36,
-      wob: Math.random() * Math.PI * 2
-    });
-  }
-
-  var floorRipples = [];
-  var worldJets = [];
-  var screenDrops = [];
-  var worldRipples = [];
-  var fxHadParticles = false;
-
-  var sfxCtx = null;
-  var voiceEl = null;
-  var voiceToken = 0;
-  var fftCtx = null;
-  var fftAnalyser = null;
-  var fftSource = null;
-  var fftData = null;
-  var speechRec = null;
-  var toastTimer = null;
-  var citTickId = null;
-
-  try {
-    voiceEl = new Audio();
-    voiceEl.playsInline = true;
-    voiceEl.crossOrigin = 'anonymous';
-  } catch (_) {}
-
-  // ==========================================================================
-  // 2. STATIC CLINICAL DATASETS (10-STEP GUIDE, CIT WINDOWS, FLASH QUIZ)
-  // ==========================================================================
-  var GUIDE_STEPS = [
-    { n: 1, th: 'เข้าสู่ระบบ / ลงทะเบียน OTP 6 หลัก', en: 'Sign In / 6-Digit OTP Registration', descTH: 'กรอกเลขใบอนุญาตประกอบวิชาชีพ หรือลงทะเบียนใหม่รับรหัส OTP 6 หลักทางอีเมล', descEN: 'Sign in with your license/ID or verify via 6-digit email OTP.' },
-    { n: 2, th: 'ทำแบบทดสอบก่อนเรียน (Pre-test 40 ข้อ)', en: 'Baseline Pre-test (40 Questions)', descTH: 'ระบบสุ่มชุดข้อสอบมาตรฐาน (ชุด 1–3) และล็อกคู่ชุดไว้เพื่อวัด KPI Learning Gain', descEN: 'Paired KPI set (1–3) assigned automatically for Pre/Post comparison.' },
-    { n: 3, th: 'ศึกษาบทเรียนคลินิก 1–5 (นโยบาย & จริยธรรม)', en: 'Modules 1–5 (Policy, Ethics & Law)', descTH: 'เรียนรู้ Service Plan, กฎหมายแพทยสภา, Dead Donor Rule และบทบาท MDT', descEN: 'Master Service Plan, bioethics, Dead Donor Rule, and MDT roles.' },
-    { n: 4, th: 'ศึกษาบทเรียนคลินิก 6–10 (คัดกรอง & Cold Chain)', en: 'Modules 6–10 (Screening & Cold Chain)', descTH: 'คัดกรอง GCS ≤ 8, บรรจุถุงปลอดเชื้อ 3 ชั้น และรักษาอุณหภูมิ 2–4°C', descEN: 'Early trigger GCS ≤ 8, triple sterile bagging, and 2–4°C cold chain.' },
-    { n: 5, th: 'ศึกษาบทเรียนคลินิก 11–15 (SPIKES, ICU DMGs & OR)', en: 'Modules 11–15 (SPIKES, DMGs & Retrieval)', descTH: 'สื่อสาร SPIKES & Decoupling, Apnea Test, คุม MAP/DI และ CIT ทองคำ', descEN: 'SPIKES & Decoupling, Apnea Test, ICU DMGs, and golden CIT.' },
-    { n: 6, th: 'ศึกษาบทเรียนคลินิก 16–20 (ยากดภูมิ, NOED & R2R)', en: 'Modules 16–20 (Immunosuppression & R2R)', descTH: 'เฝ้าระวัง Rejection, โภชนาการ, คัดกรอง NOED และมาตรฐาน Zero-PII PDPA', descEN: 'Rejection surveillance, nutrition, proactive NOED, and Zero-PII.' },
-    { n: 7, th: 'ฝึกสื่อสาร 3 มิติ AI Skill Lab (คุณฌิชา 10 สเต็ป)', en: '3D AI Skill Lab (Khun Nicha 10 Steps)', descTH: 'เข้าห้องรับรองญาติ 3 มิติ ฝึกสื่อสารจริงกับคุณฌิชาและรับสายคุณแม่มาลี', descEN: 'Practice 10-step SPIKES & mother mediation in the 3D family lounge.' },
-    { n: 8, th: 'ทำแบบทดสอบหลังเรียน (Post-test ≥ 80% / 32 ข้อ)', en: 'Final Post-test (Pass ≥ 80% / 32/40)', descTH: 'ทำข้อสอบชุดคู่เดิม สอบใหม่ได้ไม่จำกัดครั้ง พร้อมเฉลยละเอียดครบ 40 ข้อ', descEN: 'Complete paired Post-test with unlimited retakes and full rationales.' },
-    { n: 9, th: 'ประเมินความพึงพอใจ (CSAT 1–5 ดาว)', en: 'Course Evaluation (CSAT 1–5 Stars)', descTH: 'ให้คะแนนและข้อเสนอแนะเพื่อปลดล็อกใบประกาศนียบัตรดิจิทัลทันที', descEN: 'Submit quick feedback to unlock your official documents.' },
-    { n: 10, th: 'ดาวน์โหลดใบประกาศฯ QR & หนังสือรับรอง A4', en: 'Download Bilingual QR Cert & A4 Letter', descTH: 'รับใบประกาศนียบัตร PNG 2 ภาษา และพิมพ์หนังสือรับรองการผ่านการอบรม A4', descEN: 'Save your bilingual QR certificate and official A4 confirmation letter.' }
-  ];
-
-  var CIT_ORGANS = {
-    heart:     { th: 'หัวใจ (Heart)',        en: 'Heart',           minH: 4,  maxH: 6,  temp: '2–4 °C' },
-    lungs:     { th: 'ปอด (Lungs)',          en: 'Lungs',           minH: 4,  maxH: 6,  temp: '2–4 °C' },
-    intestine: { th: 'ลำไส้เล็ก (Intestine)', en: 'Small Intestine', minH: 6,  maxH: 8,  temp: '2–4 °C' },
-    liver:     { th: 'ตับ (Liver)',          en: 'Liver',           minH: 8,  maxH: 12, temp: '2–4 °C' },
-    pancreas:  { th: 'ตับอ่อน (Pancreas)',    en: 'Pancreas',        minH: 12, maxH: 18, temp: '2–4 °C' },
-    kidneys:   { th: 'ไต (Kidneys)',         en: 'Kidneys',         minH: 24, maxH: 36, temp: '2–4 °C' },
-    corneas:   { th: 'กระจกตา (Corneas)',    en: 'Corneas',         minH: 168, maxH: 336, temp: 'Eye Bank' }
-  };
-
-  var FALLBACK_QUIZ = [
-    {
-      qTH: 'อุณหภูมิมาตรฐานการบรรจุและขนส่งอวัยวะ (Cold Chain) คือข้อใด?',
-      qEN: 'What is the standard Cold Chain storage temperature for organ transport?',
-      optionsTH: ['แช่แข็ง -20°C ด้วยน้ำแข็งแห้ง', '2–4°C ด้วยน้ำแข็งบดละลาย (ถุงปลอดเชื้อ 3 ชั้น)', '10–15°C ในตู้เย็นทั่วไป', 'อุณหภูมิห้อง 25°C'],
-      optionsEN: ['Frozen at -20°C with dry ice', '2–4°C in melting crushed ice (3 sterile bags)', '10–15°C standard fridge', 'Room temperature 25°C'],
-      answer: 1,
-      explainTH: 'ต้องเก็บในถุงปลอดเชื้อ 3 ชั้น ที่อุณหภูมิ 2–4°C ด้วยน้ำแข็งบดละลาย ห้ามแช่แข็งเด็ดขาดค่ะ',
-      explainEN: 'Organs must be triple-bagged and maintained strictly at 2–4°C using melting ice; never freeze.'
-    },
-    {
-      qTH: 'หลักการ Decoupling ในการเจรจาขอรับบริจาคอวัยวะหมายถึงข้อใด?',
-      qEN: 'What does "Decoupling" mean in family organ donation conversations?',
-      optionsTH: ['แยกเวลาแจ้งข่าวภาวะสมองตายออกจากการเปิดประเด็นขอบริจาคอวัยวะ', 'แจ้งข่าวร้ายและขอบริจาคพร้อมกันในประโยคเดียว', 'ให้ญาติเซ็นยินยอมก่อนตรวจสมองตาย', 'ถอดเครื่องช่วยหายใจก่อนแจ้งญาติ'],
-      optionsEN: ['Separate brain-death notification from the organ donation offer', 'Deliver bad news and request organs in the same sentence', 'Request consent prior to brain-death testing', 'Turn off the ventilator before informing relatives'],
-      answer: 0,
-      explainTH: 'Decoupling คือการให้เวลาญาติเข้าใจและยอมรับการเสียชีวิตก่อน ค่อยเสนอทางเลือกบริจาคอย่างอ่อนโยนค่ะ',
-      explainEN: 'Decoupling allows relatives time to comprehend and accept death before organ donation is gently introduced.'
-    },
-    {
-      qTH: 'เป้าหมายความดันเฉลี่ย (MAP) ในการดูแลผู้บริจาคสมองตาย (ICU DMGs) คือข้อใด?',
-      qEN: 'What is the recommended Mean Arterial Pressure (MAP) goal in ICU Donor Management?',
-      optionsTH: ['MAP 40–50 mmHg', 'MAP ≥ 65 mmHg (65–90 mmHg)', 'MAP ≥ 130 mmHg', 'ไม่ต้องคุมความดัน'],
-      optionsEN: ['MAP 40–50 mmHg', 'MAP ≥ 65 mmHg (65–90 mmHg)', 'MAP ≥ 130 mmHg', 'Blood pressure control is unnecessary'],
-      answer: 1,
-      explainTH: 'เป้าหมายมาตรฐานคือรักษา MAP ≥ 65 mmHg (65–90 mmHg) เพื่อให้อวัยวะทุกชิ้นมีเลือดไปเลี้ยงเพียงพอค่ะ',
-      explainEN: 'Maintaining MAP ≥ 65 mmHg (65–90 mmHg) guarantees adequate perfusion to all transplantable organs.'
-    }
-  ];
-
-  // ==========================================================================
-  // 3. SAFE UTILITIES, VIEWPORT & AUDIO SYNTH SFX
-  // ==========================================================================
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  function detectLang() {
+  function suppressLegacyMentorWidgets() {
+    var legacySelectors = [
+      '#rjAiMasterOrb', '#rjAiMasterBackdrop',
+      '#rjMentorFab', '.rj-mentor-fab',
+      '#clinicalMentorFab', '.clinical-mentor-fab',
+      '#rjmLauncher', '.rjm-launcher',
+      '#rjMentorLauncher', '.rj-mentor-launcher',
+      '#aiMentorFab', '#mentorFab', '.ai-mentor-fab',
+      '#rjmEdgeAura', '.rjm-edge-aura', '.ai-edge-aura'
+    ];
     try {
-      var l = document.documentElement.getAttribute('lang') || localStorage.getItem('rjcloud_lang_v2') || 'th';
-      return String(l).toLowerCase() === 'en' ? 'en' : 'th';
-    } catch (_) { return 'th'; }
-  }
+      document.querySelectorAll(legacySelectors.join(',')).forEach(function (el) {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      });
+    } catch (_) {}
 
-  function isDarkTheme() {
-    return (document.documentElement.getAttribute('data-theme') || 'light') === 'dark';
-  }
-
-  function getWorkerUrl() {
-    return (global.RJCLOUD_CONFIG && global.RJCLOUD_CONFIG.gatewayUrl) || DEFAULT_WORKER_URL;
-  }
-
-  function getSafeViewport() {
-    var vv = global.visualViewport || null;
-    var vw = Math.max(280, Math.round((vv && vv.width) || global.innerWidth || 1024));
-    var vh = Math.max(280, Math.round((vv && vv.height) || global.innerHeight || 768));
-    var offX = Math.round((vv && vv.offsetLeft) || 0);
-    var offY = Math.round((vv && vv.offsetTop) || 0);
-    return { vw: vw, vh: vh, offX: offX, offY: offY };
-  }
-
-  function clampSlimePos(x, y) {
-    var vp = getSafeViewport();
-    var minX = vp.offX + 6;
-    var minY = vp.offY + 6;
-    var maxX = Math.max(minX, vp.offX + vp.vw - HOST_SIZE - 6);
-    var maxY = Math.max(minY, vp.offY + vp.vh - HOST_SIZE - 6);
-    return {
-      x: Math.max(minX, Math.min(maxX, Math.round(Number(x) || minX))),
-      y: Math.max(minY, Math.min(maxY, Math.round(Number(y) || maxY)))
+    // Sweep any leaked floating pill (e.g. "พี่เลี้ยง & ถาม AI" / "AI Master 7.0") injected directly into body
+    var keepIds = {
+      appRoot: 1, briefingView: 1, roomView: 1, debriefView: 1,
+      prepCountdownOverlay: 1, learnIpModal: 1, appToast: 1, skillToast: 1,
+      rjmFxStage: 1, rjmFab: 1, rjmLiquidChat: 1, rjmMiniToast: 1, cosmosCanvas: 1
     };
-  }
-
-  function loadInitialPosition() {
-    var vp = getSafeViewport();
-    var defX = vp.offX + 12;
-    var defY = vp.offY + vp.vh - HOST_SIZE - 14;
+    var legacyTextRe = /(พี่เลี้ยง\s*[&และ]\s*ถาม\s*AI|พี่เลี้ยง\s*AI|Mentor\s*&\s*Ask\s*AI|AI\s*Master\s*7\.0)/i;
     try {
-      var raw = localStorage.getItem(POS_STORAGE_KEY);
-      if (raw) {
-        var p = JSON.parse(raw);
-        if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
-          var cl = clampSlimePos(p.x, p.y);
-          state.posX = cl.x; state.posY = cl.y;
-          return;
+      var children = document.body ? Array.prototype.slice.call(document.body.children) : [];
+      for (var i = 0; i < children.length; i++) {
+        var node = children[i];
+        if (!node || !node.tagName) continue;
+        var tag = node.tagName.toUpperCase();
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'CANVAS') continue;
+        if (node.id && keepIds[node.id]) continue;
+        if (node.classList && node.classList.contains('aurora-stage')) continue;
+        var txt = String(node.textContent || '').trim();
+        if (txt && txt.length <= 64 && legacyTextRe.test(txt)) {
+          node.parentNode.removeChild(node);
         }
       }
     } catch (_) {}
-    var dcl = clampSlimePos(defX, defY);
-    state.posX = dcl.x; state.posY = dcl.y;
   }
 
-  function saveSlimePosition() {
-    try { localStorage.setItem(POS_STORAGE_KEY, JSON.stringify({ x: Math.round(state.posX), y: Math.round(state.posY) })); } catch (_) {}
-  }
-
-  function loadRoamPref() {
+  function startLegacyWidgetGuard() {
+    if (legacyObserverStarted || typeof MutationObserver === 'undefined' || !document.body) return;
+    legacyObserverStarted = true;
     try {
-      var saved = localStorage.getItem(ROAM_STORAGE_KEY);
-      if (saved === '0' || saved === 'false') { state.roamEnabled = false; return; }
-      if (saved === '1' || saved === 'true') { state.roamEnabled = true; return; }
-    } catch (_) {}
-    state.roamEnabled = true;
-  }
-
-  function getLiveAppContext() {
-    var path = String((global.location && global.location.pathname) || '').toLowerCase();
-    var inSkillLab = path.indexOf('aiskilllab') !== -1;
-    var appSt = null;
-    try {
-      if (global.RJCLOUD_LEARN_APP && typeof global.RJCLOUD_LEARN_APP.getState === 'function') {
-        appSt = global.RJCLOUD_LEARN_APP.getState();
-      }
-    } catch (_) {}
-    return {
-      inSkillLab: inSkillLab,
-      screen: (appSt && appSt.screen) || (inSkillLab ? 'skilllab' : 'welcome'),
-      selectedLessonId: (appSt && appSt.selectedLessonId) || 1
-    };
-  }
-
-  function getLearnerSnapshot() {
-    var u = null;
-    try {
-      var raw = localStorage.getItem('rjcloud_user_v2') || localStorage.getItem('rjcloud_user');
-      if (raw) u = JSON.parse(raw);
-    } catch (_) {}
-    if (!u) return { currentStep: 1, doneCount: 0, postDone: false };
-    var preDone = Boolean(u.pretest && u.pretest !== '-');
-    var doneCount = Array.isArray(u.completedLessons) ? u.completedLessons.length : 0;
-    var labDone = Boolean(u.skillLabPassed);
-    var postDone = Boolean(u.passed || (u.posttestPercent >= 80));
-    var csatDone = Number(u.satisfactionScore || 0) >= 1;
-    var cur = 1;
-    if (!preDone) cur = 2;
-    else if (doneCount < 5) cur = 3;
-    else if (doneCount < 10) cur = 4;
-    else if (doneCount < 15) cur = 5;
-    else if (doneCount < 16) cur = 6;
-    else if (!labDone) cur = 7;
-    else if (!postDone) cur = 8;
-    else if (!csatDone) cur = 9;
-    else cur = 10;
-    return { currentStep: cur, doneCount: doneCount, postDone: postDone, user: u };
-  }
-
-  function copyTextSafe(text) {
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = String(text || '');
-      ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;opacity:0;left:-9999px;';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch (_) { return false; }
-  }
-
-  function showMiniToast(msg) {
-    var el = document.getElementById('rjmMiniToast');
-    if (!el) return;
-    el.textContent = String(msg || '');
-    el.classList.add('is-show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 2800);
-  }
-
-  function getSfxCtx() {
-    try {
-      var AC = global.AudioContext || global.webkitAudioContext;
-      if (!AC) return null;
-      if (!sfxCtx) sfxCtx = new AC();
-      if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(function () {});
-      return sfxCtx;
-    } catch (_) { return null; }
-  }
-
-  function playWaterBloop(pitchMul) {
-    try {
-      var ctx = getSfxCtx();
-      if (!ctx) return;
-      var t0 = ctx.currentTime + 0.005;
-      var osc = ctx.createOscillator(), g = ctx.createGain();
-      var base = 420 * (pitchMul || 1);
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(base, t0);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.95, t0 + 0.11);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.032, t0 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
-      osc.connect(g); g.connect(ctx.destination);
-      osc.start(t0); osc.stop(t0 + 0.16);
-    } catch (_) {}
-  }
-
-  function playVortexSfx() {
-    try {
-      var ctx = getSfxCtx();
-      if (!ctx) return;
-      var t0 = ctx.currentTime + 0.005;
-      [523.25, 659.25, 783.99, 1046.5].forEach(function (hz, idx) {
-        var osc = ctx.createOscillator(), g = ctx.createGain();
-        var st = t0 + idx * 0.045;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(hz, st);
-        g.gain.setValueAtTime(0.0001, st);
-        g.gain.linearRampToValueAtTime(0.022, st + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.22);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(st); osc.stop(st + 0.24);
+      var obs = new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
+            suppressLegacyMentorWidgets();
+            break;
+          }
+        }
       });
+      obs.observe(document.body, { childList: true });
     } catch (_) {}
-  }
-
-  function playWaterSpraySfx() {
-    try {
-      var ctx = getSfxCtx();
-      if (!ctx) return;
-      var len = Math.floor(ctx.sampleRate * 0.34);
-      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      var data = buf.getChannelData(0);
-      for (var i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
-      }
-      var src = ctx.createBufferSource();
-      src.buffer = buf;
-      var bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1250, ctx.currentTime);
-      bp.frequency.exponentialRampToValueAtTime(3400, ctx.currentTime + 0.28);
-      bp.Q.value = 1.6;
-      var g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, ctx.currentTime);
-      g.gain.linearRampToValueAtTime(0.030, ctx.currentTime + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.34);
-      src.connect(bp); bp.connect(g); g.connect(ctx.destination);
-      src.start();
-    } catch (_) {}
-  }
-
-  function ensureVoiceFft() {
-    if (!voiceEl || fftAnalyser) return;
-    try {
-      var AC = global.AudioContext || global.webkitAudioContext;
-      if (!AC) return;
-      fftCtx = new AC();
-      fftAnalyser = fftCtx.createAnalyser();
-      fftAnalyser.fftSize = 128;
-      fftSource = fftCtx.createMediaElementSource(voiceEl);
-      fftSource.connect(fftAnalyser);
-      fftAnalyser.connect(fftCtx.destination);
-      fftData = new Uint8Array(fftAnalyser.frequencyBinCount);
-    } catch (_) {
-      fftAnalyser = null;
-    }
-  }
-
-  // ==========================================================================
-  // 4. STYLES & DOM MANAGEMENT (ZERO OUTER VIEWPORT EDGE AURA)
-  // ==========================================================================
-  function suppressLegacyMentorWidgets() {
-    var legacyIds = ['rjAiMasterOrb', 'rjAiMasterBackdrop', 'rjMentorFab', 'clinicalMentorFab', 'rjmEdgeAura'];
-    legacyIds.forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el && el.parentNode) el.parentNode.removeChild(el);
-    });
   }
 
   function injectStyles() {
@@ -474,6 +107,7 @@
     if (old && old.parentNode) old.parentNode.removeChild(old);
 
     var css = [
+      '#rjAiMasterOrb,#rjAiMasterBackdrop,#rjmLauncher,.rjm-launcher,#rjMentorFab,.rj-mentor-fab,#clinicalMentorFab,.clinical-mentor-fab,#rjMentorLauncher,.rj-mentor-launcher,#aiMentorFab,#mentorFab,#rjmEdgeAura,.rjm-edge-aura,.ai-edge-aura{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important;}',
       '#rjmFxStage{position:fixed;inset:0;width:100vw;height:100vh;z-index:146;pointer-events:none;background:transparent;display:block;}',
       '#rjmFab{position:fixed;left:12px;top:auto;width:' + HOST_SIZE + 'px;height:' + HOST_SIZE + 'px;padding:0;margin:0;border:none;background:transparent;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:148;display:flex;align-items:center;justify-content:center;outline:none;}',
       '#rjmFab:active{cursor:grabbing;}',
@@ -2005,11 +1639,13 @@
       injectStyles();
       loadInitialPosition();
       ensureDom();
+      startLegacyWidgetGuard();
       enforceSlimeInBounds(false);
       startPhysicsLoop();
-      // Remove any late-mounted fallback pill once Nong Nam 3D is live
-      setTimeout(suppressLegacyMentorWidgets, 600);
-      setTimeout(suppressLegacyMentorWidgets, 1800);
+      // Remove any late-mounted legacy pill once Nong Nam 3D is live
+      setTimeout(suppressLegacyMentorWidgets, 400);
+      setTimeout(suppressLegacyMentorWidgets, 1400);
+      setTimeout(suppressLegacyMentorWidgets, 3000);
     } catch (err) {
       console.warn('[Nong Nam 3D] boot warning:', err);
     }
