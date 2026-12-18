@@ -6,30 +6,24 @@
  *
  * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CHARACTER & 100% CINEMATIC MOVIE ENGINE
  * ----------------------------------------------------------------------------
- * File   : skilllab-fx-engine.js (Modular 3D Split — File 2/2 • v2027.322)
+ * File   : skilllab-fx-engine.js (Modular 3D Split — File 2/3 • v2027.344)
  * Export : window.RJCLOUD_SKILLLAB_FX
  * Depends: skilllab-room-env.js (window.RJCLOUD_SKILLLAB_ENV)
  * Role   : Complete zero-placeholder 3D Cinematic Digital Human engine:
  *          1. RJ3D Shield (AES-256-GCM + PBKDF2 120,000 iters + Memory Zero-Wipe)
- *          2. Studio Corneal Eye Catchlights (Dual Pixar-style specular eye glints)
- *             + Emotional Crying Skin Flush (SSS uFlushAmount) + Filmic Roll-off
- *          3. Dynamic Cinema Optics (Focal-Length FOV Compression 35mm–65mm
- *             + Distance-Reactive Shallow DoF + Anamorphic Edge CA + Micro Grain)
- *          4. Full Movie Auto-Director Camera (6-Shot Cinematic Grammar:
- *             Opening Push-In, Dialogue Medium, Listening 3/4, Intimate Close-Up,
- *             Tension Pull-Back, Speakerphone Two-Shot, Peaceful Horizon +
- *             Gentle Steadicam Drift + Instant Manual Override)
- *          5. Level 4 Lip-Sync (4-Band FFT + Thai 15-Viseme + Bilabial Closure Lock
- *             + Soft Combined Mouth Aperture Limiter)
- *          6. Full-Rig 100% Procedural Acting (52 ARKit, Spine/Chest Breathing &
- *             Sob Heave, Upper-Arm/Forearm/Wrist Expressive Micro-Acting, Proxemics
- *             Trust Lean, Neck Sharing, Ponytail Inertia & Phone Gaze Lock)
+ *          2. True Depth-Buffer Bokeh & Auto Rack Focus (Nicha <-> Ringing Phone)
+ *          3. Dynamic Emotional Color Script (Muted Slate Grief -> Golden Peaceful)
+ *          4. Anamorphic Horizontal Lens Streak & Kodak 35mm Warm Film Halation
+ *          5. Glistening Tear Meniscus & 3D Rolling Tears + Anisotropic Hair Sheen
+ *             & Close-Up Procedural Skin Micro-Detail + Studio Eye Catchlights
+ *          6. Full Movie Auto-Director Camera (6 Shots, 35mm–65mm FOV) + Level 4
+ *             Lip-Sync + Full-Rig Procedural Acting + Weather/Living-Props Sync
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.322';
+  const ENGINE_VERSION = '2027.344';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -415,6 +409,7 @@
       speaking: false,
       isDark: Boolean(opts.isDark),
       timeOverrideHour: typeof opts.timeOverrideHour === 'number' ? opts.timeOverrideHour : null,
+      weather: opts.initialWeather === 'rain' ? 'rain' : 'clear',
       camPreset: isCardEmbed ? 'card' : (initCam === 'auto' ? 'auto' : initCam),
       autoDirector: !isCardEmbed && (initCam === 'auto' || opts.autoDirector === true),
       directorShot: isCardEmbed ? 'dialogue' : 'opening',
@@ -437,7 +432,9 @@
       setGpuQuality: null,
       setTheme: null,
       setTimeOfDay: null,
+      setWeather: null,
       setPhoneCallActive: null,
+      setPhoneRinging: null,
       loadGlbBuffer: null,
       lookAtProp: null,
       getRigCapabilities: null,
@@ -457,6 +454,7 @@
         isAutoDirectorActive: function () { return false; },
         getDirectorShot: function () { return DIRECTOR_SHOT_META.dialogue; },
         setGpuQuality: noop, setTheme: noop, setTimeOfDay: noop,
+        setWeather: noop, getWeather: function () { return 'clear'; },
         getGpuProfile: function () { return null; }, lookAtProp: noop, triggerProp: noop,
         loadGlbFile: noop, getRigCapabilities: function () { return {}; }, destroy: noop
       };
@@ -621,7 +619,8 @@
             },
             maxAniso: maxAniso,
             isUltra: state.effectiveGpuQuality === 'ultra',
-            timeOverrideHour: state.timeOverrideHour
+            timeOverrideHour: state.timeOverrideHour,
+            initialWeather: state.weather
           })
         : null;
 
@@ -640,7 +639,13 @@
           envRig.setPhoneCallActive(Boolean(active));
         }
       };
+      apiRef.setPhoneRinging = function (ringing) {
+        if (envRig && typeof envRig.setPhoneRinging === 'function') {
+          envRig.setPhoneRinging(Boolean(ringing));
+        }
+      };
       apiRef.setPhoneCallActive(Boolean(state.motherSpeaking || state.phoneRinging || state.activeSpeaker === 'mother'));
+      apiRef.setPhoneRinging(Boolean(state.phoneRinging));
 
       apiRef.setTheme = function (isDark) { state.isDark = Boolean(isDark); };
       apiRef.setTimeOfDay = function (hourOrNull) {
@@ -649,44 +654,94 @@
           envRig.forceRefreshTime(state.timeOverrideHour);
         }
       };
+      apiRef.setWeather = function (mode) {
+        state.weather = mode === 'rain' ? 'rain' : 'clear';
+        if (envRig && typeof envRig.setWeather === 'function') {
+          envRig.setWeather(state.weather);
+        }
+      };
 
-      // Safe Cinematic Post-Processing Pipeline (Dynamic Cinema DoF + Filmic Grade + Micro Grain)
+      // Approach 1, 2 & 3: True Depth-Buffer Bokeh + Rack Focus + Emotional Color Script + Anamorphic & Kodak Halation
+      let supportsDepthTex = false;
       if (deps.post) {
         try {
+          supportsDepthTex = Boolean(renderer.capabilities.isWebGL2 || renderer.extensions.get('WEBGL_depth_texture'));
           const rt = new THREE.WebGLRenderTarget(sz0.w, sz0.h, {
             type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter
           });
           composer = new deps.post.EffectComposer(renderer, rt);
+          if (supportsDepthTex) {
+            try {
+              // Dual separate DepthTextures on readBuffer & writeBuffer -> ZERO WebGL2 feedback loop!
+              const mkDepth = function () {
+                const dt = new THREE.DepthTexture(sz0.w, sz0.h);
+                dt.type = THREE.UnsignedShortType;
+                dt.minFilter = THREE.NearestFilter;
+                dt.magFilter = THREE.NearestFilter;
+                return dt;
+              };
+              composer.readBuffer.depthTexture = mkDepth();
+              composer.writeBuffer.depthTexture = mkDepth();
+            } catch (_) {
+              supportsDepthTex = false;
+            }
+          }
           composer.addPass(new deps.post.RenderPass(scene, camera));
           bloomPass = new deps.post.UnrealBloomPass(new THREE.Vector2(sz0.w, sz0.h), 0.21, 0.72, 1.00);
           composer.addPass(bloomPass);
           cinemaPass = new deps.post.ShaderPass({
             uniforms: {
               tDiffuse: { value: null },
+              tDepth: { value: supportsDepthTex ? composer.readBuffer.depthTexture : null },
+              uUseDepth: { value: supportsDepthTex ? 1.0 : 0.0 },
+              uCameraNear: { value: camera.near },
+              uCameraFar: { value: camera.far },
+              uFocusDistance: { value: 1.48 },
               uTime: { value: 0.0 },
               uVignette: { value: 0.25 },
               uSharpness: { value: 0.09 },
               uLensSoft: { value: 0.90 },
               uFocusCenter: { value: new THREE.Vector2(0.48, 0.57) },
               uGrain: { value: 0.013 },
+              uHalation: { value: 0.19 },
+              uAnamorphic: { value: 0.16 },
+              uSatBoost: { value: 0.0 },
+              uShadowTint: { value: new THREE.Vector3(0.952, 0.978, 1.028) },
+              uHighlightTint: { value: new THREE.Vector3(1.032, 1.006, 0.962) },
               uResolution: { value: new THREE.Vector2(sz0.w, sz0.h) }
             },
             vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
             fragmentShader:
-              'uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uSharpness; uniform float uLensSoft; uniform vec2 uFocusCenter; uniform float uGrain; uniform vec2 uResolution; varying vec2 vUv;\n' +
+              'uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uUseDepth; uniform float uCameraNear; uniform float uCameraFar; uniform float uFocusDistance;\n' +
+              'uniform float uTime; uniform float uVignette; uniform float uSharpness; uniform float uLensSoft; uniform vec2 uFocusCenter;\n' +
+              'uniform float uGrain; uniform float uHalation; uniform float uAnamorphic; uniform float uSatBoost;\n' +
+              'uniform vec3 uShadowTint; uniform vec3 uHighlightTint; uniform vec2 uResolution; varying vec2 vUv;\n' +
               'float randGrain(vec2 co) { return fract(sin(dot(co.xy, vec2(12.9898, 78.233)) + uTime * 19.7) * 43758.5453); }\n' +
+              'float linearizeDepth(float z) {\n' +
+              '  float ndc = z * 2.0 - 1.0;\n' +
+              '  return (2.0 * uCameraNear * uCameraFar) / max(0.0001, uCameraFar + uCameraNear - ndc * (uCameraFar - uCameraNear));\n' +
+              '}\n' +
               'void main() {\n' +
               '  vec2 texel = 1.0 / max(uResolution, vec2(1.0));\n' +
               '  vec2 focusDelta = vUv - uFocusCenter;\n' +
               '  float radialDist = length(focusDelta * vec2(1.15, 0.94));\n' +
-              '  float edgeSoft = smoothstep(0.22, 0.80, radialDist) * uLensSoft;\n' +
-              '  vec2 caShift = focusDelta * texel * (1.25 * edgeSoft);\n' +
+              '  float radialSoft = smoothstep(0.22, 0.80, radialDist) * uLensSoft;\n' +
+              '  float blurAmt = radialSoft;\n' +
+              '  if (uUseDepth > 0.5 && uLensSoft > 0.01) {\n' +
+              '    float zRaw = texture2D(tDepth, vUv).r;\n' +
+              '    float linD = linearizeDepth(zRaw);\n' +
+              '    float focusBand = max(0.24, uFocusDistance * 0.24);\n' +
+              '    float distDiff = abs(linD - uFocusDistance);\n' +
+              '    float depthCoc = smoothstep(focusBand, focusBand + max(0.70, uFocusDistance * 1.15), distDiff) * uLensSoft;\n' +
+              '    blurAmt = clamp(max(depthCoc * 0.92, radialSoft * 0.44), 0.0, 1.25);\n' +
+              '  }\n' +
+              '  vec2 caShift = focusDelta * texel * (1.20 * min(1.0, blurAmt));\n' +
               '  vec3 centerCol = vec3(\n' +
               '    texture2D(tDiffuse, vUv + caShift).r,\n' +
               '    texture2D(tDiffuse, vUv).g,\n' +
               '    texture2D(tDiffuse, vUv - caShift).b\n' +
               '  );\n' +
-              '  float tapR = 1.0 + edgeSoft * 2.45;\n' +
+              '  float tapR = 1.0 + blurAmt * 2.85;\n' +
               '  vec3 softRing = (\n' +
               '    texture2D(tDiffuse, vUv + vec2(0.0, texel.y * tapR)).rgb +\n' +
               '    texture2D(tDiffuse, vUv - vec2(0.0, texel.y * tapR)).rgb +\n' +
@@ -697,10 +752,24 @@
               '    texture2D(tDiffuse, vUv + vec2(-texel.x, texel.y) * (tapR * 0.72)).rgb +\n' +
               '    texture2D(tDiffuse, vUv + vec2(texel.x, -texel.y) * (tapR * 0.72)).rgb\n' +
               '  ) * 0.125;\n' +
-              '  vec3 sharpCol = max(centerCol + (centerCol - softRing) * (uSharpness * (1.0 - edgeSoft)), vec3(0.0));\n' +
-              '  vec3 rgb = mix(sharpCol, softRing, clamp(edgeSoft * 0.62, 0.0, 0.68));\n' +
+              '  vec3 sharpCol = max(centerCol + (centerCol - softRing) * (uSharpness * clamp(1.0 - blurAmt, 0.0, 1.0)), vec3(0.0));\n' +
+              '  vec3 rgb = mix(sharpCol, softRing, clamp(blurAmt * 0.68, 0.0, 0.78));\n' +
+              '  // Approach 3: Kodak 35mm Warm Halation & Subtle Anamorphic Horizontal Lens Streak\n' +
+              '  if (uHalation > 0.005 || uAnamorphic > 0.005) {\n' +
+              '    vec3 h1 = texture2D(tDiffuse, vUv + vec2(texel.x * 5.0, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(texel.x * 5.0, 0.0)).rgb;\n' +
+              '    vec3 h2 = texture2D(tDiffuse, vUv + vec2(texel.x * 13.0, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(texel.x * 13.0, 0.0)).rgb;\n' +
+              '    vec3 h3 = texture2D(tDiffuse, vUv + vec2(texel.x * 24.0, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(texel.x * 24.0, 0.0)).rgb;\n' +
+              '    vec3 v1 = texture2D(tDiffuse, vUv + vec2(0.0, texel.y * 5.5)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, texel.y * 5.5)).rgb;\n' +
+              '    float halMask = smoothstep(0.74, 1.18, dot((h1 + v1) * 0.25, vec3(0.2126, 0.7152, 0.0722)));\n' +
+              '    rgb += vec3(1.0, 0.36, 0.14) * halMask * uHalation;\n' +
+              '    float anaLum = dot((h1 * 0.45 + h2 * 0.35 + h3 * 0.20) * 0.5, vec3(0.2126, 0.7152, 0.0722));\n' +
+              '    float anaMask = smoothstep(0.84, 1.24, anaLum);\n' +
+              '    rgb += vec3(0.58, 0.80, 1.0) * anaMask * uAnamorphic;\n' +
+              '  }\n' +
+              '  // Approach 2: Dynamic Emotional Color Script (Saturation + Split-Tone Shadows/Highlights)\n' +
               '  float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));\n' +
-              '  rgb *= mix(vec3(0.952, 0.978, 1.028), vec3(1.032, 1.006, 0.962), smoothstep(0.12, 0.84, luma));\n' +
+              '  rgb = mix(vec3(luma), rgb, clamp(1.0 + uSatBoost, 0.78, 1.16));\n' +
+              '  rgb *= mix(uShadowTint, uHighlightTint, smoothstep(0.12, 0.84, luma));\n' +
               '  rgb = rgb / (vec3(1.0) + max(vec3(0.0), rgb - vec3(0.86)) * 0.24);\n' +
               '  rgb = rgb * 0.982 + vec3(0.005, 0.005, 0.007);\n' +
               '  rgb += (randGrain(vUv) - 0.5) * uGrain;\n' +
@@ -784,6 +853,8 @@
           cinemaPass.uniforms.uSharpness.value = isUltra ? 0.09 : 0.0;
           cinemaPass.uniforms.uLensSoft.value = isUltra ? 0.90 : 0.0;
           cinemaPass.uniforms.uGrain.value = isUltra ? 0.013 : 0.0;
+          cinemaPass.uniforms.uHalation.value = isUltra ? 0.19 : 0.0;
+          cinemaPass.uniforms.uAnamorphic.value = isUltra ? 0.16 : 0.0;
         }
         if (dustMotes) dustMotes.visible = isUltra;
         if (envRig && envRig.setUltraVisible) envRig.setUltraVisible(isUltra);
@@ -828,9 +899,31 @@
         uFlushAmount: { value: 0.0 }
       };
 
+      // Approach 5A: Subtle Procedural Skin Micro-Pore Bump Texture for 65mm Close-Up Realism
+      const skinMicroBumpTex = (function makeSkinMicroBumpTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 6500; i++) {
+          const x = (i * 73 + (i % 17) * 19) % 256;
+          const y = (i * 137 + (i % 13) * 29) % 256;
+          const v = 114 + ((i * 31) % 28);
+          g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+          g.fillRect(x, y, 1.6, 1.6);
+        }
+        const tx = new THREE.CanvasTexture(c);
+        tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+        tx.repeat.set(16, 16);
+        return tx;
+      })();
+
       function attachSafeSSS(phys) {
         if (phys.userData.__sssPatched) return;
         phys.userData.__sssPatched = true;
+        if (!phys.bumpMap && !phys.normalMap) {
+          phys.bumpMap = skinMicroBumpTex;
+          phys.bumpScale = 0.0014;
+        }
         phys.onBeforeCompile = function (shader) {
           shader.uniforms.uSssLightDir = sssUniforms.uSssLightDir;
           shader.uniforms.uSssStrength = sssUniforms.uSssStrength;
@@ -847,11 +940,44 @@
               '  reflectedLight.directDiffuse += material.diffuseColor * skinScatter * (sssBand * (0.24 + uFlushAmount * 0.14) + pow(rimBase, 2.5) * 0.13) * uSssStrength;\n' +
               '}');
         };
-        phys.customProgramCacheKey = function () { return 'nicha_ultra_sss_flush_v3'; };
+        phys.customProgramCacheKey = function () { return 'nicha_ultra_sss_flush_v4'; };
+      }
+
+      // Approach 5B: Kajiya-Kay Anisotropic Silk Hair Sheen & Studio Rim Separation
+      function attachAnisotropicHairSheen(phys) {
+        if (phys.userData.__hairSheenPatched) return;
+        phys.userData.__hairSheenPatched = true;
+        phys.onBeforeCompile = function (shader) {
+          shader.uniforms.uHairLightDir = sssUniforms.uSssLightDir;
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform vec3 uHairLightDir;')
+            .replace('#include <lights_fragment_end>',
+              '#include <lights_fragment_end>\n' +
+              '{\n' +
+              '  vec3 hN = normalize(geometryNormal);\n' +
+              '  vec3 hV = normalize(geometryViewDir);\n' +
+              '  vec3 hL = normalize(uHairLightDir);\n' +
+              '  vec3 hT = normalize(cross(hN, vec3(1.0, 0.08, 0.0)) + vec3(0.0, 0.001, 0.0));\n' +
+              '  vec3 hHalf = normalize(hL + hV);\n' +
+              '  float tdH = clamp(dot(hT, hHalf), -1.0, 1.0);\n' +
+              '  float sinTH = sqrt(max(0.0001, 1.0 - tdH * tdH));\n' +
+              '  float primarySheen = pow(sinTH, 36.0) * 0.24;\n' +
+              '  float secondarySheen = pow(sinTH, 12.0) * 0.10;\n' +
+              '  float hairRim = pow(clamp(1.0 - max(0.0, dot(hN, hV)), 0.0001, 1.0), 3.0) * 0.22;\n' +
+              '  reflectedLight.directSpecular += vec3(0.92, 0.90, 0.95) * primarySheen + vec3(1.0, 0.86, 0.72) * (secondarySheen + hairRim);\n' +
+              '}');
+        };
+        phys.customProgramCacheKey = function () { return 'nicha_aniso_hair_sheen_v1'; };
       }
 
       let activeRoot = null, activeMixer = null, activeClip = null;
       let morphMeshes = [], corneaMats = [];
+      // Approach 4: Glistening Tear Meniscus & 3D Rolling Tear Drops Rig
+      const tearRig = {
+        group: null,
+        meniscusMats: [],
+        drops: []
+      };
       const tiaRig = {
         head: null, headRestQ: null, headAxes: null,
         neck: null, neckRestQ: null, neckAxes: null,
@@ -882,7 +1008,11 @@
         gazeHoldSign: 0, smoothRms: 0,
         smoothBands: { low: 0, mid: 0, high: 0, sibilant: 0 },
         lastCamPos: new THREE.Vector3(), camMovedUntil: 0,
-        prevYaw: 0, prevPitch: 0, hairVelX: 0, hairVelZ: 0, fingerCur: 0
+        prevYaw: 0, prevPitch: 0, hairVelX: 0, hairVelZ: 0, fingerCur: 0,
+        rackFocusDist: 1.48, rackFocusX: 0.48, rackFocusY: 0.57,
+        gradeSatCur: 0.0,
+        gradeShadowCur: new THREE.Vector3(0.952, 0.978, 1.028),
+        gradeHighCur: new THREE.Vector3(1.032, 1.006, 0.962)
       };
 
       // ======================================================================
@@ -893,11 +1023,7 @@
       const autoDirGoalPos = new THREE.Vector3();
       const autoDirGoalTgt = new THREE.Vector3();
       const headProjVec = new THREE.Vector3();
-
-      function notifyAutoDirectorChange() {
-        if (typeof opts.onAutoDirectorChange === 'function') {
-          try { opts.onAutoDirectorChange(Boolean(state.autoDirector)); } catch (_) {}
-        }
+      const phoneProjVec = new THREE.Vector3();
       }
 
       function notifyDirectorShotChange(shotId) {
@@ -1214,7 +1340,11 @@
                   if (phys.aoMap) phys.aoMapIntensity = 0.25;
                   if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.04; phys.depthWrite = false; }
                 } else if (all.includes('hair') || all.includes('pony') || all.includes('brow') || ml.includes('hed_brw')) {
-                  phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.44, phys.roughness);
+                  phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.40, phys.roughness);
+                  if (all.includes('hair') || all.includes('pony')) {
+                    attachAnisotropicHairSheen(phys);
+                    phys.envMapIntensity = 1.05;
+                  }
                   if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.02; phys.depthWrite = false; }
                 } else if (/(tshi|shirt|jean|shoe|tenni|sneak|coat|dress|skirt|cloth)/.test(all)) {
                   phys.side = THREE.DoubleSide; if (!phys.metalnessMap) phys.metalness = 0; phys.roughness = Math.max(0.68, phys.roughness);
@@ -1303,6 +1433,98 @@
               if (tiaRig.ponyRoot) {
                 tiaRig.ponyRelMat = new THREE.Matrix4().multiplyMatrices(tiaRig.head.matrixWorld.clone().invert(), tiaRig.ponyRoot.matrixWorld);
               }
+
+              // Approach 4: Measure exact Left/Right Eye bounds in head-local space & attach Glistening Tear Meniscus + 3D Rolling Tears
+              try {
+                tearRig.meniscusMats = [];
+                tearRig.drops = [];
+                if (tearRig.group && tearRig.group.parent) tearRig.group.parent.remove(tearRig.group);
+                const headInvMat = tiaRig.head.matrixWorld.clone().invert();
+                const lBox = new THREE.Box3(), rBox = new THREE.Box3();
+                const tmpV = new THREE.Vector3();
+                root.traverse(function (obj) {
+                  if (!obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes.position) return;
+                  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                  const isEyeMesh = mats.some(function (m) {
+                    const mn = ((m && m.name) || '').toLowerCase();
+                    return mn.includes('hed_eye') || mn.includes('hed_clr') || mn.includes('cornea') || (mn.includes('eye') && !mn.includes('brow') && !mn.includes('lash'));
+                  });
+                  if (!isEyeMesh) return;
+                  const pos = obj.geometry.attributes.position;
+                  const stp = Math.max(1, Math.floor(pos.count / 400));
+                  for (let vi = 0; vi < pos.count; vi += stp) {
+                    if (obj.isSkinnedMesh && obj.getVertexPosition) obj.getVertexPosition(vi, tmpV);
+                    else tmpV.fromBufferAttribute(pos, vi);
+                    tmpV.applyMatrix4(obj.matrixWorld).applyMatrix4(headInvMat);
+                    if (tmpV.x >= 0) lBox.expandByPoint(tmpV);
+                    else rBox.expandByPoint(tmpV);
+                  }
+                });
+
+                const tGrp = new THREE.Group();
+                const meniscusMat = new THREE.MeshPhysicalMaterial({
+                  color: 0xffffff,
+                  roughness: 0.015,
+                  metalness: 0.02,
+                  clearcoat: 1.0,
+                  clearcoatRoughness: 0.01,
+                  envMapIntensity: 2.35,
+                  transparent: true,
+                  opacity: 0.0,
+                  depthWrite: false
+                });
+                tearRig.meniscusMats.push(meniscusMat);
+
+                const eyeSpecs = [];
+                if (!lBox.isEmpty() && !rBox.isEmpty()) {
+                  [
+                    { box: lBox, side: 1 },
+                    { box: rBox, side: -1 }
+                  ].forEach(function (es) {
+                    const c = new THREE.Vector3(), sz = new THREE.Vector3();
+                    es.box.getCenter(c); es.box.getSize(sz);
+                    eyeSpecs.push({
+                      x: c.x,
+                      y: es.box.min.y + sz.y * 0.22,
+                      z: es.box.max.z + 0.0012,
+                      w: Math.max(0.012, Math.min(0.026, sz.x * 0.62)),
+                      side: es.side
+                    });
+                  });
+                }
+
+                const dropGeo = new THREE.SphereGeometry(0.0024, 10, 8);
+                dropGeo.scale(0.88, 1.48, 0.72);
+                eyeSpecs.forEach(function (es, idx) {
+                  // Subtle curved glistening meniscus rim along lower eyelid
+                  const rimGeo = new THREE.TorusGeometry(es.w * 0.56, 0.0011, 8, 18, Math.PI * 0.85);
+                  const rimMesh = new THREE.Mesh(rimGeo, meniscusMat);
+                  rimMesh.position.set(es.x, es.y + 0.002, es.z);
+                  rimMesh.rotation.z = Math.PI * 1.075;
+                  rimMesh.scale.set(1.0, 0.52, 0.65);
+                  tGrp.add(rimMesh);
+
+                  // 3D Rolling Tear Droplet
+                  const dropMat = meniscusMat.clone();
+                  const dropMesh = new THREE.Mesh(dropGeo, dropMat);
+                  dropMesh.visible = false;
+                  tGrp.add(dropMesh);
+                  tearRig.drops.push({
+                    mesh: dropMesh,
+                    mat: dropMat,
+                    startX: es.x - es.side * (es.w * 0.14),
+                    startY: es.y,
+                    startZ: es.z + 0.0018,
+                    side: es.side,
+                    prog: idx * 0.52,
+                    active: false,
+                    cooldown: 1.5 + idx * 2.4
+                  });
+                });
+
+                tiaRig.head.add(tGrp);
+                tearRig.group = tGrp;
+              } catch (_) {}
             }
             ['neck', 'spine', 'chest', 'leftShoulder', 'rightShoulder', 'leftUpperArm', 'rightUpperArm', 'leftForearm', 'rightForearm', 'leftHand', 'rightHand'].forEach(cacheBone);
 
@@ -1576,6 +1798,47 @@
           if (corneaMats.length) {
             const targetOp = 0.038 + THREE.MathUtils.clamp(blendScalar('tearWet', 0.10), 0.02, 1.0) * 0.064;
             corneaMats.forEach(function (m) { m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 4); });
+          }
+
+          // Approach 4: Animate Glistening Lower-Eyelid Tear Meniscus & 3D Rolling Tears
+          if (tearRig.meniscusMats.length) {
+            const tearLevel = THREE.MathUtils.clamp(blendScalar('tearWet', 0.04) + sobBurst * 0.35, 0.0, 1.0);
+            const targetMenOp = Math.max(0.0, (tearLevel - 0.30) * 0.72);
+            for (let tm = 0; tm < tearRig.meniscusMats.length; tm++) {
+              tearRig.meniscusMats[tm].opacity += (targetMenOp - tearRig.meniscusMats[tm].opacity) * Math.min(1, dt * 3.5);
+            }
+            const shouldRollTears = (griefPower > 0.55 || sobBurst > 0.2);
+            for (let td = 0; td < tearRig.drops.length; td++) {
+              const dr = tearRig.drops[td];
+              if (!dr.active) {
+                if (shouldRollTears) {
+                  dr.cooldown -= dt * (sobBurst > 0 ? 2.4 : 1.0);
+                  if (dr.cooldown <= 0) {
+                    dr.active = true;
+                    dr.prog = 0.0;
+                    dr.mesh.visible = true;
+                  }
+                } else {
+                  dr.mesh.visible = false;
+                }
+              } else {
+                dr.prog += dt * 0.24;
+                if (dr.prog >= 1.0) {
+                  dr.active = false;
+                  dr.mesh.visible = false;
+                  dr.cooldown = 3.2 + Math.random() * 4.5;
+                } else {
+                  const p = dr.prog;
+                  const fade = Math.sin(p * Math.PI);
+                  dr.mesh.position.set(
+                    dr.startX + dr.side * (p * 0.0045 + Math.sin(p * 8.0) * 0.0006),
+                    dr.startY - p * 0.056,
+                    dr.startZ + Math.sin(p * Math.PI) * 0.0022 - p * 0.0055
+                  );
+                  dr.mat.opacity = Math.min(0.82, fade * 0.88);
+                }
+              }
+            }
           }
 
           const blinkDur = blendScalar('blinkDur', 0.175);
@@ -1957,74 +2220,74 @@
           }
 
           if (tiaRig.fingerChains.length) {
-            const ftGoal = blendScalar('fingerTension', 0.0) + (state.speaking ? speakEnergy * 0.04 : 0) + (sobBurst > 0 ? 0.08 : 0);
-            sim.fingerCur += (ftGoal - sim.fingerCur) * (1 - Math.exp(-dt * 5.0));
-            for (let i = 0; i < tiaRig.fingerChains.length; i++) {
-              const fc = tiaRig.fingerChains[i];
-              const segScale = fc.seg === 1 ? 0.55 : (fc.seg === 2 ? 0.85 : 1.0);
-              const kindScale = fc.isThumb ? 0.45 : (fc.isPinky ? 1.15 : 1.0);
-              const microFidget = Math.sin(t * (1.2 + (i % 5) * 0.22) + i) * 0.014;
-              fc.bone.quaternion.copy(fc.restQ);
-              tmpQ.setFromAxisAngle(fc.curlAxis, (sim.fingerCur * segScale * kindScale) + microFidget);
-              fc.bone.quaternion.premultiply(tmpQ);
-            }
-          }
-        }
-
-        // 5. Movie Auto-Director Camera (6 Shots + Dynamic Focal Length FOV) + Manual Override
-        camera.position.sub(prevBreathOffset);
-        if (state.autoDirector && !userDraggingCam && !camAnim) {
-          const shotSpec = computeAutoDirectorFraming(t, autoDirGoalPos, autoDirGoalTgt);
-          const dirLerp = 1 - Math.exp(-dt * (shotSpec.lerpSpeed || 1.0));
-          camera.position.lerp(autoDirGoalPos, dirLerp);
-          controls.target.lerp(autoDirGoalTgt, dirLerp);
-          goalCamFov = shotSpec.fov || 34.0;
-        } else if (camAnim) {
-          const lr = 1 - Math.exp(-dt * 7.5);
-          camera.position.lerp(camAnim.goalPos, lr);
-          controls.target.lerp(camAnim.goalTgt, lr);
-          if (typeof camAnim.goalFov === 'number') goalCamFov = camAnim.goalFov;
-          if (camera.position.distanceTo(camAnim.goalPos) < 0.004) camAnim = null;
-        }
-
-        if (Math.abs(camera.fov - goalCamFov) > 0.02) {
-          camera.fov += (goalCamFov - camera.fov) * (1 - Math.exp(-dt * 1.8));
-          camera.updateProjectionMatrix();
-        }
-        controls.update();
-
-        if (!userDraggingCam && !camAnim) {
-          curBreathOffset.set(
-            Math.sin(t * 0.42) * 0.0048 + Math.cos(t * 0.27) * 0.0022,
-            Math.sin(t * 0.62 + 0.8) * 0.0032,
-            Math.cos(t * 0.34) * 0.0024
-          );
-          camera.position.add(curBreathOffset);
-          prevBreathOffset.copy(curBreathOffset);
-        } else {
-          prevBreathOffset.set(0, 0, 0);
-        }
-
-        tmpSun.copy(sunLight.position).normalize().transformDirection(camera.matrixWorldInverse);
-        sssUniforms.uSssLightDir.value.copy(tmpSun);
-
-        // Dynamic Cinema Lens Depth-of-Field (Reacts to both Camera Distance AND Telephoto FOV Compression!)
+        // Approach 1, 2 & 3: Depth-Buffer Rack Focus + Dynamic Emotional Color Script + Cinema Optics
         if (cinemaPass && cinemaPass.uniforms) {
           cinemaPass.uniforms.uTime.value = t;
+
+          // Approach 2: Emotional Color Grading Script (smooth filmic mood shift)
+          const isSadMood = (state.emotion === 'GRIEF' || state.emotion === 'SHOCK');
+          const isAngryMood = (state.emotion === 'ANGRY');
+          const isWarmRelease = (state.emotion === 'PEACEFUL' || state.trust >= 75);
+          const goalSat = isSadMood ? -0.095 : (isAngryMood ? -0.04 : (isWarmRelease ? 0.055 : 0.0));
+          const goalShX = isSadMood ? 0.915 : (isAngryMood ? 0.960 : (isWarmRelease ? 0.972 : 0.952));
+          const goalShY = isSadMood ? 0.965 : (isAngryMood ? 0.952 : (isWarmRelease ? 0.988 : 0.978));
+          const goalShZ = isSadMood ? 1.055 : (isAngryMood ? 1.005 : (isWarmRelease ? 1.008 : 1.028));
+          const goalHiX = isWarmRelease ? 1.062 : (isSadMood ? 0.986 : 1.032);
+          const goalHiY = isWarmRelease ? 1.018 : (isSadMood ? 0.998 : 1.006);
+          const goalHiZ = isWarmRelease ? 0.935 : (isSadMood ? 1.024 : 0.962);
+          const gLerp = 1 - Math.exp(-dt * 1.35);
+          sim.gradeSatCur += (goalSat - sim.gradeSatCur) * gLerp;
+          sim.gradeShadowCur.x += (goalShX - sim.gradeShadowCur.x) * gLerp;
+          sim.gradeShadowCur.y += (goalShY - sim.gradeShadowCur.y) * gLerp;
+          sim.gradeShadowCur.z += (goalShZ - sim.gradeShadowCur.z) * gLerp;
+          sim.gradeHighCur.x += (goalHiX - sim.gradeHighCur.x) * gLerp;
+          sim.gradeHighCur.y += (goalHiY - sim.gradeHighCur.y) * gLerp;
+          sim.gradeHighCur.z += (goalHiZ - sim.gradeHighCur.z) * gLerp;
+          cinemaPass.uniforms.uSatBoost.value = sim.gradeSatCur;
+          cinemaPass.uniforms.uShadowTint.value.copy(sim.gradeShadowCur);
+          cinemaPass.uniforms.uHighlightTint.value.copy(sim.gradeHighCur);
+
           if (state.effectiveGpuQuality === 'ultra') {
+            // Approach 1: Auto Rack Focus (pulls focus onto vibrating Smartphone during Mom's 5s ring, then back to Nicha's eyes!)
+            const focusOnPhone = Boolean(state.phoneRinging);
+            const focusWorldPt = focusOnPhone ? phoneWorldPos : tiaRig.headWorldPos;
+            const goalDist = THREE.MathUtils.clamp(camera.position.distanceTo(focusWorldPt), 0.35, 6.0);
+            const rackLerp = 1 - Math.exp(-dt * (focusOnPhone ? 4.2 : 2.8));
+            sim.rackFocusDist += (goalDist - sim.rackFocusDist) * rackLerp;
+
             const camDist = camera.position.distanceTo(tiaRig.headWorldPos);
             const closeness = THREE.MathUtils.clamp((1.75 - camDist) / 0.95, 0.0, 1.0);
             const teleBoost = THREE.MathUtils.clamp((35.0 - camera.fov) / 6.5, 0.0, 1.0);
-            cinemaPass.uniforms.uLensSoft.value = 0.72 + closeness * 0.42 + teleBoost * 0.22;
-            headProjVec.copy(tiaRig.headWorldPos).project(camera);
-            const fx = THREE.MathUtils.clamp(headProjVec.x * 0.5 + 0.5, 0.25, 0.75);
-            const fy = THREE.MathUtils.clamp(headProjVec.y * 0.5 + 0.5, 0.28, 0.76);
-            cinemaPass.uniforms.uFocusCenter.value.set(fx, fy);
+            cinemaPass.uniforms.uLensSoft.value = 0.72 + closeness * 0.42 + teleBoost * 0.24 + (focusOnPhone ? 0.18 : 0.0);
+            cinemaPass.uniforms.uFocusDistance.value = sim.rackFocusDist;
+            cinemaPass.uniforms.uCameraNear.value = camera.near;
+            cinemaPass.uniforms.uCameraFar.value = camera.far;
+
+            if (focusOnPhone) {
+              phoneProjVec.copy(phoneWorldPos).project(camera);
+              const px = THREE.MathUtils.clamp(phoneProjVec.x * 0.5 + 0.5, 0.20, 0.80);
+              const py = THREE.MathUtils.clamp(phoneProjVec.y * 0.5 + 0.5, 0.16, 0.78);
+              sim.rackFocusX += (px - sim.rackFocusX) * rackLerp;
+              sim.rackFocusY += (py - sim.rackFocusY) * rackLerp;
+            } else {
+              headProjVec.copy(tiaRig.headWorldPos).project(camera);
+              const fx = THREE.MathUtils.clamp(headProjVec.x * 0.5 + 0.5, 0.25, 0.75);
+              const fy = THREE.MathUtils.clamp(headProjVec.y * 0.5 + 0.5, 0.28, 0.76);
+              sim.rackFocusX += (fx - sim.rackFocusX) * rackLerp;
+              sim.rackFocusY += (fy - sim.rackFocusY) * rackLerp;
+            }
+            cinemaPass.uniforms.uFocusCenter.value.set(sim.rackFocusX, sim.rackFocusY);
           }
         }
 
         if (useComposer && composer && state.effectiveGpuQuality === 'ultra') {
-          try { composer.render(); } catch (_) { useComposer = false; renderer.render(scene, camera); }
+          try {
+            if (supportsDepthTex && cinemaPass && composer.readBuffer && composer.readBuffer.depthTexture) {
+              cinemaPass.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+              cinemaPass.uniforms.uUseDepth.value = 1.0;
+            }
+            composer.render();
+          } catch (_) { useComposer = false; renderer.render(scene, camera); }
         } else {
           renderer.render(scene, camera);
         }
@@ -2099,6 +2362,7 @@
     const syncPhoneLightFn = function () {
       const lit = Boolean(state.motherSpeaking || state.phoneRinging || state.activeSpeaker === 'mother');
       if (apiRef.setPhoneCallActive) apiRef.setPhoneCallActive(lit);
+      if (apiRef.setPhoneRinging) apiRef.setPhoneRinging(Boolean(state.phoneRinging));
     };
 
     return {
@@ -2158,6 +2422,8 @@
       setGpuQuality: function (mode) { state.gpuMode = normalizeGpuMode(mode); if (apiRef.setGpuQuality) apiRef.setGpuQuality(state.gpuMode); },
       setTheme: function (isDark) { state.isDark = Boolean(isDark); if (apiRef.setTheme) apiRef.setTheme(state.isDark); },
       setTimeOfDay: function (hourOrNull) { state.timeOverrideHour = (typeof hourOrNull === 'number' && Number.isFinite(hourOrNull)) ? hourOrNull : null; if (apiRef.setTimeOfDay) apiRef.setTimeOfDay(state.timeOverrideHour); },
+      setWeather: function (mode) { state.weather = mode === 'rain' ? 'rain' : 'clear'; if (apiRef.setWeather) apiRef.setWeather(state.weather); },
+      getWeather: function () { return state.weather; },
       getGpuProfile: function () { return state.gpuProfile || cachedGpuProfile; },
       getRigCapabilities: function () { return apiRef.getRigCapabilities ? apiRef.getRigCapabilities() : {}; },
       lookAtProp: triggerPropFn,
