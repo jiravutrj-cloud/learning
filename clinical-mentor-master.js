@@ -31,7 +31,7 @@
   global.__RJ_AI_MASTER_SLIME_V273 = true;
   global.__RJ_AI_MASTER_SLIME_V272 = true;
 
-  var VERSION = '2027.311-water-slime-full-viewport-guard';
+  var VERSION = '2027.319-female-persona-fast-chat';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var POS_STORAGE_KEY = 'rjcloud_slime_pos_v1';
   var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -273,6 +273,7 @@
   var voiceToken = 0;
   var speechRec = null;
   var sfxCtx = null;
+  var answerCache = {};
 
   try {
     voiceAudio = new Audio();
@@ -1330,10 +1331,68 @@
     }
   }
 
+  function enforceFemaleThaiPersona(text) {
+    var out = String(text || '');
+    if (!out) return '';
+    return out
+      .replace(/นะครับผม|ครับผม/g, 'ค่ะ')
+      .replace(/นะครับ/g, 'นะคะ')
+      .replace(/ครับ/g, 'ค่ะ')
+      .replace(/(^|[\s\n])ผม(?=(?:ขอ|ยินดี|เป็น|ช่วย|พร้อม|สามารถ|จะ|แนะนำ|ดูแล|ต้อง))/g, '$1น้องน้ำ');
+  }
+
+  function tryInstantReply(q, isEn, snap) {
+    var clean = String(q || '').trim();
+    var low = clean.toLowerCase();
+
+    // 1. Instant Greeting (0.15s — no waiting for LLM round-trip)
+    if (/^(?:สวัสดี(?:ครับ|ค่ะ|จ้า|จ๊ะ|นะ)?|หวัดดี(?:ครับ|ค่ะ)?|ดี(?:ครับ|ค่ะ|จ้า)|ทักทาย|ฮัลโหล|น้องน้ำ(?:ครับ|ค่ะ)?|hi+|hello+|hey+|good\s*(?:morning|afternoon|evening))[\s!?.~]*$/i.test(clean)) {
+      return isEn
+        ? ('Hello! I’m Nong Nam, your female AI clinical assistant at Rajavithi Hospital Organ Transplantation COE 💧 How can I help you today with Brain Death, ICU DMGs, Cold Chain, or your 10-step learning path (currently Step ' + snap.currentStep + '/10)?')
+        : ('สวัสดีค่ะ! น้องน้ำ ผู้ช่วย AI ประจำศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี ยินดีดูแลนะคะ 💧\nมีเรื่องไหนเกี่ยวกับการบริจาค–ปลูกถ่ายอวัยวะ, หุ่น 3 มิติ หรือการใช้งานระบบ 10 ขั้นตอน (ตอนนี้อยู่ขั้นที่ ' + snap.currentStep + '/10) ถามน้องน้ำได้เลยค่ะ');
+    }
+
+    // 2. Instant Thank You / Acknowledgment
+    if (/^(?:ขอบคุณ(?:มาก)?(?:ครับ|ค่ะ|นะ|นะคะ|นะครับ)?|ขอบใจ(?:นะ)?|โอเค(?:ครับ|ค่ะ)?|รับทราบ(?:ครับ|ค่ะ)?|thanks?|thank\s*you|ok(?:ay)?|got\s*it)[\s!?.~]*$/i.test(clean)) {
+      return isEn
+        ? 'You’re very welcome! I’m always right here if you have any more clinical questions or need guidance 💧'
+        : 'ยินดีมากเลยค่ะ! หากมีข้อสงสัยด้านคลินิกหรืออยากให้น้องน้ำช่วยนำทางตรงไหน ทักหาได้ตลอดเลยนะคะ 💧';
+    }
+
+    // 3. Instant 3D & Navigation Command Confirmation
+    if (/^(?:หมุนด้านหลัง|ดูไตด้านหลัง|rotate back|back view)$/i.test(low)) {
+      return isEn
+        ? 'Done! I’ve rotated the 3D model to the posterior view so you can clearly inspect both kidneys 💧'
+        : 'หมุนหุ่น 3 มิติไปด้านหลังให้เห็นตำแหน่งไตทั้งสองข้างชัดๆ แล้วนะคะ 💧';
+    }
+    if (/^(?:ผ่าตัดขวาง|mri|slice)$/i.test(low)) {
+      return isEn
+        ? 'Activated the MRI axial cross-section slice on the 3D model for you 💧'
+        : 'เปิดโหมดผ่าตัดขวาง MRI บนหุ่น 3 มิติให้เรียบร้อยแล้วค่ะ 💧';
+    }
+    if (/^(?:แช่เย็น|4\s*องศา|cold\s*chain)$/i.test(low)) {
+      return isEn
+        ? 'Switched the 3D display to 2–4°C Cold Chain preservation mode 💧'
+        : 'สลับหุ่น 3 มิติเป็นโหมดแช่เย็น Cold Chain 2–4°C ให้แล้วนะคะ 💧';
+    }
+    if (/^(?:คืนชีพ|37\s*องศา|reperfus(?:e|ion))$/i.test(low)) {
+      return isEn
+        ? 'Triggered 37°C warm reperfusion mode on the 3D model 💧'
+        : 'เปิดโหมดคืนชีพ Reperfusion 37°C บนหุ่น 3 มิติให้แล้วค่ะ 💧';
+    }
+
+    // 4. Instant Session Cache Hit (for repeated questions/quick chips)
+    var cacheKey = (isEn ? 'en:' : 'th:') + low;
+    if (answerCache[cacheKey]) return answerCache[cacheKey];
+
+    return '';
+  }
+
   async function askMentor(questionText) {
     var q = String(questionText || '').trim();
     if (!q || state.busy) return;
     var isEn = state.lang === 'en';
+    var snap = getLearnerSnapshot();
     state.tab = 'mentor';
     state.history.push({ role: 'user', text: q });
     state.busy = true;
@@ -1346,8 +1405,30 @@
 
     detectEcosystemCommand(q);
 
+    // Fast-Path Instant Response (< 180 ms) for greetings, thanks, 3D commands & cached queries
+    var instantReply = tryInstantReply(q, isEn, snap);
+    if (instantReply) {
+      setTimeout(function () {
+        state.history.push({ role: 'ai', text: instantReply });
+        state.busy = false;
+        state.aiOverrideMood = 'speaking';
+        syncEdgeAura();
+        impulseWaterSurface(8.2, 9, false);
+        emitFloorRipple(0.8);
+        playWaterBloop(1.12);
+        renderLiquidChat();
+        setTimeout(function () {
+          if (!state.speaking && !state.busy) {
+            state.aiOverrideMood = null;
+            state.mood = 'happy';
+            syncEdgeAura();
+          }
+        }, 2200);
+      }, 150);
+      return;
+    }
+
     var ctxNote = '';
-    var snap = getLearnerSnapshot();
     if (snap.signedIn) ctxNote += ' [Learner Step ' + snap.currentStep + '/10, Study ' + snap.studyPct + '%]';
     if (state.anatomyCtx) ctxNote += ' [3D Organ: ' + (state.anatomyCtx.organEN || state.anatomyCtx.organTH || '') + ']';
     if (state.skillLabCtx) ctxNote += ' [AI Skill Lab Step ' + state.skillLabCtx.step + '/10]';
@@ -1355,14 +1436,26 @@
     var reply = '';
     try {
       var sysPrompt = isEn
-        ? 'You are Nong Nam — the AI Assistant (10-Step Learner Guide & Clinical Co-Pilot) at Rajavithi Hospital Organ Transplantation COE, Thailand. Reply concisely (3–4 bullet points), evidence-based (Thai Medical Council, KDIGO, UNOS DMGs, Cold Chain 2–4°C, SPIKES & Decoupling), strictly Zero-PII.' + ctxNote
-        : 'คุณคือผู้ช่วย AI น้องน้ำ (คู่มือนำทางผู้เรียนครบ 10 ขั้นตอน และผู้ช่วยคลินิก) ประจำศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี ตอบภาษาไทยสุภาพ กระชับ ชัดเจนเป็นข้อๆ อ้างอิงมาตรฐานแพทยสภา สภากาชาดไทย ICU DMGs, Cold Chain 2–4°C และหลัก SPIKES & Decoupling (Zero-PII)' + ctxNote;
+        ? 'You are "Nong Nam", a warm, friendly FEMALE AI clinical assistant & 10-step learner guide at Rajavithi Hospital Organ Transplantation COE, Thailand. Always speak in a warm, polite female persona. Reply concisely (2–4 short bullet points, fast to read), evidence-based (Thai Medical Council, UNOS DMGs, Cold Chain 2–4°C, SPIKES & Decoupling), strictly Zero-PII.' + ctxNote
+        : 'คุณคือ "น้องน้ำ" ผู้ช่วย AI หญิง (เพศหญิงเท่านั้น) ประจำศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กฎเหล็กบุคลิก: ต้องแทนตัวเองว่า "น้องน้ำ" และลงท้ายประโยคด้วย "ค่ะ / นะคะ" เสมอ ห้ามใช้คำว่า "ครับ / นะครับ / ผม" โดยเด็ดขาดแม้ผู้เรียนจะทักด้วยคำว่า "ครับ" ตอบภาษาไทยสุภาพ อ่อนโยน กระชับอ่านง่าย (2–4 ข้อสั้นๆ) อ้างอิงมาตรฐานแพทยสภา สภากาชาดไทย ICU DMGs, Cold Chain 2–4°C และหลัก SPIKES & Decoupling (Zero-PII)' + ctxNote;
+
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var reqTimer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 9000) : null;
 
       var res = await fetch(getWorkerUrl(), {
         method: 'POST', redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'callGemini', prompt: q, systemInstruction: sysPrompt, temperature: 0.35, maxOutputTokens: 760 })
+        body: JSON.stringify({
+          action: 'callGemini',
+          task: 'mentor_fast',
+          prompt: q,
+          systemInstruction: sysPrompt,
+          temperature: 0.3,
+          maxOutputTokens: 420
+        }),
+        signal: ctrl ? ctrl.signal : undefined
       });
+      if (reqTimer) clearTimeout(reqTimer);
       if (res.ok) {
         var d = JSON.parse((await res.text()) || '{}');
         reply = String(d.reply || d.text || '').trim();
@@ -1374,7 +1467,7 @@
       if (/(สมองตาย|apnea|brain\s*death|lazarus)/i.test(low)) {
         reply = isEn
           ? '• Prerequisites: Known irreversible etiology, Temp ≥ 35–36°C, SBP ≥ 90–100 mmHg, zero sedatives/paralytics.\n• Exam: Absent all brainstem reflexes + Apnea Test (PaCO₂ ≥ 60 mmHg) across 2 independent exams ≥ 6h apart.'
-          : '• เงื่อนไขสมองตาย: ทราบสาเหตุถาวร, อุณหภูมิ ≥ 35–36°C, SBP ≥ 90–100 mmHg, ปลอดยากดประสาท/หย่อนกล้ามเนื้อ\n• Apnea Test: PaCO₂ ≥ 60 mmHg ยืนยัน 2 ครั้งห่างกัน ≥ 6 ชม. โดยคณะแพทย์อิสระ ≥ 3 ท่านค่ะ';
+          : '• เงื่อนไขสมองตาย: ทราบสาเหตุถาวร, อุณหภูมิ ≥ 35–36°C, SBP ≥ 90–100 mmHg, ปลอดยากดประสาท/หย่อนกล้ามเนื้อ\n• Apnea Test: PaCO₂ ≥ 60 mmHg ยืนยัน 2 ครั้งห่างกัน ≥ 6 ชม. โดยคณะแพทย์อิสระค่ะ';
       } else if (/(dmg|icu|เบาจืด|na\+|di\b)/i.test(low)) {
         reply = isEn
           ? '• ICU DMGs: MAP ≥ 65 mmHg, Temp 36–37.5°C, Urine 0.5–3 mL/kg/hr, Na⁺ 135–150 mEq/L, Vt 6–8 mL/kg IBW.\n• Central DI (>200–300 mL/hr, Sp.Gr <1.005): Give DDAVP / Vasopressin + hypotonic fluid.'
@@ -1386,9 +1479,12 @@
       } else {
         reply = isEn
           ? '• SPIKES & Decoupling: Separate brain-death notification from organ donation discussion.\n• Tip: Switch to the “🧭 10 Steps” tab anytime to follow all 10 learner steps with 24kHz voice guidance.'
-          : '• หลัก SPIKES & Decoupling: แยกช่วงแจ้งข่าวสมองตายออกจากการเปิดประเด็นบริจาคเสมอ ใช้ความเงียบเยียวยา และเคารพการตัดสินใจของครอบครัวค่ะ\n• สามารถกดแท็บ “🧭 นำทาง” เพื่อดูไกด์ผู้เรียนครบทั้ง 10 ขั้นตอนได้ทุกเมื่อนะคะ';
+          : '• หลัก SPIKES & Decoupling: แยกช่วงแจ้งข่าวสมองตายออกจากการเปิดประเด็นบริจาคเสมอ ใช้ความเงียบเยียวยา และเคารพการตัดสินใจของครอบครัวค่ะ\n• สามารถกดแท็บ “🧭 นำทาง” เพื่อดูคู่มือเรียน 10 ขั้นตอนได้ทุกเมื่อนะคะ';
       }
     }
+
+    if (!isEn) reply = enforceFemaleThaiPersona(reply);
+    answerCache[(isEn ? 'en:' : 'th:') + q.toLowerCase()] = reply;
 
     state.history.push({ role: 'ai', text: reply });
     state.busy = false;
@@ -1539,7 +1635,7 @@
                 : '') +
             '</div>';
           }).join('') +
-          (state.busy ? '<div class="rjm-water-msg rjm-msg-ai" style="font-size:12px;">🔮 ' + (isEn ? 'Analyzing clinical context...' : 'กำลังวิเคราะห์ข้อมูลคลินิก...') + '</div>' : '') +
+          (state.busy ? '<div class="rjm-water-msg rjm-msg-ai" style="font-size:12px;">💧 ' + (isEn ? 'Nong Nam is thinking...' : 'น้องน้ำกำลังหาคำตอบให้นะคะ...') + '</div>' : '') +
         '</div>' +
         '<div class="rjm-float-row" style="overflow-x:auto;flex-wrap:nowrap;">' +
           chips.map(function (c) {
