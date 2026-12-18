@@ -6,7 +6,8 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab Gen 9.0 (Khun Nicha & Mother Malee)
-  File   : aiskilllab.html (v2027.342 • Auto-Answer Mother Call After 5s Ring)
+  File   : aiskilllab.html (v2027.344 • All 7 Cinema Upgrades: Rain Weather Toggle,
+           0KB Rain Soundscape, Depth Rack Focus, Tears, Living Props & 5s Auto-Answer)
   Features:
     1. Ocean-Blue Apple Dynamic Island on the right side near the consultation door
        (Phases: Name/Processing -> Audio Wave -> Expanded Message -> Collapses to Name)
@@ -31,7 +32,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027342';
+      window.__RJ_UI_VER = '2027344';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -672,6 +673,7 @@
         cinemaLetterbox: true,
         directorShotMeta: { id: 'opening', lens: '35mm', th: 'เปิดฉากห้องรับรอง', en: 'Establishing Push-In' },
         roomAmbienceOn: true,
+        weather: 'clear', // 'clear' | 'rain'
         history: [],
         usedQuickPrompts: [],
         inputDraft: '',
@@ -726,6 +728,9 @@
       var roomAmbNoise = null;
       var roomAmbHum = null;
       var roomAmbActive = false;
+      var rainAmbGain = null;
+      var rainAmbSrc = null;
+      var rainAmbActive = false;
       var ringChimeTimer = null;
       var motherAutoAnswerTimer = null;
       var motherAutoAnswerTick = null;
@@ -741,8 +746,72 @@
         } catch (_) { return null; }
       }
 
+      // Approach 6: 0 KB Procedural Rain-on-Glass Patter Soundscape (Soft Filtered Pink Rain)
+      function startRainAmbience() {
+        if (window.__RJ_EMBED_CARD || !state.roomAmbienceOn || state.weather !== 'rain' || rainAmbActive) return;
+        try {
+          var ctx = ensureCinemaAudioCtx();
+          if (!ctx) return;
+          var bufLen = ctx.sampleRate * 3;
+          var rBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          var out = rBuf.getChannelData(0);
+          var b0 = 0, b1 = 0, b2 = 0;
+          for (var i = 0; i < bufLen; i++) {
+            var white = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            var dropTick = Math.random() < 0.00055 ? (Math.random() - 0.5) * 0.65 : 0;
+            out[i] = (b0 + b1 + b2 + white * 0.015) * 0.42 + dropTick;
+          }
+          var src = ctx.createBufferSource();
+          src.buffer = rBuf;
+          src.loop = true;
+
+          var bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1150;
+          bp.Q.value = 0.65;
+
+          var lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 2800;
+
+          var g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, ctx.currentTime);
+          g.gain.linearRampToValueAtTime(state.micListening ? 0.004 : 0.028, ctx.currentTime + 1.0);
+
+          src.connect(bp);
+          bp.connect(lp);
+          lp.connect(g);
+          g.connect(ctx.destination);
+          src.start();
+
+          rainAmbSrc = src;
+          rainAmbGain = g;
+          rainAmbActive = true;
+        } catch (_) {}
+      }
+
+      function stopRainAmbience() {
+        rainAmbActive = false;
+        try {
+          if (rainAmbGain && cinemaAudioCtx) {
+            rainAmbGain.gain.cancelScheduledValues(cinemaAudioCtx.currentTime);
+            rainAmbGain.gain.linearRampToValueAtTime(0.0001, cinemaAudioCtx.currentTime + 0.30);
+          }
+          var rRef = rainAmbSrc;
+          rainAmbSrc = null; rainAmbGain = null;
+          setTimeout(function () {
+            try { if (rRef) rRef.stop(); } catch (_) {}
+          }, 340);
+        } catch (_) {}
+      }
+
       function startCinemaRoomTone() {
-        if (window.__RJ_EMBED_CARD || !state.roomAmbienceOn || roomAmbActive) return;
+        if (window.__RJ_EMBED_CARD || !state.roomAmbienceOn) return;
+        if (state.weather === 'rain') startRainAmbience();
+        if (roomAmbActive) return;
         try {
           var ctx = ensureCinemaAudioCtx();
           if (!ctx) return;
@@ -791,15 +860,24 @@
       }
 
       function duckCinemaRoomTone(isDucked) {
-        if (!roomAmbActive || !roomAmbGain || !cinemaAudioCtx) return;
-        try {
-          var target = isDucked ? 0.0025 : 0.018;
-          roomAmbGain.gain.cancelScheduledValues(cinemaAudioCtx.currentTime);
-          roomAmbGain.gain.linearRampToValueAtTime(target, cinemaAudioCtx.currentTime + 0.25);
-        } catch (_) {}
+        if (roomAmbActive && roomAmbGain && cinemaAudioCtx) {
+          try {
+            var target = isDucked ? 0.0025 : 0.018;
+            roomAmbGain.gain.cancelScheduledValues(cinemaAudioCtx.currentTime);
+            roomAmbGain.gain.linearRampToValueAtTime(target, cinemaAudioCtx.currentTime + 0.25);
+          } catch (_) {}
+        }
+        if (rainAmbActive && rainAmbGain && cinemaAudioCtx) {
+          try {
+            var rTarget = isDucked ? 0.004 : 0.028;
+            rainAmbGain.gain.cancelScheduledValues(cinemaAudioCtx.currentTime);
+            rainAmbGain.gain.linearRampToValueAtTime(rTarget, cinemaAudioCtx.currentTime + 0.25);
+          } catch (_) {}
+        }
       }
 
       function stopCinemaRoomTone() {
+        stopRainAmbience();
         roomAmbActive = false;
         try {
           if (roomAmbGain && cinemaAudioCtx) {
@@ -1848,6 +1926,24 @@
           var trainX = ((t * 36) % (winW + 120)) - 90;
           ctx.fillStyle = '#f8fafc'; ctx.fillRect(trainX, btsY, 82, 9);
           ctx.fillStyle = '#1d4ed8'; ctx.fillRect(trainX, btsY + 5, 82, 2);
+
+          // Preview 2D Fallback: Gentle Rain Streaks on Bangkok Window when Weather = 'rain'
+          if (state.weather === 'rain') {
+            ctx.save();
+            ctx.fillStyle = isNight ? 'rgba(15, 28, 48, 0.26)' : 'rgba(148, 174, 204, 0.22)';
+            ctx.fillRect(0, 0, winW, winH);
+            ctx.strokeStyle = isNight ? 'rgba(186, 230, 253, 0.45)' : 'rgba(255, 255, 255, 0.56)';
+            ctx.lineWidth = 1.1;
+            for (var rdi = 0; rdi < 34; rdi++) {
+              var rx = ((rdi * 37.3 + Math.sin(t + rdi) * 2) % Math.max(20, winW - 8)) + 4;
+              var ry = ((rdi * 59 + t * (95 + (rdi % 5) * 24)) % winH);
+              ctx.beginPath();
+              ctx.moveTo(rx, ry);
+              ctx.lineTo(rx - 2.5, ry + 14 + (rdi % 3) * 5);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
           ctx.fillStyle = '#262320'; ctx.fillRect(winW - 5, 0, 6, winH); ctx.fillRect(0, winH * 0.56, winW, 5);
 
           // Floor Lamp on Right
@@ -1944,6 +2040,7 @@
               lang: state.lang,
               initialEmotion: window.__RJ_EMBED_CARD ? 'CALM' : state.emotion,
               initialCam: window.__RJ_EMBED_CARD ? (window.__RJ_EMBED_CAM || 'card') : CAM_PRESETS[state.camIdx].id,
+              initialWeather: window.__RJ_EMBED_CARD ? 'clear' : state.weather,
               autoDirector: !window.__RJ_EMBED_CARD && CAM_PRESETS[state.camIdx].id === 'auto',
               gpuQuality: window.__RJ_EMBED_CARD ? 'high' : 'auto',
               onAutoDirectorChange: function (isAuto) {
@@ -2597,6 +2694,7 @@
         rightEl.innerHTML =
           '<span class="hud-drag-handle" title="' + (isEn ? 'Drag to move (double-click to reset)' : 'ลากเพื่อย้าย (ดับเบิลคลิกคืนตำแหน่งเดิม)') + '">⠿</span>' +
           '<button id="btnRoomTime" type="button" class="vision-hud-btn">' + tp.icon + ' ' + esc(tp.label) + '</button>' +
+          '<button id="btnRoomWeather" type="button" class="vision-hud-btn ' + (state.weather === 'rain' ? 'is-active' : '') + '" title="' + (isEn ? 'Toggle Bangkok Weather (Clear / Rainy Window)' : 'สลับสภาพอากาศนอกหน้าต่างกรุงเทพฯ (ฟ้าใส / ฝนตกปรอยๆ)') + '">' + (state.weather === 'rain' ? ('🌧️ ' + (isEn ? 'Rain' : 'ฝนปรอย')) : ('☀️ ' + (isEn ? 'Clear' : 'ฟ้าใส'))) + '</button>' +
           '<button id="btnRoomCam" type="button" class="vision-hud-btn ' + (cp.id === 'auto' ? 'is-active' : '') + '" title="' + (isEn ? 'Switch Camera Mode (Auto-Director / Manual)' : 'สลับมุมกล้อง (ผู้กำกับอัตโนมัติ / เต็มตัว / ระยะใกล้ / มุมกว้าง)') + '">' + cp.icon + ' ' + esc(cp.label) + '</button>' +
           '<button id="btnRoomCinemaBar" type="button" class="vision-hud-btn ' + (state.cinemaLetterbox ? 'is-active' : '') + '" title="' + (isEn ? 'Toggle 2.39:1 Cinema Letterbox Frame' : 'เปิด/ปิดขอบดำจอภาพยนตร์ 2.39:1') + '">🎞️ ' + (isEn ? 'Cinema' : 'จอหนัง') + '</button>' +
           '<button id="btnRoomAmbience" type="button" class="vision-hud-btn ' + (state.roomAmbienceOn ? 'is-active' : '') + '" title="' + (isEn ? 'Toggle Room Soundscape' : 'เปิด/ปิดเสียงบรรยากาศห้องภาพยนตร์') + '">' + (state.roomAmbienceOn ? '🌬️' : '🔇') + '</button>' +
@@ -2623,6 +2721,21 @@
           var nextTp = TIME_PRESETS[state.timeIdx];
           if (state.fxController && typeof state.fxController.setTimeOfDay === 'function') {
             try { state.fxController.setTimeOfDay(nextTp.hour); } catch (_) {}
+          }
+          renderRoomTopHud();
+        });
+
+        rightEl.querySelector('#btnRoomWeather').addEventListener('click', function () {
+          state.weather = state.weather === 'rain' ? 'clear' : 'rain';
+          if (state.fxController && typeof state.fxController.setWeather === 'function') {
+            try { state.fxController.setWeather(state.weather); } catch (_) {}
+          }
+          if (state.weather === 'rain') {
+            if (state.roomAmbienceOn) startRainAmbience();
+            showToast(isEn ? '🌧️ Bangkok window rain & gentle patter ON' : '🌧️ เปิดบรรยากาศฝนตกปรอยๆ บนกระจกหน้าต่างกรุงเทพฯ แล้วค่ะ');
+          } else {
+            stopRainAmbience();
+            showToast(isEn ? '☀️ Clear Bangkok sky ON' : '☀️ กลับสู่ท้องฟ้ากรุงเทพฯ แจ่มใสแล้วค่ะ');
           }
           renderRoomTopHud();
         });
