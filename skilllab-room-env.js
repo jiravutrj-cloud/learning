@@ -19,12 +19,15 @@
  *             Atmospheric Perspective Fog + Horizon Mist Ring (Zero Hard Horizon),
  *             Victory Monument, Moving BTS Trains, Roundabout Traffic & Baiyoke II
  *          5. Real-Time 24-Hour Sky, Lighting, Window Glow & Live Digital Clock Sync
+ *          6. Animated Rain-on-Glass Shader (Weather Toggle: Clear / Rainy Bangkok)
+ *          7. Living Props (Vibrating Smartphone + Dynamic Table Bounce Light) &
+ *             Swaying Foliage Window Gobo Light Dapples on Walls & Oak Floor
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const ENV_VERSION = '2027.316-archviz-plaque-fixed';
+  const ENV_VERSION = '2027.343-cinema-rain-gobo-living-props';
 
   function lerpHexColor(cA, cB, t) {
     const a = parseInt(cA.slice(1), 16), b = parseInt(cB.slice(1), 16);
@@ -53,9 +56,25 @@
       phonePos: new THREE.Vector3(0.18, 0.52, 1.04)
     };
     const phoneRig = {
+      group: null,
+      basePos: null,
+      baseRotY: -0.34,
       screenMat: null,
       ringMat: null,
-      callActive: false
+      tableLight: null,
+      callActive: false,
+      ringing: false
+    };
+    const weatherState = {
+      mode: opts.initialWeather === 'rain' ? 'rain' : 'clear',
+      rainAmount: opts.initialWeather === 'rain' ? 1.0 : 0.0,
+      targetRain: opts.initialWeather === 'rain' ? 1.0 : 0.0,
+      rainUniforms: null,
+      rainGlassMesh: null
+    };
+    const goboRig = {
+      mats: [],
+      meshes: []
     };
     const chairRig = { group: null, seatGroup: null, stemMesh: null };
 
@@ -94,6 +113,10 @@
       btsWinMats: [],
       streetLampMat: null,
       monUplight: null,
+      dayAmt: 1.0,
+      goldenAmt: 0.0,
+      nightAmt: 0.0,
+      baseSunIntensity: 1.72,
       lastAppliedMinuteKey: ''
     };
 
@@ -183,61 +206,61 @@
       return tx;
     }
 
+    // Procedural Window & Fiddle-Leaf Foliage Gobo Texture (Soft dappled sunlight patches)
+    function makeFoliageGoboTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, 512, 512);
+
+      // Soft warm window-pane light wash
+      const paneGrad = g.createRadialGradient(256, 256, 28, 256, 256, 240);
+      paneGrad.addColorStop(0.00, 'rgba(255, 240, 212, 0.72)');
+      paneGrad.addColorStop(0.55, 'rgba(255, 224, 178, 0.34)');
+      paneGrad.addColorStop(1.00, 'rgba(255, 210, 155, 0.00)');
+      g.fillStyle = paneGrad;
+      g.fillRect(0, 0, 512, 512);
+
+      // Cut soft window mullion bars & organic drifting leaf silhouettes out of the light patch
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = 'rgba(0, 0, 0, 0.58)';
+      g.fillRect(244, 0, 22, 512);
+      g.fillRect(0, 238, 512, 20);
+
+      const leaves = [
+        [135, 148, 72, 34, -0.45],
+        [192, 195, 64, 30, 0.35],
+        [108, 272, 78, 36, -0.22],
+        [332, 154, 68, 32, 0.52],
+        [365, 290, 74, 34, -0.58],
+        [278, 355, 66, 30, 0.24],
+        [168, 370, 70, 32, 0.42]
+      ];
+      for (let i = 0; i < leaves.length; i++) {
+        const lf = leaves[i];
+        g.save();
+        g.translate(lf[0], lf[1]);
+        g.rotate(lf[4]);
+        const lg = g.createRadialGradient(0, 0, 4, 0, 0, lf[2]);
+        lg.addColorStop(0.0, 'rgba(0, 0, 0, 0.85)');
+        lg.addColorStop(0.65, 'rgba(0, 0, 0, 0.48)');
+        lg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+        g.fillStyle = lg;
+        g.scale(1.0, lf[3] / lf[2]);
+        g.beginPath();
+        g.arc(0, 0, lf[2], 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+      g.globalCompositeOperation = 'source-over';
+      const tx = new THREE.CanvasTexture(c);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      return tx;
+    }
+
     const contactAoTex = makeContactShadowTexture();
     const linearAoTex = makeLinearAoTexture();
     const iesWashTex = makeIesWallWashTexture();
-
-    function addContactShadow(parent, x, z, w, d, opacity, yPos) {
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(w, d),
-        new THREE.MeshBasicMaterial({
-          map: contactAoTex,
-          transparent: true,
-          opacity: opacity !== undefined ? opacity : 0.72,
-          depthWrite: false
-        })
-      );
-      m.rotation.x = -Math.PI / 2;
-      m.position.set(x, yPos !== undefined ? yPos : 0.004, z);
-      parent.add(m);
-      return m;
-    }
-
-    // =========================================================================
-    // 2. CINEMATIC PROCEDURAL PBR TEXTURES
-    // =========================================================================
-    function makeOakFloorTextures() {
-      const w = 1024, h = 1024;
-      const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h; const ctx = cCol.getContext('2d');
-      const cR = document.createElement('canvas'); cR.width = w; cR.height = h; const rCtx = cR.getContext('2d');
-      const cB = document.createElement('canvas'); cB.width = w; cB.height = h; const bCtx = cB.getContext('2d');
-      ctx.fillStyle = '#8b6a4b'; ctx.fillRect(0, 0, w, h);
-      rCtx.fillStyle = '#767676'; rCtx.fillRect(0, 0, w, h);
-      bCtx.fillStyle = '#888888'; bCtx.fillRect(0, 0, w, h);
-      const planks = 10, ph = h / planks;
-      for (let i = 0; i < planks; i++) {
-        const y = i * ph, d = ((i * 29) % 24) - 12;
-        ctx.fillStyle = 'rgb(' + (134 + d) + ',' + (101 + Math.round(d * 0.7)) + ',' + (72 + Math.round(d * 0.5)) + ')';
-        ctx.fillRect(0, y + 1, w, ph - 2);
-        const rv = 94 + ((i * 19) % 34);
-        rCtx.fillStyle = 'rgb(' + rv + ',' + rv + ',' + rv + ')';
-        rCtx.fillRect(0, y + 1, w, ph - 2);
-        for (let g = 0; g < 36; g++) {
-          const gy = y + 2 + Math.random() * (ph - 4), a = 0.07 + Math.random() * 0.13;
-          ctx.fillStyle = g % 2 === 0 ? 'rgba(54,32,16,' + a + ')' : 'rgba(210,178,138,' + (a * 0.65) + ')';
-          ctx.fillRect(0, gy, w, 1 + Math.random() * 2.2);
-          bCtx.fillStyle = g % 2 === 0 ? 'rgba(92,92,92,0.28)' : 'rgba(174,174,174,0.22)';
-          bCtx.fillRect(0, gy, w, 1.5);
-        }
-        ctx.fillStyle = '#3a2616'; ctx.fillRect(0, y, w, 2);
-        bCtx.fillStyle = '#181818'; bCtx.fillRect(0, y, w, 3);
-        rCtx.fillStyle = '#ececec'; rCtx.fillRect(0, y, w, 3);
-        const jx = ((i * 397) % (w - 160)) + 80;
-        ctx.fillRect(jx, y, 2, ph); bCtx.fillRect(jx, y, 3, ph);
-      }
-      const map = new THREE.CanvasTexture(cCol); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(4, 4); map.anisotropy = maxAniso;
-      const roughnessMap = new THREE.CanvasTexture(cR); roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping; roughnessMap.repeat.set(4, 4); roughnessMap.anisotropy = maxAniso;
-      const bumpMap = new THREE.CanvasTexture(cB); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(4, 4); bumpMap.anisotropy = maxAniso;
+    const foliageGoboTex = makeFoliageGoboTexture();
       return { map: map, roughnessMap: roughnessMap, bumpMap: bumpMap };
     }
 
@@ -1115,6 +1138,93 @@
       new THREE.MeshPhysicalMaterial({ color: 0xeaf4ff, roughness: 0.04, metalness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.09, depthWrite: false })
     );
     glassPane.rotation.y = Math.PI / 2; glassPane.position.set(windowX, 1.53, 0.3); room.add(glassPane);
+
+    // Approach 6: Animated Glass Raindrops & Rolling Water Streaks Shader (0 KB Procedural)
+    const rainUniforms = {
+      uTime: { value: 0.0 },
+      uRainAmount: { value: weatherState.rainAmount },
+      uNightAmt: { value: 0.0 },
+      uTint: { value: new THREE.Color(0xdceeff) }
+    };
+    const rainGlassMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: rainUniforms,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader:
+        'uniform float uTime; uniform float uRainAmount; uniform float uNightAmt; uniform vec3 uTint; varying vec2 vUv;\n' +
+        'float hash21(vec2 p) {\n' +
+        '  p = fract(p * vec2(123.34, 456.21));\n' +
+        '  p += dot(p, p + 45.32);\n' +
+        '  return fract(p.x * p.y);\n' +
+        '}\n' +
+        'vec2 rainLayer(vec2 uv, float t, vec2 grid, float spdMul) {\n' +
+        '  vec2 st = uv * grid;\n' +
+        '  float col = floor(st.x);\n' +
+        '  float colRnd = hash21(vec2(col, grid.x));\n' +
+        '  st.y += t * (0.28 + colRnd * 0.24) * spdMul + colRnd * 5.7;\n' +
+        '  vec2 id = floor(st);\n' +
+        '  vec2 f = fract(st) - 0.5;\n' +
+        '  float r = hash21(id + col * 0.13);\n' +
+        '  float activeCell = step(0.32, r);\n' +
+        '  float xPos = (r - 0.5) * 0.52 + sin(st.y * 2.6 + r * 6.28) * 0.12;\n' +
+        '  float yPos = sin(t * (0.8 + r * 1.1) + r * 6.28) * 0.24 - 0.06;\n' +
+        '  vec2 dv = f - vec2(xPos, yPos);\n' +
+        '  dv.x *= 1.55;\n' +
+        '  float drop = (1.0 - smoothstep(0.035, 0.155, length(dv))) * activeCell;\n' +
+        '  float trailX = 1.0 - smoothstep(0.015, 0.075, abs(f.x - xPos));\n' +
+        '  float trailY = smoothstep(yPos, yPos + 0.06, f.y) * (1.0 - smoothstep(yPos + 0.06, 0.49, f.y));\n' +
+        '  float beads = (1.0 - smoothstep(0.018, 0.055, length(vec2((f.x - xPos) * 1.5, fract(f.y * 7.0) - 0.5)))) * trailX * trailY * 0.65;\n' +
+        '  float trail = (trailX * trailY * 0.26 + beads) * activeCell;\n' +
+        '  float glint = (1.0 - smoothstep(0.012, 0.085, length(dv - vec2(0.022, -0.032)))) * drop;\n' +
+        '  return vec2(clamp(drop + trail, 0.0, 1.0), glint);\n' +
+        '}\n' +
+        'void main() {\n' +
+        '  if (uRainAmount < 0.005) discard;\n' +
+        '  vec2 l1 = rainLayer(vUv, uTime, vec2(26.0, 11.0), 1.00);\n' +
+        '  vec2 l2 = rainLayer(vUv + vec2(0.37, 0.19), uTime * 0.85, vec2(44.0, 18.0), 0.72);\n' +
+        '  // Fine static mist condensation beads clinging to glass\n' +
+        '  vec2 mGrid = vUv * vec2(84.0, 42.0);\n' +
+        '  vec2 mId = floor(mGrid); vec2 mF = fract(mGrid) - 0.5;\n' +
+        '  float mRnd = hash21(mId);\n' +
+        '  float mistDrop = (1.0 - smoothstep(0.05, 0.18, length(mF - (vec2(mRnd, fract(mRnd * 19.3)) - 0.5) * 0.45))) * step(0.58, mRnd) * 0.34;\n' +
+        '  float wetness = clamp(l1.x * 0.85 + l2.x * 0.62 + mistDrop, 0.0, 1.0);\n' +
+        '  float spec = clamp(l1.y + l2.y * 0.75 + mistDrop * 0.45, 0.0, 1.0);\n' +
+        '  float edgeMist = smoothstep(0.30, 0.55, abs(vUv.y - 0.5)) * 0.16;\n' +
+        '  vec3 cityGlintCol = mix(vec3(0.95, 0.98, 1.0), vec3(1.0, 0.86, 0.64), uNightAmt * 0.72);\n' +
+        '  vec3 col = mix(uTint * (0.85 - uNightAmt * 0.35), cityGlintCol, clamp(spec * 1.25, 0.0, 1.0));\n' +
+        '  float alpha = (wetness * (0.42 + uNightAmt * 0.22) + spec * 0.50 + edgeMist) * uRainAmount;\n' +
+        '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.86));\n' +
+        '}'
+    });
+    const rainGlassMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 3.06), rainGlassMat);
+    rainGlassMesh.rotation.y = Math.PI / 2;
+    rainGlassMesh.position.set(windowX - 0.008, 1.53, 0.3);
+    rainGlassMesh.visible = weatherState.rainAmount > 0.005;
+    room.add(rainGlassMesh);
+    weatherState.rainUniforms = rainUniforms;
+    weatherState.rainGlassMesh = rainGlassMesh;
+
+    // Approach 7B: Soft Animated Foliage & Window Mullion Gobo Light Patches on Plaster Wall & Oak Floor
+    const addGoboPatch = function (w, h, pos, rot, baseOp) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: foliageGoboTex,
+        color: 0xfff0d4,
+        transparent: true,
+        opacity: baseOp,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      mesh.position.set(pos[0], pos[1], pos[2]);
+      mesh.rotation.set(rot[0], rot[1], rot[2]);
+      mesh.userData = { baseX: pos[0], baseY: pos[1], baseZ: pos[2], baseRotZ: rot[2], baseOp: baseOp };
+      room.add(mesh);
+      goboRig.mats.push(mat);
+      goboRig.meshes.push(mesh);
+    };
+    addGoboPatch(2.75, 2.05, [1.58, 1.56, -2.162], [0, 0, 0], 0.14);
+    addGoboPatch(2.65, 2.45, [-0.88, 0.019, 0.34], [-Math.PI / 2, 0, 0.22], 0.12);
     [-2.1, -0.45, 1.2, 2.85].forEach(function (zPos) {
       const vb = new THREE.Mesh(new THREE.BoxGeometry(0.082, 3.08, 0.072), mullMat); vb.position.set(windowX, 1.54, zPos); vb.castShadow = true; room.add(vb);
     });
@@ -1265,8 +1375,16 @@
     phoneGlowRing.rotation.x = -Math.PI / 2;
     phoneGlowRing.position.y = 0.0025;
     phoneGrp.add(phoneGlowRing);
+    // Approach 7A: Dynamic PointLight bouncing off the Travertine Coffee Table & Tissue Box during Mom's call
+    const phoneTableLight = new THREE.PointLight(0x38bdf8, 0.0, 1.45, 2.0);
+    phoneTableLight.position.set(0, 0.095, 0);
+    phoneGrp.add(phoneTableLight);
+    phoneRig.tableLight = phoneTableLight;
+
     phoneGrp.position.set(0.16, 0.509, 0.14);
-    phoneGrp.rotation.y = -0.34;
+    phoneGrp.rotation.y = phoneRig.baseRotY;
+    phoneRig.group = phoneGrp;
+    phoneRig.basePos = phoneGrp.position.clone();
     tableGrp.add(phoneGrp);
 
     tableGrp.position.set(0.02, 0, 0.90); room.add(tableGrp);
@@ -1527,6 +1645,9 @@
       const sunriseAmt = Math.max(0, 1.0 - Math.abs(h - 6.4) / 1.35);
       const sunsetAmt = Math.max(0, 1.0 - Math.abs(h - 17.7) / 1.45);
       const goldenAmt = Math.min(1.0, Math.max(sunriseAmt, sunsetAmt));
+      dayNight.dayAmt = dayAmt;
+      dayNight.goldenAmt = goldenAmt;
+      dayNight.nightAmt = nightAmt;
 
       drawDynamicBangkokSky(dayNight.skyCtx, dayNight.skyTex, h);
 
@@ -1543,8 +1664,8 @@
       const sunProg = THREE.MathUtils.clamp((h - 6.0) / 12.2, 0, 1);
       lights.sunLight.position.set(-5.2, 1.7 + Math.sin(sunProg * Math.PI) * 2.6, 3.2 - sunProg * 2.8);
       lights.sunLight.color.setHex(0xfff1dc).lerp(new THREE.Color(0xff9e5e), goldenAmt * 0.85).lerp(new THREE.Color(0x6b93c9), nightAmt);
-      lights.sunLight.intensity = 0.26 + dayAmt * 1.54;
-
+      dayNight.baseSunIntensity = 0.26 + dayAmt * 1.54;
+      lights.sunLight.intensity = dayNight.baseSunIntensity * (1.0 - weatherState.rainAmount * 0.34);
       lights.skyFill.color.setHex(0xd2e7ff).lerp(new THREE.Color(0xffb584), goldenAmt * 0.55).lerp(new THREE.Color(0x3a5480), nightAmt);
       lights.skyFill.intensity = 0.18 + dayAmt * 0.42;
 
@@ -1609,20 +1730,99 @@
         applyTimeOfDayAtmosphere(effHr);
       }
 
+      // Approach 6: Smooth Rain-on-Glass Weather Transition & Atmospheric Mist Sync
+      const rainLerp = 1 - Math.exp(-dt * 1.45);
+      weatherState.rainAmount += (weatherState.targetRain - weatherState.rainAmount) * rainLerp;
+      if (Math.abs(weatherState.targetRain - weatherState.rainAmount) < 0.002) {
+        weatherState.rainAmount = weatherState.targetRain;
+      }
+      if (weatherState.rainGlassMesh && weatherState.rainUniforms) {
+        const isRainVis = weatherState.rainAmount > 0.005;
+        weatherState.rainGlassMesh.visible = isRainVis;
+        if (isRainVis) {
+          weatherState.rainUniforms.uTime.value = t;
+          weatherState.rainUniforms.uRainAmount.value = weatherState.rainAmount;
+          weatherState.rainUniforms.uNightAmt.value = dayNight.nightAmt;
+          weatherState.rainUniforms.uTint.value
+            .setHex(0xdceeff)
+            .lerp(new THREE.Color(0xffc99b), dayNight.goldenAmt * 0.65)
+            .lerp(new THREE.Color(0x6486b5), dayNight.nightAmt * 0.80);
+        }
+      }
+      if (scene.fog) {
+        scene.fog.density = 0.0046 + weatherState.rainAmount * 0.0024;
+      }
+      lights.sunLight.intensity = dayNight.baseSunIntensity * (1.0 - weatherState.rainAmount * 0.34);
+
+      // Approach 7B: Gently Swaying Foliage & Window Gobo Light Dapples
+      if (goboRig.meshes.length) {
+        const goboVis = Math.max(0.0, (dayNight.dayAmt * 0.85 + dayNight.goldenAmt * 0.55) * (1.0 - weatherState.rainAmount * 0.72));
+        for (let gi = 0; gi < goboRig.meshes.length; gi++) {
+          const gm = goboRig.meshes[gi];
+          const gmat = goboRig.mats[gi];
+          const ud = gm.userData;
+          gm.position.x = ud.baseX + Math.sin(t * 0.55 + gi * 1.4) * 0.036;
+          gm.position.z = ud.baseZ + Math.cos(t * 0.42 + gi * 1.1) * 0.022;
+          gm.rotation.z = ud.baseRotZ + Math.sin(t * 0.48 + gi) * 0.018;
+          gmat.opacity = ud.baseOp * goboVis;
+          gmat.color.setHex(0xfff1d8).lerp(new THREE.Color(0xffb470), dayNight.goldenAmt * 0.85);
+        }
+      }
+
       for (let i = 0; i < bkkAnim.steam.length; i++) {
         const st = bkkAnim.steam[i], ph = (t * 0.55 + st.userData.phase) % 1.0;
         st.position.y = 0.64 + ph * 0.14; st.position.x = -0.10 + Math.sin(t * 2 + st.userData.phase) * 0.012;
         st.scale.setScalar(0.75 + ph * 0.9); st.material.opacity = Math.sin(ph * Math.PI) * 0.16;
       }
 
+      // Approach 7A: Living Smartphone Vibration + Dynamic Emerald-Cyan Table Bounce Light
       if (phoneRig.screenMat) {
-        if (phoneRig.callActive) {
-          const pulse = 0.5 + 0.5 * Math.sin(t * 6.2);
-          phoneRig.screenMat.emissiveIntensity = 0.72 + pulse * 0.65;
-          if (phoneRig.ringMat) phoneRig.ringMat.opacity = 0.25 + pulse * 0.45;
+        if (phoneRig.ringing) {
+          const buzzPhase = t % 1.8;
+          const isBuzzing = buzzPhase < 0.58;
+          const pulse = 0.5 + 0.5 * Math.sin(t * 9.5);
+          phoneRig.screenMat.emissiveIntensity = 0.95 + pulse * 0.85;
+          if (phoneRig.ringMat) {
+            phoneRig.ringMat.color.setHex(0x34d399).lerp(new THREE.Color(0x38bdf8), pulse);
+            phoneRig.ringMat.opacity = 0.35 + pulse * 0.55;
+          }
+          if (phoneRig.tableLight) {
+            phoneRig.tableLight.color.setHex(0x34d399).lerp(new THREE.Color(0x38bdf8), pulse);
+            phoneRig.tableLight.intensity = 0.32 + pulse * 0.95 + (isBuzzing ? 0.25 : 0.0);
+          }
+          if (phoneRig.group && phoneRig.basePos) {
+            if (isBuzzing) {
+              phoneRig.group.position.x = phoneRig.basePos.x + Math.sin(t * 68.0) * 0.0026;
+              phoneRig.group.position.z = phoneRig.basePos.z + Math.cos(t * 59.0) * 0.0022;
+              phoneRig.group.rotation.y = phoneRig.baseRotY + Math.sin(t * 52.0) * 0.018;
+            } else {
+              phoneRig.group.position.copy(phoneRig.basePos);
+              phoneRig.group.rotation.y = phoneRig.baseRotY;
+            }
+          }
+        } else if (phoneRig.callActive) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 5.4);
+          phoneRig.screenMat.emissiveIntensity = 0.72 + pulse * 0.55;
+          if (phoneRig.ringMat) {
+            phoneRig.ringMat.color.setHex(0x38bdf8);
+            phoneRig.ringMat.opacity = 0.22 + pulse * 0.38;
+          }
+          if (phoneRig.tableLight) {
+            phoneRig.tableLight.color.setHex(0x38bdf8);
+            phoneRig.tableLight.intensity = 0.26 + pulse * 0.34;
+          }
+          if (phoneRig.group && phoneRig.basePos) {
+            phoneRig.group.position.copy(phoneRig.basePos);
+            phoneRig.group.rotation.y = phoneRig.baseRotY;
+          }
         } else {
           phoneRig.screenMat.emissiveIntensity = 0.18 + 0.06 * Math.sin(t * 1.6);
           if (phoneRig.ringMat) phoneRig.ringMat.opacity = 0.0;
+          if (phoneRig.tableLight) phoneRig.tableLight.intensity = 0.0;
+          if (phoneRig.group && phoneRig.basePos) {
+            phoneRig.group.position.copy(phoneRig.basePos);
+            phoneRig.group.rotation.y = phoneRig.baseRotY;
+          }
         }
       }
 
@@ -1688,6 +1888,12 @@
       treeWorldPos: treeWorldPos,
       setUltraVisible: function (vis) { ultraExteriorGroup.visible = Boolean(vis); },
       setPhoneCallActive: function (active) { phoneRig.callActive = Boolean(active); },
+      setPhoneRinging: function (ringing) { phoneRig.ringing = Boolean(ringing); },
+      setWeather: function (mode) {
+        weatherState.mode = mode === 'rain' ? 'rain' : 'clear';
+        weatherState.targetRain = weatherState.mode === 'rain' ? 1.0 : 0.0;
+      },
+      getWeather: function () { return weatherState.mode; },
       forceRefreshTime: function (overrideHour) {
         dayNight.lastAppliedMinuteKey = '';
         const hNow = getEffectiveHourFloat(overrideHour);
