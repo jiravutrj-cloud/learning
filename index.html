@@ -25,7 +25,7 @@
   <script>
     (function () {
       window.__RJ_KEYNOTE_AUDIO_VER = '2027320';
-      window.__RJ_LEARN_VER = '2027341';
+      window.__RJ_LEARN_VER = '2027342';
 
       // Auto-unregister any legacy Service Worker (sw.js) & clear Cache Storage that may serve stale learn-screens.js
       try {
@@ -423,7 +423,8 @@
     #appToast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 16px); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.24s ease, transform 0.24s ease; }
     #appToast.is-show { opacity: 1; transform: translate(-50%, 0); }
 
-    #rjmFab, .rjm-fab, #rjmLauncher, .rjm-launcher, #rjMentorFab, .rj-mentor-fab, #clinicalMentorFab, .clinical-mentor-fab { z-index: 148 !important; }
+    #rjmFab, .rjm-fab { z-index: 148 !important; }
+    #rjmLauncher, .rjm-launcher, #rjMentorFab, .rj-mentor-fab, #clinicalMentorFab, .clinical-mentor-fab, #rjMentorLauncher, .rj-mentor-launcher, #rjmEdgeAura, .rjm-edge-aura, .ai-edge-aura { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     #rjmFxStage { z-index: 146 !important; pointer-events: none !important; }
     #rjmWhisper { z-index: 147 !important; }
     #rjmLiquidChat, #rjmModal, .rjm-modal, #rjmBackdrop, .rjm-backdrop, #rjMentorModal, .rj-mentor-modal { z-index: 196 !important; }
@@ -651,7 +652,7 @@
 
   <!-- Layer D: Tactile Sound FX & Nong Nam 3D Living Companion (360° Spin, Water Spray & Free-Roaming) -->
   <script src="./keynote-sound-fx.js?v=2027272"></script>
-  <script src="./clinical-mentor-master.js?v=2027341"></script>
+  <script src="./clinical-mentor-master.js?v=2027342"></script>
 
   <!-- Smart Nong Nam 3D Watchdog & Built-in Crystal Co-Pilot -->
   <script>
@@ -673,8 +674,8 @@
 
       function findVisibleNativeFab() {
         try {
-          if (window.__RJ_AI_MASTER_SLIME_V341 || window.__RJ_AI_MASTER_SLIME_V340 || window.__RJ_AI_MASTER_SLIME_V330 || window.__RJ_AI_MASTER_SLIME_V272) return document.getElementById('rjmFab') || true;
-          var sels = ['#rjmFab', '.rjm-fab', '#rjmLauncher', '.rjm-launcher', '#rjMentorFab', '.rj-mentor-fab', '#clinicalMentorFab', '.clinical-mentor-fab'];
+          if (window.__RJ_AI_MASTER_SLIME_V342 || window.__RJ_AI_MASTER_SLIME_V341 || window.__RJ_AI_MASTER_SLIME_V340 || window.__RJ_AI_MASTER_SLIME_V330 || window.__RJ_AI_MASTER_SLIME_V272) return document.getElementById('rjmFab') || true;
+          var sels = ['#rjmFab', '.rjm-fab'];
           for (var i = 0; i < sels.length; i++) {
             var el = document.querySelector(sels[i]);
             if (el) {
@@ -824,7 +825,6 @@
         if (!window.RJCLOUD_MENTOR_MASTER || typeof window.RJCLOUD_MENTOR_MASTER.open !== 'function') {
           window.RJCLOUD_MENTOR_MASTER = { __isFallback: true, open: function () { openFallbackPanel(); }, ask: function (q) { openFallbackPanel(q); }, close: closeFallbackPanel };
         }
-        ensureVisibleLauncher();
         window.addEventListener('rjcloud:lang-change', function () {
           var orb = document.getElementById('rjAiMasterOrb');
           if (orb) {
@@ -832,7 +832,7 @@
             if (sub) sub.textContent = getLang() === 'en' ? 'Nong Nam AI' : 'น้องน้ำอัจฉริยะ';
           }
         });
-        setTimeout(ensureVisibleLauncher, 850);
+        // Wait for Nong Nam 3D to boot before ever showing fallback pill
         setTimeout(ensureVisibleLauncher, 2200);
       }
 
