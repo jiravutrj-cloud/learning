@@ -23,7 +23,7 @@
 (function (global) {
   'use strict';
 
-  const ENGINE_VERSION = '2027.344';
+  const ENGINE_VERSION = '2027.345';
   const COPYRIGHT_NOTICE_TH = '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์';
   const COPYRIGHT_NOTICE_EN = '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved.';
 
@@ -942,8 +942,7 @@
         };
         phys.customProgramCacheKey = function () { return 'nicha_ultra_sss_flush_v4'; };
       }
-
-      // Approach 5B: Kajiya-Kay Anisotropic Silk Hair Sheen & Studio Rim Separation
+      // Approach 5B: Kajiya-Kay Anisotropic Silk Hair Sheen (Calibrated for Deep Jet-Black Hair)
       function attachAnisotropicHairSheen(phys) {
         if (phys.userData.__hairSheenPatched) return;
         phys.userData.__hairSheenPatched = true;
@@ -956,18 +955,19 @@
               '{\n' +
               '  vec3 hN = normalize(geometryNormal);\n' +
               '  vec3 hV = normalize(geometryViewDir);\n' +
-              '  vec3 hL = normalize(uHairLightDir);\n' +
-              '  vec3 hT = normalize(cross(hN, vec3(1.0, 0.08, 0.0)) + vec3(0.0, 0.001, 0.0));\n' +
+              '  vec3 hL = normalize((viewMatrix * vec4(normalize(uHairLightDir), 0.0)).xyz);\n' +
+              '  float ndl = smoothstep(0.08, 0.85, dot(hN, hL));\n' +
+              '  vec3 hT = normalize(cross(hN, vec3(1.0, 0.05, 0.0)) + vec3(0.0, 0.001, 0.0));\n' +
               '  vec3 hHalf = normalize(hL + hV);\n' +
               '  float tdH = clamp(dot(hT, hHalf), -1.0, 1.0);\n' +
               '  float sinTH = sqrt(max(0.0001, 1.0 - tdH * tdH));\n' +
-              '  float primarySheen = pow(sinTH, 36.0) * 0.24;\n' +
-              '  float secondarySheen = pow(sinTH, 12.0) * 0.10;\n' +
-              '  float hairRim = pow(clamp(1.0 - max(0.0, dot(hN, hV)), 0.0001, 1.0), 3.0) * 0.22;\n' +
-              '  reflectedLight.directSpecular += vec3(0.92, 0.90, 0.95) * primarySheen + vec3(1.0, 0.86, 0.72) * (secondarySheen + hairRim);\n' +
+              '  float primarySheen = pow(sinTH, 96.0) * ndl * 0.065;\n' +
+              '  float hairRim = pow(clamp(1.0 - max(0.0, dot(hN, hV)), 0.0001, 1.0), 4.5) * (0.25 + 0.75 * ndl) * 0.055;\n' +
+              '  vec3 hairTint = max(material.diffuseColor * 1.4, vec3(0.06, 0.055, 0.065));\n' +
+              '  reflectedLight.directSpecular += mix(hairTint, vec3(0.75, 0.70, 0.68), 0.35) * primarySheen + vec3(0.42, 0.36, 0.30) * hairRim;\n' +
               '}');
         };
-        phys.customProgramCacheKey = function () { return 'nicha_aniso_hair_sheen_v1'; };
+        phys.customProgramCacheKey = function () { return 'nicha_aniso_hair_sheen_v2'; };
       }
 
       let activeRoot = null, activeMixer = null, activeClip = null;
@@ -1345,10 +1345,11 @@
                   if (phys.aoMap) phys.aoMapIntensity = 0.25;
                   if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.04; phys.depthWrite = false; }
                 } else if (all.includes('hair') || all.includes('pony') || all.includes('brow') || ml.includes('hed_brw')) {
-                  phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.40, phys.roughness);
+                  phys.side = THREE.DoubleSide; phys.metalness = 0; phys.roughness = Math.max(0.56, phys.roughness);
                   if (all.includes('hair') || all.includes('pony')) {
                     attachAnisotropicHairSheen(phys);
-                    phys.envMapIntensity = 1.05;
+                    phys.envMapIntensity = 0.25;
+                    phys.specularIntensity = 0.28;
                   }
                   if (phys.map || phys.transparent || phys.alphaTest > 0) { phys.transparent = true; phys.alphaTest = 0.02; phys.depthWrite = false; }
                 } else if (/(tshi|shirt|jean|shoe|tenni|sneak|coat|dress|skirt|cloth)/.test(all)) {
