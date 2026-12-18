@@ -18,44 +18,50 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.320-international-faculty-credit-audio';
+  var VERSION = '2027.345-edm-apple-keynote-world';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-  // Updated Welcome e-Learning Scripts (Multi-Institutional Faculty Attribution + Rajavithi Platform IP)
+  // Fresh Energetic Apple Keynote World Scripts for e-Learning Academy (TH 3 + EN 3)
   var FALLBACK_KEYNOTE_SCRIPTS = {
     th: [
       {
-        file: 'keynote-1-v2.wav',
+        file: 'keynote-edm-1-th.wav',
         bypassCache: true,
-        text: 'ยินดีต้อนรับบุคลากรทางการแพทย์ทุกท่าน สู่สถาบันเรียนรู้ออนไลน์ ออร์แกน คลาวด์ สองจุดศูนย์ โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ... พื้นที่เรียนรู้มาตรฐานปี 2027 ครบห้าขั้นตอน ตั้งแต่แบบทดสอบก่อนเรียน ยี่สิบบทเรียนคลินิกพร้อมวิดีโอและบทสรุปอย่างละเอียดสองภาษา ระบบเทียบโอนชั่วโมงอบรมออนไซต์ จนถึงแบบทดสอบหลังเรียน ใบประกาศนียบัตรดิจิทัลพร้อมคิวอาร์โค้ดสองภาษา และหนังสือรับรองการผ่านการอบรมค่ะ'
+        style: 'Energetic, inspiring, warm Thai female Apple Keynote host, crisp studio 24kHz clarity, uplifting modern rhythm',
+        text: 'สวัสดีค่ะ... ยินดีต้อนรับสู่มิติใหม่ของการเรียนรู้ทางการแพทย์... ออร์แกน คลาวด์ สองจุดศูนย์ อีเลิร์นนิง อะคาเดมี... โดยศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถีค่ะ... พื้นที่เรียนรู้มาตรฐานปี 2027 ที่ออกแบบให้ครบทั้งห้าขั้นตอน ตั้งแต่พรีเทสต์ ยี่สิบบทเรียนคลินิกพร้อมสรุปละเอียดสองภาษา โพสต์เทสต์ จนถึงใบประกาศนียบัตรคิวอาร์และหนังสือรับรองเอสี่ค่ะ'
       },
       {
-        file: 'keynote-2.wav',
+        file: 'keynote-edm-2-th.wav',
         bypassCache: true,
-        text: 'ในรุ่นอัปเดตล่าสุด ท่านจะได้พบกับสองนวัตกรรมปัญญาประดิษฐ์ที่เชื่อมโยงกันอย่างสมบูรณ์ค่ะ... หนึ่งคือ ผู้ช่วยเอไอ น้องน้ำ ที่ลอยอยู่มุมล่างซ้ายและลากย้ายไปวางตรงไหนของหน้าจอก็ได้ รวมคู่มือนำทางผู้เรียนครบสิบขั้นตอน พร้อมตอบคำถามคลินิก คู่มือหน้างานอีอาร์และไอซียู นาฬิกานับถอยหลังซีไอที และโหมดส่งเวรเอสบาร์ค่ะ... และสองคือ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ กรณีศึกษาคุณฌิชาสิบสเต็ป พร้อมสายโทรเข้าเปิดลำโพงจากคุณแม่มาลี เพื่อฝึกทักษะสไปค์และดีคัปปลิ้งเสมือนจริงที่สุดค่ะ'
+        style: 'Dynamic, confident, enthusiastic Thai female keynote presenter showcasing next-generation 3D AI innovation',
+        text: 'พร้อมสัมผัสสองนวัตกรรมเอไอที่ทำให้การเรียนสนุกและสมจริงกว่าที่เคยค่ะ... หนึ่งคือ น้องน้ำ สามมิติ ผู้ช่วยเอไอมีชีวิตที่คอยนำทางครบสิบขั้น ตอบคำถามคลินิก ติวควิซ และช่วยคำนวณค่าหน้างานไอซียู... และสองคือ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ ระดับภาพยนตร์ พบคุณฌิชาสิบสเต็ป พร้อมสายโทรเข้าเปิดลำโพงจากคุณแม่มาลี ให้คุณฝึกทักษะสไปค์และดีคัปปลิ้งได้เหมือนอยู่หน้างานจริงค่ะ'
       },
       {
-        file: 'keynote-3-v2.wav',
+        file: 'keynote-edm-3-th.wav',
         bypassCache: true,
-        text: 'ขอขอบพระคุณคณาจารย์ แพทย์ พยาบาล และผู้ทรงคุณวุฒิจากหลากหลายสถาบันและเครือข่ายทั่วประเทศ ที่ร่วมถ่ายทอดองค์ความรู้ในทั้งยี่สิบบทเรียนคลินิก โดยลิขสิทธิ์เนื้อหาการบรรยายแต่ละบทเรียนยังคงเป็นของวิทยากรและหน่วยงานต้นสังกัดค่ะ... ส่วนแพลตฟอร์ม ออร์แกน คลาวด์ สองจุดศูนย์ ห้องฝึกสื่อสารสามมิติ เอไอ สกิล แล็บ ตัวละครคุณฌิชา และผู้ช่วยเอไอ น้องน้ำ เป็นทรัพย์สินทางปัญญาของศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี จัดทำเพื่อการศึกษา พัฒนาสมรรถนะบุคลากร และงานวิจัยโดยไม่แสวงหากำไร... เพราะหนึ่งชีวิตของผู้ให้ สามารถต่อลมหายใจให้ผู้รับได้ถึงแปดชีวิต ขอเชิญเริ่มต้นการเรียนรู้ได้เลยค่ะ ขอบคุณค่ะ'
+        style: 'Heartfelt, luminous, uplifting Thai female Apple Keynote finale narrator delivering an inspiring One More Thing close',
+        text: 'ขอขอบพระคุณคณาจารย์และผู้ทรงคุณวุฒิจากทุกสถาบันเครือข่ายทั่วประเทศ ที่ร่วมถ่ายทอดองค์ความรู้ในทั้งยี่สิบบทเรียน โดยลิขสิทธิ์เนื้อหาการบรรยายแต่ละบทเป็นของวิทยากรและต้นสังกัดค่ะ... ส่วนแพลตฟอร์ม ห้องฝึกสามมิติ และผู้ช่วยเอไอน้องน้ำ เป็นทรัพย์สินทางปัญญาของโรงพยาบาลราชวิถีเพื่อการศึกษาและสาธารณประโยชน์... และสิ่งสำคัญที่สุด... เพราะหนึ่งผู้ให้ สามารถต่อลมหายใจใหม่ได้ถึงแปดชีวิต... พร้อมแล้ว เริ่มต้นการเดินทางไปด้วยกันเลยค่ะ ขอบคุณค่ะ'
       }
     ],
     en: [
       {
-        file: 'keynote-4-en.wav',
+        file: 'keynote-edm-1-en.wav',
         bypassCache: true,
-        text: 'Welcome, healthcare professionals, to the Organ Cloud 2.0 e-Learning Academy by the Center of Excellence in Organ Transplantation, Rajavithi Hospital. Our 2027 clinical pathway guides you seamlessly through five steps—from baseline Pre-test, twenty video modules with detailed bilingual study guides, and Onsite credit transfer, to your final Post-test, QR-verified digital certificate, and official confirmation letter.'
+        style: 'Energetic, inspiring, modern English female Apple Keynote host, crisp studio 24kHz clarity, uplifting pacing',
+        text: 'Hello... and welcome to the next generation of clinical education... Organ Cloud 2.0 e-Learning Academy, by the Center of Excellence in Organ Transplantation, Rajavithi Hospital... Our 2027 pathway unites five seamless steps—from baseline Pre-test and twenty bilingual modules to your Post-test, QR-verified digital certificate, and official confirmation letter.'
       },
       {
-        file: 'keynote-5-en.wav',
+        file: 'keynote-edm-2-en.wav',
         bypassCache: true,
-        text: 'This latest update brings two integrated AI breakthroughs. First, meet Nong Nam, your draggable floating AI Assistant—featuring a complete ten-step learner navigation guide, clinical Q&A, ER and ICU calculators, live CIT countdowns, and Zero-PII SBAR handovers. Second, step into the 3D AI Skill Lab—featuring the ten-step Khun Nicha SPIKES and Decoupling case along with a live speakerphone call from Mother Malee for realistic family mediation.'
+        style: 'Dynamic, confident English female keynote presenter revealing 3D AI breakthroughs',
+        text: 'Experience two living AI breakthroughs designed to elevate every shift... First, Nong Nam 3D, your interactive clinical co-pilot for ten-step guidance, flash quizzes, ICU calculators, and live CIT timers... And second, our cinematic 3D AI Skill Lab—featuring the ten-step Khun Nicha case and a live speakerphone call from Mother Malee to master SPIKES and Decoupling.'
       },
       {
-        file: 'keynote-6-en-v2.wav',
+        file: 'keynote-edm-3-en.wav',
         bypassCache: true,
-        text: 'We extend our deepest gratitude to the distinguished faculty, physicians, nurses, and specialists from partner institutions nationwide who contributed the twenty clinical modules; copyright of each lecture remains with its respective speakers and affiliated institutions. The Organ Cloud 2.0 platform, 3D AI Skill Lab, Khun Nicha character, and Nong Nam AI Assistant are the intellectual property of the Center of Excellence in Organ Transplantation, Rajavithi Hospital, dedicated strictly to non-commercial medical education and clinical research. Because one donor can save up to eight lives, welcome aboard. Thank you.'
+        style: 'Luminous, heartfelt, uplifting English female keynote finale narrator delivering a warm One More Thing close',
+        text: 'With deep gratitude to our distinguished partner faculty nationwide whose lecture copyrights remain with their respective speakers and institutions... while the Organ Cloud 2.0 platform, 3D AI Skill Lab, and Nong Nam AI are proud intellectual property of Rajavithi Hospital for non-commercial medical education... And one more thing... Because one donor can save up to eight lives... let’s begin your journey. Thank you.'
       }
     ]
   };
@@ -494,7 +500,7 @@
   function createAudioEngine(opts) {
     var o = opts || {};
     var workerUrl = o.workerUrl || DEFAULT_WORKER_URL;
-    var audioVer = global.__RJ_KEYNOTE_AUDIO_VER || '2027320';
+    var audioVer = global.__RJ_KEYNOTE_AUDIO_VER || '2027345';
     var audioEl = null;
     try { audioEl = new Audio(); audioEl.playsInline = true; } catch (_) {}
 
@@ -504,19 +510,174 @@
     var lessonVoiceChunkInfo = '';
     var preloadedUrls = {};
 
+    // ========================================================================
+    // EDM APPLE KEYNOTE WORLD SYNTH (TONE.JS 124 BPM + AUTO-DUCKING)
+    // ========================================================================
+    var edmRig = null;
+    var edmMasterGain = null;
+    var edmSeqId = null;
+    var edmStep = 0;
+    var edmBar = 0;
+    var edmActive = false;
+    var edmOutroTimer = null;
+
+    var EDM_CHORDS = [
+      { pad: ['C3', 'G3', 'B3', 'D4', 'E4'], bass: 'C2', bassHi: 'C3' },
+      { pad: ['B2', 'G3', 'A3', 'D4', 'G4'], bass: 'B1', bassHi: 'B2' },
+      { pad: ['A2', 'E3', 'G3', 'B3', 'C4'], bass: 'A1', bassHi: 'A2' },
+      { pad: ['F2', 'C3', 'E3', 'G3', 'A3'], bass: 'F1', bassHi: 'F2' }
+    ];
+    var EDM_ARP_NOTES = ['C5', 'D5', 'E5', 'G5', 'A5', 'B5', 'C6', 'D6', 'E6', 'G6'];
+    var EDM_ARP_PAT_A = [0, 2, 3, null, 5, 3, 2, null, 6, 5, 3, null, 7, 6, 5, 3];
+    var EDM_ARP_PAT_B = [3, 5, 6, null, 8, 6, 5, 3, 7, null, 6, 5, 3, 2, 5, null];
+
+    function ensureEdmKeynoteSynth() {
+      if (edmRig) return true;
+      if (typeof Tone === 'undefined') return false;
+      try {
+        edmMasterGain = new Tone.Gain(0.001).toDestination();
+        var limiter = new Tone.Limiter(-1.2).connect(edmMasterGain);
+        var reverb = new Tone.JCReverb({ roomSize: 0.56, wet: 0.28 }).connect(limiter);
+        var delay = new Tone.PingPongDelay({ delayTime: '8n.', feedback: 0.28, wet: 0.24 }).connect(reverb);
+
+        // Bright Apple Glass Pluck Arpeggio
+        var pluck = new Tone.PolySynth(Tone.FMSynth, {
+          maxPolyphony: 8, harmonicity: 2.0, modulationIndex: 2.2,
+          oscillator: { type: 'sine' }, modulation: { type: 'triangle' },
+          envelope: { attack: 0.004, decay: 0.22, sustain: 0.02, release: 0.28 }
+        }).connect(delay);
+
+        // Uplifting Progressive EDM Supersaw Pad
+        var padFilter = new Tone.Filter({ frequency: 1900, type: 'lowpass', Q: 1.1 }).connect(reverb);
+        var pad = new Tone.PolySynth(Tone.Synth, {
+          maxPolyphony: 6, oscillator: { type: 'fatsawtooth', count: 3, spread: 24 },
+          envelope: { attack: 0.14, decay: 0.36, sustain: 0.52, release: 0.85 }
+        }).connect(padFilter);
+
+        // Punchy Rolling EDM Synth Bass
+        var bass = new Tone.MonoSynth({
+          oscillator: { type: 'sawtooth' },
+          filter: { type: 'lowpass', Q: 2.0 },
+          filterEnvelope: { attack: 0.005, decay: 0.14, sustain: 0.20, baseFrequency: 110, octaves: 2.6 },
+          envelope: { attack: 0.006, decay: 0.18, sustain: 0.42, release: 0.14 }
+        }).connect(limiter);
+
+        // 4-on-the-Floor Punchy EDM Kick
+        var kick = new Tone.MembraneSynth({
+          pitchDecay: 0.042, octaves: 5.4, oscillator: { type: 'sine' },
+          envelope: { attack: 0.002, decay: 0.24, sustain: 0.01, release: 0.12 }
+        }).connect(limiter);
+
+        // Crisp EDM Clap on Beats 2 & 4
+        var clapFilter = new Tone.Filter({ frequency: 1650, type: 'bandpass', Q: 1.2 }).connect(reverb);
+        var clap = new Tone.NoiseSynth({
+          noise: { type: 'pink' },
+          envelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.06 }
+        }).connect(clapFilter);
+
+        // Driving 16th Off-Beat Hi-Hat
+        var hatFilter = new Tone.Filter({ frequency: 8200, type: 'highpass' }).connect(limiter);
+        var hat = new Tone.NoiseSynth({
+          noise: { type: 'white' },
+          envelope: { attack: 0.001, decay: 0.042, sustain: 0, release: 0.02 }
+        }).connect(hatFilter);
+
+        edmRig = { pluck: pluck, pad: pad, bass: bass, kick: kick, clap: clap, hat: hat };
+        return true;
+      } catch (_) {
+        edmRig = null;
+        return false;
+      }
+    }
+
+    function duckEdmKeynote(vol, rampSec) {
+      if (!edmMasterGain || !edmActive) return;
+      try {
+        edmMasterGain.gain.rampTo(Math.max(0.001, Number(vol) || 0.12), rampSec || 0.35);
+      } catch (_) {}
+    }
+
+    async function startEdmKeynoteBgm(initialVol) {
+      if (typeof Tone === 'undefined') return;
+      clearTimeout(edmOutroTimer);
+      try {
+        await Tone.start();
+        if (!ensureEdmKeynoteSynth()) return;
+
+        Tone.Transport.bpm.value = 124;
+        if (edmSeqId === null) {
+          edmStep = 0;
+          edmBar = 0;
+          edmSeqId = Tone.Transport.scheduleRepeat(function (time) {
+            var s = edmStep;
+            var b = edmBar;
+            var ch = EDM_CHORDS[b % EDM_CHORDS.length];
+            var isAltBar = (b % 2 === 1);
+
+            // Euphoric Supersaw Chord Swell (pumping feel on beat 1 and beat 3)
+            if (s === 0 || s === 8) {
+              edmRig.pad.triggerAttackRelease(ch.pad, '2n', time, s === 0 ? 0.22 : 0.17);
+            }
+            // Rolling Progressive EDM Bassline (octave bounce on off-beats)
+            if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) {
+              var bNote = (s === 3 || s === 11) ? ch.bassHi : ch.bass;
+              edmRig.bass.triggerAttackRelease(bNote, '16n', time, s % 4 === 0 ? 0.62 : 0.46);
+            }
+            // Bright Apple Glass Pluck Arpeggio
+            var arpPat = isAltBar ? EDM_ARP_PAT_B : EDM_ARP_PAT_A;
+            var deg = arpPat[s];
+            if (deg !== null && EDM_ARP_NOTES[deg]) {
+              edmRig.pluck.triggerAttackRelease(EDM_ARP_NOTES[deg], '16n', time, s % 4 === 0 ? 0.60 : 0.44);
+            }
+            // 4-on-the-Floor Kick
+            if (s % 4 === 0) {
+              edmRig.kick.triggerAttackRelease('C1', '8n', time, 0.72);
+            }
+            // Crisp Club Clap on beats 2 & 4
+            if (s === 4 || s === 12) {
+              edmRig.clap.triggerAttackRelease('16n', time, 0.48);
+            }
+            // Energetic Off-Beat Hi-Hat
+            if (s % 2 === 1 || s === 14) {
+              edmRig.hat.triggerAttackRelease('32n', time, (s === 2 || s === 6 || s === 10 || s === 14) ? 0.28 : 0.14);
+            }
+
+            edmStep = (s + 1) % 16;
+            if (edmStep === 0) edmBar += 1;
+          }, '16n');
+        }
+        if (Tone.Transport.state !== 'started') Tone.Transport.start('+0.04');
+        edmActive = true;
+        duckEdmKeynote(initialVol !== undefined ? initialVol : 0.28, 0.45);
+      } catch (_) {}
+    }
+
+    function stopEdmKeynoteBgm() {
+      clearTimeout(edmOutroTimer);
+      edmActive = false;
+      try {
+        if (edmMasterGain) edmMasterGain.gain.rampTo(0.0001, 0.22);
+        if (typeof Tone !== 'undefined') {
+          if (edmSeqId !== null) { Tone.Transport.clear(edmSeqId); edmSeqId = null; }
+          Tone.Transport.stop();
+          Tone.Transport.position = 0;
+        }
+      } catch (_) {}
+    }
+
     function getLang() {
       return typeof o.getLang === 'function' ? o.getLang() : (document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'th');
     }
 
     function syncHeaderVoiceUi() {
-      var active = Boolean(keynotePlaying || lessonVoicePlaying);
+      var active = Boolean(keynotePlaying || lessonVoicePlaying || edmActive);
       document.body.classList.toggle('is-ai-speaking', active);
       var isEn = getLang() === 'en';
       var hBtn = document.getElementById('btnHeaderKeynoteVoice');
       if (hBtn) {
-        hBtn.classList.toggle('is-playing', keynotePlaying);
+        hBtn.classList.toggle('is-playing', Boolean(keynotePlaying || edmActive));
         var lbl = hBtn.querySelector('[data-hv-lbl]');
-        if (lbl) lbl.textContent = keynotePlaying ? (isEn ? 'Stop AI Voice' : 'หยุดเสียง AI') : (isEn ? 'Welcome AI' : 'เสียงแนะนำ AI');
+        if (lbl) lbl.textContent = (keynotePlaying || edmActive) ? (isEn ? 'Stop Keynote' : 'หยุดเสียง Keynote') : (isEn ? 'Keynote EDM' : 'เสียง Keynote EDM');
       }
       var lBtn = document.getElementById('btnLessonVoice');
       if (lBtn) {
@@ -541,12 +702,14 @@
       if ('speechSynthesis' in global) {
         try { global.speechSynthesis.cancel(); } catch (_) {}
       }
+      stopEdmKeynoteBgm();
       syncHeaderVoiceUi();
     }
 
     async function fetchVoiceClipUrl(clip) {
       var file = clip && clip.file ? String(clip.file) : '';
       var text = clip && clip.text ? String(clip.text).trim() : '';
+      var style = clip && clip.style ? String(clip.style).trim() : '';
       var key = file || ('tts_' + text.slice(0, 48));
       if (preloadedUrls[key]) return preloadedUrls[key];
 
@@ -573,6 +736,7 @@
           body: JSON.stringify({
             action: 'callGeminiTTS',
             text: text,
+            style: style,
             voiceName: 'Sulafat',
             bypassCache: Boolean(clip && clip.bypassCache)
           })
@@ -592,6 +756,7 @@
     async function playClipOrSpeech(clip, lang, myTok) {
       var url = await fetchVoiceClipUrl(clip);
       if (voiceToken !== myTok) return;
+      if (edmActive) duckEdmKeynote(0.11, 0.30);
       if (url && audioEl) {
         await new Promise(function (resolve) {
           audioEl.onended = resolve;
@@ -612,21 +777,37 @@
     }
 
     async function triggerKeynoteVoiceSync(lang, forcePlay) {
-      if (keynotePlaying && !forcePlay) { stopAllVoices(); return; }
+      if ((keynotePlaying || edmActive) && !forcePlay) { stopAllVoices(); return; }
       stopAllVoices();
       if (audioEl) { try { audioEl.src = SILENT_UNLOCK_WAV; audioEl.play().catch(function () {}); } catch (_) {} }
       var myTok = ++voiceToken;
       keynotePlaying = true;
+      startEdmKeynoteBgm(0.16);
       syncHeaderVoiceUi();
 
       var useLang = lang === 'en' ? 'en' : 'th';
       var scripts = useLang === 'en' ? FALLBACK_KEYNOTE_SCRIPTS.en : FALLBACK_KEYNOTE_SCRIPTS.th;
       for (var i = 0; i < scripts.length; i++) {
         if (voiceToken !== myTok) return;
+        if (i + 1 < scripts.length) fetchVoiceClipUrl(scripts[i + 1]).catch(function () {});
         await playClipOrSpeech(scripts[i], useLang, myTok);
+        if (voiceToken !== myTok) return;
+        if (i < scripts.length - 1) {
+          duckEdmKeynote(0.26, 0.28);
+          await new Promise(function (r) { setTimeout(r, 420); });
+        }
       }
       if (voiceToken === myTok) {
         keynotePlaying = false;
+        if (edmActive) {
+          duckEdmKeynote(0.32, 0.45);
+          edmOutroTimer = setTimeout(function () {
+            if (voiceToken === myTok && !keynotePlaying) {
+              stopEdmKeynoteBgm();
+              syncHeaderVoiceUi();
+            }
+          }, 3200);
+        }
         syncHeaderVoiceUi();
       }
     }
