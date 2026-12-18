@@ -261,6 +261,51 @@
     const linearAoTex = makeLinearAoTexture();
     const iesWashTex = makeIesWallWashTexture();
     const foliageGoboTex = makeFoliageGoboTexture();
+
+    function addContactShadow(parent, x, z, w, d, opacity, yPos) {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, d),
+        new THREE.MeshBasicMaterial({ map: contactAoTex, transparent: true, opacity: opacity || 0.55, depthWrite: false })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, yPos !== undefined ? yPos : 0.004, z);
+      parent.add(m);
+      return m;
+    }
+
+    // =========================================================================
+    // 2. PROCEDURAL PBR TEXTURES (OAK, VENETIAN PLASTER, TRAVERTINE, LEATHER, BOUCLÉ)
+    // =========================================================================
+    function makeOakFloorTextures() {
+      const w = 1024, h = 1024;
+      const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h; const ctx = cCol.getContext('2d');
+      const cR = document.createElement('canvas'); cR.width = w; cR.height = h; const rCtx = cR.getContext('2d');
+      const cB = document.createElement('canvas'); cB.width = w; cB.height = h; const bCtx = cB.getContext('2d');
+      ctx.fillStyle = '#8b6a4b'; ctx.fillRect(0, 0, w, h);
+      rCtx.fillStyle = '#787878'; rCtx.fillRect(0, 0, w, h);
+      bCtx.fillStyle = '#808080'; bCtx.fillRect(0, 0, w, h);
+      const planks = 8, ph = h / planks;
+      for (let i = 0; i < planks; i++) {
+        const y = i * ph, tone = (i % 3) * 7 - 7;
+        ctx.fillStyle = 'rgb(' + (138 + tone) + ',' + (104 + tone) + ',' + (74 + tone) + ')';
+        ctx.fillRect(0, y, w, ph - 2);
+        for (let s = 0; s < 55; s++) {
+          const gy = y + Math.random() * (ph - 4);
+          ctx.fillStyle = s % 2 === 0 ? 'rgba(66,44,24,0.14)' : 'rgba(196,158,118,0.11)';
+          ctx.fillRect(0, gy, w, 1 + Math.random() * 2.5);
+          bCtx.fillStyle = s % 2 === 0 ? 'rgba(104,104,104,0.22)' : 'rgba(154,154,154,0.22)';
+          bCtx.fillRect(0, gy, w, 1.5);
+        }
+        ctx.fillStyle = 'rgba(38,24,14,0.52)'; ctx.fillRect(0, y + ph - 2, w, 2);
+        bCtx.fillStyle = '#242424'; bCtx.fillRect(0, y + ph - 2, w, 2);
+        rCtx.fillStyle = '#d4d4d4'; rCtx.fillRect(0, y + ph - 2, w, 2);
+        const jx = ((i * 331 + 170) % (w - 120)) + 60;
+        ctx.fillStyle = 'rgba(38,24,14,0.44)'; ctx.fillRect(jx, y, 2, ph);
+        bCtx.fillStyle = '#2c2c2c'; bCtx.fillRect(jx, y, 2, ph);
+      }
+      const map = new THREE.CanvasTexture(cCol); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(4, 4); map.anisotropy = maxAniso;
+      const roughnessMap = new THREE.CanvasTexture(cR); roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping; roughnessMap.repeat.set(4, 4); roughnessMap.anisotropy = maxAniso;
+      const bumpMap = new THREE.CanvasTexture(cB); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(4, 4); bumpMap.anisotropy = maxAniso;
       return { map: map, roughnessMap: roughnessMap, bumpMap: bumpMap };
     }
 
