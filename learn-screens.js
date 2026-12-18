@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2027.318-posttest-review-unlimited-retake-32pass';
+  var VERSION = '2027.320-international-ip-faculty-attribution';
 
   function getAuth() { return global.RJCLOUD_LEARN_AUTH_CLOUD || null; }
   function getMedia() { return global.RJCLOUD_LEARN_COSMOS_AUDIO || null; }
@@ -296,21 +296,33 @@
       '<div class="learn-ip-card space-y-4">' +
         '<div class="flex items-start justify-between gap-3">' +
           '<div>' +
-            '<div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--teal);">INTELLECTUAL PROPERTY &amp; COPYRIGHT NOTICE</div>' +
-            '<h2 class="serif-emerald-gold text-3xl leading-tight m-0 mt-0.5">' + (isEn ? 'Copyright &amp; Usage Terms' : 'ลิขสิทธิ์และข้อกำหนดการใช้งาน') + '</h2>' +
+            '<div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--teal);">INTELLECTUAL PROPERTY, ACADEMIC ATTRIBUTION &amp; TERMS OF USE</div>' +
+            '<h2 class="serif-emerald-gold text-3xl leading-tight m-0 mt-0.5">' + (isEn ? 'Copyright, Faculty Credits &amp; Terms' : 'ลิขสิทธิ์ กิตติกรรมประกาศ และข้อกำหนดการใช้งาน') + '</h2>' +
           '</div>' +
           '<button id="btnCloseLearnIp" type="button" class="neu-pill !min-h-[34px] !w-9 !p-0 text-sm" aria-label="Close">✕</button>' +
         '</div>' +
         '<div class="editorial-block space-y-2 text-xs sm:text-sm leading-relaxed" style="border-left-color:var(--teal);color:var(--sub);">' +
           '<p class="m-0 font-semibold" style="color:var(--text);">' +
             (isEn
-              ? '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital • All Rights Reserved'
-              : '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ • สงวนลิขสิทธิ์') +
+              ? '1. Platform, AI &amp; 3D Simulation Intellectual Property'
+              : '1. ทรัพย์สินทางปัญญาด้านแพลตฟอร์มและเทคโนโลยี AI / 3 มิติ') +
           '</p>' +
           '<p class="m-0">' +
             (isEn
-              ? 'This e-Learning Academy (20 clinical modules, bilingual study guides, 40-question exam bank, QR certificate & A4 confirmation letter), AI Master Ultra 7.0, and 3D AI Skill Lab are the exclusive intellectual property of the Center of Excellence in Organ Transplantation, Rajavithi Hospital.'
-              : 'หลักสูตรเรียนรู้ออนไลน์ (20 บทเรียนคลินิก บทสรุปละเอียดสองภาษา คลังข้อสอบ 40 ข้อ ใบประกาศนียบัตร QR และหนังสือรับรอง A4), ระบบ AI Master Ultra 7.0 และห้องฝึก 3 มิติ AI Skill Lab เป็นทรัพย์สินทางปัญญาของศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์') +
+              ? '© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital, Department of Medical Services, Thailand. The organ cloud 2.0 platform, 3D AI Skill Lab (Khun Nicha), Nong Nam AI Assistant (AI Master Ultra 7.0), and bilingual QR certification system are the proprietary intellectual property of Rajavithi Hospital COE.'
+              : '© 2026–2027 ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์ — แพลตฟอร์มการเรียนรู้ออนไลน์ organ cloud 2.0, ห้องฝึกสื่อสารคลินิก 3 มิติ AI Skill Lab (คุณฌิชา), ระบบผู้ช่วย AI น้องน้ำ (AI Master Ultra 7.0) และระบบออกใบประกาศนียบัตรดิจิทัล QR เป็นทรัพย์สินทางปัญญาของศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์') +
+          '</p>' +
+        '</div>' +
+        '<div class="editorial-block space-y-2 text-xs sm:text-sm leading-relaxed" style="border-left-color:var(--gold);color:var(--sub);">' +
+          '<p class="m-0 font-semibold" style="color:var(--text);">' +
+            (isEn
+              ? '2. Academic Attribution &amp; Multi-Institutional Faculty Credit (20 Modules)'
+              : '2. กิตติกรรมประกาศและลิขสิทธิ์เนื้อหาวิชาการ (20 บทเรียนคลินิก)') +
+          '</p>' +
+          '<p class="m-0">' +
+            (isEn
+              ? 'The 20 clinical modules, lecture videos, and educational materials represent a collaborative national effort contributed by distinguished faculty, specialists, and healthcare educators across multiple partner institutions (including the Ministry of Public Health Service Plan network, Thai Red Cross Organ Donation Center, and partner hospitals nationwide). Copyright of each lecture remains with its respective speakers and affiliated institutions, published with deep gratitude strictly for non-commercial medical education and professional capacity building.'
+              : 'เนื้อหาวิชาการและวิดีโอบรรยายทั้ง 20 บทเรียน เกิดจากความร่วมมือและองค์ความรู้ของคณาจารย์ แพทย์ พยาบาล และผู้ทรงคุณวุฒิจากหลากหลายสถาบันทั่วประเทศ (อาทิ เครือข่าย Service Plan สาขารับบริจาคและปลูกถ่ายอวัยวะ กระทรวงสาธารณสุข, ศูนย์รับบริจาคอวัยวะ สภากาชาดไทย และโรงพยาบาลเครือข่าย) โดยลิขสิทธิ์ของเนื้อหาการบรรยายแต่ละบทเรียนยังคงเป็นของวิทยากรและหน่วยงานต้นสังกัด นำมาเผยแพร่ด้วยความขอบพระคุณเพื่อการศึกษา พัฒนาสมรรถนะบุคลากรทางการแพทย์ และสาธารณประโยชน์โดยไม่แสวงหากำไร (Non-Commercial Educational Use Only)') +
           '</p>' +
         '</div>' +
         '<div class="pt-1 text-right">' +
@@ -350,7 +362,7 @@
         '</div>' +
         '<div>' +
           '<button id="btnLearnIpNotice" type="button" class="bg-transparent border-0 text-[11px] font-medium underline cursor-pointer" style="color:var(--teal);">' +
-            (isEn ? '© Intellectual Property &amp; Terms of Use' : '© รายละเอียดลิขสิทธิ์และข้อกำหนดการใช้งาน') +
+            (isEn ? '© Copyright, Faculty Credits &amp; Terms of Use' : '© ลิขสิทธิ์ กิตติกรรมประกาศวิทยากร และข้อกำหนดการใช้งาน') +
           '</button>' +
         '</div>' +
         (showAdminLink
