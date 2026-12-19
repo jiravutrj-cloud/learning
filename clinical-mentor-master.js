@@ -25,7 +25,14 @@
 (function (global) {
   'use strict';
 
-  if (global.__RJ_AI_MASTER_SLIME_V353) return;
+  // ไม่แสดงน้องน้ำเฉพาะในห้องฝึก 3 มิติกับคุณฌิชา (aiskilllab.html)
+  try {
+    var curPath = String((global.location && global.location.pathname) || '');
+    if (/aiskilllab/i.test(curPath)) return;
+  } catch (_) {}
+
+  if (global.__RJ_AI_MASTER_SLIME_V354) return;
+  global.__RJ_AI_MASTER_SLIME_V354 = true;
   global.__RJ_AI_MASTER_SLIME_V353 = true;
   global.__RJ_AI_MASTER_SLIME_V347 = true;
   global.__RJ_AI_MASTER_SLIME_V342 = true;
@@ -35,7 +42,7 @@
   global.__RJ_AI_MASTER_SLIME_V273 = true;
   global.__RJ_AI_MASTER_SLIME_V272 = true;
 
-  var VERSION = '2027.353-nong-nam-3d-brain9-rag-websearch';
+  var VERSION = '2027.354-nong-nam-3d-brain9-restored';
   var DEFAULT_WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
   var DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwuN8MeZhhhomEhpkfXtpoTP341cugDqw1DbQPK_6NSHun2pGZCE0Kfc3eH4YYJ6aWQIg/exec';
   var POS_STORAGE_KEY = 'rjcloud_slime_pos_v1';
@@ -523,10 +530,372 @@
       ? 'Nong Nam could not reach the AI gateway right now. Quick reference: MAP ≥ 65 mmHg, Cold Chain 2–4°C (triple sterile bags), Brain Death requires 2 independent exams ≥ 6 hrs apart, and always practice SPIKES & Decoupling.'
       : 'ขณะนี้น้องน้ำเชื่อมต่อเซิร์ฟเวอร์ AI ชั่วคราวไม่ได้ค่ะ แต่ขอฝากหลักสำคัญไว้นะคะ: คุมความดัน MAP ≥ 65 mmHg, บรรจุอวัยวะ 2–4°C ในถุงปลอดเชื้อ 3 ชั้น, วินิจฉัยสมองตาย 2 ครั้งห่างกัน ≥ 6 ชม. และสื่อสารด้วยหลัก SPIKES & Decoupling เสมอค่ะ';
   }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function detectLang() {
+    try {
+      var l = document.documentElement.getAttribute('lang') || localStorage.getItem('rjcloud_lang_v2') || 'th';
+      return String(l).toLowerCase() === 'en' ? 'en' : 'th';
+    } catch (_) {
+      return 'th';
+    }
+  }
+
+  function isDarkTheme() {
+    try { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+    catch (_) { return false; }
+  }
+
+  function getLiveAppContext() {
+    var screen = 'welcome';
+    var selectedLessonId = 1;
+    try {
+      if (global.RJCLOUD_LEARN_APP && typeof global.RJCLOUD_LEARN_APP.getState === 'function') {
+        var st = global.RJCLOUD_LEARN_APP.getState();
+        if (st && st.screen) screen = String(st.screen);
+        if (st && st.selectedLessonId) selectedLessonId = Number(st.selectedLessonId) || 1;
+      }
+    } catch (_) {}
+    var inSkillLab = /aiskilllab/i.test(String((global.location && global.location.pathname) || ''));
+    return { screen: screen, selectedLessonId: selectedLessonId, inSkillLab: inSkillLab };
+  }
+
+  function getRoamPolicy() {
+    if (!state.roamEnabled || state.open || state.dragging || state.speaking || state.listening || state.busy) return 'paused';
     var liveCtx = getLiveAppContext();
     if (liveCtx.screen === 'pretest' || liveCtx.screen === 'posttest') return 'paused';
     if (liveCtx.inSkillLab) return 'edge';
     return 'free';
+  }
+
+  function copyTextSafe(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = String(text || '');
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;left:-9999px;';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function showMiniToast(msg) {
+    var el = document.getElementById('rjmMiniToast');
+    if (!el) return;
+    el.textContent = String(msg || '');
+    el.classList.add('is-show');
+    clearTimeout(miniToastTimer);
+    miniToastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 2600);
+  }
+
+  function playWaterBloop(pitchMul) {
+    try {
+      var AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(function () {});
+      var t0 = sfxCtx.currentTime + 0.005;
+      var osc = sfxCtx.createOscillator();
+      var g = sfxCtx.createGain();
+      var baseF = 340 * (pitchMul || 1.0);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseF, t0);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 1.95, t0 + 0.085);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.045, t0 + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
+      osc.connect(g); g.connect(sfxCtx.destination);
+      osc.start(t0); osc.stop(t0 + 0.14);
+    } catch (_) {}
+  }
+
+  function ensureVoiceFft() {
+    if (fftAnalyser || !voiceEl) return;
+    try {
+      var AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return;
+      fftCtx = new AC();
+      fftAnalyser = fftCtx.createAnalyser();
+      fftAnalyser.fftSize = 128;
+      fftSource = fftCtx.createMediaElementSource(voiceEl);
+      fftSource.connect(fftAnalyser);
+      fftAnalyser.connect(fftCtx.destination);
+      fftData = new Uint8Array(fftAnalyser.frequencyBinCount);
+    } catch (_) {}
+  }
+
+  function impulseWaterSurface(power, centerIdx, withSplash) {
+    var p = Number(power) || 6.0;
+    var c = typeof centerIdx === 'number' ? centerIdx : Math.floor(Math.random() * NODE_COUNT);
+    for (var i = 0; i < NODE_COUNT; i++) {
+      var dist = Math.min(Math.abs(i - c), NODE_COUNT - Math.abs(i - c));
+      if (dist <= 4) {
+        nodes[i].rVel += Math.cos((dist / 4) * Math.PI * 0.5) * p * (Math.random() * 0.35 + 0.8);
+      }
+    }
+    state.squishVel += p * 0.55;
+    if (withSplash) spawnScreenSplash(state.posX + HOST_SIZE * 0.5, state.posY + HOST_SIZE * 0.5, 4);
+  }
+
+  function emitFloorRipple(power) {
+    if (floorRipples.length < 6) floorRipples.push({ life: 0, power: power || 0.7 });
+  }
+
+  function spawnWorldRipple(x, y, maxR) {
+    if (worldRipples.length < 10) worldRipples.push({ x: x, y: y, life: 0, maxR: maxR || 34 });
+  }
+
+  function spawnScreenSplash(x, y, count) {
+    var n = Math.min(8, count || 3);
+    for (var i = 0; i < n && screenDrops.length < 24; i++) {
+      screenDrops.push({
+        x: x + (Math.random() - 0.5) * 44,
+        y: y + (Math.random() - 0.5) * 32,
+        r: 2.6 + Math.random() * 4.2,
+        vy: 14 + Math.random() * 28,
+        life: 0.75 + Math.random() * 0.25
+      });
+    }
+  }
+
+  function emitWaterJetDrops(count) {
+    var n = Math.min(5, count || 2);
+    var ox = state.posX + HOST_SIZE * 0.5 + state.sprayDirX * 18;
+    var oy = state.posY + HOST_SIZE * 0.52;
+    for (var i = 0; i < n && worldJets.length < 90; i++) {
+      var spd = 220 + Math.random() * 190;
+      worldJets.push({
+        x: ox,
+        y: oy,
+        vx: state.sprayDirX * spd + (Math.random() - 0.5) * 65,
+        vy: state.sprayDirY * (160 + Math.random() * 140) - 90,
+        r: 2.2 + Math.random() * 2.4,
+        life: 0.85 + Math.random() * 0.25,
+        sparkle: Math.random() < 0.45
+      });
+    }
+  }
+
+  function triggerWaterSpray(dirXOverride) {
+    var vp = getSafeViewport();
+    var center = state.posX + HOST_SIZE * 0.5;
+    state.sprayDirX = typeof dirXOverride === 'number'
+      ? (dirXOverride >= 0 ? 1 : -1)
+      : (center > vp.vw * 0.5 ? -1 : 1);
+    state.sprayDirY = -0.75;
+    state.sprayUntil = performance.now() + 920;
+    state.targetYaw3d = state.sprayDirX * 0.65;
+    state.mood = 'excited';
+    impulseWaterSurface(7.5, 4, false);
+    playWaterBloop(1.26);
+    setTimeout(function () { if (!state.busy && !state.speaking) state.mood = 'happy'; }, 1050);
+  }
+
+  function trigger3DSpin(kind) {
+    if (kind === 'somersault') {
+      state.flipPitchVel = 15.5;
+      state.hopVel = 6.2;
+    } else {
+      state.spinYawVel = (Math.random() < 0.5 ? 1 : -1) * 16.5;
+      state.hopVel = 4.8;
+    }
+    state.mood = 'excited';
+    impulseWaterSurface(8.0, 6, false);
+    emitFloorRipple(0.9);
+    playWaterBloop(1.18);
+    setTimeout(function () { if (!state.busy && !state.speaking) state.mood = 'happy'; }, 1100);
+  }
+
+  function triggerLiquidMitosis() {
+    state.mitosisActive = true;
+    state.mitosisPhase = 0;
+    state.mood = 'love';
+    impulseWaterSurface(9.5, 12, true);
+    playWaterBloop(1.32);
+  }
+
+  function rotatePoint3D(x, y, z, yaw, pitch, roll) {
+    var cy = Math.cos(yaw), sy = Math.sin(yaw);
+    var x1 = x * cy + z * sy;
+    var z1 = -x * sy + z * cy;
+    var cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var y2 = y * cp - z1 * sp;
+    var z2 = y * sp + z1 * cp;
+    var cr = Math.cos(roll), sr = Math.sin(roll);
+    return {
+      x: x1 * cr - y2 * sr,
+      y: x1 * sr + y2 * cr,
+      z: z2
+    };
+  }
+
+  function getSafeViewport() {
+    var vv = global.visualViewport || null;
+    var vw = Math.max(300, Math.round((vv && vv.width) || global.innerWidth || 1024));
+    var vh = Math.max(300, Math.round((vv && vv.height) || global.innerHeight || 768));
+    var offX = Math.round((vv && vv.offsetLeft) || 0);
+    var offY = Math.round((vv && vv.offsetTop) || 0);
+    return { vw: vw, vh: vh, offX: offX, offY: offY };
+  }
+
+  function clampSlimePos(x, y) {
+    var vp = getSafeViewport();
+    var minX = vp.offX + 6;
+    var minY = vp.offY + 8;
+    var maxX = Math.max(minX, vp.offX + vp.vw - HOST_SIZE - 6);
+    var maxY = Math.max(minY, vp.offY + vp.vh - HOST_SIZE - 8);
+    return {
+      x: Math.max(minX, Math.min(maxX, Math.round(Number(x) || minX))),
+      y: Math.max(minY, Math.min(maxY, Math.round(Number(y) || maxY)))
+    };
+  }
+
+  function loadInitialPosition() {
+    var vp = getSafeViewport();
+    var defX = vp.offX + 12;
+    var defY = Math.max(vp.offY + 60, vp.offY + vp.vh - HOST_SIZE - 18);
+    try {
+      var saved = JSON.parse(localStorage.getItem(POS_STORAGE_KEY) || 'null');
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        var cl = clampSlimePos(saved.x, saved.y);
+        state.posX = cl.x; state.posY = cl.y;
+        return;
+      }
+    } catch (_) {}
+    state.posX = defX;
+    state.posY = defY;
+  }
+
+  function saveSlimePosition() {
+    try { localStorage.setItem(POS_STORAGE_KEY, JSON.stringify({ x: Math.round(state.posX), y: Math.round(state.posY) })); } catch (_) {}
+  }
+
+  function applySlimeAndFloatingPositions() {
+    var fab = document.getElementById('rjmFab');
+    if (fab) {
+      fab.style.left = Math.round(state.posX) + 'px';
+      fab.style.top = Math.round(state.posY) + 'px';
+    }
+    var panel = document.getElementById('rjmLiquidChat');
+    if (panel && !panel.classList.contains('is-hidden')) {
+      var vp = getSafeViewport();
+      var pw = Math.min(vp.vw - 20, 396);
+      var ph = Math.min(Math.round(vp.vh * 0.72), 520);
+      var left = Math.max(vp.offX + 10, Math.min(vp.offX + vp.vw - pw - 10, state.posX));
+      var preferAbove = state.posY > (vp.offY + vp.vh * 0.48);
+      var top = preferAbove
+        ? Math.max(vp.offY + 12, state.posY - ph - 8)
+        : Math.min(vp.offY + vp.vh - ph - 12, state.posY + HOST_SIZE + 6);
+      panel.style.left = Math.round(left) + 'px';
+      panel.style.top = Math.round(top) + 'px';
+    }
+  }
+
+  function enforceSlimeInBounds(save) {
+    var cl = clampSlimePos(state.posX, state.posY);
+    state.posX = cl.x; state.posY = cl.y;
+    applySlimeAndFloatingPositions();
+    if (save) saveSlimePosition();
+  }
+
+  function loadRoamPref() {
+    try {
+      var v = localStorage.getItem(ROAM_STORAGE_KEY);
+      if (v === '0') state.roamEnabled = false;
+      else if (v === '1') state.roamEnabled = true;
+    } catch (_) {}
+  }
+
+  function setRoam(on, notify) {
+    state.roamEnabled = Boolean(on);
+    try { localStorage.setItem(ROAM_STORAGE_KEY, state.roamEnabled ? '1' : '0'); } catch (_) {}
+    if (!state.roamEnabled) { state.roamMode = 'idle'; state.vx = 0; state.vy = 0; }
+    else { state.roamWaitUntil = performance.now() + 900; }
+    if (notify) {
+      showMiniToast(state.roamEnabled
+        ? (state.lang === 'en' ? '🐾 Nong Nam Free-Roaming ON' : '🐾 เปิดโหมดน้องน้ำวิ่งเล่นอิสระแล้วค่ะ')
+        : (state.lang === 'en' ? '📌 Nong Nam Stay-Put Mode' : '📌 ปรับน้องน้ำให้อยู่นิ่งกับที่แล้วค่ะ'));
+    }
+    if (state.open) renderLiquidChat();
+  }
+
+  function suppressLegacyMentorWidgets() {
+    try {
+      var sels = ['#rjmLauncher', '.rjm-launcher', '#rjMentorFab', '.rj-mentor-fab', '#clinicalMentorFab', '.clinical-mentor-fab', '#rjMentorLauncher', '.rj-mentor-launcher', '#rjAiMasterOrb'];
+      for (var i = 0; i < sels.length; i++) {
+        document.querySelectorAll(sels[i]).forEach(function (el) {
+          el.style.setProperty('display', 'none', 'important');
+        });
+      }
+      // ซ่อนปุ่มพี่เลี้ยงแบบเก่า ("พี่เลี้ยง & ถาม AI") หากมีสคริปต์เก่าสร้างขึ้นมา
+      document.querySelectorAll('button, a').forEach(function (el) {
+        if (el.id === 'rjmFab' || el.closest('#rjmLiquidChat')) return;
+        var txt = String(el.textContent || '').trim();
+        if (txt === 'พี่เลี้ยง & ถาม AI' || /พี่เลี้ยง\s*&\s*ถาม\s*AI/.test(txt)) {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+    } catch (_) {}
+  }
+
+  function startLegacyWidgetGuard() {
+    try {
+      if (typeof MutationObserver === 'undefined' || !document.body) return;
+      var obs = new MutationObserver(function () { suppressLegacyMentorWidgets(); });
+      obs.observe(document.body, { childList: true, subtree: false });
+    } catch (_) {}
+  }
+
+  function injectStyles() {
+    if (document.getElementById('rjmMasterStyleV354')) return;
+    var st = document.createElement('style');
+    st.id = 'rjmMasterStyleV354';
+    st.textContent =
+      '#rjmFxStage{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:146;display:block;}' +
+      '#rjmFab{position:fixed;width:132px;height:132px;padding:0;margin:0;border:none;background:transparent;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:148;outline:none;}' +
+      '#rjmFab:active{cursor:grabbing;}' +
+      '#rjmFab canvas{display:block;width:100%;height:100%;pointer-events:none;}' +
+      '#rjmLiquidChat{position:fixed;z-index:196;width:min(92vw,396px);max-height:min(72dvh,520px);display:flex;flex-direction:column;border-radius:26px;overflow:hidden;' +
+        'background:linear-gradient(155deg,rgba(248,252,255,0.92),rgba(232,245,254,0.88));backdrop-filter:blur(26px) saturate(195%);-webkit-backdrop-filter:blur(26px) saturate(195%);' +
+        'border:1.25px solid rgba(14,116,144,0.26);box-shadow:0 24px 56px -14px rgba(14,52,88,0.34),inset 0 1.5px 0 rgba(255,255,255,0.96);color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,Inter,Anuphan,sans-serif;}' +
+      'html[data-theme="dark"] #rjmLiquidChat{background:linear-gradient(155deg,rgba(14,24,42,0.94),rgba(9,17,32,0.92));border-color:rgba(125,211,252,0.28);color:#f8fafc;box-shadow:0 26px 60px -14px rgba(0,0,0,0.78);}' +
+      '#rjmLiquidChat.is-hidden{display:none!important;}' +
+      '.rjm-float-row{display:flex;align-items:center;gap:4px;padding:9px 10px;border-bottom:1px solid rgba(14,116,144,0.14);background:rgba(255,255,255,0.35);}' +
+      'html[data-theme="dark"] .rjm-float-row{background:rgba(15,23,42,0.45);border-bottom-color:rgba(186,230,253,0.14);}' +
+      '.rjm-water-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:28px;padding:4px 9px;border-radius:9999px;border:1px solid rgba(14,116,144,0.22);background:rgba(255,255,255,0.76);color:#0f172a;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .16s ease;}' +
+      'html[data-theme="dark"] .rjm-water-chip{background:rgba(30,41,59,0.78);color:#e2e8f0;border-color:rgba(125,211,252,0.24);}' +
+      '.rjm-water-chip:hover{border-color:#0284c7;color:#0284c7;}' +
+      '.rjm-water-chip.is-active{background:linear-gradient(135deg,#0284c7,#06b6d4,#14b8a6);color:#ffffff!important;border-color:transparent;box-shadow:0 4px 12px -3px rgba(2,132,199,0.46);}' +
+      '.rjm-body{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:210px;}' +
+      '.rjm-card-box{border-radius:16px;padding:10px 12px;background:rgba(255,255,255,0.76);border:1px solid rgba(14,116,144,0.16);font-size:12px;line-height:1.5;color:inherit;}' +
+      'html[data-theme="dark"] .rjm-card-box{background:rgba(20,33,54,0.72);border-color:rgba(125,211,252,0.18);}' +
+      '.rjm-bubble{max-width:90%;padding:9px 12px;border-radius:16px;font-size:12.5px;line-height:1.52;white-space:pre-wrap;word-break:break-word;}' +
+      '.rjm-bubble.is-user{align-self:flex-end;background:linear-gradient(135deg,#0284c7,#0d9488);color:#ffffff;border-bottom-right-radius:5px;}' +
+      '.rjm-bubble.is-ai{align-self:flex-start;background:rgba(255,255,255,0.84);border:1px solid rgba(14,116,144,0.18);color:#0f172a;border-bottom-left-radius:5px;}' +
+      'html[data-theme="dark"] .rjm-bubble.is-ai{background:rgba(22,36,58,0.86);border-color:rgba(125,211,252,0.22);color:#f1f5f9;}' +
+      '.rjm-stat-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:9999px;background:rgba(2,132,199,0.12);border:1px solid rgba(2,132,199,0.28);color:#0369a1;font-size:10.5px;font-weight:700;}' +
+      'html[data-theme="dark"] .rjm-stat-pill{color:#7dd3fc;background:rgba(56,189,248,0.16);}' +
+      '.rjm-input-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid rgba(14,116,144,0.14);background:rgba(255,255,255,0.42);}' +
+      'html[data-theme="dark"] .rjm-input-bar{background:rgba(15,23,42,0.52);border-top-color:rgba(186,230,253,0.14);}' +
+      '.rjm-input{flex:1;min-width:0;min-height:36px;padding:6px 11px;border-radius:14px;border:1px solid rgba(14,116,144,0.24);background:rgba(255,255,255,0.88);color:#0f172a;font-size:12.5px;outline:none;}' +
+      'html[data-theme="dark"] .rjm-input{background:rgba(15,23,42,0.82);color:#f8fafc;border-color:rgba(125,211,252,0.24);}' +
+      '.rjm-send-btn{min-width:36px;height:36px;border-radius:14px;border:none;background:linear-gradient(135deg,#0284c7,#14b8a6);color:#ffffff;font-weight:700;cursor:pointer;flex-shrink:0;}' +
+      '.rjm-send-btn:disabled{opacity:0.45;cursor:not-allowed;}' +
+      '#rjmMiniToast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,14px);z-index:210;padding:8px 16px;border-radius:9999px;background:rgba(9,19,36,0.92);color:#7dd3fc;border:1px solid rgba(56,189,248,0.42);font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:all .22s ease;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;}' +
+      '#rjmMiniToast.is-show{opacity:1;transform:translate(-50%,0);}';
+    document.head.appendChild(st);
   }
 
   function drawSmoothClosedContour(ctx, pts) {
