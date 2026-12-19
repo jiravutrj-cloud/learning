@@ -32,7 +32,7 @@
   <!-- 1. Instant Theme, Language, Embed Mode & Safe Real-Host ImportMap Injection -->
   <script>
     (function () {
-      window.__RJ_UI_VER = '2027349';
+      window.__RJ_UI_VER = '2027352';
       window.RJCLOUD_CONFIG = window.RJCLOUD_CONFIG || {
         appName: 'organ cloud',
         appId: 'rjcloud-organ-2027',
@@ -569,12 +569,11 @@
     html.is-embed-card #skilllab3DHost,
     html.is-embed-card #skilllab3DHost canvas { pointer-events: none !important; touch-action: pan-y !important; }
 
-    /* Ensure Nong Nam 3D Living Companion & Fullscreen Water FX stay cleanly layered above HUD */
-    #rjmFxStage { z-index: 146 !important; pointer-events: none !important; }
-    #rjmFab, .rjm-fab { z-index: 148 !important; }
-    #rjmWhisper { z-index: 147 !important; }
-    #rjmLiquidChat { z-index: 196 !important; }
-    #rjmMiniToast { z-index: 210 !important; }
+    /* Keep AI Skill Lab 100% focused on Khun Nicha & Mother Malee (Nong Nam disabled here) */
+    #rjmFxStage, #rjmFab, .rjm-fab, #rjmWhisper, #rjmLiquidChat, #rjmMiniToast,
+    #rjAiMasterOrb, #rjAiMasterBackdrop, #rjMentorFab, .rj-mentor-fab, #clinicalMentorFab, .clinical-mentor-fab {
+      display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+    }
   </style>
 </head>
 <body>
@@ -2592,7 +2591,6 @@
             '<nav class="liquid-card !rounded-full max-w-4xl mx-auto px-3.5 py-2 flex items-center justify-between gap-2">' +
               '<a href="./index.html?return=classroom&lang=' + state.lang + '" class="pill-btn !min-h-[34px] text-xs">← ' + (isEn ? 'Classroom' : 'กลับห้องเรียน') + '</a>' +
               '<div class="flex items-center gap-1.5">' +
-                '<button id="btnBriefOpenMentor" type="button" class="pill-btn !min-h-[34px] text-xs" style="color:var(--ocean);">💧 ' + (isEn ? 'Nong Nam 3D' : 'น้องน้ำ 3D') + '</button>' +
                 '<button id="btnBriefLang" type="button" class="pill-btn !min-h-[34px] font-mono text-[11px]">' + (isEn ? 'EN → TH' : 'TH → EN') + '</button>' +
                 '<button id="btnBriefTheme" type="button" class="pill-btn !min-h-[34px] !w-9 !p-0">' + (state.isDark ? '☀' : '☾') + '</button>' +
               '</div>' +
@@ -2660,11 +2658,6 @@
           state.isDark = !state.isDark;
           document.documentElement.setAttribute('data-theme', state.isDark ? 'dark' : 'light');
           renderBriefing();
-        });
-        el.querySelector('#btnBriefOpenMentor').addEventListener('click', function () {
-          var api = window.RJCLOUD_MENTOR_MASTER || window.RJMentorMaster;
-          if (api && typeof api.open === 'function') api.open('mentor');
-          else showToast(isEn ? 'Nong Nam AI Assistant connects on learn.coerj.com' : 'ผู้ช่วย AI น้องน้ำ พร้อมใช้งานบน learn.coerj.com ค่ะ');
         });
         el.querySelectorAll('[data-pick-role]').forEach(function (b) { b.addEventListener('click', function () { state.role = b.getAttribute('data-pick-role'); renderBriefing(); }); });
         el.querySelectorAll('[data-pick-culture]').forEach(function (b) { b.addEventListener('click', function () { state.cultureId = b.getAttribute('data-pick-culture'); renderBriefing(); }); });
@@ -3221,8 +3214,7 @@
               './skilllab-fx-engine.js?v=' + v,
               './skilllab-cognitive-core.js?v=' + v,
               './skilllab-ai-brain.js?v=' + v,
-              './keynote-sound-fx.js?v=' + v,
-              './clinical-mentor-master.js?v=' + v
+              './keynote-sound-fx.js?v=' + v
             ];
         loadScriptsSequentially(mods, bootApp);
       }
