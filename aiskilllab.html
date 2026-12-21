@@ -6,8 +6,8 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab (learn.coerj.com/aiskilllab.html)
-  Version: v2027.367 (Pro Cinema Camera Suite + Safe Headroom + 3x3 Rule of Thirds
-                      + Clean Cinema Frame + 0s Mother Pickup + Audio-Locked Lip-Sync)
+  Version: v2027.368 (Single-Pass Opening Shot after Model Load + Zero-Overlap Opening Banner
+                      + Pro Cinema Camera Suite + Safe Headroom + 0s Mother Pickup + Audio-Locked Lip-Sync)
   Features:
     1. Pro Cinema Camera Suite (5 Pro Lenses: 35-65mm Auto-Director, 38mm f/2.2
        3-Way Shared Two-Shot with +7% Safe Headroom, 50mm f/2.0 SPIKES Medium,
@@ -41,7 +41,7 @@
   <!-- 1. Instant Language, Embed Card Detection & Real-Host 3D Engine Loader -->
   <script>
     (function () {
-      window.__RJ_SKILLLAB_VER = '2027.367';
+      window.__RJ_SKILLLAB_VER = '2027.368';
       try {
         var qp = new URLSearchParams(window.location.search);
         var pLang = String(qp.get('lang') || '').toLowerCase();
@@ -589,8 +589,8 @@
     <!-- Restore HUD Button for Clean Cinema Frame Mode -->
     <button id="btnExitCleanFrame" type="button" class="hud-pill is-active">🎥 แสดงปุ่มควบคุม</button>
 
-    <!-- 5-Second Opening Establishing Scene Banner -->
-    <div id="openingSceneBanner" class="hidden fixed left-1/2 -translate-x-1/2 bottom-16 z-50 w-[min(92vw,420px)]"></div>
+    <!-- 5-Second Opening Establishing Scene Banner (Zero-Overlap Cinema Bottom Framing) -->
+    <div id="openingSceneBanner" class="hidden fixed left-1/2 -translate-x-1/2 bottom-10 z-50 w-[min(94vw,490px)]"></div>
 
     <!-- Mother Malee 5-Second Incoming Speakerphone Banner (Clear Frosted Glass) -->
     <div id="motherCallBanner" class="hidden fixed left-1/2 -translate-x-1/2 top-24 z-50 w-[min(92vw,420px)]"></div>
@@ -625,7 +625,7 @@
   </div>
 
   <!-- ========================================================================
-       AI SKILL LAB COMPLETE RUNTIME (v2027.367 — PRO CINEMA CAMERA SUITE)
+       AI SKILL LAB COMPLETE RUNTIME (v2027.368 — SINGLE-PASS OPENING & PRO CAMERA)
        ======================================================================== -->
   <script>
     (function () {
@@ -768,6 +768,7 @@
         showRuleGrid: false,
         cleanFrame: false,
         directorShot: { id: 'opening', lens: '35–65mm', aperture: 'f/2.0', th: 'เปิดฉากห้องรับรอง', en: 'Establishing Push-In' },
+        modelLoading: false,
         openingActive: false,
         openingSecLeft: 5,
         briefingAudioPlaying: false,
@@ -838,6 +839,7 @@
       var openingCountdownTimer = null;
       var openingFallbackTimer = null;
       var openingPendingOnLoad = false;
+      var openingSequenceStarted = false;
       var modelLoadedOnce = false;
       var fallbackCanvasMounted = false;
       var motherRingInterval = null;
@@ -1269,7 +1271,7 @@
           var wavUrl = '';
           if (staticFile && window.__RJ_IS_REAL_HOST) {
             try {
-              var sr = await fetch('./audio/' + encodeURIComponent(staticFile) + '?v=2027367', { cache: 'force-cache' });
+              var sr = await fetch('./audio/' + encodeURIComponent(staticFile) + '?v=2027368', { cache: 'force-cache' });
               if (sr.ok && String(sr.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
                 var sb = await sr.blob();
                 if (sb && sb.size > 2000) wavUrl = URL.createObjectURL(sb);
@@ -1553,7 +1555,7 @@
         var url = '';
         if (window.__RJ_IS_REAL_HOST) {
           try {
-            var r = await fetch('./audio/' + file + '?v=2027367', { cache: 'force-cache' });
+            var r = await fetch('./audio/' + file + '?v=2027368', { cache: 'force-cache' });
             if (r.ok && String(r.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
               var b = await r.blob();
               if (b && b.size > 2000) url = URL.createObjectURL(b);
@@ -2225,18 +2227,32 @@
       function renderOpeningSceneBanner() {
         var el = document.getElementById('openingSceneBanner');
         if (!el) return;
-        if (!state.openingActive || state.view !== 'room' || window.__RJ_EMBED_CARD) {
+        if ((!state.modelLoading && !state.openingActive) || state.view !== 'room' || window.__RJ_EMBED_CARD) {
           el.classList.add('hidden');
           el.innerHTML = '';
           return;
         }
         var isEn = state.lang === 'en';
         el.classList.remove('hidden');
+
+        if (state.modelLoading) {
+          el.innerHTML =
+            '<div class="glass-card rounded-full px-4 py-2.5 flex items-center justify-center gap-2.5 border-sky-400/45">' +
+              '<span class="w-2.5 h-2.5 rounded-full bg-teal-300 animate-pulse shrink-0"></span>' +
+              '<span class="text-xs font-semibold text-white">' +
+                (isEn
+                  ? 'Preparing 3D Consultation Room & Khun Nicha...'
+                  : 'กำลังเตรียมห้องรับรองญาติและคุณฌิชา...') +
+              '</span>' +
+            '</div>';
+          return;
+        }
+
         el.innerHTML =
           '<div class="glass-card rounded-full px-4 py-2.5 flex items-center justify-between gap-3 border-sky-400/45">' +
             '<div class="flex items-center gap-2.5 min-w-0">' +
               '<span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse shrink-0"></span>' +
-              '<span class="text-xs font-semibold text-white truncate">' +
+              '<span class="text-xs font-semibold text-white">' +
                 (isEn
                   ? ('Entering Consultation Room... Khun Nicha greets in ' + state.openingSecLeft + 's')
                   : ('กำลังก้าวเข้าห้องรับรองญาติ... คุณฌิชาจะทักทายใน ' + state.openingSecLeft + ' วิ')) +
@@ -2249,10 +2265,14 @@
       }
 
       function completeOpeningAndGreet() {
-        if (!state.openingActive) return;
+        if (!state.openingActive && !state.modelLoading) return;
         clearOpeningTimers();
+        state.modelLoading = false;
         state.openingActive = false;
         renderOpeningSceneBanner();
+        renderDialogueIsland();
+        renderRoomDock();
+        requestAnimationFrame(applyAllHudPanelPositions);
         if (state.view !== 'room' || window.__RJ_EMBED_CARD) return;
 
         playSequentialTurns([{
@@ -2264,19 +2284,44 @@
       }
 
       function startOpening5sSequence() {
-        if (state.view !== 'room' || window.__RJ_EMBED_CARD) return;
+        if (state.view !== 'room' || window.__RJ_EMBED_CARD || openingSequenceStarted) return;
+        openingSequenceStarted = true;
         clearOpeningTimers();
+        state.modelLoading = false;
         state.openingActive = true;
         state.openingSecLeft = 5;
-        applyProCameraPreset(0);
+        state.camIdx = 0;
+        state.headroomPct = 0;
+        state.directorShot = {
+          id: 'opening',
+          lens: CAM_PRESETS[0].lens,
+          aperture: CAM_PRESETS[0].aperture,
+          th: CAM_PRESETS[0].th,
+          en: CAM_PRESETS[0].en
+        };
+        applyStageFramingEffects();
 
         fetchTurnWavUrl('nicha', getOpeningGreetingText(), '', '').catch(function () {});
 
-        if (state.fxController && typeof state.fxController.triggerOpeningShot === 'function') {
-          try { state.fxController.triggerOpeningShot(); } catch (_) {}
+        // Single-Pass Opening Shot: triggerOpeningShot() ONCE without duplicate setCameraPreset('auto')
+        if (state.fxController) {
+          try {
+            if (typeof state.fxController.setAutoDirector === 'function') {
+              state.fxController.setAutoDirector(true);
+            }
+            if (typeof state.fxController.triggerOpeningShot === 'function') {
+              state.fxController.triggerOpeningShot();
+            } else if (typeof state.fxController.setCameraPreset === 'function') {
+              state.fxController.setCameraPreset('auto');
+            }
+          } catch (_) {}
         }
+
         renderRoomTopHud();
+        renderProCamDeck();
         renderOpeningSceneBanner();
+        renderDialogueIsland();
+        renderRoomDock();
 
         openingCountdownTimer = setInterval(function () {
           if (state.view !== 'room' || !state.openingActive) {
@@ -2519,6 +2564,9 @@
         clearOpeningTimers();
         clearMotherRingTimers();
         cancelActiveTurnQueue();
+        state.modelLoading = false;
+        state.openingActive = false;
+        openingSequenceStarted = false;
         stopPhoneRingtone();
         stopCinemaRoomTone();
         stopRoomMicInternal(true);
@@ -2626,22 +2674,24 @@
 
         if (window.RJCLOUD_SKILLLAB_FX && typeof window.RJCLOUD_SKILLLAB_FX.mount === 'function') {
           try {
-            var initCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
+            // Mount calmly on wide room shot with autoDirector OFF until Khun Nicha's 3D model finishes loading
             state.fxController = window.RJCLOUD_SKILLLAB_FX.mount(host, {
               initialEmotion: state.emotion,
-              initialCam: window.__RJ_EMBED_CARD ? 'card' : initCam.enginePreset,
-              autoDirector: !window.__RJ_EMBED_CARD && initCam.id === 'auto',
+              initialCam: window.__RJ_EMBED_CARD ? 'card' : 'room',
+              autoDirector: false,
               isDark: true,
               timeOverrideHour: TIME_PRESETS[state.timeIdx].hour,
               initialWeather: state.weather,
               onModelLoaded: function () {
                 modelLoadedOnce = true;
+                state.modelLoading = false;
                 if (openingPendingOnLoad && state.view === 'room' && !window.__RJ_EMBED_CARD) {
                   openingPendingOnLoad = false;
                   startOpening5sSequence();
                 }
               },
               onAutoDirectorChange: function (isOn) {
+                if (state.modelLoading) return;
                 if (isOn && CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id === 'threeway') return;
                 var targetIdx = isOn ? 0 : (state.camIdx === 0 ? 2 : state.camIdx);
                 if (state.camIdx !== targetIdx) {
@@ -2964,7 +3014,10 @@
           cancelActiveTurnQueue();
           clearOpeningTimers();
           clearMotherRingTimers();
+          openingSequenceStarted = false;
           state.view = 'room';
+          state.modelLoading = false;
+          state.openingActive = false;
           state.step = 1;
           state.trust = state.challenge === 'challenging' ? 35 : 43;
           state.emotion = 'GRIEF';
@@ -2992,16 +3045,20 @@
             startOpening5sSequence();
           } else {
             openingPendingOnLoad = true;
-            state.openingActive = true;
+            state.modelLoading = true;
+            state.openingActive = false;
             state.openingSecLeft = 5;
             fetchTurnWavUrl('nicha', getOpeningGreetingText(), '', '').catch(function () {});
             renderOpeningSceneBanner();
+            renderDialogueIsland();
+            renderRoomDock();
+            // Safety fallback extended to 12s so AES-256 .rj3d + Draco model finishes loading first
             openingFallbackTimer = setTimeout(function () {
               if (openingPendingOnLoad && state.view === 'room') {
                 openingPendingOnLoad = false;
                 startOpening5sSequence();
               }
-            }, 2400);
+            }, 12000);
           }
         });
       }
@@ -3047,7 +3104,9 @@
           clearOpeningTimers();
           clearMotherRingTimers();
           cancelActiveTurnQueue();
+          state.modelLoading = false;
           state.openingActive = false;
+          openingSequenceStarted = false;
           state.camDeckOpen = false;
           state.cleanFrame = false;
           state.showRuleGrid = false;
@@ -3141,71 +3200,8 @@
       function renderDialogueIsland() {
         var el = document.getElementById('dialogueIsland');
         if (!el) return;
-        if (window.__RJ_EMBED_CARD) { el.classList.add('hidden'); return; }
-        el.classList.remove('hidden');
-        var isEn = state.lang === 'en';
-        var isMom = state.activeSpeaker === 'mother';
-        el.classList.toggle('is-mother', isMom);
-        var spkLabel = isMom ? (isEn ? '📞 Mother Malee' : '📞 คุณแม่มาลี') : (isEn ? '👩 Khun Nicha' : '👩 คุณฌิชา');
-        var curCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
-        var shotLens = (state.directorShot && state.directorShot.lens) ? state.directorShot.lens : curCam.lens;
-        var statusTag = (state.busy || state.preparingVoice)
-          ? '<span class="text-[10px] text-sky-200 animate-pulse">' + (state.preparingVoice ? (isEn ? 'Preparing voice...' : 'กำลังเตรียมเสียง...') : (isEn ? 'Thinking...' : 'กำลังคิด...')) + '</span>'
-          : (state.speaking
-              ? '<span class="island-eq" aria-hidden="true"><span></span><span></span><span></span></span>'
-              : '<span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded-full bg-white/15 text-sky-100">' + esc(shotLens) + '</span>');
-
-        el.innerHTML =
-          '<div class="px-2.5 py-1.5 flex items-center justify-between gap-2">' +
-            '<div class="flex items-center gap-1.5 min-w-0">' +
-              '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
-              '<button id="btnToggleIsland" type="button" class="bg-transparent border-0 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">' +
-                '<span>' + spkLabel + '</span>' +
-                statusTag +
-                '<span class="text-[10px] opacity-85">' + (state.islandExpanded ? '▲' : '▼') + '</span>' +
-              '</button>' +
-            '</div>' +
-            '<div class="flex items-center gap-1">' +
-              ((state.speaking || state.preparingVoice || state.turnLocked)
-                ? '<button id="btnSkipSpeech" type="button" class="hud-pill !min-h-[24px] !px-2 text-[10px]" title="หยุดเสียงเพื่อพูดต่อ">⏹</button>'
-                : (state.lastSpeakerText
-                    ? '<button id="btnReplayIsland" type="button" class="hud-pill !min-h-[24px] !px-2 text-[10px]" title="ฟังซ้ำ">🔊</button>'
-                    : '')) +
-            '</div>' +
-          '</div>' +
-          (state.islandExpanded && state.lastSpeakerText
-            ? '<div class="island-body-txt px-3.5 pb-3 pt-1 text-xs sm:text-[13px] text-white/95 leading-relaxed border-t border-white/20">' +
-                esc(state.lastSpeakerText) +
-              '</div>'
-            : '');
-
-        var bTog = el.querySelector('#btnToggleIsland');
-        if (bTog) bTog.addEventListener('click', function () {
-          state.islandExpanded = !state.islandExpanded;
-          renderDialogueIsland();
-          requestAnimationFrame(applyAllHudPanelPositions);
-        });
-        var skipBtn = el.querySelector('#btnSkipSpeech');
-        if (skipBtn) skipBtn.addEventListener('click', function () {
-          cancelActiveTurnQueue();
-          renderRoomTopHud();
-          renderDialogueIsland();
-          renderRoomDock();
-        });
-        var rep = el.querySelector('#btnReplayIsland');
-        if (rep) rep.addEventListener('click', function () {
-          if (!isInputBlocked()) speakTurn24k(state.activeSpeaker, state.lastSpeakerText);
-        });
-        bindDragHandle('dialogueIsland');
-        requestAnimationFrame(applyAllHudPanelPositions);
-      }
-
-      function renderDrawer() {
-        var el = document.getElementById('roomDrawerOverlay');
-        if (!el) return;
-        if (!state.activeDrawer || state.view !== 'room' || window.__RJ_EMBED_CARD) {
+        if (window.__RJ_EMBED_CARD || state.modelLoading || state.openingActive) {
           el.classList.add('hidden');
-          el.innerHTML = '';
           return;
         }
         el.classList.remove('hidden');
@@ -3277,7 +3273,10 @@
       function renderRoomDock() {
         var el = document.getElementById('hudBottomDock');
         if (!el) return;
-        if (window.__RJ_EMBED_CARD) { el.classList.add('hidden'); return; }
+        if (window.__RJ_EMBED_CARD || state.modelLoading || state.openingActive) {
+          el.classList.add('hidden');
+          return;
+        }
         el.classList.remove('hidden');
         var isEn = state.lang === 'en';
         var locked = isInputBlocked();
