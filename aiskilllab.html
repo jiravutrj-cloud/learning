@@ -3205,6 +3205,97 @@
           return;
         }
         el.classList.remove('hidden');
+
+        var isEn = state.lang === 'en';
+        var isMom = state.activeSpeaker === 'mother';
+        el.classList.toggle('is-mother', isMom);
+
+        var speakerTitle = isMom
+          ? (isEn ? '📞 Mother Malee' : '📞 คุณแม่มาลี')
+          : (isEn ? '👩 Khun Nicha' : '👩 คุณฌิชา');
+        var curCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
+        var lensTag = (state.directorShot && state.directorShot.lens) ? state.directorShot.lens : curCam.lens;
+
+        var statusHtml = '';
+        if (state.speaking) {
+          statusHtml = '<span class="island-eq" aria-hidden="true"><span></span><span></span><span></span></span>';
+        } else if (state.preparingVoice) {
+          statusHtml = '<span class="text-[10px] text-amber-200 animate-pulse">' + (isEn ? 'Preparing voice...' : 'กำลังเตรียมเสียง...') + '</span>';
+        } else if (state.busy) {
+          statusHtml = '<span class="text-[10px] text-sky-200 animate-pulse">' + (isEn ? 'Thinking...' : 'กำลังคิด...') + '</span>';
+        }
+
+        var showBody = Boolean(state.islandExpanded || state.speaking || state.preparingVoice || state.busy);
+        var bodyCopy = state.lastSpeakerText
+          ? esc(state.lastSpeakerText)
+          : (state.busy
+              ? (isEn ? 'Listening carefully and gathering thoughts...' : 'กำลังรับฟังและเรียบเรียงความรู้สึก...')
+              : (state.preparingVoice
+                  ? (isEn ? 'Preparing 24kHz studio voice...' : 'กำลังเตรียมเสียงสตูดิโอ 24kHz...')
+                  : (isEn ? 'Tap the mic or type below to start the conversation.' : 'แตะไมโครโฟนหรือพิมพ์ข้อความด้านล่างเพื่อเริ่มสนทนาค่ะ')));
+
+        var actionBtnHtml = (state.speaking || state.preparingVoice)
+          ? '<button id="btnIslandStop" type="button" class="hud-pill !min-h-[24px] !px-2 text-[10px]" title="' + (isEn ? 'Stop Voice' : 'หยุดเสียง') + '">■</button>'
+          : (state.lastSpeakerText
+              ? '<button id="btnIslandReplay" type="button" class="hud-pill !min-h-[24px] !px-2 text-[10px]" title="' + (isEn ? 'Replay Voice' : 'ฟังซ้ำ') + '">🔊</button>'
+              : '');
+
+        el.innerHTML =
+          '<div class="px-3 py-2 space-y-1.5">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-1.5 min-w-0">' +
+                '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
+                '<button id="btnIslandToggle" type="button" class="flex items-center gap-1.5 bg-transparent border-0 p-0 text-left text-xs font-bold text-white cursor-pointer min-w-0">' +
+                  '<span class="truncate">' + speakerTitle + '</span>' +
+                  '<span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded-full bg-black/25 text-sky-100 shrink-0">' + esc(lensTag) + '</span>' +
+                  statusHtml +
+                  '<span class="text-[10px] opacity-80 ml-0.5">' + (showBody ? '▲' : '▼') + '</span>' +
+                '</button>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                actionBtnHtml +
+              '</div>' +
+            '</div>' +
+            (showBody
+              ? '<div class="island-body-txt text-xs leading-relaxed text-sky-50/95 px-1 pb-0.5">' + bodyCopy + '</div>'
+              : '') +
+          '</div>';
+
+        var togBtn = el.querySelector('#btnIslandToggle');
+        if (togBtn) togBtn.addEventListener('click', function () {
+          clearIslandTimers();
+          state.islandExpanded = !state.islandExpanded;
+          renderDialogueIsland();
+        });
+
+        var stopBtn = el.querySelector('#btnIslandStop');
+        if (stopBtn) stopBtn.addEventListener('click', function () {
+          cancelActiveTurnQueue();
+          renderRoomTopHud();
+          renderDialogueIsland();
+          renderRoomDock();
+        });
+
+        var repBtn = el.querySelector('#btnIslandReplay');
+        if (repBtn) repBtn.addEventListener('click', function () {
+          if (!state.lastSpeakerText || isInputBlocked()) return;
+          unlockVoiceAudioOnGesture();
+          speakTurn24k(state.activeSpeaker, state.lastSpeakerText, '', { skipHandsFree: true });
+        });
+
+        bindDragHandle('dialogueIsland');
+        requestAnimationFrame(function () { applyHudPanelPosition('dialogueIsland'); });
+      }
+
+      function renderDrawer() {
+        var el = document.getElementById('roomDrawerOverlay');
+        if (!el) return;
+        if (!state.activeDrawer || window.__RJ_EMBED_CARD || state.modelLoading || state.openingActive) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        el.classList.remove('hidden');
         var isEn = state.lang === 'en';
 
         if (state.activeDrawer === 'hints') {
