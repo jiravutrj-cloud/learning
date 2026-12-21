@@ -6,17 +6,20 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab (learn.coerj.com/aiskilllab.html)
-  Version: v2027.361 (100% Complete Standalone Build — Zero Placeholders)
+  Version: v2027.364 (100% Clean Standalone Build — Context-Aware Hints & Mother-First Call)
   Features:
-    1. 6-Shot Movie Auto-Director Camera (35mm–65mm) + 5s Opening Push-In Scene
-    2. Mother Malee 5s Ringtone + Rack Focus + Automatic Speakerphone Pickup
-    3. Clear Frosted Glass UI for Mother Malee's Dialogue & Call Banner
-    4. 3-Way Non-Interrupting Turn Queue (Clinician + Khun Nicha + Mother Malee)
-       with Nicha Recapping Pat's Accident & Only What the Clinician Actually Said
-    5. Gen 9.5 Brain via Gemini Helium (Identity Gate, 8-Fact Ledger, Coalition)
-    6. 24kHz TTS (Sulafat / Gacrux) + 4-Band FFT Lip-Sync + Hands-Free Voice
-    7. Screen Wake Lock API + Keepalive Fallback (Prevents Mobile Screen Sleep)
-    8. Complete Briefing (Role, Faith, Difficulty, Confidence, 24kHz Guide)
+    1. Audio-First Lip-Sync Lock: Mouth stays closed while fetching 24kHz TTS;
+       triggerSpeech() & 4-Band FFT Lip-Sync fire strictly on audio `onplaying`
+       using real `audio.duration` + Lookahead Prefetch for 3-way queues
+    2. Context-Aware SPIKES Suggested Replies matched to the latest question
+    3. Mother Malee 5s Ringtone + Rack Focus + Automatic Speakerphone Pickup
+       with Mother Speaking FIRST -> Nicha Responding & Recapping -> Mother Reacting
+    4. Clear Frosted Glass UI for Mother Malee's Dialogue & Call Banner
+    5. 3-Way Non-Interrupting Turn Queue (Clinician + Khun Nicha + Mother Malee)
+    6. 6-Shot Movie Auto-Director Camera (35mm–65mm) + 5s Opening Push-In Scene
+    7. Gen 9.5 Brain via Gemini Helium (Identity Gate, 8-Fact Ledger, Coalition)
+    8. Screen Wake Lock API + Keepalive Fallback (Prevents Mobile Screen Sleep)
+    9. Complete Briefing (Role, Faith, Difficulty, Confidence, 24kHz Guide)
        & 5-Axis OSCE Debrief with Verbatim Transcript Coach
   ============================================================================
 -->
@@ -34,7 +37,7 @@
   <!-- 1. Instant Language, Embed Card Detection & Real-Host 3D Engine Loader -->
   <script>
     (function () {
-      window.__RJ_SKILLLAB_VER = '2027.361';
+      window.__RJ_SKILLLAB_VER = '2027.364';
       try {
         var qp = new URLSearchParams(window.location.search);
         var pLang = String(qp.get('lang') || '').toLowerCase();
@@ -488,7 +491,7 @@
   </div>
 
   <!-- ========================================================================
-       AI SKILL LAB COMPLETE RUNTIME (v2027.361)
+       AI SKILL LAB COMPLETE RUNTIME (v2027.364 — CLEAN 100% STANDALONE)
        ======================================================================== -->
   <script>
     (function () {
@@ -582,6 +585,7 @@
         handsFree: false,
         micListening: false,
         busy: false,
+        preparingVoice: false,
         speaking: false,
         turnLocked: false,
         queueRemaining: 0,
@@ -589,12 +593,13 @@
         phoneRinging: false,
         motherRingSecLeft: 5,
         motherAutoTriggered: false,
-        addressTarget: 'both', // 'both' | 'nicha' | 'mother' (active when Mother is on speakerphone)
+        addressTarget: 'both',
         islandExpanded: false,
         activeSpeaker: 'nicha',
         lastSpeakerText: '',
         activeDrawer: null,
         inputDraft: '',
+        dynamicHints: [],
         history: [],
         factLedger: {
           clinicianIntroduced: false,
@@ -612,9 +617,12 @@
         wakeLockActive: false
       };
 
-      // Audio, Queue, Speech, Wake Lock & Timer Handles
+      // Audio, Queue, Prefetch Cache, Speech, Wake Lock & Timer Handles
       var voiceToken = 0;
       var turnQueueToken = 0;
+      var voiceUnlocked = false;
+      var ttsUrlCache = {};
+      var ttsInflight = {};
       var voiceEl = null;
       var briefAudioEl = null;
       try {
@@ -663,7 +671,7 @@
       }
 
       function isInputBlocked() {
-        return Boolean(state.busy || state.turnLocked || state.speaking);
+        return Boolean(state.busy || state.preparingVoice || state.turnLocked || state.speaking);
       }
 
       function showToast(msg) {
@@ -674,6 +682,28 @@
         el.classList.add('is-show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3000);
+      }
+
+      function unlockVoiceAudioOnGesture() {
+        if (voiceUnlocked || !voiceEl) return;
+        voiceUnlocked = true;
+        try {
+          ensureLipAnalyser();
+          if (lipAudioCtx && lipAudioCtx.state === 'suspended') lipAudioCtx.resume().catch(function () {});
+          voiceEl.muted = true;
+          voiceEl.src = SILENT_WAV;
+          var p = voiceEl.play();
+          if (p && typeof p.then === 'function') {
+            p.then(function () {
+              try { voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {}
+              voiceEl.muted = false;
+            }).catch(function () { voiceEl.muted = false; });
+          } else {
+            voiceEl.muted = false;
+          }
+        } catch (_) {
+          try { voiceEl.muted = false; } catch (__) {}
+        }
       }
 
       async function requestRoomWakeLock() {
@@ -736,7 +766,8 @@
       }
 
       // ======================================================================
-      // 4. 24kHz TTS ENGINE, 4-BAND FFT LIP-SYNC & NON-INTERRUPTING TURN QUEUE
+      // 4. AUDIO-LOCKED 24kHz TTS ENGINE, PREFETCHER & 4-BAND FFT LIP-SYNC
+      //    (Mouth NEVER moves until the audio stream actually begins playing!)
       // ======================================================================
       function pcmBase64ToWavUrl(b64, sr) {
         try {
@@ -811,13 +842,20 @@
       function stopAllVoices() {
         voiceToken += 1;
         state.speaking = false;
+        state.preparingVoice = false;
         state.briefingAudioPlaying = false;
         cancelAnimationFrame(lipRafId);
         if (briefAudioEl) {
           try { briefAudioEl.onended = null; briefAudioEl.onerror = null; briefAudioEl.pause(); briefAudioEl.currentTime = 0; } catch (_) {}
         }
         if (voiceEl) {
-          try { voiceEl.onended = null; voiceEl.onerror = null; voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {}
+          try {
+            voiceEl.onplaying = null;
+            voiceEl.onended = null;
+            voiceEl.onerror = null;
+            voiceEl.pause();
+            voiceEl.currentTime = 0;
+          } catch (_) {}
         }
         if ('speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
@@ -846,7 +884,7 @@
       function scheduleIslandAutoCollapse(ms) {
         clearIslandTimers();
         islandCollapseTimer = setTimeout(function () {
-          if (!state.speaking && !state.busy && !state.turnLocked && state.view === 'room') {
+          if (!state.speaking && !state.preparingVoice && !state.busy && !state.turnLocked && state.view === 'room') {
             state.islandExpanded = false;
             renderDialogueIsland();
           }
@@ -861,6 +899,57 @@
         renderDialogueIsland();
       }
 
+      function fetchTurnWavUrl(speaker, text, styleHint, staticFile) {
+        var clean = String(text || '').trim();
+        if (!clean || !state.voiceEnabled) return Promise.resolve('');
+        var isMother = speaker === 'mother';
+        var key = (staticFile ? ('static:' + staticFile) : (speaker + ':' + clean.slice(0, 140)));
+        if (ttsUrlCache[key]) return Promise.resolve(ttsUrlCache[key]);
+        if (ttsInflight[key]) return ttsInflight[key];
+
+        var job = (async function () {
+          var wavUrl = '';
+          if (staticFile && window.__RJ_IS_REAL_HOST) {
+            try {
+              var sr = await fetch('./audio/' + encodeURIComponent(staticFile) + '?v=2027364', { cache: 'force-cache' });
+              if (sr.ok && String(sr.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
+                var sb = await sr.blob();
+                if (sb && sb.size > 2000) wavUrl = URL.createObjectURL(sb);
+              }
+            } catch (_) {}
+          }
+          if (!wavUrl) {
+            try {
+              var res = await fetch(WORKER_URL, {
+                method: 'POST', redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                  action: 'callGeminiTTS',
+                  task: 'skilllab_turn',
+                  fast: true,
+                  text: clean.slice(0, 480),
+                  style: styleHint || (isMother
+                    ? 'Emotional, concerned elderly Thai mother speaking over speakerphone'
+                    : 'Soft, authentic, tearful young Thai wife in a hospital consultation room'),
+                  voiceName: isMother ? 'Gacrux' : 'Sulafat'
+                })
+              });
+              if (res.ok) {
+                var d = JSON.parse((await res.text()) || '{}');
+                var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
+                if (b64) wavUrl = pcmBase64ToWavUrl(b64, 24000);
+              }
+            } catch (_) {}
+          }
+          if (wavUrl) ttsUrlCache[key] = wavUrl;
+          delete ttsInflight[key];
+          return wavUrl;
+        })();
+
+        ttsInflight[key] = job;
+        return job;
+      }
+
       async function speakTurn24k(speaker, text, styleHint, opts) {
         var o = opts || {};
         var clean = String(text || '').trim();
@@ -868,10 +957,9 @@
         stopAllVoices();
         var myTok = ++voiceToken;
         var isMother = speaker === 'mother';
-        expandDialogueIsland(speaker, clean);
 
-        // Even when voice audio is muted, pace reading cleanly inside multi-turn 3-way queues
         if (!state.voiceEnabled) {
+          expandDialogueIsland(speaker, clean);
           if (o.inQueue) {
             await waitMs(Math.min(4600, Math.max(1900, clean.length * 46)));
           } else if (!o.keepOpenAfter) {
@@ -880,66 +968,76 @@
           return;
         }
 
-        state.speaking = true;
-        renderDialogueIsland();
-        renderRoomDock();
-        ensureLipAnalyser();
-        if (lipAudioCtx && lipAudioCtx.state === 'suspended') lipAudioCtx.resume().catch(function () {});
-        if (voiceEl) { try { voiceEl.src = SILENT_WAV; voiceEl.play().catch(function () {}); } catch (_) {} }
-
+        // STEP 1: Fetch 24kHz audio FIRST while keeping Nicha's mouth closed
+        state.preparingVoice = true;
+        state.activeSpeaker = speaker;
         if (state.fxController) {
           try {
-            state.fxController.setActiveSpeaker(speaker);
-            state.fxController.setMotherSpeaking(isMother);
-            if (!isMother && typeof state.fxController.triggerSpeech === 'function') {
-              state.fxController.triggerSpeech(clean, Math.max(1800, clean.length * 88));
-            }
+            state.fxController.setSpeaking(false);
+            state.fxController.setMotherSpeaking(false);
           } catch (_) {}
         }
+        renderDialogueIsland();
+        renderRoomDock();
 
-        var wavUrl = '';
-        if (o.staticFile && window.__RJ_IS_REAL_HOST) {
-          try {
-            var sr = await fetch('./audio/' + encodeURIComponent(o.staticFile) + '?v=2027361', { cache: 'force-cache' });
-            if (sr.ok && String(sr.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
-              var sb = await sr.blob();
-              if (sb && sb.size > 2000) wavUrl = URL.createObjectURL(sb);
-            }
-          } catch (_) {}
-        }
-        if (!wavUrl) {
-          try {
-            var res = await fetch(WORKER_URL, {
-              method: 'POST', redirect: 'follow',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'callGeminiTTS',
-                task: 'skilllab_turn',
-                fast: true,
-                text: clean.slice(0, 480),
-                style: styleHint || (isMother
-                  ? 'Emotional, concerned elderly Thai mother speaking over speakerphone'
-                  : 'Soft, authentic, tearful young Thai wife in a hospital consultation room'),
-                voiceName: isMother ? 'Gacrux' : 'Sulafat'
-              })
-            });
-            if (res.ok) {
-              var d = JSON.parse((await res.text()) || '{}');
-              var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
-              if (b64) wavUrl = pcmBase64ToWavUrl(b64, 24000);
-            }
-          } catch (_) {}
-        }
+        var wavUrl = await fetchTurnWavUrl(speaker, clean, styleHint, o.staticFile || '');
+        if (voiceToken !== myTok || state.view !== 'room') return;
 
-        if (voiceToken !== myTok) return;
-        startLipSyncLoop(isMother);
+        var lipStarted = false;
+        var startExactLipSync = function (exactDurationMs) {
+          if (lipStarted || voiceToken !== myTok) return;
+          lipStarted = true;
+          state.preparingVoice = false;
+          state.speaking = true;
+          expandDialogueIsland(speaker, clean);
+          renderRoomDock();
 
+          if (state.fxController) {
+            try {
+              state.fxController.setActiveSpeaker(speaker);
+              state.fxController.setMotherSpeaking(isMother);
+              if (!isMother && typeof state.fxController.triggerSpeech === 'function') {
+                var dur = (typeof exactDurationMs === 'number' && Number.isFinite(exactDurationMs) && exactDurationMs > 300)
+                  ? exactDurationMs
+                  : Math.max(1600, clean.length * 86);
+                state.fxController.triggerSpeech(clean, dur);
+              }
+            } catch (_) {}
+          }
+          startLipSyncLoop(isMother);
+        };
+
+        ensureLipAnalyser();
+        if (lipAudioCtx && lipAudioCtx.state === 'suspended') lipAudioCtx.resume().catch(function () {});
+
+        // STEP 2: Play audio & trigger lip-sync strictly on `onplaying`
         if (wavUrl && voiceEl) {
           await new Promise(function (resolve) {
-            voiceEl.onended = resolve;
-            voiceEl.onerror = resolve;
+            var settled = false;
+            var finish = function () {
+              if (settled) return;
+              settled = true;
+              try { voiceEl.onplaying = null; voiceEl.onended = null; voiceEl.onerror = null; } catch (_) {}
+              resolve();
+            };
+            voiceEl.muted = false;
+            voiceEl.onplaying = function () {
+              var durMs = (voiceEl.duration && Number.isFinite(voiceEl.duration) && voiceEl.duration > 0.2)
+                ? (voiceEl.duration * 1000)
+                : Math.max(1600, clean.length * 86);
+              startExactLipSync(durMs);
+            };
+            voiceEl.onended = finish;
+            voiceEl.onerror = finish;
             voiceEl.src = wavUrl;
-            voiceEl.play().catch(resolve);
+            var playPromise = voiceEl.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(function () {
+                state.preparingVoice = false;
+                expandDialogueIsland(speaker, clean);
+                finish();
+              });
+            }
           });
         } else if ('speechSynthesis' in window) {
           await new Promise(function (resolve) {
@@ -947,13 +1045,23 @@
               var u = new SpeechSynthesisUtterance(clean.slice(0, 340));
               u.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
               u.rate = isMother ? 0.92 : 0.96;
+              u.onstart = function () { startExactLipSync(Math.max(1600, clean.length * 88)); };
               u.onend = u.onerror = resolve;
               window.speechSynthesis.speak(u);
-            } catch (_) { resolve(); }
+            } catch (_) {
+              state.preparingVoice = false;
+              expandDialogueIsland(speaker, clean);
+              resolve();
+            }
           });
+        } else {
+          state.preparingVoice = false;
+          expandDialogueIsland(speaker, clean);
         }
 
+        // STEP 3: Stop mouth movement immediately when audio ends
         if (voiceToken === myTok) {
+          state.preparingVoice = false;
           state.speaking = false;
           cancelAnimationFrame(lipRafId);
           if (state.fxController) {
@@ -974,7 +1082,6 @@
         }
       }
 
-      // Sequential 3-Way Turn Queue: guarantees Nicha, Mother, and Learner NEVER interrupt each other
       async function playSequentialTurns(turns) {
         if (!Array.isArray(turns) || turns.length === 0) return;
         cancelActiveTurnQueue();
@@ -991,6 +1098,13 @@
             var item = turns[i];
             if (!item || !item.text) continue;
             if (item.speaker === 'mother' && !state.motherActive) continue;
+
+            if (i + 1 < turns.length) {
+              var nxt = turns[i + 1];
+              if (nxt && nxt.text && !(nxt.speaker === 'mother' && !state.motherActive)) {
+                fetchTurnWavUrl(nxt.speaker, nxt.text, nxt.styleHint || '', nxt.staticFile || '').catch(function () {});
+              }
+            }
 
             state.queueRemaining = turns.length - i;
             if (item.pushHistory !== false) {
@@ -1029,9 +1143,8 @@
 
             if (turnQueueToken !== myQueueId || state.view !== 'room') return;
 
-            // Natural breathing pause between speakers in 3-way dialogue
             if (i < turns.length - 1) {
-              await waitMs(460);
+              await waitMs(440);
             }
           }
         } finally {
@@ -1040,6 +1153,7 @@
             state.queueRemaining = 0;
             renderRoomTopHud();
             renderDialogueIsland();
+            if (state.activeDrawer === 'hints') renderDrawer();
             renderRoomDock();
             scheduleIslandAutoCollapse(5400);
             if (state.handsFree && state.view === 'room' && !state.busy && !state.phoneRinging) {
@@ -1070,7 +1184,7 @@
         var url = '';
         if (window.__RJ_IS_REAL_HOST) {
           try {
-            var r = await fetch('./audio/' + file + '?v=2027361', { cache: 'force-cache' });
+            var r = await fetch('./audio/' + file + '?v=2027364', { cache: 'force-cache' });
             if (r.ok && String(r.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
               var b = await r.blob();
               if (b && b.size > 2000) url = URL.createObjectURL(b);
@@ -1115,7 +1229,6 @@
         }
       }
 
-      // Procedural Smartphone Ringtone (1.55s cadence)
       function stopPhoneRingtone() {
         clearInterval(ringtoneTimer);
         ringtoneTimer = null;
@@ -1153,7 +1266,6 @@
         } catch (_) {}
       }
 
-      // Gentle WebAudio Rain Ambient for Rainy Bangkok Mode
       function stopCinemaRoomTone() {
         if (rainAudioCtx) {
           try { rainAudioCtx.close(); } catch (_) {}
@@ -1208,6 +1320,7 @@
       }
 
       function startRoomMicOnce() {
+        unlockVoiceAudioOnGesture();
         if (state.micListening) { stopRoomMicInternal(false); return; }
         if (isInputBlocked()) {
           showToast(state.lang === 'en' ? 'Please wait until they finish speaking.' : 'รอให้คุณฌิชาหรือคุณแม่พูดจบก่อนนะคะ เพื่อไม่ขัดจังหวะกัน');
@@ -1243,7 +1356,7 @@
       }
 
       // ======================================================================
-      // 6. GEN 9.5 BRAIN (3-WAY CONVERSATION + NICHA RECAP + FACT LEDGER)
+      // 6. GEN 9.5 BRAIN (3-WAY CONVERSATION + CONTEXT-AWARE HINTS + FACT LEDGER)
       // ======================================================================
       function updateFactLedgerFromUserText(text) {
         var t = String(text || '').toLowerCase();
@@ -1267,44 +1380,80 @@
         if (!hasClinNews) {
           return {
             nichaRecap: isEn
-              ? 'Mom... Pat had a severe motorcycle accident earlier and was rushed to Rajavithi ICU. The care team just walked in to update us—we haven’t heard the full update yet.'
-              : 'แม่คะ... พี่ภัทรรถมอเตอร์ไซค์ล้มรุนแรงเมื่อเช้า กู้ภัยนำส่งห้อง ICU โรงพยาบาลราชวิถีค่ะ ตอนนี้เจ้าหน้าที่เพิ่งเข้ามาคุย ยังไม่ได้แจ้งรายละเอียดทั้งหมดเลยค่ะแม่',
+              ? 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now. Pat had a severe motorcycle accident and is in the ICU—they just walked in and haven’t told us the full update yet.'
+              : 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมดูแลพี่ภัทรของโรงพยาบาลราชวิถีค่ะ พี่ภัทรรถมอเตอร์ไซค์ล้มรุนแรงอยู่ห้อง ICU เจ้าหน้าที่เพิ่งเข้ามา ยังไม่ได้แจ้งรายละเอียดทั้งหมดเลยค่ะแม่',
             motherReact: isEn
               ? 'Oh dear God... please tell me honestly, how serious is my son’s condition right now? Is Pat going to wake up?'
-              : 'โธ่เอ๊ยตาภัทร... คุณคะ ช่วยบอกแม่ตามตรงได้ไหมคะ ตอนนี้อาการลูกชายแม่หนักแค่ไหน จะมีโอกาสฟื้นไหมคะ?'
+              : 'โธ่เอ๊ยตาภัทร... คุณคะ ช่วยบอกแม่ตามตรงได้ไหมคะ ตอนนี้อาการลูกชายแม่หนักแค่ไหน จะมีโอกาสฟื้นไหมคะ?',
+            suggestedReplies: isEn
+              ? [
+                  'Hello Mother Malee, I am part of Pat’s care team at Rajavithi Hospital. Before I explain the medical findings, may I ask what you have heard so far?',
+                  'I understand how frightening this is for both of you, Mother Malee. I will explain Pat’s condition honestly and clearly step by step.'
+                ]
+              : [
+                  'สวัสดีค่ะคุณแม่มาลี ดิฉันเป็นทีมดูแลคุณภัทร รพ.ราชวิถีค่ะ เข้าใจว่าคุณแม่กำลังตกใจมาก ขอให้คุณแม่ค่อยๆ ฟังนะคะ เดี๋ยวดิฉันจะอธิบายอาการของคุณภัทรให้ทราบอย่างชัดเจนและตรงไปตรงมาค่ะ',
+                  'สวัสดีค่ะคุณแม่มาลี ดิฉันขออยู่ข้างๆ คุณฌิชาและคุณแม่ตรงนี้นะคะ จากการตรวจอย่างละเอียดของคณะแพทย์ อาการบาดเจ็บทางสมองของคุณภัทรรุนแรงมากค่ะ'
+                ]
           };
         }
 
         if (hasBD && hasDonation) {
           return {
             nichaRecap: isEn
-              ? 'Mom, please take a deep breath... Pat’s motorcycle accident caused irreversible brain injury. The team here just confirmed that Pat is brain dead—he has permanently passed away... and they also gently shared the option of organ donation to help save other lives.'
-              : 'แม่คะ ทำใจดีๆ นะคะ... จากอุบัติเหตุรถล้ม สมองพี่ภัทรบาดเจ็บรุนแรงมาก ทีมที่นี่เพิ่งแจ้งฌิชาว่าแพทย์ตรวจยืนยันแล้วว่าพี่ภัทรอยู่ในภาวะสมองตาย คือจากไปอย่างถาวรแล้วค่ะแม่... และท่านก็เล่าถึงทางเลือกการบริจาคอวัยวะของพี่ภัทรเพื่อช่วยต่อชีวิตคนอื่นด้วยค่ะ',
+              ? 'Mom, I’m putting you on speakerphone with the Rajavithi care team... Please take a deep breath. Pat’s motorcycle accident caused irreversible brain injury—the doctors confirmed Pat is brain dead, meaning he has permanently passed away... and they also gently shared the option of organ donation to save other lives.'
+              : 'แม่คะ ฌิชาเปิดลำโพงนะคะ ตอนนี้ทีมดูแลพี่ภัทร รพ.ราชวิถี นั่งอยู่ด้วยค่ะ... แม่ทำใจดีๆ นะคะ จากอุบัติเหตุรถล้ม สมองพี่ภัทรบาดเจ็บรุนแรงมาก คณะแพทย์ตรวจยืนยันแล้วว่าพี่ภัทรอยู่ในภาวะสมองตาย คือจากไปอย่างถาวรแล้วค่ะแม่... และท่านก็เล่าถึงทางเลือกการบริจาคอวัยวะของพี่ภัทรเพื่อช่วยต่อชีวิตคนอื่นด้วยค่ะ',
             motherReact: isEn
-              ? 'No... my son is really gone? Wait—I can barely breathe... Please tell me, if we donate his organs, will his body still be intact for his funeral?'
-              : 'ไม่จริงใช่ไหมลูก... ตาภัทรไปแล้วจริงๆ เหรอ... แม่ใจจะขาดแล้ว... แล้วเรื่องบริจาคอวัยวะ ร่างกายลูกแม่จะยังสมบูรณ์จัดพิธีศพได้เหมือนเดิมไหมคะ?'
+              ? 'No... my son is really gone? Wait—I can barely breathe... Please tell me, if we donate his organs, will his body still be intact for his funeral, and are there extra costs?'
+              : 'ไม่จริงใช่ไหมลูก... ตาภัทรไปแล้วจริงๆ เหรอ... แม่ใจจะขาดแล้ว... แล้วเรื่องบริจาคอวัยวะ ร่างกายลูกแม่จะยังเรียบร้อยจัดพิธีศพได้เหมือนเดิมไหมคะ แล้วจะมีค่าใช้จ่ายเพิ่มไหม?',
+            suggestedReplies: isEn
+              ? [
+                  'I am deeply sorry for your loss, Mother Malee. Our surgical team restores Pat’s body with utmost dignity so normal funeral ceremonies proceed as usual, and there is zero extra cost to your family.',
+                  'Please take a moment to breathe, Mother Malee. You do not need to rush—Pat’s body will be cared for respectfully without disfigurement, and there are no extra surgical fees at all.'
+                ]
+              : [
+                  'ดิฉันขอแสดงความเสียใจอย่างสุดซึ้งนะคะคุณแม่มาลี คุณแม่ไม่ต้องกังวลเรื่องร่างกายเลยค่ะ ทีมศัลยแพทย์จะเย็บตกแต่งร่างคุณภัทรอย่างประณีตสมเกียรติ สามารถจัดพิธีรดน้ำศพได้ตามปกติทุกประการ และไม่มีค่าใช้จ่ายเพิ่มเติมใดๆ สำหรับครอบครัวค่ะ',
+                  'เข้าใจความรู้สึกหัวอกคนเป็นแม่มากเลยค่ะคุณแม่มาลี ไม่ต้องรีบตัดสินใจนะคะ ขอยืนยันว่าคุณภัทรจะได้รับการดูแลร่างอย่างสมเกียรติเรียบร้อย และไม่มีค่าใช้จ่ายในการจัดเก็บอวัยวะค่ะ'
+                ]
           };
         }
 
         if (hasBD) {
           return {
             nichaRecap: isEn
-              ? 'Mom, please stay strong... Pat had a terrible motorcycle crash and his brain was severely injured. The hospital team just told me that the doctors confirmed Pat is brain dead—meaning he has permanently passed away.'
-              : 'แม่คะ ทำใจดีๆ นะคะ... พี่ภัทรประสบอุบัติเหตุรถมอเตอร์ไซค์ล้มรุนแรงมากค่ะ ทีมที่นี่เพิ่งแจ้งฌิชาว่าคณะแพทย์ตรวจยืนยันแล้วว่าพี่ภัทรอยู่ในภาวะสมองตาย คือเสียชีวิตอย่างถาวรแล้วค่ะแม่...',
+              ? 'Mom, I’m putting you on speakerphone with the Rajavithi care team... Please stay strong. Pat had a severe motorcycle crash and his brain was irreversibly injured—the doctors just confirmed that Pat is brain dead, meaning he has permanently passed away.'
+              : 'แม่คะ ฌิชาเปิดลำโพงนะคะ ตอนนี้ทีมดูแลพี่ภัทร รพ.ราชวิถี นั่งอยู่ด้วยค่ะ... แม่ทำใจดีๆ นะคะ พี่ภัทรประสบอุบัติเหตุรถมอเตอร์ไซค์ล้มรุนแรงมาก คณะแพทย์ตรวจยืนยันแล้วว่าพี่ภัทรอยู่ในภาวะสมองตาย คือเสียชีวิตอย่างถาวรแล้วค่ะแม่...',
             motherReact: isEn
               ? 'What?! Brain dead? No... how could my son be gone when he’s still in the ICU? Please explain to me—is his heart still beating on the machine?'
-              : 'อะไรนะลูก?! สมองตายเหรอ... ไม่จริงหรอก ตาภัทรยังนอนอยู่ใน ICU ไม่ใช่เหรอคะ? ช่วยอธิบายให้แม่เข้าใจหน่อยเถอะค่ะ ว่าตกลงลูกแม่ยังมีหวังไหม?'
+              : 'อะไรนะลูก?! สมองตายเหรอ... ไม่จริงหรอก ตาภัทรยังนอนอยู่ใน ICU ไม่ใช่เหรอคะ? ช่วยอธิบายให้แม่เข้าใจหน่อยเถอะค่ะ ว่าตกลงหัวใจลูกแม่ยังเต้นอยู่ไม่ใช่เหรอ?',
+            suggestedReplies: isEn
+              ? [
+                  'I am so sorry, Mother Malee. Although the ventilator moves his chest and medication keeps his heart beating briefly, his brainstem has permanently stopped functioning—brain death is permanent death.',
+                  'I hear how heartbreaking this is, Mother Malee. Two independent physician exams confirmed brain death; the machines only maintain oxygen temporarily, and Pat can no longer feel pain or wake up.'
+                ]
+              : [
+                  'ดิฉันขอแสดงความเสียใจด้วยอย่างสุดซึ้งนะคะคุณแม่มาลี ที่เห็นหน้าอกขยับและหัวใจยังเต้นอยู่ เป็นเพราะเครื่องช่วยหายใจและยากระตุ้นประคองไว้ชั่วคราวค่ะ แต่ก้านสมองของคุณภัทรหยุดทำงานถาวรแล้ว ซึ่งภาวะสมองตายคือการเสียชีวิตอย่างถาวรค่ะ',
+                  'เข้าใจดีค่ะว่าข่าวนี้ทำใจได้ยากมากสำหรับคุณแม่ คณะแพทย์ได้ตรวจยืนยันตามเกณฑ์แพทยสภาอย่างละเอียดแล้วค่ะว่าสมองหยุดทำงานถาวร คุณภัทรไม่เจ็บปวดแล้วนะคะ'
+                ]
           };
         }
 
         var lastClin = clinMsgs[clinMsgs.length - 1].text.slice(0, 140);
         return {
           nichaRecap: isEn
-            ? ('Mom... Pat had a serious motorcycle accident and is in the ICU at Rajavithi Hospital. The team here just started explaining to me: “' + lastClin + '”.')
-            : ('แม่คะ... พี่ภัทรรถมอเตอร์ไซค์ล้มรุนแรงอยู่ห้อง ICU โรงพยาบาลราชวิถีค่ะ เมื่อกี้ทีมที่นี่เพิ่งแจ้งกับฌิชาว่า ' + lastClin + ' ค่ะแม่'),
+            ? ('Mom, I’m putting you on speakerphone with the Rajavithi care team... Pat had a serious motorcycle accident and is in the ICU. The team here just explained to me: “' + lastClin + '”.')
+            : ('แม่คะ ฌิชาเปิดลำโพงนะคะ ตอนนี้ทีมดูแลพี่ภัทร รพ.ราชวิถี นั่งอยู่ด้วยค่ะ พี่ภัทรรถมอเตอร์ไซค์ล้มรุนแรงอยู่ห้อง ICU เมื่อกี้ทีมที่นี่เพิ่งแจ้งกับฌิชาว่า ' + lastClin + ' ค่ะแม่'),
           motherReact: isEn
             ? 'Oh my goodness... I’m shaking right now. Could you please tell me directly how Pat is doing and what happens next?'
-            : 'แม่ใจคอไม่ดีเลยลูก มือสั่นไปหมดแล้ว... รบกวนช่วยบอกแม่ตรงๆ หน่อยได้ไหมคะ ว่าตอนนี้ตาภัทรเป็นยังไงบ้างแล้ว?'
+            : 'แม่ใจคอไม่ดีเลยลูก มือสั่นไปหมดแล้ว... รบกวนช่วยบอกแม่ตรงๆ หน่อยได้ไหมคะ ว่าตอนนี้ตาภัทรเป็นยังไงบ้างแล้ว?',
+          suggestedReplies: isEn
+            ? [
+                'Hello Mother Malee, I am part of Pat’s care team at Rajavithi Hospital. Please take a breath—I will walk you and Nicha through Pat’s medical findings gently and honestly.',
+                'I know this is overwhelming, Mother Malee. Let me explain clearly what our medical team has found about Pat’s brain injury.'
+              ]
+            : [
+                'สวัสดีค่ะคุณแม่มาลี ดิฉันเป็นทีมดูแลคุณภัทร รพ.ราชวิถีค่ะ ขอให้คุณแม่ค่อยๆ หายใจเข้าลึกๆ นะคะ เดี๋ยวดิฉันจะอธิบายอาการของคุณภัทรให้คุณแม่และคุณฌิชาฟังอย่างชัดเจนและอ่อนโยนค่ะ',
+                'เข้าใจว่าคุณแม่กำลังตกใจมากค่ะ ขอให้คุณแม่ตั้งสติสักครู่นะคะ จากการตรวจอย่างละเอียดของคณะแพทย์ อาการทางสมองของคุณภัทรอยู่ในภาวะวิกฤตมากค่ะ'
+              ]
         };
       }
 
@@ -1318,13 +1467,14 @@
         }).join('\n');
 
         var recapSys =
-          'You are writing two consecutive spoken turns inside a Rajavithi Hospital ICU consultation room right after Khun Nicha puts Mother Malee on speakerphone.\n' +
+          'You are writing two consecutive spoken turns inside a Rajavithi Hospital ICU consultation room right AFTER Mother Malee just called and asked how Pat is doing.\n' +
           'Background: Pat (32yo, Nicha’s husband / Malee’s son) suffered a severe motorcycle crash and is in ICU.\n' +
           'STRICT GROUNDING RULE:\n' +
-          '- Turn 1 (nichaRecap): Khun Nicha speaks directly to Mom on speakerphone. She briefly mentions Pat’s motorcycle accident AND accurately summarizes ONLY the medical updates, bad news, or options that the [CLINICIAN] actually stated in the transcript below. NEVER invent or leak brain death or organ donation if the clinician has NOT mentioned them yet.\n' +
-          '- Turn 2 (motherReact): Mother Malee reacts emotionally to what Nicha just summarized, and naturally turns to ask the clinician on speakerphone a follow-up question so a 3-way conversation continues.\n' +
+          '- Turn 1 (nichaRecap): Khun Nicha replies to Mom (mentioning she put Mom on speakerphone with the Rajavithi care team), briefly tells Mom about Pat’s motorcycle accident, AND accurately summarizes ONLY the medical updates, bad news, or options that the [CLINICIAN] actually stated in the transcript below. NEVER invent or leak brain death or organ donation if the clinician has NOT mentioned them yet.\n' +
+          '- Turn 2 (motherReact): Mother Malee reacts emotionally to what Nicha just summarized, and naturally asks the clinician on speakerphone a follow-up question.\n' +
+          '- suggestedReplies: Provide 2 natural, compassionate SPIKES responses the clinician can say NEXT that directly answer Mother Malee’s exact question in motherReact.\n' +
           '- Language: ' + (isEn ? 'English' : 'Thai') + ' (natural spoken dialogue, 2–3 sentences each).\n' +
-          '- Return STRICT JSON ONLY: {"nichaRecap":"...","motherReact":"..."}';
+          '- Return STRICT JSON ONLY: {"nichaRecap":"...","motherReact":"...","suggestedReplies":["reply 1","reply 2"]}';
 
         try {
           var res = await fetch(WORKER_URL, {
@@ -1351,6 +1501,87 @@
           }
         } catch (_) {}
         return buildLocalFallbackMotherRecap();
+      }
+
+      // Context-Aware Hint Matcher (Always answers the EXACT latest question/concern from Nicha or Mom)
+      function buildContextAwareHints(latestText) {
+        var isEn = state.lang === 'en';
+        var txt = String(latestText || '').toLowerCase();
+        var picks = [];
+        var add = function (s) { if (s && picks.indexOf(s) === -1) picks.push(s); };
+
+        var askBody = /(ร่าง|ศพ|เย็บ|ไม่เรียบร้อย|ไม่สมบูรณ์|แหว่ง|ผ่าตัด.*ร่าง|รดน้ำ|งานศพ|พิธีศพ|body|intact|disfigur|funeral|casket)/i.test(txt);
+        var askCost = /(ค่าใช้จ่าย|เสียเงิน|จ่ายเงิน|แพง|ค่ารักษา|เงิน|cost|fee|pay|expense|bill)/i.test(txt);
+        var askRedCross = /(สภากาชาด|ซื้อขาย|เส้นสาย|คนรวย|โปร่งใส|ใครจะได้|เอาไปให้ใคร|red\s*cross|sell|buy|wealthy|fair|allocat|who\s*gets)/i.test(txt);
+        var askBrainDeath = /(สมองตาย|ฟื้น|ตื่น|โคม่า|เครื่องช่วยหายใจ|หายใจ|หัวใจ.*เต้น|หน้าอกขยับ|ยังมีหวัง|ไม่จริง|brain\s*death|wake\s*up|coma|ventilator|breathing|heart.*beat)/i.test(txt);
+        var askAutonomy = /(สิทธิ์|ตัดสินใจ|บังคับ|เลือกเอง|ขอคิด|ปรึกษา|เกรงใจ|autonomy|decision|force|pressure|think\s*about|choose)/i.test(txt);
+        var askFaith = /(บาป|บุญ|ชาติหน้า|ศาสนา|อิสลาม|ฝัง|24\s*ชั่วโมง|กตัญญู|sin|merit|religion|muslim|islam|burial|faith|karma)/i.test(txt);
+        var askStatus = /(เป็นยังไงบ้าง|อาการ.*พี่ภัทร|อาการ.*ลูก|เกิดอะไรขึ้น|ปลอดภัย|how\s*is\s*(my\s*husband|pat|my\s*son)|what\s*happened|going\s*to\s*be\s*okay)/i.test(txt);
+
+        if (askBody && askCost) {
+          add(isEn
+            ? 'Please rest assured on both concerns: our surgical team restores Pat’s body with utmost precision and dignity so traditional funeral ceremonies proceed normally, and there is zero extra cost to your family for organ recovery.'
+            : 'คุณฌิชาและคุณแม่ไม่ต้องกังวลทั้งสองเรื่องเลยนะคะ ทีมศัลยแพทย์จะเย็บตกแต่งร่างคุณภัทรอย่างประณีตสมเกียรติ จัดพิธีรดน้ำศพและพิธีทางศาสนาได้ตามปกติทุกประการ และไม่มีค่าใช้จ่ายเพิ่มเติมใดๆ จากการผ่าตัดจัดเก็บอวัยวะค่ะ');
+          add(isEn
+            ? 'Every procedure honors Pat respectfully—his body will look neat and peaceful for the funeral, your family pays nothing extra for donation, and the Thai Red Cross awards a certificate of honor.'
+            : 'ขอยืนยันเลยค่ะว่าร่างของคุณภัทรจะได้รับการดูแลและตกแต่งอย่างเรียบร้อยสมเกียรติที่สุด ครอบครัวไม่มีค่าใช้จ่ายเพิ่มเติมใดๆ และจะได้รับเกียรติบัตรเชิดชูเกียรติจากสภากาชาดไทยด้วยค่ะ');
+        } else {
+          if (askBody) {
+            add(isEn
+              ? 'Our surgeons restore Pat’s body with utmost care and dignity, closing every incision neatly so you can hold normal open-casket and religious funeral rites.'
+              : 'ไม่ต้องกังวลเรื่องร่างกายเลยนะคะ ทีมศัลยแพทย์จะเย็บตกแต่งร่างคุณภัทรอย่างประณีตสมเกียรติที่สุด สามารถจัดพิธีรดน้ำศพและพิธีทางศาสนาได้ตามปกติทุกประการค่ะ');
+          }
+          if (askCost) {
+            add(isEn
+              ? 'There is zero extra cost to your family for any organ donation evaluation or surgical recovery—all donation-related expenses are fully covered.'
+              : 'ครอบครัวไม่มีค่าใช้จ่ายเพิ่มเติมใดๆ สำหรับการตรวจประเมินและการผ่าตัดจัดเก็บอวัยวะเลยค่ะ และยังได้รับเกียรติบัตรเชิดชูเกียรติจากสภากาชาดไทยด้วยนะคะ');
+          }
+        }
+
+        if (askRedCross) {
+          add(isEn
+            ? 'Every donated organ is allocated 100% transparently by the Thai Red Cross Organ Donation Center strictly based on tissue compatibility and medical urgency—never wealth or influence.'
+            : 'การจัดสรรอวัยวะทุกชิ้นอยู่ภายใต้ศูนย์รับบริจาคอวัยวะ สภากาชาดไทย ตามเกณฑ์ความเข้ากันได้ของเนื้อเยื่อและความเร่งด่วนทางการแพทย์อย่างโปร่งใส 100% ไม่มีการซื้อขายหรือเลือกปฏิบัติค่ะ');
+        }
+        if (askBrainDeath) {
+          add(isEn
+            ? 'What you see—the chest rising and heartbeat—is supported temporarily by the ventilator and medications. After two strict independent exams, Pat’s brainstem has permanently stopped functioning; brain death is permanent death.'
+            : 'ที่เห็นหน้าอกขยับและหัวใจยังเต้นอยู่ เป็นเพราะเครื่องช่วยหายใจและยากระตุ้นประคองไว้ชั่วคราวค่ะ แต่ก้านสมองของคุณภัทรหยุดทำงานอย่างถาวรแล้ว ภาวะสมองตายคือการเสียชีวิตอย่างถาวรซึ่งได้รับการตรวจยืนยันตามเกณฑ์แพทยสภาค่ะ');
+        }
+        if (askFaith) {
+          add(isEn
+            ? 'We deeply respect your family’s faith and traditions. Our team coordinates promptly so religious rites can be honored on time, and major faith leaders recognize organ donation as an act of profound compassion.'
+            : 'ทีมเราเคารพความเชื่อและพิธีกรรมทางศาสนาของครอบครัวอย่างสูงสุดค่ะ เราจะประสานเวลาทุกขั้นตอนอย่างรวดเร็วเพื่อให้ครอบครัวประกอบพิธีทางศาสนาได้อย่างครบถ้วนและสบายใจที่สุดค่ะ');
+        }
+        if (askAutonomy) {
+          add(isEn
+            ? 'This decision belongs completely to you and your family with zero pressure. Take all the time you need to talk together—whatever you decide, we respect it fully and will care for Pat with utmost dignity.'
+            : 'การตัดสินใจทั้งหมดเป็นสิทธิ์ของคุณฌิชาและคุณแม่อย่างเต็มที่โดยไม่มีการกดดันใดๆ ค่ะ ใช้เวลาปรึกษากันได้เต็มที่เลยนะคะ ไม่ว่าจะตัดสินใจแบบใด ทีมเราเคารพและจะดูแลคุณภัทรอย่างดีที่สุดค่ะ');
+        }
+        if (askStatus) {
+          if (!state.factLedger.clinicianIntroduced) {
+            add(isEn
+              ? 'Hello Khun Nicha, I am the Transplant Coordinator at Rajavithi Hospital. Before I share the medical update, could you tell me what the doctors have explained about Pat so far?'
+              : 'สวัสดีค่ะคุณฌิชา ดิฉันเป็นพยาบาลผู้ประสานงานปลูกถ่ายอวัยวะของ รพ.ราชวิถีค่ะ ก่อนที่ดิฉันจะแจ้งรายละเอียดอาการ ไม่ทราบว่าก่อนหน้านี้คุณหมอได้เล่าอาการของคุณภัทรให้ทราบไว้บ้างไหมคะ?');
+          } else {
+            add(isEn
+              ? 'I am deeply sorry to share very difficult news—after thorough independent examinations, our physicians confirmed that Pat’s brain injury is irreversible and he is in brain death, which is permanent death.'
+              : 'ดิฉันขอแสดงความเสียใจด้วยอย่างสุดซึ้งนะคะ จากการตรวจยืนยันอย่างละเอียดของคณะแพทย์ พบว่าสมองของคุณภัทรบาดเจ็บรุนแรงถาวรและอยู่ในภาวะสมองตาย ซึ่งเป็นการเสียชีวิตอย่างถาวรค่ะ');
+          }
+        }
+
+        var stepList = isEn ? STEP_HINTS.en : STEP_HINTS.th;
+        var idx = Math.max(0, Math.min(stepList.length - 1, state.step - 1));
+        if (picks.length < 2) add(stepList[idx]);
+        if (picks.length < 2 && idx + 1 < stepList.length) add(stepList[idx + 1]);
+        return picks.slice(0, 2);
+      }
+
+      function getActiveHints() {
+        if (Array.isArray(state.dynamicHints) && state.dynamicHints.length > 0) {
+          return state.dynamicHints.slice(0, 2);
+        }
+        return buildContextAwareHints(state.lastSpeakerText);
       }
 
       function buildLocalFallbackTurn(userText, isSilence) {
@@ -1451,6 +1682,7 @@
       }
 
       async function sendClinicianMessage(rawText, isSilenceAction) {
+        unlockVoiceAudioOnGesture();
         if (isInputBlocked() || state.view !== 'room') return;
         var clean = String(rawText || '').trim();
         if (!clean && !isSilenceAction) return;
@@ -1503,7 +1735,8 @@
           '- ' + targetNote + '\n' +
           '- Cultural Context: ' + cultObj.en + ' | Difficulty: ' + state.challenge + ' | Step: ' + state.step + '/10 | Trust: ' + state.trust + '%.\n' +
           '- Each turn must be concise (1–2 natural spoken sentences) in ' + (isEn ? 'English' : 'Thai') + '.\n' +
-          'Return STRICT JSON ONLY: {"emotion":"GRIEF"|"SHOCK"|"CONFUSED"|"ANGRY"|"CALM"|"PEACEFUL","trustDelta":-8..10,"nextStep":1..10,"turns":[{"speaker":"nicha"|"mother","emotion":"GRIEF"|"SHOCK"|"CONFUSED"|"ANGRY"|"CALM"|"PEACEFUL","headGesture":"none"|"nod"|"nod_slow"|"shake"|"shake_slow"|"sigh_drop","text":"..."}]}';
+          '- suggestedReplies: Write 2 compassionate, clinically accurate SPIKES responses for the clinician to say NEXT that DIRECTLY answer the exact question/concern raised in the last turn of "turns".\n' +
+          'Return STRICT JSON ONLY: {"emotion":"GRIEF"|"SHOCK"|"CONFUSED"|"ANGRY"|"CALM"|"PEACEFUL","trustDelta":-8..10,"nextStep":1..10,"turns":[{"speaker":"nicha"|"mother","emotion":"GRIEF"|"SHOCK"|"CONFUSED"|"ANGRY"|"CALM"|"PEACEFUL","headGesture":"none"|"nod"|"nod_slow"|"shake"|"shake_slow"|"sigh_drop","text":"..."}],"suggestedReplies":["direct reply 1","direct reply 2"]}';
 
         var aiObj = null;
         try {
@@ -1528,7 +1761,6 @@
           }
         } catch (_) {}
 
-        // Normalize single-reply or multi-turn JSON safely
         var normalizedTurns = [];
         if (aiObj && Array.isArray(aiObj.turns) && aiObj.turns.length > 0) {
           normalizedTurns = aiObj.turns.slice(0, state.motherActive ? 2 : 1).map(function (tr) {
@@ -1561,6 +1793,9 @@
         state.trust = Math.max(0, Math.min(100, state.trust + delta));
         state.emotion = emo;
         state.step = Math.max(state.step, Math.min(10, Number(aiObj && aiObj.nextStep) || (state.step + 1)));
+        state.dynamicHints = (aiObj && Array.isArray(aiObj.suggestedReplies))
+          ? aiObj.suggestedReplies.map(function (s) { return String(s || '').trim(); }).filter(Boolean).slice(0, 2)
+          : [];
         state.busy = false;
 
         if (state.fxController) {
@@ -1575,7 +1810,6 @@
 
         await playSequentialTurns(normalizedTurns);
 
-        // Auto-trigger Mother Malee's 5-second incoming speakerphone call once clinician reaches Step 7+
         if (
           state.view === 'room' &&
           !state.motherActive &&
@@ -1593,8 +1827,14 @@
       }
 
       // ======================================================================
-      // 7. 5-SECOND OPENING SCENE & 5-SECOND MOTHER CALL + NICHA RECAP SCENE
+      // 7. 5-SECOND OPENING SCENE & 5-SECOND MOTHER CALL (MOTHER SPEAKS FIRST)
       // ======================================================================
+      function getOpeningGreetingText() {
+        return state.lang === 'en'
+          ? 'Excuse me... are you here about Pat? Please tell me how my husband is doing...'
+          : 'ขอโทษนะคะ... มาแจ้งอาการพี่ภัทรใช่ไหมคะ? ตอนนี้พี่ภัทรเป็นยังไงบ้างคะ...';
+      }
+
       function clearOpeningTimers() {
         clearInterval(openingCountdownTimer);
         openingCountdownTimer = null;
@@ -1636,15 +1876,11 @@
         renderOpeningSceneBanner();
         if (state.view !== 'room' || window.__RJ_EMBED_CARD) return;
 
-        var greeting = state.lang === 'en'
-          ? 'Excuse me... are you here about Pat? Please tell me how my husband is doing...'
-          : 'ขอโทษนะคะ... มาแจ้งอาการพี่ภัทรใช่ไหมคะ? ตอนนี้พี่ภัทรเป็นยังไงบ้างคะ...';
-
         playSequentialTurns([{
           speaker: 'nicha',
           emotion: 'GRIEF',
           headGesture: 'none',
-          text: greeting
+          text: getOpeningGreetingText()
         }]);
       }
 
@@ -1654,6 +1890,9 @@
         state.openingActive = true;
         state.openingSecLeft = 5;
         state.camIdx = 0;
+
+        fetchTurnWavUrl('nicha', getOpeningGreetingText(), '', '').catch(function () {});
+
         if (state.fxController && typeof state.fxController.triggerOpeningShot === 'function') {
           try { state.fxController.triggerOpeningShot(); } catch (_) {}
         }
@@ -1682,6 +1921,7 @@
       }
 
       function triggerMotherIncomingCall() {
+        unlockVoiceAudioOnGesture();
         if (state.motherActive) {
           clearMotherRingTimers();
           cancelActiveTurnQueue();
@@ -1728,6 +1968,7 @@
       }
 
       async function answerMotherSpeakerphone() {
+        unlockVoiceAudioOnGesture();
         clearMotherRingTimers();
         stopPhoneRingtone();
         state.phoneRinging = false;
@@ -1741,30 +1982,26 @@
         renderRoomDock();
 
         var isEn = state.lang === 'en';
-        // Pre-fetch Nicha's grounded accident + bad-news recap in parallel while the opening 2 lines prepare
-        var recapPromise = generateNichaMotherRecapDialogue();
-
-        var nichaOpenLine = isEn
-          ? 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now.'
-          : 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมดูแลพี่ภัทรของโรงพยาบาลราชวิถีค่ะ';
         var momIntro = isEn
           ? 'Hello Nicha, it’s Mom! I just heard Pat was in a motorcycle accident and is in the ICU—I’m rushing to the hospital right now. How is my son? What happened to Pat?'
           : 'ฮัลโหลฌิชา! แม่เองนะลูก แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุรถล้มอยู่ห้อง ICU แม่กำลังรีบเดินทางไปโรงพยาบาล... ตอนนี้ลูกแม่เป็นยังไงบ้างลูก เกิดอะไรขึ้นกับตาภัทร?';
 
-        var recapObj = await recapPromise;
+        fetchTurnWavUrl(
+          'mother',
+          momIntro,
+          'Shocked, anxious elderly Thai mother calling her daughter-in-law on speakerphone',
+          isEn ? 'mother-call-1-mother-en.wav' : 'mother-call-1-mother.wav'
+        ).catch(function () {});
+
+        var recapObj = await generateNichaMotherRecapDialogue();
         if (!state.motherActive || state.view !== 'room') return;
 
-        // Play all 4 sequential turns cleanly without any overlap:
-        // 1) Nicha opens speakerphone -> 2) Mom asks about Pat's accident -> 3) Nicha summarizes Pat's accident & ONLY what the clinician actually reported -> 4) Mom reacts & turns to the clinician
+        state.dynamicHints = (recapObj && Array.isArray(recapObj.suggestedReplies))
+          ? recapObj.suggestedReplies.map(function (s) { return String(s || '').trim(); }).filter(Boolean).slice(0, 2)
+          : [];
+
+        // Mother Malee ALWAYS speaks FIRST -> Khun Nicha responds & recaps -> Mother reacts & asks clinician
         await playSequentialTurns([
-          {
-            speaker: 'nicha',
-            emotion: 'GRIEF',
-            headGesture: 'nod_slow',
-            text: nichaOpenLine,
-            staticFile: isEn ? 'mother-call-2-nicha-en.wav' : 'mother-call-2-nicha.wav',
-            styleHint: 'Soft tearful young Thai wife answering speakerphone gently'
-          },
           {
             speaker: 'mother',
             emotion: 'SHOCK',
@@ -1777,7 +2014,7 @@
             emotion: state.factLedger.brainDeathExplained ? 'GRIEF' : 'SHOCK',
             headGesture: 'sigh_drop',
             text: recapObj.nichaRecap,
-            styleHint: 'Tearful, trembling young Thai wife gently summarizing her husband’s accident and medical news to her mother-in-law'
+            styleHint: 'Tearful, trembling young Thai wife answering speakerphone gently and summarizing her husband’s accident and medical news to her mother-in-law'
           },
           {
             speaker: 'mother',
@@ -2123,8 +2360,8 @@
                 '<h1 class="font-display text-3xl sm:text-4xl font-semibold m-0 text-white">AI Skill Lab — ' + (isEn ? 'Khun Nicha 3D' : 'ห้องฝึก 3 มิติ คุณฌิชา') + '</h1>' +
                 '<p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">' +
                   (isEn
-                    ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (wife of 32yo brain-dead patient Pat) and an automatic 5-second speakerphone call from Mother Malee, featuring non-interrupting 3-way turn-taking and live recap.'
-                    : 'ฝึกทักษะการสื่อสาร SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี ภาวะสมองตาย) เริ่มด้วยซีนเปิด 5 วิ พร้อมสายคุณแม่มาลีดัง 5 วิรับสายอัตโนมัติ คุณฌิชาสรุปเหตุการณ์ให้แม่ฟัง และสนทนา 3 คนสลับคิวไม่ขัดจังหวะกันค่ะ') +
+                    ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (wife of 32yo brain-dead patient Pat) and an automatic 5-second speakerphone call from Mother Malee, featuring non-interrupting 3-way turn-taking and audio-locked 24kHz lip-sync.'
+                    : 'ฝึกทักษะการสื่อสาร SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี ภาวะสมองตาย) เริ่มด้วยซีนเปิด 5 วิ พร้อมสายคุณแม่มาลีดัง 5 วิรับสายอัตโนมัติ คุณแม่พูดก่อนและคุณฌิชาสรุปเหตุการณ์ให้แม่ฟัง พร้อมตัวอย่างคำพูดตรงคำถามค่ะ') +
                 '</p>' +
               '</div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">' +
@@ -2162,7 +2399,7 @@
                 '</div>' +
               '</div>' +
               '<div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10">' +
-                '<div class="text-[11px] text-teal-300 font-mono">✓ 3-Way Non-Interrupt • ✓ Frosted Mom Glass • ✓ Wake Lock</div>' +
+                '<div class="text-[11px] text-teal-300 font-mono">✓ Audio-Locked Lip-Sync • ✓ 3-Way Non-Interrupt • ✓ Wake Lock</div>' +
                 '<button id="btnEnter3DRoom" type="button" class="ocean-cta w-full sm:w-auto">🎭 ' + (isEn ? 'Enter 3D Consultation Room →' : 'เข้าห้องรับรองญาติ 3 มิติ →') + '</button>' +
               '</div>' +
             '</div>' +
@@ -2190,6 +2427,7 @@
         });
 
         el.querySelector('#btnEnter3DRoom').addEventListener('click', function () {
+          unlockVoiceAudioOnGesture();
           cancelActiveTurnQueue();
           clearOpeningTimers();
           clearMotherRingTimers();
@@ -2204,6 +2442,7 @@
           state.motherAutoTriggered = false;
           state.addressTarget = 'both';
           state.lastSpeakerText = '';
+          state.dynamicHints = [];
           state.islandExpanded = false;
           state.activeDrawer = null;
           Object.keys(state.factLedger).forEach(function (k) { state.factLedger[k] = false; });
@@ -2218,6 +2457,7 @@
             openingPendingOnLoad = true;
             state.openingActive = true;
             state.openingSecLeft = 5;
+            fetchTurnWavUrl('nicha', getOpeningGreetingText(), '', '').catch(function () {});
             renderOpeningSceneBanner();
             openingFallbackTimer = setTimeout(function () {
               if (openingPendingOnLoad && state.view === 'room') {
@@ -2359,8 +2599,8 @@
         el.classList.toggle('is-mother', isMom);
         var spkLabel = isMom ? (isEn ? '📞 Mother Malee' : '📞 คุณแม่มาลี') : (isEn ? '👩 Khun Nicha' : '👩 คุณฌิชา');
         var shotLens = (state.directorShot && state.directorShot.lens) ? state.directorShot.lens : '45mm';
-        var statusTag = state.busy
-          ? '<span class="text-[10px] text-sky-200 animate-pulse">' + (isEn ? 'Thinking...' : 'กำลังคิด...') + '</span>'
+        var statusTag = (state.busy || state.preparingVoice)
+          ? '<span class="text-[10px] text-sky-200 animate-pulse">' + (state.preparingVoice ? (isEn ? 'Preparing voice...' : 'กำลังเตรียมเสียง...') : (isEn ? 'Thinking...' : 'กำลังคิด...')) + '</span>'
           : (state.speaking
               ? '<span class="island-eq" aria-hidden="true"><span></span><span></span><span></span></span>'
               : '<span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded-full bg-white/15 text-sky-100">' + esc(shotLens) + '</span>');
@@ -2376,7 +2616,7 @@
               '</button>' +
             '</div>' +
             '<div class="flex items-center gap-1">' +
-              ((state.speaking || state.turnLocked)
+              ((state.speaking || state.preparingVoice || state.turnLocked)
                 ? '<button id="btnSkipSpeech" type="button" class="hud-pill !min-h-[24px] !px-2 text-[10px]" title="หยุดเสียงเพื่อพูดต่อ">⏹</button>'
                 : (state.lastSpeakerText
                     ? '<button id="btnReplayIsland" type="button" class="hud-pill !min-h-[24px] !px-2 text-[10px]" title="ฟังซ้ำ">🔊</button>'
@@ -2421,13 +2661,10 @@
         var isEn = state.lang === 'en';
 
         if (state.activeDrawer === 'hints') {
-          var hints = isEn ? STEP_HINTS.en : STEP_HINTS.th;
-          var idx = Math.max(0, Math.min(hints.length - 1, state.step - 1));
-          var picks = [hints[idx]];
-          if (idx + 1 < hints.length) picks.push(hints[idx + 1]);
+          var picks = getActiveHints();
           el.innerHTML =
             '<div class="space-y-2.5">' +
-              '<div class="flex items-center justify-between"><span class="text-xs font-bold text-amber-300">💡 ' + (isEn ? ('SPIKES Suggested Phrases (Step ' + state.step + ')') : ('ตัวอย่างคำพูด SPIKES (Step ' + state.step + ')')) + '</span><button id="btnCloseDrawer" type="button" class="hud-pill !min-h-[26px] !px-2 text-xs">✕</button></div>' +
+              '<div class="flex items-center justify-between"><span class="text-xs font-bold text-amber-300">💡 ' + (isEn ? 'Suggested SPIKES Replies (Matched to Latest Question)' : 'ตัวอย่างคำพูด SPIKES (ตอบตรงคำถามล่าสุด)') + '</span><button id="btnCloseDrawer" type="button" class="hud-pill !min-h-[26px] !px-2 text-xs">✕</button></div>' +
               picks.map(function (p, i) {
                 return '<button type="button" data-use-hint="' + i + '" class="w-full text-left p-3 rounded-2xl bg-white/5 hover:bg-sky-500/20 border border-white/15 text-xs text-slate-100 leading-relaxed cursor-pointer transition-colors">' + esc(p) + '</button>';
               }).join('') +
@@ -2495,8 +2732,14 @@
         var locked = isInputBlocked();
         var activeName = state.activeSpeaker === 'mother' ? (isEn ? 'Mom' : 'คุณแม่') : (isEn ? 'Nicha' : 'คุณฌิชา');
 
+        var waitLabel = state.busy
+          ? (isEn ? 'Thinking...' : 'กำลังคิด...')
+          : (state.preparingVoice
+              ? (isEn ? 'Preparing voice...' : 'กำลังเตรียมเสียง...')
+              : (isEn ? ('Listening to ' + activeName + '...') : ('รอ' + activeName + 'พูดจบ...')));
+
         var turnBadgeHtml = locked
-          ? '<span class="turn-badge is-waiting">● ' + (state.busy ? (isEn ? 'Thinking...' : 'กำลังคิด...') : (isEn ? ('Listening to ' + activeName + '...') : ('รอ' + activeName + 'พูดจบ...'))) + '</span>'
+          ? '<span class="turn-badge is-waiting">● ' + waitLabel + '</span>'
           : '<span class="turn-badge is-ready">● ' + (isEn ? 'Your Turn' : 'ตาของคุณ') + '</span>';
 
         var targetPickerHtml = state.motherActive
