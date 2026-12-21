@@ -30,7 +30,8 @@
   } catch (_) {}
 
   // Singleton guard (also notifies index.html watchdog to remove fallback orb)
-  if (global.__RJ_AI_MASTER_SLIME_V356) return;
+  if (global.__RJ_AI_MASTER_SLIME_V357) return;
+  global.__RJ_AI_MASTER_SLIME_V357 = true;
   global.__RJ_AI_MASTER_SLIME_V356 = true;
   global.__RJ_AI_MASTER_SLIME_V355 = true;
   global.__RJ_AI_MASTER_SLIME_V354 = true;
@@ -43,7 +44,7 @@
   global.__RJ_AI_MASTER_SLIME_V273 = true;
   global.__RJ_AI_MASTER_SLIME_V272 = true;
 
-  var VERSION = '2027.356-nong-nam-3d-clear-glass';
+  var VERSION = '2027.357-nong-nam-3d-clear-glass';
   var WORKER_URL = (global.RJCLOUD_CONFIG && global.RJCLOUD_CONFIG.gatewayUrl)
     ? String(global.RJCLOUD_CONFIG.gatewayUrl).replace(/\/+$/, '')
     : 'https://organ-cloud-api.jiravut-rj.workers.dev';
@@ -1164,13 +1165,46 @@
   // ==========================================================================
   // 9. MOUNT DOM, DRAG PHYSICS & ANIMATION LOOP
   // ==========================================================================
+  function purgeLegacyMentorLaunchers() {
+    try {
+      var legacyIds = ['rjAiMasterOrb', 'rjAiMasterBackdrop', 'rjmLauncher', 'rjMentorFab', 'clinicalMentorFab', 'rjMentorLauncher'];
+      for (var i = 0; i < legacyIds.length; i++) {
+        var elById = document.getElementById(legacyIds[i]);
+        if (elById && elById.parentNode) elById.parentNode.removeChild(elById);
+      }
+      // Sweep any legacy floating pill injected by learning-core.js ("พี่เลี้ยง & ถาม AI")
+      var candidates = document.querySelectorAll('body > button, body > a, body > div');
+      for (var j = 0; j < candidates.length; j++) {
+        var node = candidates[j];
+        if (!node || !node.id && node.id !== '') continue;
+        if (node.id === 'appRoot' || node.id === 'rjmFab' || node.id === 'rjmWhisper' || node.id === 'rjmBackdrop' || node.id === 'rjmMiniToast' || node.id === 'appToast' || node.id === 'learnIpModal') continue;
+        var txt = String(node.textContent || '').trim();
+        if (txt.length > 0 && txt.length <= 42 && /(พี่เลี้ยง\s*&\s*ถาม\s*AI|พี่เลี้ยง\s*AI|Mentor\s*&\s*Ask\s*AI)/i.test(txt)) {
+          var cs = global.getComputedStyle ? global.getComputedStyle(node) : null;
+          if (!cs || cs.position === 'fixed' || cs.position === 'sticky') {
+            node.style.setProperty('display', 'none', 'important');
+            node.setAttribute('aria-hidden', 'true');
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   function mountNongNam() {
     if (document.getElementById('rjmFab')) return;
     injectStyles();
+    purgeLegacyMentorLaunchers();
 
-    // Remove fallback orb from index.html watchdog if already present
-    var oldOrb = document.getElementById('rjAiMasterOrb');
-    if (oldOrb && oldOrb.parentNode) oldOrb.parentNode.removeChild(oldOrb);
+    // Watch for late-injected legacy mentor pills and keep them hidden automatically
+    try {
+      if (typeof MutationObserver === 'function' && document.body) {
+        var legacyObs = new MutationObserver(function () { purgeLegacyMentorLaunchers(); });
+        legacyObs.observe(document.body, { childList: true, subtree: false });
+      }
+      global.addEventListener('load', purgeLegacyMentorLaunchers);
+      setTimeout(purgeLegacyMentorLaunchers, 1200);
+      setTimeout(purgeLegacyMentorLaunchers, 3000);
+    } catch (_) {}
 
     state.posX = 14;
     state.posY = Math.max(120, (global.innerHeight || 768) - HOST_SIZE - 22);
