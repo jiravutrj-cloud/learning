@@ -6,21 +6,21 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab (learn.coerj.com/aiskilllab.html)
-  Version: v2027.364 (100% Clean Standalone Build — Context-Aware Hints & Mother-First Call)
+  Version: v2027.365 (100% Complete Polish — 0s Parallel Mother Pickup + Cloud OSCE Sync)
   Features:
     1. Audio-First Lip-Sync Lock: Mouth stays closed while fetching 24kHz TTS;
        triggerSpeech() & 4-Band FFT Lip-Sync fire strictly on audio `onplaying`
        using real `audio.duration` + Lookahead Prefetch for 3-way queues
-    2. Context-Aware SPIKES Suggested Replies matched to the latest question
-    3. Mother Malee 5s Ringtone + Rack Focus + Automatic Speakerphone Pickup
-       with Mother Speaking FIRST -> Nicha Responding & Recapping -> Mother Reacting
+    2. 0-Second Mother Malee Speakerphone Pickup: Prefetches Mother's greeting
+       during the 5s ringtone & generates Nicha's grounded recap in parallel
+       while Mother speaks FIRST -> Nicha Recaps -> Mother Reacts seamlessly
+    3. Context-Aware SPIKES Suggested Replies matched to the latest question
     4. Clear Frosted Glass UI for Mother Malee's Dialogue & Call Banner
     5. 3-Way Non-Interrupting Turn Queue (Clinician + Khun Nicha + Mother Malee)
     6. 6-Shot Movie Auto-Director Camera (35mm–65mm) + 5s Opening Push-In Scene
     7. Gen 9.5 Brain via Gemini Helium (Identity Gate, 8-Fact Ledger, Coalition)
     8. Screen Wake Lock API + Keepalive Fallback (Prevents Mobile Screen Sleep)
-    9. Complete Briefing (Role, Faith, Difficulty, Confidence, 24kHz Guide)
-       & 5-Axis OSCE Debrief with Verbatim Transcript Coach
+    9. Complete Briefing, 5-Axis OSCE Verbatim Coach & Automatic Firestore Sync
   ============================================================================
 -->
 <html lang="th" data-theme="dark">
@@ -37,7 +37,7 @@
   <!-- 1. Instant Language, Embed Card Detection & Real-Host 3D Engine Loader -->
   <script>
     (function () {
-      window.__RJ_SKILLLAB_VER = '2027.364';
+      window.__RJ_SKILLLAB_VER = '2027.365';
       try {
         var qp = new URLSearchParams(window.location.search);
         var pLang = String(qp.get('lang') || '').toLowerCase();
@@ -491,7 +491,7 @@
   </div>
 
   <!-- ========================================================================
-       AI SKILL LAB COMPLETE RUNTIME (v2027.364 — CLEAN 100% STANDALONE)
+       AI SKILL LAB COMPLETE RUNTIME (v2027.365 — 0S MOTHER PICKUP + CLOUD SYNC)
        ======================================================================== -->
   <script>
     (function () {
@@ -614,6 +614,7 @@
         fxController: null,
         debrief: null,
         grading: false,
+        cloudSyncStatus: 'idle', // 'idle' | 'syncing' | 'synced' | 'local'
         wakeLockActive: false
       };
 
@@ -911,7 +912,7 @@
           var wavUrl = '';
           if (staticFile && window.__RJ_IS_REAL_HOST) {
             try {
-              var sr = await fetch('./audio/' + encodeURIComponent(staticFile) + '?v=2027364', { cache: 'force-cache' });
+              var sr = await fetch('./audio/' + encodeURIComponent(staticFile) + '?v=2027365', { cache: 'force-cache' });
               if (sr.ok && String(sr.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
                 var sb = await sr.blob();
                 if (sb && sb.size > 2000) wavUrl = URL.createObjectURL(sb);
@@ -1082,6 +1083,46 @@
         }
       }
 
+      async function playSingleTurnItem(item, myQueueId) {
+        if (!item || !item.text || turnQueueToken !== myQueueId || state.view !== 'room') return false;
+        if (item.speaker === 'mother' && !state.motherActive) return false;
+
+        if (item.pushHistory !== false) {
+          state.history.push({
+            role: item.speaker,
+            text: item.text,
+            emotion: item.emotion || state.emotion,
+            ts: Date.now()
+          });
+        }
+
+        if (item.emotion) state.emotion = item.emotion;
+        if (state.fxController) {
+          try {
+            state.fxController.setTrust(state.trust);
+            if (item.speaker === 'nicha') {
+              state.fxController.setAffectiveState({
+                emotion: item.emotion || state.emotion,
+                intensity: (item.emotion || state.emotion) === 'GRIEF' ? 0.92 : 0.84,
+                headGesture: item.headGesture || 'none'
+              });
+            }
+          } catch (_) {}
+        }
+
+        renderRoomTopHud();
+        renderDialogueIsland();
+        renderRoomDock();
+
+        await speakTurn24k(item.speaker, item.text, item.styleHint || '', {
+          staticFile: item.staticFile || '',
+          inQueue: true,
+          skipHandsFree: true,
+          keepOpenAfter: true
+        });
+        return turnQueueToken === myQueueId && state.view === 'room';
+      }
+
       async function playSequentialTurns(turns) {
         if (!Array.isArray(turns) || turns.length === 0) return;
         cancelActiveTurnQueue();
@@ -1107,41 +1148,8 @@
             }
 
             state.queueRemaining = turns.length - i;
-            if (item.pushHistory !== false) {
-              state.history.push({
-                role: item.speaker,
-                text: item.text,
-                emotion: item.emotion || state.emotion,
-                ts: Date.now()
-              });
-            }
-
-            if (item.emotion) state.emotion = item.emotion;
-            if (state.fxController) {
-              try {
-                state.fxController.setTrust(state.trust);
-                if (item.speaker === 'nicha') {
-                  state.fxController.setAffectiveState({
-                    emotion: item.emotion || state.emotion,
-                    intensity: (item.emotion || state.emotion) === 'GRIEF' ? 0.92 : 0.84,
-                    headGesture: item.headGesture || 'none'
-                  });
-                }
-              } catch (_) {}
-            }
-
-            renderRoomTopHud();
-            renderDialogueIsland();
-            renderRoomDock();
-
-            await speakTurn24k(item.speaker, item.text, item.styleHint || '', {
-              staticFile: item.staticFile || '',
-              inQueue: true,
-              skipHandsFree: true,
-              keepOpenAfter: true
-            });
-
-            if (turnQueueToken !== myQueueId || state.view !== 'room') return;
+            var ok = await playSingleTurnItem(item, myQueueId);
+            if (!ok) return;
 
             if (i < turns.length - 1) {
               await waitMs(440);
@@ -1184,7 +1192,7 @@
         var url = '';
         if (window.__RJ_IS_REAL_HOST) {
           try {
-            var r = await fetch('./audio/' + file + '?v=2027364', { cache: 'force-cache' });
+            var r = await fetch('./audio/' + file + '?v=2027365', { cache: 'force-cache' });
             if (r.ok && String(r.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
               var b = await r.blob();
               if (b && b.size > 2000) url = URL.createObjectURL(b);
@@ -1368,6 +1376,17 @@
         if (/(สภากาชาด|โปร่งใส|จัดสรร|red\s*cross|transparent|allocat)/i.test(t)) state.factLedger.redCrossTransparent = true;
         if (/(สิทธิ์|ตัดสินใจ|เคารพ|ไม่กดดัน|autonomy|your\s*choice|respect\s*your\s*decision)/i.test(t)) state.factLedger.autonomyRespected = true;
         if (state.motherActive && /(คุณแม่|แม่มาลี|mother|mom|malee)/i.test(t)) state.factLedger.motherAddressed = true;
+      }
+
+      function getMotherIntroMeta() {
+        var isEn = state.lang === 'en';
+        return {
+          text: isEn
+            ? 'Hello Nicha, it’s Mom! I just heard Pat was in a motorcycle accident and is in the ICU—I’m rushing to the hospital right now. How is my son? What happened to Pat?'
+            : 'ฮัลโหลฌิชา! แม่เองนะลูก แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุรถล้มอยู่ห้อง ICU แม่กำลังรีบเดินทางไปโรงพยาบาล... ตอนนี้ลูกแม่เป็นยังไงบ้างลูก เกิดอะไรขึ้นกับตาภัทร?',
+          staticFile: isEn ? 'mother-call-1-mother-en.wav' : 'mother-call-1-mother.wav',
+          styleHint: 'Shocked, anxious elderly Thai mother calling her daughter-in-law on speakerphone'
+        };
       }
 
       function buildLocalFallbackMotherRecap() {
@@ -1827,7 +1846,7 @@
       }
 
       // ======================================================================
-      // 7. 5-SECOND OPENING SCENE & 5-SECOND MOTHER CALL (MOTHER SPEAKS FIRST)
+      // 7. 5-SECOND OPENING SCENE & 0-SECOND PARALLEL MOTHER CALL (MOTHER FIRST)
       // ======================================================================
       function getOpeningGreetingText() {
         return state.lang === 'en'
@@ -1945,6 +1964,11 @@
         state.phoneRinging = true;
         state.motherRingSecLeft = 5;
         playPhoneRingtone5s();
+
+        // Prefetch Mother Malee's opening greeting during the 5s ringtone for 0s pickup!
+        var momIntro = getMotherIntroMeta();
+        fetchTurnWavUrl('mother', momIntro.text, momIntro.styleHint, momIntro.staticFile).catch(function () {});
+
         if (state.fxController) {
           try { state.fxController.setPhoneRinging(true); } catch (_) {}
         }
@@ -1981,53 +2005,155 @@
         renderRoomTopHud();
         renderRoomDock();
 
-        var isEn = state.lang === 'en';
-        var momIntro = isEn
-          ? 'Hello Nicha, it’s Mom! I just heard Pat was in a motorcycle accident and is in the ICU—I’m rushing to the hospital right now. How is my son? What happened to Pat?'
-          : 'ฮัลโหลฌิชา! แม่เองนะลูก แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุรถล้มอยู่ห้อง ICU แม่กำลังรีบเดินทางไปโรงพยาบาล... ตอนนี้ลูกแม่เป็นยังไงบ้างลูก เกิดอะไรขึ้นกับตาภัทร?';
+        // Single unbroken non-interrupting queue token for all 3 turns
+        cancelActiveTurnQueue();
+        var myQueueId = ++turnQueueToken;
+        state.turnLocked = true;
+        state.queueRemaining = 3;
+        stopRoomMicInternal(true);
+        renderRoomTopHud();
+        renderRoomDock();
 
-        fetchTurnWavUrl(
-          'mother',
-          momIntro,
-          'Shocked, anxious elderly Thai mother calling her daughter-in-law on speakerphone',
-          isEn ? 'mother-call-1-mother-en.wav' : 'mother-call-1-mother.wav'
-        ).catch(function () {});
+        var momIntro = getMotherIntroMeta();
+        // Start generating Nicha's recap + Mother's reaction IN PARALLEL while Mother speaks first!
+        var recapPromise = generateNichaMotherRecapDialogue();
 
-        var recapObj = await generateNichaMotherRecapDialogue();
-        if (!state.motherActive || state.view !== 'room') return;
-
-        state.dynamicHints = (recapObj && Array.isArray(recapObj.suggestedReplies))
-          ? recapObj.suggestedReplies.map(function (s) { return String(s || '').trim(); }).filter(Boolean).slice(0, 2)
-          : [];
-
-        // Mother Malee ALWAYS speaks FIRST -> Khun Nicha responds & recaps -> Mother reacts & asks clinician
-        await playSequentialTurns([
-          {
+        try {
+          // Turn 1 (0-Second Start): Mother Malee speaks FIRST
+          var ok1 = await playSingleTurnItem({
             speaker: 'mother',
             emotion: 'SHOCK',
-            text: momIntro,
-            staticFile: isEn ? 'mother-call-1-mother-en.wav' : 'mother-call-1-mother.wav',
-            styleHint: 'Shocked, anxious elderly Thai mother calling her daughter-in-law on speakerphone'
-          },
-          {
+            text: momIntro.text,
+            staticFile: momIntro.staticFile,
+            styleHint: momIntro.styleHint
+          }, myQueueId);
+          if (!ok1 || !state.motherActive) return;
+
+          // Wait for parallel recap (usually already resolved during Turn 1!)
+          var recapObj = await recapPromise;
+          if (turnQueueToken !== myQueueId || !state.motherActive || state.view !== 'room') return;
+
+          state.dynamicHints = (recapObj && Array.isArray(recapObj.suggestedReplies))
+            ? recapObj.suggestedReplies.map(function (s) { return String(s || '').trim(); }).filter(Boolean).slice(0, 2)
+            : [];
+
+          var nichaStyle = 'Tearful, trembling young Thai wife answering speakerphone gently and summarizing her husband’s accident and medical news to her mother-in-law';
+          var momReactStyle = 'Heartbroken, trembling elderly Thai mother reacting over speakerphone and asking the clinician for clarity';
+
+          // Prefetch Turn 2 & Turn 3 audio while pausing briefly
+          fetchTurnWavUrl('nicha', recapObj.nichaRecap, nichaStyle, '').catch(function () {});
+          await waitMs(420);
+          if (turnQueueToken !== myQueueId || !state.motherActive || state.view !== 'room') return;
+
+          // Turn 2: Khun Nicha responds & summarizes Pat's accident + actual clinician updates
+          state.queueRemaining = 2;
+          fetchTurnWavUrl('mother', recapObj.motherReact, momReactStyle, '').catch(function () {});
+          var ok2 = await playSingleTurnItem({
             speaker: 'nicha',
             emotion: state.factLedger.brainDeathExplained ? 'GRIEF' : 'SHOCK',
             headGesture: 'sigh_drop',
             text: recapObj.nichaRecap,
-            styleHint: 'Tearful, trembling young Thai wife answering speakerphone gently and summarizing her husband’s accident and medical news to her mother-in-law'
-          },
-          {
+            styleHint: nichaStyle
+          }, myQueueId);
+          if (!ok2 || !state.motherActive) return;
+
+          await waitMs(440);
+          if (turnQueueToken !== myQueueId || !state.motherActive || state.view !== 'room') return;
+
+          // Turn 3: Mother Malee reacts & turns to ask the clinician
+          state.queueRemaining = 1;
+          await playSingleTurnItem({
             speaker: 'mother',
             emotion: 'SHOCK',
             text: recapObj.motherReact,
-            styleHint: 'Heartbroken, trembling elderly Thai mother reacting over speakerphone and asking the clinician for clarity'
+            styleHint: momReactStyle
+          }, myQueueId);
+        } finally {
+          if (turnQueueToken === myQueueId) {
+            state.turnLocked = false;
+            state.queueRemaining = 0;
+            renderRoomTopHud();
+            renderDialogueIsland();
+            if (state.activeDrawer === 'hints') renderDrawer();
+            renderRoomDock();
+            scheduleIslandAutoCollapse(5400);
+            if (state.handsFree && state.view === 'room' && !state.busy && !state.phoneRinging) {
+              setTimeout(function () {
+                if (!isInputBlocked() && state.handsFree && state.view === 'room') startRoomMicOnce();
+              }, 460);
+            }
           }
-        ]);
+        }
       }
 
       // ======================================================================
-      // 8. 5-AXIS OSCE GRADING (GEMINI HELIUM + VERBATIM COACH)
+      // 8. 5-AXIS OSCE GRADING (GEMINI HELIUM) & AUTOMATIC FIRESTORE CLOUD SYNC
       // ======================================================================
+      async function syncOsceResultToCloud(result, localUser) {
+        if (!window.__RJ_IS_REAL_HOST) {
+          state.cloudSyncStatus = 'local';
+          return;
+        }
+        state.cloudSyncStatus = 'syncing';
+        if (state.view === 'debrief') renderDebrief();
+
+        try {
+          var mods = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+          ]);
+          var fbCfg = {
+            apiKey: 'AIzaSyCpvK0FCVVk9dt0ylHn_VzUStl7540UsbY',
+            authDomain: 'rj-cloud-organ.firebaseapp.com',
+            projectId: 'rj-cloud-organ',
+            storageBucket: 'rj-cloud-organ.firebasestorage.app',
+            messagingSenderId: '1030088973707',
+            appId: '1:1030088973707:web:8104bb1d90ac6a58f8e38e'
+          };
+          var app = mods[0].getApps().length === 0 ? mods[0].initializeApp(fbCfg) : mods[0].getApp();
+          var auth = mods[1].getAuth(app);
+          if (!auth.currentUser) {
+            try { await mods[1].signInAnonymously(auth); } catch (_) {}
+          }
+          var db = mods[2].getFirestore(app);
+
+          var userKey = '';
+          if (localUser && typeof localUser === 'object') {
+            userKey = String(localUser.uid || localUser.email || localUser.id || '').trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
+          }
+          if (!userKey && auth.currentUser && auth.currentUser.uid) {
+            userKey = auth.currentUser.uid;
+          }
+
+          var nowIso = new Date().toISOString();
+          var payload = {
+            skillLabLastScore: Number(result.totalScore) || 0,
+            skillLabBestScore: Math.max(Number((localUser && localUser.skillLabBestScore) || 0), Number(result.totalScore) || 0),
+            skillLabPassed: (Number(result.totalScore) || 0) >= 70 || Boolean(localUser && localUser.skillLabPassed),
+            skillLabAxes: result.axes || {},
+            skillLabRole: state.role,
+            skillLabCulture: state.culture,
+            skillLabChallenge: state.challenge,
+            skillLabConfidence: state.confidence,
+            skillLabUpdatedAt: nowIso
+          };
+
+          if (userKey) {
+            await mods[2].setDoc(
+              mods[2].doc(db, 'artifacts', 'rjcloud-organ-2027', 'public', 'data', 'skilllab_results', userKey),
+              payload,
+              { merge: true }
+            );
+          }
+
+          state.cloudSyncStatus = 'synced';
+        } catch (_) {
+          state.cloudSyncStatus = 'local';
+        }
+        if (state.view === 'debrief') renderDebrief();
+      }
+
       async function finishAndGradeSession() {
         releaseRoomWakeLock();
         clearOpeningTimers();
@@ -2039,6 +2165,7 @@
         clearIslandTimers();
 
         state.grading = true;
+        state.cloudSyncStatus = 'idle';
         state.view = 'debrief';
         renderActiveView();
 
@@ -2106,6 +2233,7 @@
           };
         }
 
+        var savedUser = null;
         try {
           var u = JSON.parse(localStorage.getItem('rjcloud_user_v2') || 'null');
           if (u && typeof u === 'object') {
@@ -2114,12 +2242,16 @@
             u.skillLabConfidence = state.confidence;
             if (result.totalScore >= 70) u.skillLabPassed = true;
             localStorage.setItem('rjcloud_user_v2', JSON.stringify(u));
+            savedUser = u;
           }
         } catch (_) {}
 
         state.grading = false;
         state.debrief = result;
         renderDebrief();
+
+        // Non-blocking Cloud Firestore Sync
+        syncOsceResultToCloud(result, savedUser);
       }
 
       // ======================================================================
@@ -2360,8 +2492,8 @@
                 '<h1 class="font-display text-3xl sm:text-4xl font-semibold m-0 text-white">AI Skill Lab — ' + (isEn ? 'Khun Nicha 3D' : 'ห้องฝึก 3 มิติ คุณฌิชา') + '</h1>' +
                 '<p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">' +
                   (isEn
-                    ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (wife of 32yo brain-dead patient Pat) and an automatic 5-second speakerphone call from Mother Malee, featuring non-interrupting 3-way turn-taking and audio-locked 24kHz lip-sync.'
-                    : 'ฝึกทักษะการสื่อสาร SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี ภาวะสมองตาย) เริ่มด้วยซีนเปิด 5 วิ พร้อมสายคุณแม่มาลีดัง 5 วิรับสายอัตโนมัติ คุณแม่พูดก่อนและคุณฌิชาสรุปเหตุการณ์ให้แม่ฟัง พร้อมตัวอย่างคำพูดตรงคำถามค่ะ') +
+                    ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (wife of 32yo brain-dead patient Pat) and an automatic 5-second speakerphone call from Mother Malee, featuring 0-second pickup, non-interrupting 3-way turns, and audio-locked 24kHz lip-sync.'
+                    : 'ฝึกทักษะการสื่อสาร SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี ภาวะสมองตาย) เริ่มด้วยซีนเปิด 5 วิ พร้อมสายคุณแม่มาลีดัง 5 วิรับสายอัตโนมัติพูดทันที คุณฌิชาสรุปเหตุการณ์ให้แม่ฟัง พร้อมตัวอย่างคำพูดตรงคำถามและซิงก์ผล OSCE ขึ้น Cloud ค่ะ') +
                 '</p>' +
               '</div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">' +
@@ -2399,7 +2531,7 @@
                 '</div>' +
               '</div>' +
               '<div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10">' +
-                '<div class="text-[11px] text-teal-300 font-mono">✓ Audio-Locked Lip-Sync • ✓ 3-Way Non-Interrupt • ✓ Wake Lock</div>' +
+                '<div class="text-[11px] text-teal-300 font-mono">✓ Audio-Locked Lip-Sync • ✓ 0s Mom Pickup • ✓ Cloud OSCE Sync</div>' +
                 '<button id="btnEnter3DRoom" type="button" class="ocean-cta w-full sm:w-auto">🎭 ' + (isEn ? 'Enter 3D Consultation Room →' : 'เข้าห้องรับรองญาติ 3 มิติ →') + '</button>' +
               '</div>' +
             '</div>' +
@@ -2836,12 +2968,21 @@
         var goodQuotes = Array.isArray(vc.goodQuotes) ? vc.goodQuotes : [];
         var improveQuotes = Array.isArray(vc.improveQuotes) ? vc.improveQuotes : [];
 
+        var syncBadgeHtml = state.cloudSyncStatus === 'synced'
+          ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">☁️ ' + (isEn ? 'Synced to Cloud Profile' : 'บันทึกผลขึ้น Cloud แล้ว') + '</span>'
+          : (state.cloudSyncStatus === 'syncing'
+              ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/15 border border-sky-400/35 text-sky-300 animate-pulse">☁️ ' + (isEn ? 'Syncing...' : 'กำลังซิงก์ Cloud...') + '</span>'
+              : '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/15 text-slate-300">✓ ' + (isEn ? 'Saved Locally' : 'บันทึกในเครื่องแล้ว') + '</span>');
+
         el.innerHTML =
           '<div class="glass-card rounded-3xl p-6 sm:p-8 max-w-2xl w-full space-y-5">' +
             '<div class="flex flex-wrap items-center justify-between gap-3">' +
-              '<div>' +
-                '<div class="font-mono text-[10px] tracking-widest uppercase text-teal-300">5-AXIS OSCE DEBRIEF • GEMINI HELIUM</div>' +
-                '<h2 class="font-display text-2xl sm:text-3xl font-bold m-0 mt-1 text-white">' + (isEn ? 'Simulation Evaluation' : 'ผลการประเมินทักษะสื่อสารคลินิก') + '</h2>' +
+              '<div class="space-y-1">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="font-mono text-[10px] tracking-widest uppercase text-teal-300">5-AXIS OSCE DEBRIEF • GEMINI HELIUM</span>' +
+                  syncBadgeHtml +
+                '</div>' +
+                '<h2 class="font-display text-2xl sm:text-3xl font-bold m-0 text-white">' + (isEn ? 'Simulation Evaluation' : 'ผลการประเมินทักษะสื่อสารคลินิก') + '</h2>' +
               '</div>' +
               '<div class="px-5 py-2.5 rounded-2xl bg-teal-500/20 border border-teal-400/45 text-center">' +
                 '<div class="font-mono text-3xl font-bold text-teal-300 stat-num">' + d.totalScore + '<span class="text-sm text-slate-300">/100</span></div>' +
@@ -2895,6 +3036,7 @@
 
         el.querySelector('#btnPracticeAgain').addEventListener('click', function () {
           state.debrief = null;
+          state.cloudSyncStatus = 'idle';
           state.view = 'briefing';
           renderActiveView();
         });
