@@ -6,21 +6,25 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab (learn.coerj.com/aiskilllab.html)
-  Version: v2027.366 (Locked 3-Way Shared-Emotion Two-Shot Camera + 0s Mother Pickup)
+  Version: v2027.367 (Pro Cinema Camera Suite + Safe Headroom + 3x3 Rule of Thirds
+                      + Clean Cinema Frame + 0s Mother Pickup + Audio-Locked Lip-Sync)
   Features:
-    1. Audio-First Lip-Sync Lock: Mouth stays closed while fetching 24kHz TTS;
+    1. Pro Cinema Camera Suite (5 Pro Lenses: 35-65mm Auto-Director, 38mm f/2.2
+       3-Way Shared Two-Shot with +7% Safe Headroom, 50mm f/2.0 SPIKES Medium,
+       85mm f/1.4 Portrait with Optical Vignette, 28mm f/2.8 Bangkok Wide)
+    2. Real-Time Safe Headroom Framing Control, Rule of Thirds 3x3 Overlay &
+       Clean Cinema Frame Mode (Hide Top HUD for pure 2.39:1 cinema viewing)
+    3. Audio-First Lip-Sync Lock: Mouth stays closed while fetching 24kHz TTS;
        triggerSpeech() & 4-Band FFT Lip-Sync fire strictly on audio `onplaying`
        using real `audio.duration` + Lookahead Prefetch for 3-way queues
-    2. 0-Second Mother Malee Speakerphone Pickup: Prefetches Mother's greeting
+    4. 0-Second Mother Malee Speakerphone Pickup: Prefetches Mother's greeting
        during the 5s ringtone & generates Nicha's grounded recap in parallel
        while Mother speaks FIRST -> Nicha Recaps -> Mother Reacts seamlessly
-    3. Context-Aware SPIKES Suggested Replies matched to the latest question
-    4. Clear Frosted Glass UI for Mother Malee's Dialogue & Call Banner
-    5. 3-Way Non-Interrupting Turn Queue (Clinician + Khun Nicha + Mother Malee)
-    6. 6-Shot Movie Auto-Director Camera (35mm–65mm) + 5s Opening Push-In Scene
-    7. Gen 9.5 Brain via Gemini Helium (Identity Gate, 8-Fact Ledger, Coalition)
-    8. Screen Wake Lock API + Keepalive Fallback (Prevents Mobile Screen Sleep)
-    9. Complete Briefing, 5-Axis OSCE Verbatim Coach & Automatic Firestore Sync
+    5. Context-Aware SPIKES Suggested Replies matched to the latest question
+    6. Clear Frosted Glass UI for Mother Malee's Dialogue & Call Banner
+    7. 3-Way Non-Interrupting Turn Queue (Clinician + Khun Nicha + Mother Malee)
+    8. Gen 9.5 Brain via Gemini Helium (Identity Gate, 8-Fact Ledger, Coalition)
+    9. Screen Wake Lock API + Keepalive Fallback & 5-Axis OSCE Cloud Sync
   ============================================================================
 -->
 <html lang="th" data-theme="dark">
@@ -37,7 +41,7 @@
   <!-- 1. Instant Language, Embed Card Detection & Real-Host 3D Engine Loader -->
   <script>
     (function () {
-      window.__RJ_SKILLLAB_VER = '2027.366';
+      window.__RJ_SKILLLAB_VER = '2027.367';
       try {
         var qp = new URLSearchParams(window.location.search);
         var pLang = String(qp.get('lang') || '').toLowerCase();
@@ -112,7 +116,7 @@
     }
   </script>
 
-  <!-- 4. Cinema Glass HUD & Clear Frosted Mother Glass Styles -->
+  <!-- 4. Cinema Glass HUD, Pro Camera Suite & Clear Frosted Mother Glass Styles -->
   <style>
     :root {
       --bg: #070c16;
@@ -226,7 +230,7 @@
       50% { transform: scale(1.04); box-shadow: 0 0 22px 3px rgba(16, 185, 129, 0.45); }
     }
 
-    /* Fullscreen 3D Simulation Room Container */
+    /* Fullscreen 3D Simulation Room Container + Smooth Safe Headroom Framing */
     #roomView {
       position: fixed;
       inset: 0;
@@ -241,6 +245,50 @@
       width: 100%;
       height: 100%;
       z-index: 1;
+      transform-origin: center center;
+      transition: transform 0.62s var(--spring);
+      will-change: transform;
+    }
+
+    /* Optical Cinema Lens Vignette (Subtle default, deeper on 85mm f/1.4 Portrait) */
+    #cinemaVignette {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      background: radial-gradient(ellipse 76% 72% at 50% 48%, transparent 56%, rgba(2, 6, 18, 0.34) 100%);
+      transition: opacity 0.45s ease, background 0.45s ease;
+    }
+    #cinemaVignette.is-portrait {
+      background: radial-gradient(ellipse 62% 62% at 50% 46%, transparent 40%, rgba(2, 6, 18, 0.62) 100%);
+    }
+
+    /* Pro Rule-of-Thirds 3x3 Composition Guide Overlay */
+    #proGridOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    #proGridOverlay.is-visible { opacity: 1; }
+    .grid-line-v, .grid-line-h {
+      position: absolute;
+      background: rgba(224, 242, 254, 0.26);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+    }
+    .grid-line-v { top: 0; bottom: 0; width: 1px; }
+    .grid-line-h { left: 0; right: 0; height: 1px; }
+    .grid-power-dot {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      margin-left: -3.5px;
+      margin-top: -3.5px;
+      border-radius: 9999px;
+      border: 1.25px solid rgba(56, 189, 248, 0.85);
+      background: rgba(56, 189, 248, 0.22);
     }
 
     /* 2.39:1 Cinema Letterbox Bars */
@@ -258,6 +306,69 @@
     .cinema-bar.bot { bottom: 0; }
     body.has-cinema-bars .cinema-bar { height: clamp(18px, 3.2vh, 34px); }
 
+    /* Clean Cinema Frame Mode (Hides Top HUD for pure film framing) */
+    body.is-clean-frame #hudTopLeft,
+    body.is-clean-frame #hudTopRight,
+    body.is-clean-frame #proCamDeck {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #btnExitCleanFrame {
+      position: fixed;
+      top: 42px;
+      right: 16px;
+      z-index: 55;
+      display: none;
+    }
+    body.is-clean-frame #btnExitCleanFrame {
+      display: inline-flex;
+    }
+
+    /* Pro Camera Suite Popover Deck */
+    #proCamDeck {
+      position: fixed;
+      top: 84px;
+      right: 14px;
+      z-index: 48;
+      width: min(92vw, 316px);
+      border-radius: 24px;
+      padding: 13px 14px;
+    }
+    .cam-preset-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(186, 230, 253, 0.16);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s var(--spring);
+    }
+    .cam-preset-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(125, 211, 252, 0.55);
+      color: #ffffff;
+    }
+    .cam-preset-btn.is-active {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.78), rgba(13, 148, 136, 0.76));
+      border-color: rgba(186, 230, 253, 0.85);
+      color: #ffffff;
+      box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.45);
+    }
+
+    .headroom-slider {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
     /* Draggable HUD Panels */
     .hud-float-panel {
       position: fixed;
@@ -270,6 +381,7 @@
       border: 1px solid rgba(186, 230, 253, 0.22);
       box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
       will-change: transform;
+      transition: opacity 0.25s ease;
     }
     .hud-drag-grip {
       cursor: grab;
@@ -291,7 +403,6 @@
       overflow: hidden;
       transition: width 0.35s var(--spring), max-height 0.38s var(--spring), background 0.32s ease, border-color 0.32s ease;
     }
-    /* Clear Frosted Glass Style Specifically for Mother Malee */
     #dialogueIsland.is-mother {
       background: linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(167, 243, 208, 0.11) 52%, rgba(255, 255, 255, 0.07) 100%);
       backdrop-filter: blur(28px) saturate(220%);
@@ -444,6 +555,7 @@
       .hud-pill { min-height: 30px; padding: 4px 9px; font-size: 10.5px; }
       #hudTopRight { max-width: 94vw; }
       #hudTopLeft { max-width: 94vw; }
+      #proCamDeck { top: 124px; right: 4vw; width: 92vw; }
     }
   </style>
 </head>
@@ -455,8 +567,27 @@
   <!-- 2. FULLSCREEN 3D SIMULATION ROOM VIEW -->
   <section id="roomView" class="hidden" aria-label="ห้องฝึกสื่อสารคลินิก 3 มิติ คุณฌิชา">
     <div id="stage3dHost"></div>
+
+    <!-- Optical Cinema Vignette -->
+    <div id="cinemaVignette" aria-hidden="true"></div>
+
+    <!-- Pro Rule-of-Thirds 3x3 Composition Guide -->
+    <div id="proGridOverlay" aria-hidden="true">
+      <div class="grid-line-v" style="left:33.33%;"></div>
+      <div class="grid-line-v" style="left:66.66%;"></div>
+      <div class="grid-line-h" style="top:33.33%;"></div>
+      <div class="grid-line-h" style="top:66.66%;"></div>
+      <div class="grid-power-dot" style="left:33.33%;top:33.33%;"></div>
+      <div class="grid-power-dot" style="left:66.66%;top:33.33%;"></div>
+      <div class="grid-power-dot" style="left:33.33%;top:66.66%;"></div>
+      <div class="grid-power-dot" style="left:66.66%;top:66.66%;"></div>
+    </div>
+
     <div id="cinemaBarTop" class="cinema-bar top" aria-hidden="true"></div>
     <div id="cinemaBarBot" class="cinema-bar bot" aria-hidden="true"></div>
+
+    <!-- Restore HUD Button for Clean Cinema Frame Mode -->
+    <button id="btnExitCleanFrame" type="button" class="hud-pill is-active">🎥 แสดงปุ่มควบคุม</button>
 
     <!-- 5-Second Opening Establishing Scene Banner -->
     <div id="openingSceneBanner" class="hidden fixed left-1/2 -translate-x-1/2 bottom-16 z-50 w-[min(92vw,420px)]"></div>
@@ -467,8 +598,11 @@
     <!-- Draggable Top-Left HUD (Exit / Step / Trust) -->
     <div id="hudTopLeft" class="hud-float-panel rounded-full px-2.5 py-1.5 flex items-center gap-1.5"></div>
 
-    <!-- Draggable Top-Right HUD (Time / Weather / Director Camera / Cinema / Audio / Mom / Silence / Evaluate) -->
-    <div id="hudTopRight" class="hud-float-panel rounded-3xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 max-w-[min(94vw,640px)]"></div>
+    <!-- Draggable Top-Right HUD (Time / Weather / Pro Camera Deck / Cinema / Audio / Mom / Silence / Evaluate) -->
+    <div id="hudTopRight" class="hud-float-panel rounded-3xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 max-w-[min(94vw,650px)]"></div>
+
+    <!-- Pro Cinema Camera Deck Popover -->
+    <aside id="proCamDeck" class="hidden glass-card" aria-label="แผงควบคุมกล้องระดับโปร"></aside>
 
     <!-- Draggable Dynamic Island (Ocean Blue for Nicha / Clear Frosted Glass for Mother Malee) -->
     <div id="dialogueIsland" class="hud-float-panel"></div>
@@ -491,7 +625,7 @@
   </div>
 
   <!-- ========================================================================
-       AI SKILL LAB COMPLETE RUNTIME (v2027.365 — 0S MOTHER PICKUP + CLOUD SYNC)
+       AI SKILL LAB COMPLETE RUNTIME (v2027.367 — PRO CINEMA CAMERA SUITE)
        ======================================================================== -->
   <script>
     (function () {
@@ -501,7 +635,7 @@
       var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
       // ======================================================================
-      // 1. CLINICAL SCENARIO PRESETS & 10-STEP SPIKES HINTS
+      // 1. CLINICAL SCENARIO PRESETS & PRO CINEMA LENS CATALOG
       // ======================================================================
       var ROLES = [
         { id: 'tc', th: '🩺 พยาบาลประสานงาน (TC)', en: '🩺 Transplant Coordinator' },
@@ -526,11 +660,61 @@
       ];
 
       var CAM_PRESETS = [
-        { id: 'auto', th: '🎬 ผู้กำกับ', en: '🎬 Director' },
-        { id: 'sit', th: '🪑 เต็มตัว', en: '🪑 Medium' },
-        { id: 'face', th: '👩 โคลสอัป', en: '👩 Close-Up' },
-        { id: 'room', th: '🏛️ กว้าง', en: '🏛️ Wide' },
-        { id: 'threeway', th: '📞 มุม 3 คน', en: '📞 3-Way Shot' }
+        {
+          id: 'auto',
+          enginePreset: 'auto',
+          lens: '35–65mm',
+          aperture: 'f/2.0',
+          headroom: 0,
+          th: '🎬 ผู้กำกับ Pro',
+          en: '🎬 Pro Director',
+          descTH: 'สลับช็อตอัตโนมัติตามอารมณ์การสนทนา',
+          descEN: 'Dynamic emotional multi-shot framing'
+        },
+        {
+          id: 'threeway',
+          enginePreset: 'threeway',
+          lens: '38mm',
+          aperture: 'f/2.2',
+          headroom: 7,
+          th: '📞 มุม 3 คน (Two-Shot)',
+          en: '📞 3-Way Two-Shot',
+          descTH: 'เห็นทั้งมือถือคุณแม่ซ้ายหน้า + ใบหน้าคุณฌิชาเต็มศีรษะด้านขวา',
+          descEN: 'Speakerphone foreground-left + full-head Rule-of-Thirds right'
+        },
+        {
+          id: 'sit',
+          enginePreset: 'sit',
+          lens: '50mm',
+          aperture: 'f/2.0',
+          headroom: 2,
+          th: '🪑 สนทนา 50mm',
+          en: '🪑 50mm SPIKES Eye-Level',
+          descTH: 'ระดับสายตาธรรมชาติตามหลัก SPIKES',
+          descEN: 'Balanced eye-level clinical conversation'
+        },
+        {
+          id: 'face',
+          enginePreset: 'face',
+          lens: '85mm',
+          aperture: 'f/1.4',
+          headroom: 3,
+          th: '👩 พอร์ตเทรต 85mm',
+          en: '👩 85mm Portrait DOF',
+          descTH: 'โคลสอัปละลายฉากหลัง เก็บแววตาและน้ำตา',
+          descEN: 'Intimate shallow-DOF portrait with optical vignette'
+        },
+        {
+          id: 'room',
+          enginePreset: 'room',
+          lens: '28mm',
+          aperture: 'f/2.8',
+          headroom: 0,
+          th: '🪟 วิว กทม. 28mm',
+          en: '🪟 28mm Bangkok Wide',
+          descTH: 'มุมกว้างเห็นห้องรับรองและวิวอนุสาวรีย์ชัยฯ',
+          descEN: 'Architectural room + Victory Monument skyline'
+        }
       ];
 
       var STEP_HINTS = {
@@ -578,7 +762,12 @@
         weather: 'clear',
         camIdx: 0,
         prevCamIdxBeforeMother: 0,
-        directorShot: { id: 'opening', lens: '35mm', th: 'เปิดฉากห้องรับรอง', en: 'Establishing Push-In' },
+        prevHeadroomBeforeMother: 0,
+        camDeckOpen: false,
+        headroomPct: 0,
+        showRuleGrid: false,
+        cleanFrame: false,
+        directorShot: { id: 'opening', lens: '35–65mm', aperture: 'f/2.0', th: 'เปิดฉากห้องรับรอง', en: 'Establishing Push-In' },
         openingActive: false,
         openingSecLeft: 5,
         briefingAudioPlaying: false,
@@ -616,7 +805,7 @@
         fxController: null,
         debrief: null,
         grading: false,
-        cloudSyncStatus: 'idle', // 'idle' | 'syncing' | 'synced' | 'local'
+        cloudSyncStatus: 'idle',
         wakeLockActive: false
       };
 
@@ -662,7 +851,7 @@
       var hudPositions = {};
 
       // ======================================================================
-      // 3. UTILITIES & SCREEN WAKE LOCK (PREVENT MOBILE SCREEN SLEEP)
+      // 3. UTILITIES & SCREEN WAKE LOCK
       // ======================================================================
       function esc(s) {
         return String(s == null ? '' : s)
@@ -685,6 +874,22 @@
         el.classList.add('is-show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3000);
+      }
+
+      function fillRoundedRect(ctx, x, y, w, h, r) {
+        var rad = Math.min(r || 8, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+        ctx.fill();
       }
 
       function unlockVoiceAudioOnGesture() {
@@ -769,8 +974,156 @@
       }
 
       // ======================================================================
-      // 4. AUDIO-LOCKED 24kHz TTS ENGINE, PREFETCHER & 4-BAND FFT LIP-SYNC
-      //    (Mouth NEVER moves until the audio stream actually begins playing!)
+      // 4. PRO CINEMA CAMERA SUITE (SAFE HEADROOM, 3x3 GRID, CLEAN FRAME)
+      // ======================================================================
+      function applyStageFramingEffects() {
+        var stage = document.getElementById('stage3dHost');
+        var vig = document.getElementById('cinemaVignette');
+        var grid = document.getElementById('proGridOverlay');
+        var curCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
+
+        if (stage) {
+          var hr = Math.max(-6, Math.min(14, Number(state.headroomPct) || 0));
+          // Scale up cleanly to guarantee zero edge gaps when shifting vertical headroom
+          var compScale = 1 + Math.abs(hr) * 0.0155;
+          stage.style.transform = 'translate3d(0, ' + hr.toFixed(1) + '%, 0) scale(' + compScale.toFixed(4) + ')';
+        }
+        if (vig) {
+          vig.classList.toggle('is-portrait', curCam.id === 'face');
+        }
+        if (grid) {
+          grid.classList.toggle('is-visible', Boolean(state.showRuleGrid && state.view === 'room'));
+        }
+        document.body.classList.toggle('is-clean-frame', Boolean(state.cleanFrame && state.view === 'room'));
+
+        if (state.fxController && typeof state.fxController.setHeadroomOffset === 'function') {
+          try { state.fxController.setHeadroomOffset(state.headroomPct / 100); } catch (_) {}
+        }
+      }
+
+      function applyProCameraPreset(idx, opts) {
+        var o = opts || {};
+        var safeIdx = Math.max(0, Math.min(CAM_PRESETS.length - 1, Number(idx) || 0));
+        state.camIdx = safeIdx;
+        var cam = CAM_PRESETS[safeIdx];
+
+        if (!o.keepHeadroom) {
+          state.headroomPct = cam.headroom;
+        }
+        state.directorShot = {
+          id: cam.id === 'threeway' ? 'phone_twoshot' : cam.id,
+          lens: cam.lens,
+          aperture: cam.aperture,
+          th: cam.th,
+          en: cam.en
+        };
+
+        if (state.fxController) {
+          try {
+            if (cam.id === 'threeway') {
+              if (typeof state.fxController.setCameraPreset === 'function') state.fxController.setCameraPreset('auto');
+              if (typeof state.fxController.setMotherSpeaking === 'function') state.fxController.setMotherSpeaking(true);
+              if (typeof state.fxController.setDirectorShot === 'function') state.fxController.setDirectorShot('phone_twoshot');
+            } else {
+              if (!state.motherActive && typeof state.fxController.setMotherSpeaking === 'function') {
+                state.fxController.setMotherSpeaking(false);
+              }
+              if (typeof state.fxController.setCameraPreset === 'function') {
+                state.fxController.setCameraPreset(cam.enginePreset);
+              }
+            }
+          } catch (_) {}
+        }
+
+        applyStageFramingEffects();
+        renderRoomTopHud();
+        renderProCamDeck();
+        renderDialogueIsland();
+      }
+
+      function renderProCamDeck() {
+        var el = document.getElementById('proCamDeck');
+        if (!el) return;
+        if (!state.camDeckOpen || state.view !== 'room' || window.__RJ_EMBED_CARD) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        var isEn = state.lang === 'en';
+        var curCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
+        el.classList.remove('hidden');
+        el.innerHTML =
+          '<div class="space-y-3">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<div class="font-mono text-[9.5px] uppercase tracking-widest text-sky-300">PRO CINEMA CAMERA SUITE</div>' +
+                '<div class="text-xs font-bold text-white">' + esc(curCam.lens + ' • ' + curCam.aperture) + '</div>' +
+              '</div>' +
+              '<button id="btnCloseCamDeck" type="button" class="hud-pill !min-h-[26px] !px-2 text-xs">✕</button>' +
+            '</div>' +
+            '<div class="space-y-1.5">' +
+              CAM_PRESETS.map(function (c, i) {
+                return '<button type="button" data-pro-cam="' + i + '" class="cam-preset-btn ' + (state.camIdx === i ? 'is-active' : '') + '">' +
+                  '<div class="min-w-0">' +
+                    '<div class="truncate">' + esc(isEn ? c.en : c.th) + '</div>' +
+                    '<div class="text-[10px] font-normal opacity-80 truncate">' + esc(isEn ? c.descEN : c.descTH) + '</div>' +
+                  '</div>' +
+                  '<span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-black/30 shrink-0">' + esc(c.lens) + '</span>' +
+                '</button>';
+              }).join('') +
+            '</div>' +
+            '<div class="pt-2 border-t border-white/10 space-y-1.5">' +
+              '<div class="flex items-center justify-between text-[11px]">' +
+                '<span class="text-slate-200 font-semibold">' + (isEn ? 'Safe Headroom Offset' : 'ระยะขอบบนศีรษะ (Headroom)') + '</span>' +
+                '<span id="headroomValTxt" class="font-mono text-sky-300 stat-num">' + (state.headroomPct > 0 ? ('+' + state.headroomPct) : state.headroomPct) + '%</span>' +
+              '</div>' +
+              '<input id="headroomRange" type="range" min="-6" max="14" step="1" value="' + state.headroomPct + '" class="headroom-slider" />' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-1.5 pt-1">' +
+              '<button id="btnToggleRuleGrid" type="button" class="hud-pill !min-h-[30px] text-[10.5px] ' + (state.showRuleGrid ? 'is-active' : '') + '">📐 ' + (isEn ? '3×3 Grid' : 'เส้น 3×3') + '</button>' +
+              '<button id="btnEnterCleanFrame" type="button" class="hud-pill !min-h-[30px] text-[10.5px] ' + (state.cleanFrame ? 'is-active' : '') + '">🎥 ' + (isEn ? 'Clean Frame' : 'จอใสซ่อนปุ่ม') + '</button>' +
+            '</div>' +
+          '</div>';
+
+        var closeBtn = el.querySelector('#btnCloseCamDeck');
+        if (closeBtn) closeBtn.addEventListener('click', function () {
+          state.camDeckOpen = false;
+          renderProCamDeck();
+          renderRoomTopHud();
+        });
+        el.querySelectorAll('[data-pro-cam]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            applyProCameraPreset(parseInt(b.getAttribute('data-pro-cam'), 10) || 0);
+          });
+        });
+        var range = el.querySelector('#headroomRange');
+        var valTxt = el.querySelector('#headroomValTxt');
+        if (range) range.addEventListener('input', function () {
+          state.headroomPct = parseInt(range.value, 10) || 0;
+          if (valTxt) valTxt.textContent = (state.headroomPct > 0 ? ('+' + state.headroomPct) : state.headroomPct) + '%';
+          applyStageFramingEffects();
+        });
+        var gBtn = el.querySelector('#btnToggleRuleGrid');
+        if (gBtn) gBtn.addEventListener('click', function () {
+          state.showRuleGrid = !state.showRuleGrid;
+          applyStageFramingEffects();
+          renderProCamDeck();
+        });
+        var cBtn = el.querySelector('#btnEnterCleanFrame');
+        if (cBtn) cBtn.addEventListener('click', function () {
+          state.cleanFrame = !state.cleanFrame;
+          state.camDeckOpen = false;
+          applyStageFramingEffects();
+          renderProCamDeck();
+          renderRoomTopHud();
+          if (state.cleanFrame) {
+            showToast(isEn ? 'Clean Cinema Frame ON — tap top-right pill to restore HUD.' : 'เปิดโหมดจอใสภาพยนตร์แล้ว แตะปุ่มมุมขวาบนเพื่อแสดงปุ่มกลับคืนค่ะ');
+          }
+        });
+      }
+
+      // ======================================================================
+      // 5. AUDIO-LOCKED 24kHz TTS ENGINE, PREFETCHER & 4-BAND FFT LIP-SYNC
       // ======================================================================
       function pcmBase64ToWavUrl(b64, sr) {
         try {
@@ -866,7 +1219,9 @@
         if (state.fxController) {
           try {
             state.fxController.setSpeaking(false);
-            if (!state.motherActive) state.fxController.setMotherSpeaking(false);
+            if (!state.motherActive && CAM_PRESETS[state.camIdx].id !== 'threeway') {
+              state.fxController.setMotherSpeaking(false);
+            }
             state.fxController.setActiveSpeaker(null);
           } catch (_) {}
         }
@@ -914,7 +1269,7 @@
           var wavUrl = '';
           if (staticFile && window.__RJ_IS_REAL_HOST) {
             try {
-              var sr = await fetch('./audio/' + encodeURIComponent(staticFile) + '?v=2027365', { cache: 'force-cache' });
+              var sr = await fetch('./audio/' + encodeURIComponent(staticFile) + '?v=2027367', { cache: 'force-cache' });
               if (sr.ok && String(sr.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
                 var sb = await sr.blob();
                 if (sb && sb.size > 2000) wavUrl = URL.createObjectURL(sb);
@@ -977,7 +1332,9 @@
         if (state.fxController) {
           try {
             state.fxController.setSpeaking(false);
-            if (!state.motherActive) state.fxController.setMotherSpeaking(false);
+            if (!state.motherActive && CAM_PRESETS[state.camIdx].id !== 'threeway') {
+              state.fxController.setMotherSpeaking(false);
+            }
           } catch (_) {}
         }
         renderDialogueIsland();
@@ -998,7 +1355,7 @@
           if (state.fxController) {
             try {
               state.fxController.setActiveSpeaker(speaker);
-              state.fxController.setMotherSpeaking(Boolean(isMother || state.motherActive));
+              state.fxController.setMotherSpeaking(Boolean(isMother || state.motherActive || CAM_PRESETS[state.camIdx].id === 'threeway'));
               if (!isMother && typeof state.fxController.triggerSpeech === 'function') {
                 var dur = (typeof exactDurationMs === 'number' && Number.isFinite(exactDurationMs) && exactDurationMs > 300)
                   ? exactDurationMs
@@ -1070,7 +1427,9 @@
           if (state.fxController) {
             try {
               state.fxController.setSpeaking(false);
-              if (!state.motherActive) state.fxController.setMotherSpeaking(false);
+              if (!state.motherActive && CAM_PRESETS[state.camIdx].id !== 'threeway') {
+                state.fxController.setMotherSpeaking(false);
+              }
               state.fxController.setActiveSpeaker(null);
             } catch (_) {}
           }
@@ -1194,7 +1553,7 @@
         var url = '';
         if (window.__RJ_IS_REAL_HOST) {
           try {
-            var r = await fetch('./audio/' + file + '?v=2027365', { cache: 'force-cache' });
+            var r = await fetch('./audio/' + file + '?v=2027367', { cache: 'force-cache' });
             if (r.ok && String(r.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
               var b = await r.blob();
               if (b && b.size > 2000) url = URL.createObjectURL(b);
@@ -1315,7 +1674,7 @@
       }
 
       // ======================================================================
-      // 5. VOICE RECOGNITION (MIC & HANDS-FREE WITH TURN-LOCK GUARD)
+      // 6. VOICE RECOGNITION (MIC & HANDS-FREE WITH TURN-LOCK GUARD)
       // ======================================================================
       function stopRoomMicInternal(silent) {
         state.micListening = false;
@@ -1366,7 +1725,7 @@
       }
 
       // ======================================================================
-      // 6. GEN 9.5 BRAIN (3-WAY CONVERSATION + CONTEXT-AWARE HINTS + FACT LEDGER)
+      // 7. GEN 9.5 BRAIN (3-WAY CONVERSATION + CONTEXT-AWARE HINTS + FACT LEDGER)
       // ======================================================================
       function updateFactLedgerFromUserText(text) {
         var t = String(text || '').toLowerCase();
@@ -1524,7 +1883,6 @@
         return buildLocalFallbackMotherRecap();
       }
 
-      // Context-Aware Hint Matcher (Always answers the EXACT latest question/concern from Nicha or Mom)
       function buildContextAwareHints(latestText) {
         var isEn = state.lang === 'en';
         var txt = String(latestText || '').toLowerCase();
@@ -1848,7 +2206,7 @@
       }
 
       // ======================================================================
-      // 7. 5-SECOND OPENING SCENE & 0-SECOND PARALLEL MOTHER CALL (MOTHER FIRST)
+      // 8. 5-SECOND OPENING SCENE & 0-SECOND PARALLEL MOTHER CALL
       // ======================================================================
       function getOpeningGreetingText() {
         return state.lang === 'en'
@@ -1910,7 +2268,7 @@
         clearOpeningTimers();
         state.openingActive = true;
         state.openingSecLeft = 5;
-        state.camIdx = 0;
+        applyProCameraPreset(0);
 
         fetchTurnWavUrl('nicha', getOpeningGreetingText(), '', '').catch(function () {});
 
@@ -1941,40 +2299,6 @@
         motherAutoAnswerTimer = null;
       }
 
-      // Lock 3-Way Shared-Emotion Two-Shot Camera (Smartphone foreground-left + Khun Nicha right-center)
-      function applyThreeWayCameraPose(enable) {
-        if (!state.fxController) return;
-        try {
-          if (enable) {
-            state.directorShot = {
-              id: 'phone_twoshot',
-              lens: '38mm',
-              th: 'มุมคุย 3 คน (คุณฌิชา + สายคุณแม่)',
-              en: '3-Way Shared Two-Shot'
-            };
-            if (typeof state.fxController.setCameraPreset === 'function') {
-              state.fxController.setCameraPreset('auto');
-            }
-            if (typeof state.fxController.setMotherSpeaking === 'function') {
-              state.fxController.setMotherSpeaking(true);
-            }
-            if (typeof state.fxController.setDirectorShot === 'function') {
-              state.fxController.setDirectorShot('phone_twoshot');
-            }
-          } else {
-            if (typeof state.fxController.setMotherSpeaking === 'function') {
-              state.fxController.setMotherSpeaking(false);
-            }
-            var restorePreset = (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id !== 'threeway')
-              ? CAM_PRESETS[state.camIdx].id
-              : 'auto';
-            if (typeof state.fxController.setCameraPreset === 'function') {
-              state.fxController.setCameraPreset(restorePreset);
-            }
-          }
-        } catch (_) {}
-      }
-
       function triggerMotherIncomingCall() {
         unlockVoiceAudioOnGesture();
         if (state.motherActive) {
@@ -1983,14 +2307,13 @@
           state.motherActive = false;
           state.phoneRinging = false;
           state.addressTarget = 'both';
-          state.camIdx = state.prevCamIdxBeforeMother || 0;
           stopPhoneRingtone();
           if (state.fxController) {
             try { state.fxController.setPhoneRinging(false); } catch (_) {}
           }
-          applyThreeWayCameraPose(false);
+          state.headroomPct = state.prevHeadroomBeforeMother || 0;
+          applyProCameraPreset(state.prevCamIdxBeforeMother || 0, { keepHeadroom: true });
           renderMotherCallBanner();
-          renderRoomTopHud();
           renderDialogueIsland();
           renderRoomDock();
           showToast(state.lang === 'en' ? 'Ended Mother Malee’s speakerphone call.' : 'วางสายคุณแม่มาลีแล้วค่ะ');
@@ -2003,7 +2326,6 @@
         state.motherRingSecLeft = 5;
         playPhoneRingtone5s();
 
-        // Prefetch Mother Malee's opening greeting during the 5s ringtone for 0s pickup!
         var momIntro = getMotherIntroMeta();
         fetchTurnWavUrl('mother', momIntro.text, momIntro.styleHint, momIntro.staticFile).catch(function () {});
 
@@ -2036,17 +2358,20 @@
         state.phoneRinging = false;
         state.motherActive = true;
         state.addressTarget = 'both';
-        state.prevCamIdxBeforeMother = (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id === 'threeway') ? 0 : state.camIdx;
-        state.camIdx = 4; // Switch to 📞 มุม 3 คน (Two-Shot)
+
+        if (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id !== 'threeway') {
+          state.prevCamIdxBeforeMother = state.camIdx;
+          state.prevHeadroomBeforeMother = state.headroomPct;
+        }
+
         if (state.fxController) {
           try { state.fxController.setPhoneRinging(false); } catch (_) {}
         }
-        applyThreeWayCameraPose(true);
+        // Automatically lock Pro 3-Way Two-Shot (38mm • f/2.2 • +7% Safe Headroom)
+        applyProCameraPreset(1);
         renderMotherCallBanner();
-        renderRoomTopHud();
         renderRoomDock();
 
-        // Single unbroken non-interrupting queue token for all 3 turns
         cancelActiveTurnQueue();
         var myQueueId = ++turnQueueToken;
         state.turnLocked = true;
@@ -2056,11 +2381,9 @@
         renderRoomDock();
 
         var momIntro = getMotherIntroMeta();
-        // Start generating Nicha's recap + Mother's reaction IN PARALLEL while Mother speaks first!
         var recapPromise = generateNichaMotherRecapDialogue();
 
         try {
-          // Turn 1 (0-Second Start): Mother Malee speaks FIRST
           var ok1 = await playSingleTurnItem({
             speaker: 'mother',
             emotion: 'SHOCK',
@@ -2070,7 +2393,6 @@
           }, myQueueId);
           if (!ok1 || !state.motherActive) return;
 
-          // Wait for parallel recap (usually already resolved during Turn 1!)
           var recapObj = await recapPromise;
           if (turnQueueToken !== myQueueId || !state.motherActive || state.view !== 'room') return;
 
@@ -2081,12 +2403,10 @@
           var nichaStyle = 'Tearful, trembling young Thai wife answering speakerphone gently and summarizing her husband’s accident and medical news to her mother-in-law';
           var momReactStyle = 'Heartbroken, trembling elderly Thai mother reacting over speakerphone and asking the clinician for clarity';
 
-          // Prefetch Turn 2 & Turn 3 audio while pausing briefly
           fetchTurnWavUrl('nicha', recapObj.nichaRecap, nichaStyle, '').catch(function () {});
           await waitMs(420);
           if (turnQueueToken !== myQueueId || !state.motherActive || state.view !== 'room') return;
 
-          // Turn 2: Khun Nicha responds & summarizes Pat's accident + actual clinician updates
           state.queueRemaining = 2;
           fetchTurnWavUrl('mother', recapObj.motherReact, momReactStyle, '').catch(function () {});
           var ok2 = await playSingleTurnItem({
@@ -2101,7 +2421,6 @@
           await waitMs(440);
           if (turnQueueToken !== myQueueId || !state.motherActive || state.view !== 'room') return;
 
-          // Turn 3: Mother Malee reacts & turns to ask the clinician
           state.queueRemaining = 1;
           await playSingleTurnItem({
             speaker: 'mother',
@@ -2128,7 +2447,7 @@
       }
 
       // ======================================================================
-      // 8. 5-AXIS OSCE GRADING (GEMINI HELIUM) & AUTOMATIC FIRESTORE CLOUD SYNC
+      // 9. 5-AXIS OSCE GRADING & AUTOMATIC FIRESTORE CLOUD SYNC
       // ======================================================================
       async function syncOsceResultToCloud(result, localUser) {
         if (!window.__RJ_IS_REAL_HOST) {
@@ -2204,6 +2523,10 @@
         stopCinemaRoomTone();
         stopRoomMicInternal(true);
         clearIslandTimers();
+        state.camDeckOpen = false;
+        state.cleanFrame = false;
+        state.showRuleGrid = false;
+        applyStageFramingEffects();
 
         state.grading = true;
         state.cloudSyncStatus = 'idle';
@@ -2291,12 +2614,11 @@
         state.debrief = result;
         renderDebrief();
 
-        // Non-blocking Cloud Firestore Sync
         syncOsceResultToCloud(result, savedUser);
       }
 
       // ======================================================================
-      // 9. 3D CINEMA STAGE MOUNTING (WITH SMOOTH 2D PREVIEW FALLBACK)
+      // 10. 3D CINEMA STAGE MOUNTING (WITH SAFE 2D PRO-FRAMED FALLBACK)
       // ======================================================================
       function mount3DStageOnce() {
         var host = document.getElementById('stage3dHost');
@@ -2304,10 +2626,11 @@
 
         if (window.RJCLOUD_SKILLLAB_FX && typeof window.RJCLOUD_SKILLLAB_FX.mount === 'function') {
           try {
+            var initCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
             state.fxController = window.RJCLOUD_SKILLLAB_FX.mount(host, {
               initialEmotion: state.emotion,
-              initialCam: window.__RJ_EMBED_CARD ? 'card' : CAM_PRESETS[state.camIdx].id,
-              autoDirector: !window.__RJ_EMBED_CARD && CAM_PRESETS[state.camIdx].id === 'auto',
+              initialCam: window.__RJ_EMBED_CARD ? 'card' : initCam.enginePreset,
+              autoDirector: !window.__RJ_EMBED_CARD && initCam.id === 'auto',
               isDark: true,
               timeOverrideHour: TIME_PRESETS[state.timeIdx].hour,
               initialWeather: state.weather,
@@ -2320,10 +2643,13 @@
               },
               onAutoDirectorChange: function (isOn) {
                 if (isOn && CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id === 'threeway') return;
-                var targetIdx = isOn ? 0 : (state.camIdx === 0 ? 1 : state.camIdx);
+                var targetIdx = isOn ? 0 : (state.camIdx === 0 ? 2 : state.camIdx);
                 if (state.camIdx !== targetIdx) {
                   state.camIdx = targetIdx;
-                  if (state.view === 'room') renderRoomTopHud();
+                  if (state.view === 'room') {
+                    renderRoomTopHud();
+                    renderProCamDeck();
+                  }
                 }
               },
               onDirectorShotChange: function (shotMeta) {
@@ -2336,13 +2662,14 @@
             if (state.fxController && typeof state.fxController.setTrust === 'function') {
               state.fxController.setTrust(state.trust);
             }
+            applyStageFramingEffects();
             return;
           } catch (err) {
             console.warn('3D FX mount warning:', err);
           }
         }
 
-        // Graceful 2D Interactive Preview Stage (for isolated Editor Preview)
+        // Graceful 2D Interactive Preview Stage (Supports all 5 Pro Camera Presets cleanly)
         fallbackCanvasMounted = true;
         var cv = document.createElement('canvas');
         cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
@@ -2359,95 +2686,108 @@
         function drawFallback(now) {
           requestAnimationFrame(drawFallback);
           if (document.hidden || state.view !== 'room') return;
-          var dpr = Math.min(window.devicePixelRatio || 1, 2);
-          var w = Math.max(320, host.clientWidth || window.innerWidth);
-          var h = Math.max(320, host.clientHeight || window.innerHeight);
-          if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-            cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-          }
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          var t = (now || 0) * 0.001;
-          var hr = TIME_PRESETS[state.timeIdx].hour;
-          if (hr === null) hr = new Date().getHours() + new Date().getMinutes() / 60;
-          var isNight = hr >= 19.0 || hr < 5.8;
-          var isSunset = !isNight && hr >= 16.6;
-
-          var wallG = ctx.createLinearGradient(0, 0, w, h);
-          wallG.addColorStop(0, isNight ? '#1b1614' : (isSunset ? '#6b4d42' : '#9b8d7e'));
-          wallG.addColorStop(1, isNight ? '#100d0c' : (isSunset ? '#3b2b27' : '#6c6054'));
-          ctx.fillStyle = wallG;
-          ctx.fillRect(0, 0, w, h);
-
-          var winW = w * 0.34, floorY = h * 0.78;
-          var skyG = ctx.createLinearGradient(0, 0, 0, floorY);
-          skyG.addColorStop(0, isNight ? '#061024' : (isSunset ? '#4c4c7a' : '#3b82f6'));
-          skyG.addColorStop(1, isNight ? '#172542' : (isSunset ? '#f59e0b' : '#dbeafe'));
-          ctx.fillStyle = skyG;
-          ctx.fillRect(0, 0, winW, floorY);
-
-          ctx.fillStyle = isNight ? '#273549' : '#cbd5e1';
-          ctx.fillRect(winW * 0.44, floorY * 0.38, 12, floorY * 0.40);
-          var trainX = ((t * 42) % (winW + 120)) - 90;
-          ctx.fillStyle = '#f8fafc'; ctx.fillRect(trainX, floorY * 0.72, 78, 9);
-          ctx.fillStyle = '#1d4ed8'; ctx.fillRect(trainX, floorY * 0.72 + 6, 78, 2);
-
-          if (state.weather === 'rain') {
-            ctx.strokeStyle = 'rgba(224,242,254,0.45)';
-            ctx.lineWidth = 1.2;
-            for (var i = 0; i < raindrops.length; i++) {
-              var rd = raindrops[i];
-              var rx = rd.x * winW;
-              var ry = ((rd.y + t * rd.spd) % 1) * floorY;
-              ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + rd.len); ctx.stroke();
+          try {
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var w = Math.max(320, host.clientWidth || window.innerWidth);
+            var h = Math.max(320, host.clientHeight || window.innerHeight);
+            if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+              cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
             }
-          }
-          ctx.fillStyle = '#231f1c'; ctx.fillRect(winW - 6, 0, 7, floorY);
-          ctx.fillStyle = isNight ? '#2a1f18' : '#6e523a';
-          ctx.fillRect(0, floorY, w, h - floorY);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            var t = (now || 0) * 0.001;
+            var hr = TIME_PRESETS[state.timeIdx].hour;
+            if (hr === null) hr = new Date().getHours() + new Date().getMinutes() / 60;
+            var isNight = hr >= 19.0 || hr < 5.8;
+            var isSunset = !isNight && hr >= 16.6;
 
-          var isThreeWayView = Boolean(state.motherActive || (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id === 'threeway'));
-          var nx = isThreeWayView ? (w * 0.64) : (w * 0.50);
-          var ny = isThreeWayView ? (h * 0.52) : (h * 0.56);
-          var breath = Math.sin(t * 1.9) * 2;
-          ctx.fillStyle = '#473327';
-          ctx.beginPath(); ctx.roundRect(nx - 66, ny - 54, 132, 165, 24); ctx.fill();
-          ctx.fillStyle = '#f4f0eb';
-          ctx.beginPath(); ctx.ellipse(nx, ny + 48 + breath, 44, 64, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#14171f';
-          ctx.beginPath(); ctx.ellipse(nx, ny - 32 + breath, 38, 42, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#f5d5c5';
-          ctx.beginPath(); ctx.ellipse(nx, ny - 28 + breath, 29, 34, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#1e293b';
-          ctx.beginPath(); ctx.arc(nx - 10, ny - 30 + breath, 3.2, 0, Math.PI * 2); ctx.arc(nx + 10, ny - 30 + breath, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#be5964';
-          var mOpen = (state.speaking && state.activeSpeaker === 'nicha') ? (2.5 + Math.abs(Math.sin(t * 14)) * 4.5) : 1.5;
-          ctx.beginPath(); ctx.ellipse(nx, ny - 13 + breath, 6, mOpen, 0, 0, Math.PI * 2); ctx.fill();
+            var camId = (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id) || 'auto';
+            var isThreeWayView = Boolean(camId === 'threeway' || state.motherActive);
+            var isPortrait = camId === 'face';
+            var isWide = camId === 'room';
 
-          if (isThreeWayView) {
-            // Foreground-left coffee table with glowing speakerphone & tissue box (3-way two-shot)
-            ctx.fillStyle = '#e5dfd5';
-            ctx.beginPath(); ctx.ellipse(w * 0.22, h * 0.88, w * 0.26, h * 0.16, -0.08, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#f8fafc';
-            ctx.beginPath(); ctx.roundRect(w * 0.22, h * 0.72, 64, 42, 8); ctx.fill();
-            var phPulse = 1 + Math.sin(t * 6) * 0.14;
-            ctx.strokeStyle = 'rgba(56,189,248,0.45)';
-            ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.ellipse(w * 0.11, h * 0.87, 46 * phPulse, 18 * phPulse, -0.1, 0, Math.PI * 2); ctx.stroke();
-            ctx.fillStyle = '#0284c7';
-            ctx.beginPath(); ctx.roundRect(w * 0.06, h * 0.84, 72, 22, 6); ctx.fill();
-          } else {
-            ctx.fillStyle = '#cfc5b5';
-            ctx.beginPath(); ctx.roundRect(nx - 95, floorY - 38, 190, 26, 10); ctx.fill();
-            var phX = nx + 42 + (state.phoneRinging ? Math.sin(t * 58) * 2.5 : 0);
-            ctx.fillStyle = (state.phoneRinging || state.motherActive) ? '#34d399' : '#1e293b';
-            ctx.beginPath(); ctx.roundRect(phX, floorY - 42, 24, 10, 3); ctx.fill();
-          }
+            var wallG = ctx.createLinearGradient(0, 0, w, h);
+            wallG.addColorStop(0, isNight ? '#1b1614' : (isSunset ? '#6b4d42' : '#9b8d7e'));
+            wallG.addColorStop(1, isNight ? '#100d0c' : (isSunset ? '#3b2b27' : '#6c6054'));
+            ctx.fillStyle = wallG;
+            ctx.fillRect(0, 0, w, h);
+
+            var winW = isWide ? (w * 0.44) : (w * 0.34);
+            var floorY = h * 0.78;
+            var skyG = ctx.createLinearGradient(0, 0, 0, floorY);
+            skyG.addColorStop(0, isNight ? '#061024' : (isSunset ? '#4c4c7a' : '#3b82f6'));
+            skyG.addColorStop(1, isNight ? '#172542' : (isSunset ? '#f59e0b' : '#dbeafe'));
+            ctx.fillStyle = skyG;
+            ctx.fillRect(0, 0, winW, floorY);
+
+            ctx.fillStyle = isNight ? '#273549' : '#cbd5e1';
+            ctx.fillRect(winW * 0.44, floorY * 0.38, 12, floorY * 0.40);
+            var trainX = ((t * 42) % (winW + 120)) - 90;
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(trainX, floorY * 0.72, 78, 9);
+            ctx.fillStyle = '#1d4ed8'; ctx.fillRect(trainX, floorY * 0.72 + 6, 78, 2);
+
+            if (state.weather === 'rain') {
+              ctx.strokeStyle = 'rgba(224,242,254,0.45)';
+              ctx.lineWidth = 1.2;
+              for (var i = 0; i < raindrops.length; i++) {
+                var rd = raindrops[i];
+                var rx = rd.x * winW;
+                var ry = ((rd.y + t * rd.spd) % 1) * floorY;
+                ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + rd.len); ctx.stroke();
+              }
+            }
+            ctx.fillStyle = '#231f1c'; ctx.fillRect(winW - 6, 0, 7, floorY);
+            ctx.fillStyle = isNight ? '#2a1f18' : '#6e523a';
+            ctx.fillRect(0, floorY, w, h - floorY);
+
+            // Pro Rule-of-Thirds Character Scale & Position
+            var nx = isThreeWayView ? (w * 0.66) : (isWide ? (w * 0.58) : (w * 0.50));
+            var ny = isPortrait ? (h * 0.62) : (isThreeWayView ? (h * 0.50) : (h * 0.54));
+            var sc = isPortrait ? 1.48 : (isWide ? 0.78 : (isThreeWayView ? 0.94 : 1.05));
+            var breath = Math.sin(t * 1.9) * 2;
+
+            ctx.save();
+            ctx.translate(nx, ny);
+            ctx.scale(sc, sc);
+            ctx.fillStyle = '#473327';
+            fillRoundedRect(ctx, -66, -54, 132, 165, 24);
+            ctx.fillStyle = '#f4f0eb';
+            ctx.beginPath(); ctx.ellipse(0, 48 + breath, 44, 64, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#14171f';
+            ctx.beginPath(); ctx.ellipse(0, -32 + breath, 38, 42, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f5d5c5';
+            ctx.beginPath(); ctx.ellipse(0, -28 + breath, 29, 34, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath(); ctx.arc(-10, -30 + breath, 3.2, 0, Math.PI * 2); ctx.arc(10, -30 + breath, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#be5964';
+            var mOpen = (state.speaking && state.activeSpeaker === 'nicha') ? (2.5 + Math.abs(Math.sin(t * 14)) * 4.5) : 1.5;
+            ctx.beginPath(); ctx.ellipse(0, -13 + breath, 6, mOpen, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            if (isThreeWayView) {
+              ctx.fillStyle = '#e5dfd5';
+              ctx.beginPath(); ctx.ellipse(w * 0.22, h * 0.88, w * 0.26, h * 0.16, -0.08, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#f8fafc';
+              fillRoundedRect(ctx, w * 0.22, h * 0.72, 64, 42, 8);
+              var phPulse = 1 + Math.sin(t * 6) * 0.14;
+              ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+              ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.ellipse(w * 0.11, h * 0.87, 46 * phPulse, 18 * phPulse, -0.1, 0, Math.PI * 2); ctx.stroke();
+              ctx.fillStyle = '#0284c7';
+              fillRoundedRect(ctx, w * 0.06, h * 0.84, 72, 22, 6);
+            } else if (!isPortrait) {
+              ctx.fillStyle = '#cfc5b5';
+              fillRoundedRect(ctx, nx - 95, floorY - 38, 190, 26, 10);
+              var phX = nx + 42 + (state.phoneRinging ? Math.sin(t * 58) * 2.5 : 0);
+              ctx.fillStyle = (state.phoneRinging || state.motherActive) ? '#34d399' : '#1e293b';
+              fillRoundedRect(ctx, phX, floorY - 42, 24, 10, 3);
+            }
+          } catch (_) {}
         }
         requestAnimationFrame(drawFallback);
       }
 
       // ======================================================================
-      // 10. DRAGGABLE HUD POSITIONING (ZERO OVERLAP ON MOBILE & DESKTOP)
+      // 11. DRAGGABLE HUD POSITIONING (ZERO OVERLAP ON MOBILE & DESKTOP)
       // ======================================================================
       function getDefaultHudPosition(id) {
         var vw = window.innerWidth || 1024;
@@ -2520,7 +2860,7 @@
       }
 
       // ======================================================================
-      // 11. VIEW RENDERERS (BRIEFING / 3D ROOM HUD / OSCE DEBRIEF)
+      // 12. VIEW RENDERERS (BRIEFING / 3D ROOM HUD / OSCE DEBRIEF)
       // ======================================================================
       function syncCinemaLetterboxBars() {
         document.body.classList.toggle('has-cinema-bars', Boolean(state.view === 'room' && state.cinemaBars && !window.__RJ_EMBED_CARD));
@@ -2546,12 +2886,12 @@
             '</div>' +
             '<div class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">' +
               '<div class="space-y-1.5">' +
-                '<div class="font-mono text-[10.5px] tracking-[0.2em] uppercase text-sky-300 font-semibold">ORGAN CLOUD 2.0 • 3D CLINICAL SIMULATION • GEMINI HELIUM</div>' +
+                '<div class="font-mono text-[10.5px] tracking-[0.2em] uppercase text-sky-300 font-semibold">ORGAN CLOUD 2.0 • PRO CINEMA 3D SIMULATION • GEMINI HELIUM</div>' +
                 '<h1 class="font-display text-3xl sm:text-4xl font-semibold m-0 text-white">AI Skill Lab — ' + (isEn ? 'Khun Nicha 3D' : 'ห้องฝึก 3 มิติ คุณฌิชา') + '</h1>' +
                 '<p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">' +
                   (isEn
-                    ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (wife of 32yo brain-dead patient Pat) and an automatic 5-second speakerphone call from Mother Malee, featuring 0-second pickup, non-interrupting 3-way turns, and audio-locked 24kHz lip-sync.'
-                    : 'ฝึกทักษะการสื่อสาร SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี ภาวะสมองตาย) เริ่มด้วยซีนเปิด 5 วิ พร้อมสายคุณแม่มาลีดัง 5 วิรับสายอัตโนมัติพูดทันที คุณฌิชาสรุปเหตุการณ์ให้แม่ฟัง พร้อมตัวอย่างคำพูดตรงคำถามและซิงก์ผล OSCE ขึ้น Cloud ค่ะ') +
+                    ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (wife of 32yo brain-dead patient Pat) and an automatic 5-second speakerphone call from Mother Malee, featuring Pro Cinema Camera lenses, Safe Headroom framing, and audio-locked 24kHz lip-sync.'
+                    : 'ฝึกทักษะการสื่อสาร SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี ภาวะสมองตาย) พร้อมระบบมุมกล้องภาพยนตร์ Pro Cinema Suite, สายคุณแม่มาลีดัง 5 วิรับสายอัตโนมัติ, บทสนทนา 3 คนไม่ขัดจังหวะ และซิงก์ผล OSCE ขึ้น Cloud ค่ะ') +
                 '</p>' +
               '</div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">' +
@@ -2589,14 +2929,16 @@
                 '</div>' +
               '</div>' +
               '<div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10">' +
-                '<div class="text-[11px] text-teal-300 font-mono">✓ Audio-Locked Lip-Sync • ✓ 0s Mom Pickup • ✓ Cloud OSCE Sync</div>' +
+                '<div class="text-[11px] text-teal-300 font-mono">✓ Pro Cinema Lenses • ✓ Audio-Locked Lip-Sync • ✓ 0s Mom Pickup</div>' +
                 '<button id="btnEnter3DRoom" type="button" class="ocean-cta w-full sm:w-auto">🎭 ' + (isEn ? 'Enter 3D Consultation Room →' : 'เข้าห้องรับรองญาติ 3 มิติ →') + '</button>' +
               '</div>' +
             '</div>' +
           '</div>';
 
-        el.querySelector('#btnBriefVoice').addEventListener('click', toggleBriefingIntroAudio);
-        el.querySelector('#btnBriefLang').addEventListener('click', function () {
+        var bVoice = el.querySelector('#btnBriefVoice');
+        if (bVoice) bVoice.addEventListener('click', toggleBriefingIntroAudio);
+        var bLang = el.querySelector('#btnBriefLang');
+        if (bLang) bLang.addEventListener('click', function () {
           stopAllVoices();
           state.lang = state.lang === 'en' ? 'th' : 'en';
           document.documentElement.setAttribute('lang', state.lang);
@@ -2616,7 +2958,8 @@
           b.addEventListener('click', function () { state.confidence = parseInt(b.getAttribute('data-pick-conf'), 10) || 3; renderBriefing(); });
         });
 
-        el.querySelector('#btnEnter3DRoom').addEventListener('click', function () {
+        var bEnter = el.querySelector('#btnEnter3DRoom');
+        if (bEnter) bEnter.addEventListener('click', function () {
           unlockVoiceAudioOnGesture();
           cancelActiveTurnQueue();
           clearOpeningTimers();
@@ -2626,6 +2969,10 @@
           state.trust = state.challenge === 'challenging' ? 35 : 43;
           state.emotion = 'GRIEF';
           state.camIdx = 0;
+          state.headroomPct = 0;
+          state.camDeckOpen = false;
+          state.cleanFrame = false;
+          state.showRuleGrid = false;
           state.history = [];
           state.motherActive = false;
           state.phoneRinging = false;
@@ -2673,7 +3020,7 @@
 
         var isEn = state.lang === 'en';
         var curTime = TIME_PRESETS[state.timeIdx];
-        var curCam = CAM_PRESETS[state.camIdx];
+        var curCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
         var locked = isInputBlocked();
 
         leftEl.innerHTML =
@@ -2686,7 +3033,7 @@
           '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
           '<button id="btnTimeCycle" type="button" class="hud-pill">' + esc(isEn ? curTime.en : curTime.th) + '</button>' +
           '<button id="btnWeatherToggle" type="button" class="hud-pill ' + (state.weather === 'rain' ? 'is-active' : '') + '">' + (state.weather === 'rain' ? (isEn ? '🌧️ Rain' : '🌧️ ฝนปรอย') : (isEn ? '☀️ Clear' : '☀️ ฟ้าใส')) + '</button>' +
-          '<button id="btnCamCycle" type="button" class="hud-pill ' + ((curCam.id === 'auto' || curCam.id === 'threeway') ? 'is-active' : '') + '">' + esc(isEn ? curCam.en : curCam.th) + '</button>' +
+          '<button id="btnCamDeckToggle" type="button" class="hud-pill ' + ((state.camDeckOpen || curCam.id === 'auto' || curCam.id === 'threeway') ? 'is-active' : '') + '">' + esc(isEn ? curCam.en : curCam.th) + ' ▾</button>' +
           '<button id="btnCinemaToggle" type="button" class="hud-pill ' + (state.cinemaBars ? 'is-active' : '') + '">🎞️ ' + (isEn ? 'Cinema' : 'จอหนัง') + '</button>' +
           '<button id="btnVoiceToggle" type="button" class="hud-pill ' + (state.voiceEnabled ? 'is-active' : '') + '">' + (state.voiceEnabled ? '🔊' : '🔇') + '</button>' +
           '<button id="btnMotherCall" type="button" class="hud-pill ' + (state.phoneRinging ? 'is-ringing' : (state.motherActive ? 'is-active' : '')) + '">📞 ' + (state.motherActive ? (isEn ? 'End Mom' : 'วางสายแม่') : (isEn ? 'Mom Call' : 'สายคุณแม่')) + '</button>' +
@@ -2694,12 +3041,17 @@
           '<button id="btnResetHudPos" type="button" class="hud-pill !px-2" title="จัดตำแหน่งปุ่มกลับค่าเริ่มต้น">⊞</button>' +
           '<button id="btnFinishEval" type="button" class="hud-pill is-active">✓ ' + (isEn ? 'Evaluate' : 'ประเมินผล') + '</button>';
 
-        leftEl.querySelector('#btnRoomExit').addEventListener('click', function () {
+        var bExit = leftEl.querySelector('#btnRoomExit');
+        if (bExit) bExit.addEventListener('click', function () {
           releaseRoomWakeLock();
           clearOpeningTimers();
           clearMotherRingTimers();
           cancelActiveTurnQueue();
           state.openingActive = false;
+          state.camDeckOpen = false;
+          state.cleanFrame = false;
+          state.showRuleGrid = false;
+          applyStageFramingEffects();
           stopPhoneRingtone(); stopCinemaRoomTone(); stopRoomMicInternal(true); clearIslandTimers();
           if (state.fxController && typeof state.fxController.setPhoneRinging === 'function') {
             try { state.fxController.setPhoneRinging(false); } catch (_) {}
@@ -2708,14 +3060,16 @@
           renderActiveView();
         });
 
-        rightEl.querySelector('#btnTimeCycle').addEventListener('click', function () {
+        var bTime = rightEl.querySelector('#btnTimeCycle');
+        if (bTime) bTime.addEventListener('click', function () {
           state.timeIdx = (state.timeIdx + 1) % TIME_PRESETS.length;
           if (state.fxController && typeof state.fxController.setTimeOfDay === 'function') {
             state.fxController.setTimeOfDay(TIME_PRESETS[state.timeIdx].hour);
           }
           renderRoomTopHud();
         });
-        rightEl.querySelector('#btnWeatherToggle').addEventListener('click', function () {
+        var bWeather = rightEl.querySelector('#btnWeatherToggle');
+        if (bWeather) bWeather.addEventListener('click', function () {
           state.weather = state.weather === 'rain' ? 'clear' : 'rain';
           if (state.fxController && typeof state.fxController.setWeather === 'function') {
             state.fxController.setWeather(state.weather);
@@ -2723,42 +3077,38 @@
           syncRainAudio();
           renderRoomTopHud();
         });
-        rightEl.querySelector('#btnCamCycle').addEventListener('click', function () {
-          state.camIdx = (state.camIdx + 1) % CAM_PRESETS.length;
-          var preset = CAM_PRESETS[state.camIdx].id;
-          if (preset === 'threeway') {
-            applyThreeWayCameraPose(true);
-          } else {
-            if (!state.motherActive && state.fxController && typeof state.fxController.setMotherSpeaking === 'function') {
-              try { state.fxController.setMotherSpeaking(false); } catch (_) {}
-            }
-            if (state.fxController && typeof state.fxController.setCameraPreset === 'function') {
-              state.fxController.setCameraPreset(preset);
-            }
-          }
+        var bCamDeck = rightEl.querySelector('#btnCamDeckToggle');
+        if (bCamDeck) bCamDeck.addEventListener('click', function () {
+          state.camDeckOpen = !state.camDeckOpen;
+          renderProCamDeck();
           renderRoomTopHud();
-          renderDialogueIsland();
         });
-        rightEl.querySelector('#btnCinemaToggle').addEventListener('click', function () {
+        var bCinema = rightEl.querySelector('#btnCinemaToggle');
+        if (bCinema) bCinema.addEventListener('click', function () {
           state.cinemaBars = !state.cinemaBars;
           syncCinemaLetterboxBars();
           renderRoomTopHud();
           applyAllHudPanelPositions();
         });
-        rightEl.querySelector('#btnVoiceToggle').addEventListener('click', function () {
+        var bVoice = rightEl.querySelector('#btnVoiceToggle');
+        if (bVoice) bVoice.addEventListener('click', function () {
           state.voiceEnabled = !state.voiceEnabled;
           if (!state.voiceEnabled) { stopAllVoices(); stopCinemaRoomTone(); }
           else syncRainAudio();
           renderRoomTopHud();
         });
-        rightEl.querySelector('#btnMotherCall').addEventListener('click', triggerMotherIncomingCall);
-        rightEl.querySelector('#btnSilenceAct').addEventListener('click', function () { sendClinicianMessage('', true); });
-        rightEl.querySelector('#btnResetHudPos').addEventListener('click', function () {
+        var bMom = rightEl.querySelector('#btnMotherCall');
+        if (bMom) bMom.addEventListener('click', triggerMotherIncomingCall);
+        var bSil = rightEl.querySelector('#btnSilenceAct');
+        if (bSil) bSil.addEventListener('click', function () { sendClinicianMessage('', true); });
+        var bRst = rightEl.querySelector('#btnResetHudPos');
+        if (bRst) bRst.addEventListener('click', function () {
           hudPositions = {};
           applyAllHudPanelPositions();
           showToast(isEn ? 'Reset HUD layout.' : 'จัดตำแหน่งปุ่มกลับค่าเริ่มต้นแล้วค่ะ');
         });
-        rightEl.querySelector('#btnFinishEval').addEventListener('click', finishAndGradeSession);
+        var bEval = rightEl.querySelector('#btnFinishEval');
+        if (bEval) bEval.addEventListener('click', finishAndGradeSession);
 
         bindDragHandle('hudTopLeft');
         bindDragHandle('hudTopRight');
@@ -2784,7 +3134,8 @@
             '</div>' +
             '<button id="btnAnswerMother" type="button" class="hud-pill is-ringing shrink-0">📞 ' + (isEn ? 'Answer Now' : 'รับสายทันที') + '</button>' +
           '</div>';
-        el.querySelector('#btnAnswerMother').addEventListener('click', answerMotherSpeakerphone);
+        var bAns = el.querySelector('#btnAnswerMother');
+        if (bAns) bAns.addEventListener('click', answerMotherSpeakerphone);
       }
 
       function renderDialogueIsland() {
@@ -2796,7 +3147,8 @@
         var isMom = state.activeSpeaker === 'mother';
         el.classList.toggle('is-mother', isMom);
         var spkLabel = isMom ? (isEn ? '📞 Mother Malee' : '📞 คุณแม่มาลี') : (isEn ? '👩 Khun Nicha' : '👩 คุณฌิชา');
-        var shotLens = (state.directorShot && state.directorShot.lens) ? state.directorShot.lens : '45mm';
+        var curCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
+        var shotLens = (state.directorShot && state.directorShot.lens) ? state.directorShot.lens : curCam.lens;
         var statusTag = (state.busy || state.preparingVoice)
           ? '<span class="text-[10px] text-sky-200 animate-pulse">' + (state.preparingVoice ? (isEn ? 'Preparing voice...' : 'กำลังเตรียมเสียง...') : (isEn ? 'Thinking...' : 'กำลังคิด...')) + '</span>'
           : (state.speaking
@@ -2827,7 +3179,8 @@
               '</div>'
             : '');
 
-        el.querySelector('#btnToggleIsland').addEventListener('click', function () {
+        var bTog = el.querySelector('#btnToggleIsland');
+        if (bTog) bTog.addEventListener('click', function () {
           state.islandExpanded = !state.islandExpanded;
           renderDialogueIsland();
           requestAnimationFrame(applyAllHudPanelPositions);
@@ -2980,10 +3333,14 @@
           renderDrawer();
           renderRoomDock();
         };
-        el.querySelector('#btnTabHints').addEventListener('click', function () { toggleDr('hints'); });
-        el.querySelector('#btnTabMind').addEventListener('click', function () { toggleDr('mind'); });
-        el.querySelector('#btnTabHist').addEventListener('click', function () { toggleDr('history'); });
-        el.querySelector('#btnHandsFree').addEventListener('click', function () {
+        var bH = el.querySelector('#btnTabHints');
+        if (bH) bH.addEventListener('click', function () { toggleDr('hints'); });
+        var bM = el.querySelector('#btnTabMind');
+        if (bM) bM.addEventListener('click', function () { toggleDr('mind'); });
+        var bHi = el.querySelector('#btnTabHist');
+        if (bHi) bHi.addEventListener('click', function () { toggleDr('history'); });
+        var bHF = el.querySelector('#btnHandsFree');
+        if (bHF) bHF.addEventListener('click', function () {
           state.handsFree = !state.handsFree;
           renderRoomDock();
           showToast(state.handsFree
@@ -2996,7 +3353,8 @@
             renderRoomDock();
           });
         });
-        el.querySelector('#btnRoomMic').addEventListener('click', startRoomMicOnce);
+        var bMic = el.querySelector('#btnRoomMic');
+        if (bMic) bMic.addEventListener('click', startRoomMicOnce);
 
         var inp = el.querySelector('#roomChatInput');
         if (inp) inp.addEventListener('input', function () { state.inputDraft = inp.value; });
@@ -3100,7 +3458,8 @@
             '</div>' +
           '</div>';
 
-        el.querySelector('#btnPracticeAgain').addEventListener('click', function () {
+        var bAgain = el.querySelector('#btnPracticeAgain');
+        if (bAgain) bAgain.addEventListener('click', function () {
           state.debrief = null;
           state.cloudSyncStatus = 'idle';
           state.view = 'briefing';
@@ -3119,6 +3478,7 @@
         if (state.view === 'briefing') {
           releaseRoomWakeLock();
           syncCinemaLetterboxBars();
+          applyStageFramingEffects();
           renderBriefing();
         } else if (state.view === 'room') {
           if (!window.__RJ_EMBED_CARD) {
@@ -3126,8 +3486,10 @@
             requestRoomWakeLock();
           }
           syncCinemaLetterboxBars();
+          applyStageFramingEffects();
           renderOpeningSceneBanner();
           renderRoomTopHud();
+          renderProCamDeck();
           renderMotherCallBanner();
           renderDialogueIsland();
           renderDrawer();
@@ -3136,13 +3498,23 @@
         } else if (state.view === 'debrief') {
           releaseRoomWakeLock();
           syncCinemaLetterboxBars();
+          applyStageFramingEffects();
           renderDebrief();
         }
       }
 
       // ======================================================================
-      // 12. BOOTSTRAP
+      // 13. BOOTSTRAP
       // ======================================================================
+      var exitCleanBtn = document.getElementById('btnExitCleanFrame');
+      if (exitCleanBtn) {
+        exitCleanBtn.addEventListener('click', function () {
+          state.cleanFrame = false;
+          applyStageFramingEffects();
+          renderRoomTopHud();
+        });
+      }
+
       window.addEventListener('resize', function () {
         if (state.view === 'room') applyAllHudPanelPositions();
       }, { passive: true });
@@ -3155,9 +3527,13 @@
       });
 
       function boot() {
-        renderActiveView();
-        if (window.__RJ_EMBED_CARD) {
-          mount3DStageOnce();
+        try {
+          renderActiveView();
+          if (window.__RJ_EMBED_CARD) {
+            mount3DStageOnce();
+          }
+        } catch (err) {
+          console.error('AI Skill Lab boot error:', err);
         }
       }
 
