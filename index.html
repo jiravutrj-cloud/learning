@@ -653,9 +653,9 @@
 
   <!-- Layer D: Tactile Sound FX & Nong Nam 3D Living Companion (360° Spin, Water Spray & Free-Roaming) -->
   <script src="./keynote-sound-fx.js?v=2027272"></script>
-  <script src="./clinical-mentor-master.js?v=2027354"></script>
+  <script src="./clinical-mentor-master.js?v=2027356"></script>
 
-  <!-- Smart Nong Nam 3D Watchdog & Built-in Crystal Co-Pilot -->
+  <!-- Smart Nong Nam 3D Watchdog & Built-in Crystal Co-Pilot Fallback -->
   <script>
     (function () {
       'use strict';
@@ -675,198 +675,147 @@
 
       function findVisibleNativeFab() {
         try {
-          if (window.__RJ_AI_MASTER_SLIME_V353 || window.__RJ_AI_MASTER_SLIME_V347 || window.__RJ_AI_MASTER_SLIME_V342 || window.__RJ_AI_MASTER_SLIME_V341 || window.__RJ_AI_MASTER_SLIME_V340 || window.__RJ_AI_MASTER_SLIME_V330 || window.__RJ_AI_MASTER_SLIME_V272) return document.getElementById('rjmFab') || true;
+          if (
+            window.__RJ_AI_MASTER_SLIME_V356 ||
+            window.__RJ_AI_MASTER_SLIME_V355 ||
+            window.__RJ_AI_MASTER_SLIME_V354 ||
+            window.__RJ_AI_MASTER_SLIME_V353 ||
+            window.__RJ_AI_MASTER_SLIME_V347 ||
+            window.__RJ_AI_MASTER_SLIME_V342 ||
+            window.__RJ_AI_MASTER_SLIME_V341 ||
+            window.__RJ_AI_MASTER_SLIME_V340 ||
+            window.__RJ_AI_MASTER_SLIME_V330 ||
+            window.__RJ_AI_MASTER_SLIME_V272
+          ) {
+            return document.getElementById('rjmFab') || true;
+          }
           var sels = ['#rjmFab', '.rjm-fab'];
           for (var i = 0; i < sels.length; i++) {
             var el = document.querySelector(sels[i]);
-            if (el) {
-              var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
-              if (!cs || (cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0')) return el;
-            }
+            if (el) return el;
           }
         } catch (_) {}
         return null;
       }
 
-      function tryOpenNativeMentor(tab) {
-        try {
-          var api = window.RJCLOUD_MENTOR_MASTER || window.RJMentorMaster || window.ClinicalMentorMaster;
-          if (api && !api.__isFallback) {
-            if (typeof api.open === 'function') { api.open(tab || 'mentor'); return true; }
-            if (typeof api.toggle === 'function') { api.toggle(); return true; }
-          }
-          var nativeFab = findVisibleNativeFab();
-          if (nativeFab && typeof nativeFab.click === 'function') { nativeFab.click(); return true; }
-        } catch (_) {}
-        return false;
-      }
-
-      function closeFallbackPanel() {
+      function removeFallbackOrb() {
+        var orb = document.getElementById('rjAiMasterOrb');
+        if (orb && orb.parentNode) orb.parentNode.removeChild(orb);
         var bd = document.getElementById('rjAiMasterBackdrop');
         if (bd && bd.parentNode) bd.parentNode.removeChild(bd);
       }
 
-      function renderMessages() {
-        var listEl = document.getElementById('rjamChatList');
-        if (!listEl) return;
+      function openFallbackModal() {
         var isEn = getLang() === 'en';
         if (mentorHistory.length === 0) {
           mentorHistory.push({
             role: 'ai',
             text: isEn
-              ? 'Hello! I am AI Master Ultra 7.0 — your Rajavithi Hospital Organ Donation & Transplantation clinical tutor.'
-              : 'สวัสดีค่ะ ผู้ช่วย AI น้องน้ำ ประจำศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ รพ.ราชวิถี ยินดีดูแลค่ะ'
+              ? 'Hello! I am Nong Nam AI Co-Pilot. Ask me about any of the 20 clinical modules, Cold Chain 2–4°C, or SPIKES.'
+              : 'สวัสดีค่ะ น้องน้ำ AI พร้อมช่วยตอบคำถามบทเรียนคลินิกทั้ง 20 บท, มาตรฐาน Cold Chain 2–4°C และแนวทาง SPIKES ค่ะ'
           });
         }
-        listEl.innerHTML = mentorHistory.map(function (m) {
-          var isUser = m.role === 'user';
-          return '<div style="display:flex;justify-content:' + (isUser ? 'flex-end' : 'flex-start') + ';">' +
-            '<div style="max-width:86%;padding:10px 13px;border-radius:18px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;' +
-              (isUser ? 'background:linear-gradient(135deg,#0284c7,#14b8a6);color:#ffffff;' : 'background:var(--glass-strong);border:1px solid var(--border);color:var(--text);') + '">' +
-              escHtml(m.text) +
-            '</div>' +
-          '</div>';
-        }).join('') + (mentorBusy ? '<div style="font-size:11.5px;color:var(--ocean-primary);padding:4px 8px;">✦ AI Master กำลังวิเคราะห์คำตอบคลินิก...</div>' : '');
-        listEl.scrollTop = listEl.scrollHeight;
-      }
-
-      async function askFallbackMentor(questionText) {
-        var q = String(questionText || '').trim();
-        if (!q || mentorBusy) return;
-        var isEn = getLang() === 'en';
-        mentorHistory.push({ role: 'user', text: q });
-        mentorBusy = true;
-        renderMessages();
-
-        var answer = '';
-        try {
-          var res = await fetch(WORKER_URL, {
-            method: 'POST', redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'callGemini',
-              task: 'mentor_fast',
-              prompt: q,
-              systemInstruction: isEn
-                ? 'You are Nong Nam, a warm FEMALE AI Assistant at Rajavithi Hospital Organ Transplantation COE. Reply concisely, evidence-based, zero PII.'
-                : 'คุณคือ "น้องน้ำ" ผู้ช่วย AI หญิง ประจำ รพ.ราชวิถี แทนตัวเองว่า "น้องน้ำ" และลงท้าย "ค่ะ/นะคะ" เสมอ ห้ามใช้ "ครับ" เด็ดขาด ตอบภาษาไทยสุภาพ กระชับ อ้างอิงมาตรฐานแพทยสภาและสภากาชาดไทย (Zero-PII)',
-              temperature: 0.3, maxOutputTokens: 420
-            })
-          });
-          if (res.ok) {
-            var data = JSON.parse((await res.text()) || '{}');
-            answer = String(data.reply || data.text || '').trim();
-            if (!isEn) answer = answer.replace(/นะครับ/g, 'นะคะ').replace(/ครับ/g, 'ค่ะ');
-          }
-        } catch (_) {}
-
-        if (!answer) {
-          answer = isEn
-            ? 'SPIKES & Decoupling Principle: Always separate brain-death notification from the organ donation offer and respect family autonomy unconditionally.'
-            : 'หลัก SPIKES & Decoupling: แยกช่วงแจ้งข่าวสมองตายออกจากการเปิดประเด็นบริจาคอวัยวะเสมอ ใช้ความเงียบเยียวยา และเคารพการตัดสินใจของครอบครัวค่ะ';
+        var bd = document.getElementById('rjAiMasterBackdrop');
+        if (!bd) {
+          bd = document.createElement('div');
+          bd.id = 'rjAiMasterBackdrop';
+          bd.className = 'no-print';
+          document.body.appendChild(bd);
         }
-        mentorHistory.push({ role: 'ai', text: answer });
-        mentorBusy = false;
-        renderMessages();
+        renderFallbackModal(bd);
       }
 
-      function openFallbackPanel(prefillQuestion) {
-        if (tryOpenNativeMentor('mentor')) return;
-        closeFallbackPanel();
+      function renderFallbackModal(bd) {
         var isEn = getLang() === 'en';
-        var bd = document.createElement('div');
-        bd.id = 'rjAiMasterBackdrop';
-        bd.className = 'no-print';
-        bd.setAttribute('role', 'dialog');
-        bd.setAttribute('aria-modal', 'true');
         bd.innerHTML =
           '<div class="rjam-panel">' +
-            '<div style="padding:14px 16px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-              '<div style="display:flex;align-items:center;gap:10px;"><span class="rjam-orb-icon">💧</span><div><div style="font-family:var(--font-display);font-weight:700;font-size:14px;color:var(--ocean-primary);">AI Master 7.0</div><div style="font-size:10.5px;color:var(--muted);">Rajavithi COE • Zero-PII</div></div></div>' +
-              '<button id="rjamCloseBtn" type="button" class="neu-pill !min-h-[32px] !w-8 !p-0 text-xs">✕</button>' +
+            '<div class="flex items-center justify-between px-4 py-3 border-b" style="border-color:var(--hairline);">' +
+              '<div class="text-xs font-bold" style="color:var(--ocean-primary);">💧 ' + (isEn ? 'Nong Nam AI Co-Pilot' : 'ผู้ช่วย AI น้องน้ำ') + '</div>' +
+              '<button id="rjamCloseBtn" type="button" class="neu-pill !min-h-[30px] !w-8 !p-0 text-xs">✕</button>' +
             '</div>' +
-            '<div id="rjamChatList" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:220px;"></div>' +
-            '<form id="rjamForm" style="padding:10px 12px;border-top:1px solid var(--hairline);display:flex;gap:8px;align-items:center;">' +
-              '<input id="rjamInput" type="text" class="well-input !min-h-[42px] text-xs flex-1" placeholder="' + (isEn ? 'Ask any clinical question...' : 'พิมพ์ถามผู้ช่วย AI น้องน้ำ...') + '" autocomplete="off" />' +
-              '<button type="submit" class="ivory-cta !min-h-[42px] !px-4 !py-1.5 text-xs shrink-0">➤</button>' +
+            '<div id="rjamMsgs" class="flex-1 overflow-y-auto p-3.5 space-y-2 text-xs">' +
+              mentorHistory.map(function (m) {
+                var isUser = m.role === 'user';
+                return '<div class="p-2.5 rounded-2xl ' + (isUser ? 'ml-8 text-white' : 'mr-8') + '" style="' +
+                  (isUser ? 'background:linear-gradient(135deg,#0284c7,#0d9488);' : 'background:var(--glass-strong);border:1px solid var(--border);') +
+                '">' + escHtml(m.text) + '</div>';
+              }).join('') +
+              (mentorBusy ? '<div class="text-[11px]" style="color:var(--ocean-primary);">💧 ' + (isEn ? 'Thinking...' : 'น้องน้ำกำลังคิดคำตอบให้ค่ะ...') + '</div>' : '') +
+            '</div>' +
+            '<form id="rjamForm" class="flex items-center gap-2 p-3 border-t" style="border-color:var(--hairline);">' +
+              '<input id="rjamInput" type="text" class="well-input !min-h-[38px] !py-1.5 text-xs flex-1" placeholder="' + (isEn ? 'Ask a clinical question...' : 'พิมพ์คำถามคลินิกหรือบทเรียน...') + '" autocomplete="off" />' +
+              '<button type="submit" class="ivory-cta !min-h-[38px] !px-4 !py-1.5 text-xs" ' + (mentorBusy ? 'disabled' : '') + '>➤</button>' +
             '</form>' +
           '</div>';
-        document.body.appendChild(bd);
-        renderMessages();
-        bd.addEventListener('click', function (ev) { if (ev.target === bd) closeFallbackPanel(); });
-        document.getElementById('rjamCloseBtn').addEventListener('click', closeFallbackPanel);
-        document.getElementById('rjamForm').addEventListener('submit', function (ev) {
+
+        bd.onclick = function (ev) { if (ev.target === bd) bd.remove(); };
+        var closeBtn = bd.querySelector('#rjamCloseBtn');
+        if (closeBtn) closeBtn.addEventListener('click', function () { bd.remove(); });
+        var list = bd.querySelector('#rjamMsgs');
+        if (list) list.scrollTop = list.scrollHeight;
+
+        var form = bd.querySelector('#rjamForm');
+        if (form) form.addEventListener('submit', async function (ev) {
           ev.preventDefault();
-          var inp = document.getElementById('rjamInput');
-          var val = inp ? inp.value.trim() : '';
-          if (!val) return;
-          inp.value = '';
-          askFallbackMentor(val);
+          var inp = bd.querySelector('#rjamInput');
+          var q = inp ? inp.value.trim() : '';
+          if (!q || mentorBusy) return;
+          mentorHistory.push({ role: 'user', text: q });
+          mentorBusy = true;
+          renderFallbackModal(bd);
+
+          var reply = '';
+          try {
+            var res = await fetch(WORKER_URL, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'callGemini',
+                task: 'mentor_fast',
+                fast: true,
+                prompt: q,
+                systemInstruction: getLang() === 'en'
+                  ? 'You are Nong Nam, a warm female clinical assistant at Rajavithi Hospital Organ Transplantation COE.'
+                  : 'คุณคือน้องน้ำ ผู้ช่วย AI หญิง ศูนย์ปลูกถ่ายอวัยวะ รพ.ราชวิถี ตอบกระชับ สุภาพ ลงท้ายค่ะ/นะคะ'
+              })
+            });
+            if (res.ok) {
+              var d = JSON.parse((await res.text()) || '{}');
+              reply = String(d.reply || d.text || '').trim();
+            }
+          } catch (_) {}
+
+          mentorHistory.push({
+            role: 'ai',
+            text: reply || (getLang() === 'en'
+              ? 'Unable to connect right now. Remember: MAP ≥ 65 mmHg, Cold Chain 2–4°C, and SPIKES Decoupling.'
+              : 'เชื่อมต่อเซิร์ฟเวอร์ชั่วคราวไม่ได้ค่ะ ขอฝากหลักสำคัญ: MAP ≥ 65 mmHg, Cold Chain 2–4°C และหลัก SPIKES & Decoupling ค่ะ')
+          });
+          mentorBusy = false;
+          renderFallbackModal(bd);
         });
-        if (prefillQuestion) askFallbackMentor(prefillQuestion);
       }
 
-      function ensureVisibleLauncher() {
-        var existingFallback = document.getElementById('rjAiMasterOrb');
-        var nativeFab = findVisibleNativeFab();
-        if (nativeFab) {
-          if (existingFallback && existingFallback.parentNode) existingFallback.parentNode.removeChild(existingFallback);
+      function ensureFallbackIfNeeded() {
+        if (findVisibleNativeFab()) {
+          removeFallbackOrb();
           return;
         }
-        if (existingFallback) return;
-        var isEn = getLang() === 'en';
-        var orb = document.createElement('button');
-        orb.id = 'rjAiMasterOrb'; orb.type = 'button'; orb.className = 'no-print';
-        orb.innerHTML = '<span class="rjam-orb-icon">💧</span><span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;"><span class="rjam-orb-title">AI Master 7.0</span><span data-rjam-sub="1" style="font-size:9.5px;font-weight:600;color:var(--muted);">' + (isEn ? 'Nong Nam AI' : 'น้องน้ำอัจฉริยะ') + '</span></span>';
-        orb.addEventListener('click', function () { openFallbackPanel(); });
-        document.body.appendChild(orb);
+        if (document.getElementById('rjAiMasterOrb')) return;
+        var btn = document.createElement('button');
+        btn.id = 'rjAiMasterOrb';
+        btn.type = 'button';
+        btn.className = 'no-print';
+        btn.innerHTML = '<span class="rjam-orb-icon">💧</span><span class="rjam-orb-title">' + (getLang() === 'en' ? 'Nong Nam AI' : 'น้องน้ำ AI') + '</span>';
+        btn.addEventListener('click', openFallbackModal);
+        document.body.appendChild(btn);
       }
 
-      function wireMentorWatchdog() {
-        if (!window.RJCLOUD_MENTOR_MASTER || typeof window.RJCLOUD_MENTOR_MASTER.open !== 'function') {
-          window.RJCLOUD_MENTOR_MASTER = { __isFallback: true, open: function () { openFallbackPanel(); }, ask: function (q) { openFallbackPanel(q); }, close: closeFallbackPanel };
-        }
-        window.addEventListener('rjcloud:lang-change', function () {
-          var orb = document.getElementById('rjAiMasterOrb');
-          if (orb) {
-            var sub = orb.querySelector('[data-rjam-sub="1"]');
-            if (sub) sub.textContent = getLang() === 'en' ? 'Nong Nam AI' : 'น้องน้ำอัจฉริยะ';
-          }
-        });
-        // Wait for Nong Nam 3D to boot before ever showing fallback pill
-        setTimeout(ensureVisibleLauncher, 2200);
-      }
-
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireMentorWatchdog);
-      else wireMentorWatchdog();
-    })();
-  </script>
-
-  <!-- Safe Runtime Guard -->
-  <script>
-    (function () {
-      function verifyModularBoot() {
-        try {
-          if (window.RJCLOUD_LEARN_APP && typeof window.RJCLOUD_LEARN_APP.boot === 'function') {
-            window.RJCLOUD_LEARN_APP.boot();
-            var loadedVer = String(window.RJCLOUD_LEARN_APP.version || '');
-            if (loadedVer && loadedVer.indexOf('2027.346') === -1) {
-              console.warn('[organ cloud 2.0] Detected older learn-screens.js on server:', loadedVer, '— please upload learn-screens.js v2027.346');
-            }
-            return;
-          }
-          var root = document.getElementById('appRoot');
-          if (!root || root.innerHTML.trim().length > 0) return;
-          root.innerHTML =
-            '<div style="margin:auto;max-width:520px;padding:28px 24px;border-radius:26px;background:rgba(255,255,255,0.74);border:1.25px solid rgba(14,116,144,0.18);box-shadow:0 16px 38px -16px rgba(14,52,88,0.16);text-align:center;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#0f172a;">' +
-              '<div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#0284c7;text-transform:uppercase;">ORGAN CLOUD 2.0 • v2027.341</div>' +
-              '<h1 style="margin:8px 0 6px;font-size:22px;font-weight:600;">Pearl White &amp; Liquid Glass Shell Ready</h1>' +
-              '<p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">อัปโหลดไฟล์ <strong>index.html</strong> นี้คู่กับ <code>learn-screens.js</code> (v2027.320), <code>learn-cosmos-audio.js</code> (v2027.320) และ <code>clinical-mentor-master.js</code> (v2027.341 • Nong Nam 3D Full Build) บน <strong>learn.coerj.com</strong> ได้ทันทีค่ะ</p>' +
-            '</div>';
-        } catch (_) {}
-      }
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', verifyModularBoot);
-      else verifyModularBoot();
+      window.addEventListener('load', function () {
+        setTimeout(ensureFallbackIfNeeded, 1800);
+        setTimeout(function () { if (findVisibleNativeFab()) removeFallbackOrb(); }, 3200);
+      });
     })();
   </script>
 </body>
