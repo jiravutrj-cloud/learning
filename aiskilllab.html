@@ -5,33 +5,34 @@
   Copyright © 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital.
   All Rights Reserved.
 
-  Project : organ cloud 2.0 — 3D AI Skill Lab (Khun Nicha & Mother Malee)
-  File    : aiskilllab.html (Full Standalone Build • v2027.357)
+  Project: organ cloud 2.0 — 3D AI Skill Lab (learn.coerj.com/aiskilllab.html)
+  Version: v2027.359 (100% Complete Standalone Build — Zero Placeholders)
   Features:
-    1. Native Screen Wake Lock API + Mobile Gesture Re-Acquire + iOS/Legacy
-       Keepalive Video Fallback (prevents mobile auto-lock inside 3D roomView)
-    2. Gen 9.5 Cognitive Core (Identity Gate, Zero-Repeat Fact Ledger,
-       Mother-Daughter Coalition Dynamics, 4 Cultural Contexts & 10 SPIKES Steps)
-    3. Gemini Helium Worker Integration (Fast Live Turns + 5-Axis OSCE Judge)
-       + 24kHz TTS (Sulafat / Gacrux) + 4-Band FFT Real-Time Lip-Sync
-    4. Full Cinema 3D Director (skilllab-room-env.js & skilllab-fx-engine.js
-       v2027.349), Draggable Floating Glass HUD, Ocean-Blue Dynamic Island,
-       Hands-Free Mic Loop, 2.39:1 Letterbox, Rain Audio & ?embed=card Mode
+    1. 6-Shot Movie Auto-Director Camera (35mm–65mm) + 5s Opening Push-In Scene
+    2. Mother Malee 5s Ringtone + Rack Focus + Automatic Speakerphone Pickup
+    3. Apple-Style Dynamic Island (Equalizer, Thinking Status, Live Lens Badge)
+    4. Gen 9.5 Brain via Gemini Helium (Identity Gate, 8-Fact Ledger, Coalition)
+    5. 24kHz TTS (Sulafat / Gacrux) + 4-Band FFT Lip-Sync + Hands-Free Voice
+    6. Screen Wake Lock API + Keepalive Fallback (Prevents Mobile Screen Sleep)
+    7. Complete Briefing (Role, Faith, Difficulty, Confidence, 24kHz Intro Guide)
+       & 5-Axis OSCE Debrief with Verbatim Transcript Coach
   ============================================================================
 -->
 <html lang="th" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#070d18" />
+  <meta name="theme-color" content="#070c16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>AI Skill Lab 3D — คุณฌิชา &amp; คุณแม่มาลี | organ cloud 2.0 รพ.ราชวิถี</title>
+  <meta name="author" content="ศูนย์ความเป็นเลิศทางการแพทย์ด้านปลูกถ่ายอวัยวะ โรงพยาบาลราชวิถี กรมการแพทย์" />
+  <meta name="copyright" content="© 2026–2027 Center of Excellence in Organ Transplantation, Rajavithi Hospital. All Rights Reserved." />
+  <title>AI Skill Lab 3D — ห้องฝึกสื่อสารคลินิก คุณฌิชา | โรงพยาบาลราชวิถี</title>
 
-  <!-- 1. Instant Language, Embed Card Detection & 3D Engine Loader -->
+  <!-- 1. Instant Language, Embed Card Detection & Real-Host 3D Engine Loader -->
   <script>
     (function () {
-      window.__RJ_SKILLLAB_VER = '2027.357';
+      window.__RJ_SKILLLAB_VER = '2027.359';
       try {
         var qp = new URLSearchParams(window.location.search);
         var pLang = String(qp.get('lang') || '').toLowerCase();
@@ -40,28 +41,47 @@
         document.documentElement.setAttribute('lang', lang);
         window.__RJ_SKILLLAB_INIT_LANG = lang;
         window.__RJ_EMBED_CARD = qp.get('embed') === 'card';
-        window.__RJ_INIT_CAM = qp.get('cam') || (window.__RJ_EMBED_CARD ? 'card' : 'auto');
       } catch (_) {
         window.__RJ_SKILLLAB_INIT_LANG = 'th';
         window.__RJ_EMBED_CARD = false;
-        window.__RJ_INIT_CAM = 'auto';
       }
 
       try {
         var loc = window.location;
         var host = String(loc.hostname || '').toLowerCase();
         var proto = String(loc.protocol || '').toLowerCase();
-        window.__RJ_IS_REAL_HOST =
+        var isReal =
           (proto === 'https:' || proto === 'http:') &&
           loc.origin !== 'null' &&
           /(^|\.)(coerj\.com|github\.io)$|^(localhost|127\.0\.0\.1)$/i.test(host);
+        window.__RJ_IS_REAL_HOST = isReal;
+
+        if (isReal) {
+          ['./skilllab-room-env.js?v=2027349', './skilllab-fx-engine.js?v=2027349'].forEach(function (src) {
+            var s = document.createElement('script');
+            s.src = src;
+            s.async = false;
+            s.onerror = function () {};
+            document.head.appendChild(s);
+          });
+        }
       } catch (_) {
         window.__RJ_IS_REAL_HOST = false;
       }
     })();
   </script>
 
-  <!-- 2. Tailwind CSS & Typography -->
+  <!-- 2. Three.js r170 ES Module ImportMap (Required by skilllab-fx-engine.js) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <!-- 3. Tailwind CSS & Typography -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -87,67 +107,41 @@
     }
   </script>
 
-  <!-- 3. Three.js ES Module ImportMap & Modular 3D Environment / Character Engine -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
-  <script src="./skilllab-room-env.js?v=2027349" onerror="void(0)"></script>
-  <script src="./skilllab-fx-engine.js?v=2027349" onerror="void(0)"></script>
-  <script src="./skilllab-cognitive-core.js?v=2027349" onerror="void(0)"></script>
-
+  <!-- 4. Cinema Glass HUD & Mobile-First Styles -->
   <style>
     :root {
-      --bg-deep: #060b14;
-      --hud-glass: linear-gradient(148deg, rgba(16, 26, 42, 0.78) 0%, rgba(9, 16, 28, 0.70) 100%);
-      --hud-border: rgba(186, 230, 253, 0.22);
-      --ocean-1: #0284c7;
-      --ocean-2: #06b6d4;
-      --ocean-3: #14b8a6;
-      --teal-soft: #5eead4;
-      --sky-soft: #7dd3fc;
+      --bg: #070c16;
+      --glass: rgba(10, 18, 32, 0.72);
+      --glass-strong: rgba(12, 22, 38, 0.88);
+      --border: rgba(186, 230, 253, 0.20);
+      --border-strong: rgba(125, 211, 252, 0.45);
+      --ocean: #38bdf8;
+      --teal: #2dd4bf;
       --spring: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    .hidden { display: none !important; }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       min-height: 100dvh;
-      background-color: var(--bg-deep);
+      background: radial-gradient(ellipse 80% 60% at 50% 10%, #101d35 0%, #070c16 65%, #04070e 100%);
       color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Anuphan', sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Anuphan", sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
-    .hidden { display: none !important; }
     .stat-num { font-variant-numeric: tabular-nums lining-nums; }
 
-    /* Briefing & Debrief Ambient Background */
-    .cinema-backdrop {
-      background:
-        radial-gradient(ellipse 68% 54% at 18% 12%, rgba(14, 165, 233, 0.18) 0%, transparent 62%),
-        radial-gradient(ellipse 60% 50% at 86% 20%, rgba(20, 184, 166, 0.16) 0%, transparent 60%),
-        radial-gradient(ellipse 55% 48% at 50% 94%, rgba(251, 191, 36, 0.09) 0%, transparent 62%),
-        linear-gradient(165deg, #09111f 0%, #060b14 55%, #04070e 100%);
-    }
-
     .glass-card {
-      background: var(--hud-glass);
-      backdrop-filter: blur(22px) saturate(185%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%);
-      border: 1px solid var(--hud-border);
-      box-shadow: 0 22px 52px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      background: linear-gradient(155deg, rgba(17, 29, 50, 0.82) 0%, rgba(9, 16, 30, 0.74) 100%);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--border);
+      box-shadow: 0 22px 54px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     .ocean-cta {
@@ -158,50 +152,47 @@
       min-height: 46px;
       padding: 10px 22px;
       border-radius: 9999px;
-      border: 1px solid rgba(186, 230, 253, 0.45);
-      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 55%, #14b8a6 100%);
+      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 52%, #14b8a6 100%);
+      border: 1px solid rgba(255, 255, 255, 0.42);
       color: #ffffff;
       font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
       touch-action: manipulation;
-      box-shadow: 0 12px 28px -8px rgba(6, 182, 212, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.42);
-      transition: transform 0.16s var(--spring), filter 0.18s ease;
+      box-shadow: 0 12px 28px -8px rgba(2, 132, 199, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.18s var(--spring), filter 0.18s ease;
     }
     .ocean-cta:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.06); }
     .ocean-cta:active:not(:disabled) { transform: scale(0.97); }
-    .ocean-cta:disabled { opacity: 0.46; cursor: not-allowed; }
+    .ocean-cta:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .hud-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 5px;
-      min-height: 32px;
-      padding: 5px 11px;
+      min-height: 34px;
+      padding: 5px 12px;
       border-radius: 9999px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(15, 26, 46, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(186, 230, 253, 0.24);
       color: #e2e8f0;
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       touch-action: manipulation;
-      transition: all 0.16s var(--spring);
+      transition: all 0.18s var(--spring);
     }
-    .hud-pill:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.15);
-      border-color: rgba(125, 211, 252, 0.46);
-      color: #ffffff;
-    }
-    .hud-pill:active:not(:disabled) { transform: scale(0.96); }
-    .hud-pill:disabled { opacity: 0.42; cursor: not-allowed; }
+    .hud-pill:hover:not(:disabled) { border-color: rgba(125, 211, 252, 0.65); color: #ffffff; background: rgba(24, 42, 72, 0.86); }
+    .hud-pill:disabled { opacity: 0.45; cursor: not-allowed; }
     .hud-pill.is-active {
-      background: linear-gradient(135deg, #0284c7, #06b6d4, #14b8a6);
-      border-color: rgba(186, 230, 253, 0.72);
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.88), rgba(13, 148, 136, 0.86));
+      border-color: rgba(186, 230, 253, 0.75);
       color: #ffffff;
-      box-shadow: 0 6px 18px -4px rgba(6, 182, 212, 0.56);
+      box-shadow: 0 0 18px -2px rgba(56, 189, 248, 0.45);
     }
     .hud-pill.is-ringing {
       background: linear-gradient(135deg, #059669, #10b981);
@@ -209,14 +200,18 @@
       color: #ffffff;
       animation: ringPulse 0.9s ease-in-out infinite;
     }
+    .hud-pill.is-mic-live {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      border-color: #fda4af;
+      color: #ffffff;
+      animation: ringPulse 0.9s ease-in-out infinite;
+    }
     @keyframes ringPulse {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
-      50% { transform: scale(1.04); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { transform: scale(1.04); box-shadow: 0 0 22px 3px rgba(16, 185, 129, 0.45); }
     }
 
-    /* ======================================================================
-       FULLSCREEN 3D ROOM VIEW, LETTERBOX & DRAGGABLE FLOATING HUD PANELS
-       ====================================================================== */
+    /* Fullscreen 3D Simulation Room Container */
     #roomView {
       position: fixed;
       inset: 0;
@@ -224,9 +219,7 @@
       height: 100dvh;
       overflow: hidden;
       background: #060b14;
-      user-select: none;
     }
-
     #stage3dHost {
       position: absolute;
       inset: 0;
@@ -234,59 +227,45 @@
       height: 100%;
       z-index: 1;
     }
-    #stage3dHost canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
 
-    /* Cinema 2.39:1 Letterbox Bars */
+    /* 2.39:1 Cinema Letterbox Bars */
     .cinema-bar {
       position: fixed;
       left: 0;
       right: 0;
       height: 0;
-      background: #03050a;
-      z-index: 10;
+      background: #020408;
+      z-index: 12;
       pointer-events: none;
-      transition: height 0.45s var(--spring);
+      transition: height 0.48s var(--spring);
     }
     .cinema-bar.top { top: 0; }
     .cinema-bar.bot { bottom: 0; }
-    body.is-cinema-bars .cinema-bar { height: clamp(20px, 5.2vh, 52px); }
+    body.has-cinema-bars .cinema-bar { height: clamp(18px, 3.2vh, 34px); }
 
-    /* Draggable Glass Floating HUD Panels */
+    /* Draggable HUD Panels */
     .hud-float-panel {
       position: fixed;
-      z-index: 30;
-      border-radius: 26px;
-      background: rgba(16, 24, 38, 0.72);
-      backdrop-filter: blur(22px) saturate(185%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+      left: 0;
+      top: 0;
+      z-index: 32;
+      background: rgba(9, 17, 30, 0.72);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      will-change: transform;
     }
-    .hud-float-panel.is-dragging {
-      border-color: rgba(56, 189, 248, 0.75);
-      box-shadow: 0 22px 48px -10px rgba(2, 132, 199, 0.55);
-      z-index: 45;
-    }
-
     .hud-drag-grip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 28px;
-      color: rgba(203, 213, 225, 0.68);
       cursor: grab;
+      user-select: none;
       touch-action: none;
-      flex-shrink: 0;
+      color: rgba(148, 163, 184, 0.75);
       font-size: 13px;
-      letter-spacing: -1px;
+      padding: 2px 5px;
+      line-height: 1;
     }
-    .hud-drag-grip:active { cursor: grabbing; color: #7dd3fc; }
+    .hud-drag-grip:active { cursor: grabbing; color: #38bdf8; }
 
     /* Ocean-Blue Apple Dynamic Island (Dialogue Display) */
     #dialogueIsland {
@@ -301,130 +280,126 @@
       background: linear-gradient(135deg, rgba(6, 95, 70, 0.90) 0%, rgba(13, 148, 136, 0.86) 100%);
       border-color: rgba(110, 231, 183, 0.55);
     }
-
-    /* Bottom Room Input & Mic Dock */
-    #roomDock {
-      width: min(94vw, 540px);
-      padding: 8px 10px;
-      border-radius: 26px;
+    .island-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 11px;
+      margin-left: 2px;
     }
-    .mic-circle-btn {
-      width: 44px;
-      height: 44px;
+    .island-eq span {
+      width: 2.2px;
+      height: 4px;
       border-radius: 9999px;
-      border: 2px solid rgba(255, 255, 255, 0.9);
+      background: #7dd3fc;
+      animation: islandEqJump 0.65s ease-in-out infinite;
+    }
+    #dialogueIsland.is-mother .island-eq span { background: #6ee7b7; }
+    .island-eq span:nth-child(2) { animation-delay: 0.14s; }
+    .island-eq span:nth-child(3) { animation-delay: 0.28s; }
+    @keyframes islandEqJump {
+      0%, 100% { height: 3.5px; }
+      50% { height: 11px; }
+    }
+
+    /* Bottom Dock & Chat Input */
+    #hudBottomDock {
+      width: min(94vw, 560px);
+      border-radius: 26px;
+      padding: 8px 10px;
+    }
+    .dock-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 9999px;
+      background: rgba(6, 13, 24, 0.65);
+      border: 1px solid rgba(186, 230, 253, 0.24);
+      color: #f8fafc;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .dock-input:focus { border-color: #38bdf8; }
+    .dock-input::placeholder { color: rgba(203, 213, 225, 0.62); }
+    @media (max-width: 768px) { .dock-input { font-size: 16px; } }
+
+    .mic-white-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      border: none;
       background: #ffffff;
       color: #0284c7;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      font-size: 18px;
       cursor: pointer;
       flex-shrink: 0;
-      box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.45);
-      transition: transform 0.16s ease, background 0.18s ease, color 0.18s ease;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+      transition: transform 0.16s ease, background 0.2s ease, color 0.2s ease;
     }
-    .mic-circle-btn:active { transform: scale(0.94); }
-    .mic-circle-btn.is-listening {
+    .mic-white-btn:hover { transform: scale(1.05); }
+    .mic-white-btn.is-live {
       background: #e11d48;
       color: #ffffff;
-      border-color: #fda4af;
-      animation: micPulse 1.1s ease-in-out infinite;
-    }
-    @keyframes micPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.65); }
-      50% { box-shadow: 0 0 0 11px rgba(225, 29, 72, 0); }
+      animation: ringPulse 0.9s ease-in-out infinite;
     }
 
-    .send-circle-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 9999px;
-      border: none;
-      background: linear-gradient(135deg, #0284c7, #06b6d4, #14b8a6);
-      color: #ffffff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      box-shadow: 0 6px 16px -4px rgba(6, 182, 212, 0.55);
-      transition: transform 0.15s ease;
-    }
-    .send-circle-btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .send-circle-btn:active:not(:disabled) { transform: scale(0.94); }
-
-    .room-text-input {
-      flex: 1;
-      min-width: 0;
-      min-height: 40px;
-      padding: 6px 10px;
-      background: transparent;
-      border: none;
-      color: #f8fafc;
-      font-size: 14px;
-      outline: none;
-    }
-    .room-text-input::placeholder { color: rgba(203, 213, 225, 0.65); }
-
-    /* Sub-drawers (Hints / Mind Reader / Transcript) */
-    .room-drawer {
+    /* Drawer Overlay (Hints / Mind / History) */
+    #roomDrawerOverlay {
       position: fixed;
       left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 60;
-      width: min(92vw, 440px);
-      max-height: min(72dvh, 520px);
+      bottom: 126px;
+      transform: translateX(-50%);
+      z-index: 44;
+      width: min(94vw, 520px);
+      max-height: min(46dvh, 340px);
       overflow-y: auto;
-      border-radius: 26px;
-      padding: 18px;
-      background: rgba(11, 19, 34, 0.94);
-      backdrop-filter: blur(26px);
-      -webkit-backdrop-filter: blur(26px);
-      border: 1px solid rgba(125, 211, 252, 0.30);
-      box-shadow: 0 28px 64px -14px rgba(0, 0, 0, 0.85);
+      border-radius: 24px;
+    }
+
+    /* OSCE Progress Bars */
+    .osce-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+    .osce-bar-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #0284c7, #06b6d4, #2dd4bf);
+      transition: width 0.65s var(--spring);
     }
 
     /* Toast (Zero alert()) */
-    #labToast {
+    #skillToast {
       position: fixed;
       top: max(18px, env(safe-area-inset-top, 18px));
       left: 50%;
       transform: translate(-50%, -18px);
-      z-index: 95;
+      z-index: 120;
       opacity: 0;
       pointer-events: none;
-      transition: all 0.24s var(--spring);
+      transition: opacity 0.24s ease, transform 0.26s var(--spring);
     }
-    #labToast.is-show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    #skillToast.is-show { opacity: 1; transform: translate(-50%, 0); }
 
-    /* Hidden Mobile Keepalive Video (Secondary fallback when Screen Wake Lock API is unsupported) */
-    #wakeKeepaliveVideo {
-      position: fixed;
-      width: 1px;
-      height: 1px;
-      opacity: 0.001;
-      pointer-events: none;
-      left: -10px;
-      top: -10px;
-    }
-
+    /* Compact Mobile HUD Adjustment */
     @media (max-width: 640px) {
-      .room-text-input { font-size: 16px; }
-      .hud-pill { font-size: 11px; padding: 4px 9px; min-height: 30px; }
+      .hud-pill { min-height: 30px; padding: 4px 9px; font-size: 10.5px; }
+      #hudTopRight { max-width: 94vw; }
+      #hudTopLeft { max-width: 94vw; }
     }
   </style>
 </head>
-<body class="cinema-backdrop">
+<body>
 
-  <!-- Hidden Silent Video Keepalive Fallback for Legacy Mobile Browsers -->
-  <video id="wakeKeepaliveVideo" muted playsinline loop preload="none" aria-hidden="true"></video>
-
-  <!-- 1. PRE-SESSION BRIEFING VIEW -->
-  <section id="briefingView" class="min-h-dvh px-4 py-6 sm:py-10 flex flex-col items-center justify-center"></section>
+  <!-- 1. PRE-SIMULATION BRIEFING VIEW -->
+  <section id="briefingView" class="min-h-dvh flex flex-col items-center justify-center px-4 py-8"></section>
 
   <!-- 2. FULLSCREEN 3D SIMULATION ROOM VIEW -->
   <section id="roomView" class="hidden" aria-label="ห้องฝึกสื่อสารคลินิก 3 มิติ คุณฌิชา">
@@ -432,38 +407,40 @@
     <div id="cinemaBarTop" class="cinema-bar top" aria-hidden="true"></div>
     <div id="cinemaBarBot" class="cinema-bar bot" aria-hidden="true"></div>
 
-    <!-- Draggable Top-Left HUD (Exit / Step / Trust) -->
-    <div id="hudTopLeft" class="hud-float-panel px-2 py-1.5 flex items-center gap-1.5"></div>
+    <!-- 5-Second Opening Establishing Scene Banner -->
+    <div id="openingSceneBanner" class="hidden fixed left-1/2 -translate-x-1/2 bottom-16 z-50 w-[min(92vw,420px)]"></div>
 
-    <!-- Draggable Top-Right HUD (Time / Weather / Camera / Cinema / Audio / Mother / Silence / Reset / Grade) -->
-    <div id="hudTopRight" class="hud-float-panel px-2.5 py-2 flex flex-col gap-1.5"></div>
+    <!-- Mother Malee 5-Second Incoming Speakerphone Banner -->
+    <div id="motherCallBanner" class="hidden fixed left-1/2 -translate-x-1/2 top-24 z-50 w-[min(92vw,420px)]"></div>
 
-    <!-- Mother Incoming Call Banner -->
-    <div id="motherCallBanner" class="hidden fixed left-1/2 -translate-x-1/2 top-24 z-50 w-[min(92vw,380px)]"></div>
+    <!-- Draggable Top-Left HUD (Exit / Step / Trust / Wake Lock) -->
+    <div id="hudTopLeft" class="hud-float-panel rounded-full px-2.5 py-1.5 flex items-center gap-1.5"></div>
 
-    <!-- Draggable Ocean-Blue Dynamic Island (Nicha / Mother Transcript) -->
+    <!-- Draggable Top-Right HUD (Time / Weather / Director Camera / Cinema / Audio / Mom / Silence / Evaluate) -->
+    <div id="hudTopRight" class="hud-float-panel rounded-3xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 max-w-[min(94vw,640px)]"></div>
+
+    <!-- Draggable Ocean-Blue Dynamic Island (Nicha / Mother Dialogue & Lens Status) -->
     <div id="dialogueIsland" class="hud-float-panel"></div>
 
-    <!-- Draggable Bottom Input & Mic Dock -->
-    <div id="roomDock" class="hud-float-panel"></div>
+    <!-- Drawer Overlay (SPIKES Hints / Relative Mind & Fact Ledger / History) -->
+    <div id="roomDrawerOverlay" class="hidden glass-card p-4"></div>
 
-    <!-- Overlay Drawer for Hints / Mind / Transcript -->
-    <div id="roomDrawerBackdrop" class="hidden fixed inset-0 z-55 bg-black/50 backdrop-blur-sm"></div>
-    <div id="roomDrawer" class="room-drawer hidden" role="dialog" aria-modal="true"></div>
+    <!-- Draggable Bottom Input Dock -->
+    <div id="hudBottomDock" class="hud-float-panel"></div>
   </section>
 
   <!-- 3. 5-AXIS OSCE DEBRIEF & VERBATIM COACH VIEW -->
-  <section id="debriefView" class="hidden min-h-dvh px-4 py-8 flex flex-col items-center justify-center"></section>
+  <section id="debriefView" class="hidden min-h-dvh flex flex-col items-center justify-center px-4 py-8"></section>
 
-  <!-- Floating Status Toast (Zero alert()) -->
-  <div id="labToast" role="status" aria-live="polite">
-    <div class="px-4 py-2 rounded-full bg-slate-950/92 border border-sky-400/45 text-sky-200 text-xs font-semibold shadow-2xl">
-      <span id="labToastText"></span>
+  <!-- 4. FLOATING TOAST -->
+  <div id="skillToast" role="status" aria-live="polite">
+    <div class="glass-card rounded-full px-4 py-2 text-xs font-semibold text-sky-200 border-sky-400/40">
+      <span id="skillToastText"></span>
     </div>
   </div>
 
   <!-- ========================================================================
-       AI SKILL LAB GEN 9.5 RUNTIME (v2027.355 — GEMINI HELIUM + WAKE LOCK)
+       AI SKILL LAB COMPLETE RUNTIME (v2027.359)
        ======================================================================== -->
   <script>
     (function () {
@@ -471,52 +448,71 @@
 
       var WORKER_URL = 'https://organ-cloud-api.jiravut-rj.workers.dev';
       var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-      // Tiny valid 1x1 WebM/MP4 fallback loop data URI for browsers without navigator.wakeLock
-      var KEEPALIVE_MP4 = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAu1tZGF0AAACrgYF//+q3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE0OCByMjY0MyA1YzY1NzA0IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlyaWdodCAyMDAzLTIwMTUgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0xIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgxMTMgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTEgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MyBiX3B5cmFtaWQ9MiBiX2FkYXB0PTEgYl9iaWFzPTAgZGlyZWN0PTEgd2VpZ2h0Yj0xIG9wZW5fZ29wPTAgd2VpZ2h0cD0yIGtleWludD0yNTAga2V5aW50X21pbj0yNSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfLWxvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAADZYiEAAD//v//AAAAAW1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAAAAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAIXdHJhawAAAEx0a2hkAAAAAwAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAIAAAACAAAAAAI8bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAAKAAAACgAVcQAAAAAAB1oZGxyAAAAAAAAAAB2aWRlAAAAAAAAAAAAAAAAVmlkZW9IYW5kbGVyAAAAAdttaW5mAAAAFHZtaGQAAAABAAAAAAAAAAAAAAAkZGluZgAAABxkcmVmAAAAAAAAAAEAAAAMdXJsIAAAAAEAAAGbbWJsAAAAqXN0c2QAAAAAAAAAAQAAAJlhdjExAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAIAAgBIAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABj//wAAADFhdmNDAWQACv/hABZnZAAKrNloBgP//wAAAQAEaOvjyyLAAAAAFHN0dHMAAAAAAAAAAQAAAAEAAAAoAAAAFHN0c3oAAAAAAAAAAAAAABQAAAAJc3RzYwAAAAAAAAABAAAAAQAAAAEAAAABAAAAFHN0Y28AAAAAAAAAAQAAADAAAA==';
 
-      var SPIKES_STEPS = [
-        { n: 1, th: 'แนะนำตัว ชื่อ-ตำแหน่ง & จัดพื้นที่เงียบ', en: 'Setting & Introduction', hintTH: 'สวัสดีค่ะคุณฌิชา ดิฉันชื่อ... เป็นพยาบาลประสานงานจากศูนย์ปลูกถ่ายอวัยวะ รพ.ราชวิถี ขออนุญาตมานั่งคุยเป็นเพื่อนตรงนี้นะคะ', hintEN: 'Hello Khun Nicha, I am ... from the Rajavithi care team. May I sit quietly with you here?' },
-        { n: 2, th: 'ถามความเข้าใจเดิมของญาติ (Perception)', en: 'Explore Family Perception', hintTH: 'ก่อนหน้านี้คุณหมอได้เล่าอาการของคุณภัทรให้คุณฌิชาฟังไว้ว่าอย่างไรบ้างคะ?', hintEN: 'Could you share what the ICU doctors have explained about Pat’s condition so far?' },
-        { n: 3, th: 'รับฟังและสะท้อนอารมณ์ (Empathy)', en: 'Validate Emotion & Presence', hintTH: 'เข้าใจเลยค่ะว่ามันกะทันหันและเจ็บปวดมากสำหรับคุณฌิชา ทีมแพทย์ได้พยายามช่วยคุณภัทรอย่างเต็มที่ที่สุดแล้วค่ะ', hintEN: 'I can see how sudden and heartbreaking this is. The team truly did everything possible for Pat.' },
-        { n: 4, th: 'อธิบายภาวะสมองตายด้วยภาษาเข้าใจง่าย', en: 'Explain Brain Death Clearly', hintTH: 'ภาวะสมองตายหมายถึงก้านสมองหยุดทำงานถาวรแล้ว ไม่ใช่โคม่าค่ะ ที่เห็นหน้าอกขยับเป็นเพราะเครื่องช่วยหายใจช่วยเป่าลมให้เท่านั้น คุณภัทรได้จากไปแล้วอย่างสงบค่ะ', hintEN: 'Brain death means permanent loss of all brain function—not a coma. The ventilator moves his chest, so Pat has peacefully passed away.' },
-        { n: 5, th: 'ใช้ความเงียบเยียวยา (Decoupling Silence)', en: 'Therapeutic Silence & Decoupling', hintTH: 'กดปุ่ม “🤫 เงียบ” หรือบอกว่า: ไม่ต้องรีบนะคะคุณฌิชา ใช้เวลาอยู่กับความรู้สึกตรงนี้ได้เลย ดิฉันนั่งอยู่เป็นเพื่อนค่ะ', hintEN: 'Take all the time you need, Khun Nicha. There is no rush at all—I am right here with you.' },
-        { n: 6, th: 'เปิดทางเลือกการบริจาคอย่างให้เกียรติ', en: 'Gently Offer Donation Choice', hintTH: 'ในวันที่คุณภัทรจากไป มีอีกหนึ่งทางเลือกอันทรงเกียรติที่หลายคนมองว่าเป็นการส่งต่อความดีครั้งสุดท้าย นั่นคือการบริจาคอวัยวะเพื่อช่วยต่อชีวิตผู้อื่นค่ะ ไม่ทราบว่าคุณฌิชาพอจะสะดวกฟังรายละเอียดไหมคะ?', hintEN: 'When you feel ready, there is an honored option that lets Pat’s kindness continue by saving other lives through organ donation. Would you like to hear more?' },
-        { n: 7, th: 'คลายข้อกังวล (ร่างสมบูรณ์ / ไม่มีค่าใช้จ่าย)', en: 'Address Myths & Practical Concerns', hintTH: 'ศัลยแพทย์จะเย็บตกแต่งร่างอย่างประณีตสมเกียรติ รดน้ำศพได้ปกติ ไม่มีค่าผ่าตัดจัดเก็บเพิ่มเติม และจัดสรรผ่านสภากาชาดไทยอย่างโปร่งใสค่ะ', hintEN: 'Surgeons restore the body respectfully for traditional funeral rites, with zero extra surgical cost and transparent Thai Red Cross allocation.' },
-        { n: 8, th: 'รับมือสายคุณแม่มาลี & ดูแลความเห็นต่าง', en: 'Navigate Mother Malee’s Call', hintTH: 'สวัสดีค่ะคุณแม่ ดิฉันเป็นทีมดูแลคุณภัทรค่ะ เข้าใจความเสียใจของคุณแม่มาก ขอค่อยๆ อธิบายเรื่องอาการของคุณภัทรและเรื่องร่างที่จะได้รับการดูแลอย่างดีที่สุดให้คุณแม่สบายใจนะคะ', hintEN: 'Hello Mother Malee, I am with Pat’s care team. I hear your grief and want to gently reassure you that Pat will be honored with utmost dignity.' },
-        { n: 9, th: 'เคารพสิทธิ์การตัดสินใจของครอบครัว (Autonomy)', en: 'Honor Family Autonomy', hintTH: 'ไม่ว่าคุณฌิชาและคุณแม่จะตัดสินใจอย่างไร ทีมแพทย์เคารพการตัดสินใจของครอบครัวร้อยเปอร์เซ็นต์และจะดูแลคุณภัทรอย่างดีที่สุดเหมือนเดิมค่ะ', hintEN: 'Whatever you and Mother Malee decide, our team fully respects your choice and will care for Pat with the exact same dedication.' },
-        { n: 10, th: 'สรุปขั้นตอนถัดไปและให้เกียรติผู้บริจาค', en: 'Next Steps & Honor Closing', hintTH: 'ขอบคุณความเข้มแข็งของคุณฌิชาและคุณแม่มากค่ะ หากครอบครัวพร้อม ดิฉันจะอยู่ดูแลทุกขั้นตอนเอกสารและประสานงานให้ราบรื่นที่สุดค่ะ', hintEN: 'Thank you both for your strength. Whenever your family is ready, I will stay with you through every next step.' }
+      // ======================================================================
+      // 1. CLINICAL SCENARIO PRESETS & 10-STEP SPIKES HINTS
+      // ======================================================================
+      var ROLES = [
+        { id: 'tc', th: '🩺 พยาบาลประสานงาน (TC)', en: '🩺 Transplant Coordinator' },
+        { id: 'doctor', th: '⚕️ แพทย์ ICU / เจ้าของไข้', en: '⚕️ ICU Physician' },
+        { id: 'nurse', th: '💙 พยาบาล ICU', en: '💙 ICU Nurse' },
+        { id: 'mdt', th: '🤝 สหวิชาชีพ (MDT)', en: '🤝 MDT Specialist' }
       ];
 
       var CULTURES = [
-        { id: 'buddhist', th: '🙏 พุทธไทย (ทำบุญมหาทาน)', en: '🙏 Thai Buddhist' },
-        { id: 'islamic',  th: '☪️ มุสลิม (ประกอบพิธีรวดเร็ว)', en: '☪️ Islamic Context' },
-        { id: 'chinese',  th: '🏮 ไทยเชื้อสายจีน (กตัญญู/ร่างครบ)', en: '🏮 Thai-Chinese' },
-        { id: 'christian',th: '✝️ คริสต์ (ความรักและการให้)', en: '✝️ Christian' }
-      ];
-
-      var ROLES = [
-        { id: 'tc',    th: 'พยาบาลประสานงาน TC', en: 'Transplant Coordinator (TC)' },
-        { id: 'md',    th: 'แพทย์ (Physician)',   en: 'Physician (M.D.)' },
-        { id: 'icu',   th: 'พยาบาล ICU / ER',     en: 'ICU / ER Nurse' },
-        { id: 'mdt',   th: 'สหวิชาชีพ (MDT)',     en: 'Multidisciplinary Team' }
+        { id: 'buddhist', th: '🪷 พุทธ (ทำบุญ/อานิสงส์)', en: '🪷 Buddhist' },
+        { id: 'muslim', th: '☪️ อิสลาม (พิธีฝังใน 24 ชม.)', en: '☪️ Islamic' },
+        { id: 'chinese', th: '🏮 ไทย-จีน (กตัญญู/ร่างสมบูรณ์)', en: '🏮 Thai-Chinese' },
+        { id: 'christian', th: '✝️ คริสต์ (ความรัก/เสียสละ)', en: '✝️ Christian' }
       ];
 
       var TIME_PRESETS = [
-        { id: 'real',    hour: null,  th: '🕒 เวลาจริง',  en: '🕒 Live Time' },
-        { id: 'morning', hour: 9.0,   th: '🌅 เช้า 09:00', en: '🌅 09:00 AM' },
-        { id: 'sunset',  hour: 17.6,  th: '🌇 เย็น 17:36', en: '🌇 Sunset' },
-        { id: 'night',   hour: 21.5,  th: '🌃 ค่ำ 21:30',  en: '🌃 Bangkok Night' }
+        { id: 'real', hour: null, th: '🕒 เวลาจริง', en: '🕒 Real Time' },
+        { id: 'morning', hour: 9.2, th: '🌅 เช้า', en: '🌅 Morning' },
+        { id: 'afternoon', hour: 14.5, th: '☀️ บ่าย', en: '☀️ Afternoon' },
+        { id: 'sunset', hour: 17.6, th: '🌇 เย็น', en: '🌇 Sunset' },
+        { id: 'night', hour: 21.0, th: '🌃 ค่ำ', en: '🌃 Night' }
       ];
 
       var CAM_PRESETS = [
-        { id: 'auto', th: '🎬 ผู้กำกับ', en: '🎬 Auto Cam' },
-        { id: 'sit',  th: '🪑 เต็มตัว',  en: '🪑 Full Sit' },
-        { id: 'face', th: '👁️ ใกล้หน้า', en: '👁️ Close-Up' },
-        { id: 'room', th: '🏙️ กว้าง',   en: '🏙️ Wide' }
+        { id: 'auto', th: '🎬 ผู้กำกับ', en: '🎬 Director' },
+        { id: 'sit', th: '🪑 เต็มตัว', en: '🪑 Medium' },
+        { id: 'face', th: '👩 โคลสอัป', en: '👩 Close-Up' },
+        { id: 'room', th: '🏛️ กว้าง', en: '🏛️ Wide' }
       ];
 
+      var STEP_HINTS = {
+        th: [
+          'สวัสดีค่ะคุณฌิชา ดิฉันเป็นพยาบาลผู้ประสานงานปลูกถ่ายอวัยวะของ รพ.ราชวิถีค่ะ ขอเชิญนั่งพักก่อนนะคะ',
+          'ตอนนี้คุณฌิชาพอทราบอาการของคุณภัทรจากคุณหมอมาก่อนหน้านี้บ้างไหมคะ?',
+          'ดิฉันขอแสดงความเสียใจด้วยอย่างสุดซึ้งนะคะ จากการตรวจยืนยันของคณะแพทย์ พบว่าคุณภัทรอยู่ในภาวะสมองตาย ซึ่งเป็นการเสียชีวิตอย่างถาวรค่ะ',
+          'ที่ไม่ต้องรีบนะคะคุณฌิชา ใช้เวลาอยู่กับความรู้สึกตรงนี้ได้เลย ดิฉันนั่งอยู่เป็นเพื่อนค่ะ (หรือกดปุ่ม 🤫 เงียบ)',
+          'ที่เห็นหน้าอกขยับและหัวใจเต้นอยู่ เป็นเพราะเครื่องช่วยหายใจและยากระตุ้นประคองไว้ชั่วคราวค่ะ แต่ก้านสมองหยุดทำงานถาวรแล้ว',
+          'หากคุณฌิชาพร้อมรับฟัง ดิฉันขออนุญาตเล่าถึงอีกหนึ่งทางเลือกอันทรงคุณค่า คือการบริจาคอวัยวะของคุณภัทรเพื่อช่วยต่อชีวิตผู้อื่นได้ถึง 8 ชีวิตค่ะ',
+          'คุณฌิชาไม่ต้องกังวลเรื่องร่างกายนะคะ ทีมศัลยแพทย์จะเย็บตกแต่งร่างอย่างประณีตสมเกียรติ จัดพิธีรดน้ำศพได้ตามปกติ และไม่มีค่าใช้จ่ายเพิ่มเติมค่ะ',
+          'สวัสดีค่ะคุณแม่มาลี ดิฉันเป็นทีมดูแลคุณภัทร รพ.ราชวิถีค่ะ ขอแสดงความเสียใจด้วยนะคะ ทุกอวัยวะจัดสรรผ่านสภากาชาดไทยอย่างโปร่งใส 100% ค่ะ',
+          'การตัดสินใจทั้งหมดเป็นสิทธิ์ของคุณฌิชาและคุณแม่อย่างเต็มที่นะคะ ไม่ว่าจะตัดสินใจแบบใด ทีมเราเคารพและจะดูแลคุณภัทรอย่างดีที่สุดค่ะ',
+          'ขอบพระคุณในหัวใจอันยิ่งใหญ่ของครอบครัวคุณภัทรมากนะคะ ทีมเราจะดูแลทุกขั้นตอนอย่างสมเกียรติสูงสุดค่ะ'
+        ],
+        en: [
+          'Hello Khun Nicha, I am the Transplant Coordinator at Rajavithi Hospital. Please take a seat.',
+          'Before we begin, could you share what the medical team has explained about Pat so far?',
+          'I am deeply sorry to share this news—after strict independent exams, Pat has been confirmed brain dead, which is permanent death.',
+          'Please take all the time you need. I am right here with you. (Or tap 🤫 Silence)',
+          'The chest movement is strictly from the ventilator machine—his brainstem has permanently stopped functioning.',
+          'Whenever you feel ready, I would like to respectfully share the option of organ donation, which can save up to eight lives.',
+          'Our surgeons restore the body with utmost dignity for normal funeral rites, and there is zero extra cost to your family.',
+          'Hello Mother Malee, I am part of Pat’s care team at Rajavithi Hospital. All organs are allocated transparently by the Thai Red Cross.',
+          'This decision belongs completely to you and your family. Whatever you choose, we respect it fully and will honor Pat.',
+          'Thank you from the bottom of our hearts for your family’s extraordinary generosity.'
+        ]
+      };
+
+      // ======================================================================
+      // 2. APPLICATION STATE
+      // ======================================================================
       var state = {
-        view: window.__RJ_EMBED_CARD ? 'room' : 'briefing',
+        view: window.__RJ_EMBED_CARD ? 'room' : 'briefing', // 'briefing' | 'room' | 'debrief'
         lang: window.__RJ_SKILLLAB_INIT_LANG === 'en' ? 'en' : 'th',
         role: 'tc',
         culture: 'buddhist',
@@ -528,7 +524,11 @@
         cognitiveLoad: 0.35,
         timeIdx: 0,
         weather: 'clear',
-        camIdx: 1,
+        camIdx: 0, // Default: 6-Shot Movie Auto-Director ('auto')
+        directorShot: { id: 'opening', lens: '35mm', th: 'เปิดฉากห้องรับรอง', en: 'Establishing Push-In' },
+        openingActive: false,
+        openingSecLeft: 5,
+        briefingAudioPlaying: false,
         cinemaBars: true,
         voiceEnabled: true,
         handsFree: false,
@@ -537,6 +537,8 @@
         speaking: false,
         motherActive: false,
         phoneRinging: false,
+        motherRingSecLeft: 5,
+        motherAutoTriggered: false,
         islandExpanded: false,
         activeSpeaker: 'nicha',
         lastSpeakerText: '',
@@ -559,25 +561,20 @@
         wakeLockActive: false
       };
 
-      var hudPositions = {
-        hudTopLeft: null,
-        hudTopRight: null,
-        dialogueIsland: null,
-        roomDock: null
-      };
-
-      // Audio, Lip-Sync, Ringtone, Rain Tone & Wake Lock Runtime Handles
-      var voiceEl = null;
-      try { voiceEl = new Audio(); voiceEl.playsInline = true; voiceEl.crossOrigin = 'anonymous'; } catch (_) {}
+      // Audio, Speech, Wake Lock & Timer Handles
       var voiceToken = 0;
+      var voiceEl = null;
+      var briefAudioEl = null;
+      try {
+        voiceEl = new Audio(); voiceEl.playsInline = true; voiceEl.crossOrigin = 'anonymous';
+        briefAudioEl = new Audio(); briefAudioEl.playsInline = true;
+      } catch (_) {}
+
       var lipAudioCtx = null;
       var lipAnalyser = null;
       var lipSourceNode = null;
+      var lipFreqBuf = null;
       var lipRafId = 0;
-      var prosodyTracker = null;
-      var fallbackCanvasMounted = false;
-      var screenWakeLock = null;
-      var wakeLockReacquireBound = false;
 
       var speechRec = null;
       var ringtoneTimer = null;
@@ -586,9 +583,25 @@
       var rainGainNode = null;
       var islandCollapseTimer = null;
       var toastTimer = null;
+      var openingCountdownTimer = null;
+      var openingFallbackTimer = null;
+      var openingPendingOnLoad = false;
+      var modelLoadedOnce = false;
+      var fallbackCanvasMounted = false;
+      var motherRingInterval = null;
+      var motherAutoAnswerTimer = null;
+
+      // Wake Lock & Keepalive Handles
+      var wakeLockSentinel = null;
+      var wakeLockListenersBound = false;
+      var keepaliveAudioCtx = null;
+      var keepaliveOsc = null;
+
+      // Draggable HUD Custom Positions
+      var hudPositions = {};
 
       // ======================================================================
-      // GEN 9.5 CORE HELPERS: IDENTITY GATE, FACT LEDGER & COALITION DYNAMICS
+      // 3. UTILITIES & SCREEN WAKE LOCK (PREVENT MOBILE SCREEN SLEEP)
       // ======================================================================
       function esc(s) {
         return String(s == null ? '' : s)
@@ -596,92 +609,71 @@
       }
 
       function showToast(msg) {
-        var el = document.getElementById('labToast');
-        var tx = document.getElementById('labToastText');
+        var el = document.getElementById('skillToast');
+        var tx = document.getElementById('skillToastText');
         if (!el || !tx) return;
         tx.textContent = String(msg || '');
         el.classList.add('is-show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 2900);
-      }
-
-      function emitSkillLabContext() {
-        try {
-          window.dispatchEvent(new CustomEvent('rjcloud:skilllab-context', {
-            detail: { step: state.step, emotion: state.emotion, trust: state.trust, lang: state.lang }
-          }));
-        } catch (_) {}
-      }
-
-      // ======================================================================
-      // SCREEN WAKE LOCK + MOBILE KEEPALIVE FALLBACK (PREVENTS AUTO-LOCK IN 3D)
-      // ======================================================================
-      function startLegacyKeepaliveVideo() {
-        var vid = document.getElementById('wakeKeepaliveVideo');
-        if (!vid || window.__RJ_EMBED_CARD || state.view !== 'room') return;
-        try {
-          if (!vid.src) vid.src = KEEPALIVE_MP4;
-          vid.muted = true;
-          var p = vid.play();
-          if (p && typeof p.catch === 'function') p.catch(function () {});
-        } catch (_) {}
-      }
-
-      function stopLegacyKeepaliveVideo() {
-        var vid = document.getElementById('wakeKeepaliveVideo');
-        if (!vid) return;
-        try { vid.pause(); } catch (_) {}
+        toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3000);
       }
 
       async function requestRoomWakeLock() {
-        if (window.__RJ_EMBED_CARD || state.view !== 'room' || document.hidden) return;
-        var acquiredNative = false;
+        if (window.__RJ_EMBED_CARD || state.view !== 'room') return;
         try {
-          if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
-            if (screenWakeLock && !screenWakeLock.released) {
-              state.wakeLockActive = true;
-              return;
-            }
-            screenWakeLock = await navigator.wakeLock.request('screen');
-            acquiredNative = true;
+          if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+            if (wakeLockSentinel && !wakeLockSentinel.released) return;
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
             state.wakeLockActive = true;
-            screenWakeLock.addEventListener('release', function () {
-              screenWakeLock = null;
+            wakeLockSentinel.addEventListener('release', function () {
               state.wakeLockActive = false;
             });
+            return;
           }
-        } catch (_) {
-          acquiredNative = false;
-        }
-        // Fallback for iOS Safari / browsers where Wake Lock API is unsupported or denied
-        if (!acquiredNative) {
-          startLegacyKeepaliveVideo();
-        }
+        } catch (_) {}
+
+        // Gentle inaudible keepalive fallback for older mobile browsers without Wake Lock API
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC && !keepaliveAudioCtx) {
+            keepaliveAudioCtx = new AC();
+            var osc = keepaliveAudioCtx.createOscillator();
+            var g = keepaliveAudioCtx.createGain();
+            osc.frequency.value = 20;
+            g.gain.value = 0.00001;
+            osc.connect(g);
+            g.connect(keepaliveAudioCtx.destination);
+            osc.start();
+            keepaliveOsc = osc;
+            state.wakeLockActive = true;
+          }
+        } catch (_) {}
       }
 
       function releaseRoomWakeLock() {
         state.wakeLockActive = false;
-        try {
-          if (screenWakeLock && !screenWakeLock.released) {
-            screenWakeLock.release().catch(function () {});
-          }
-        } catch (_) {}
-        screenWakeLock = null;
-        stopLegacyKeepaliveVideo();
+        if (wakeLockSentinel) {
+          try { wakeLockSentinel.release().catch(function () {}); } catch (_) {}
+          wakeLockSentinel = null;
+        }
+        if (keepaliveOsc) {
+          try { keepaliveOsc.stop(); } catch (_) {}
+          keepaliveOsc = null;
+        }
+        if (keepaliveAudioCtx) {
+          try { keepaliveAudioCtx.close(); } catch (_) {}
+          keepaliveAudioCtx = null;
+        }
       }
 
       function ensureWakeLockListeners() {
-        if (wakeLockReacquireBound) return;
-        wakeLockReacquireBound = true;
+        if (wakeLockListenersBound) return;
+        wakeLockListenersBound = true;
         document.addEventListener('visibilitychange', function () {
-          if (document.hidden) {
-            releaseRoomWakeLock();
-          } else if (state.view === 'room' && !window.__RJ_EMBED_CARD) {
+          if (document.visibilityState === 'visible' && state.view === 'room' && !window.__RJ_EMBED_CARD) {
             requestRoomWakeLock();
           }
         });
-        window.addEventListener('pagehide', releaseRoomWakeLock);
-        // Re-request Wake Lock on any user tap inside roomView (needed if initial request lacked user gesture)
         document.addEventListener('pointerdown', function () {
           if (state.view === 'room' && !window.__RJ_EMBED_CARD && !state.wakeLockActive) {
             requestRoomWakeLock();
@@ -689,151 +681,9 @@
         }, { passive: true });
       }
 
-      /* ======================================================================
-         1. OCEAN-BLUE APPLE DYNAMIC ISLAND STATE CONTROLLER
-         ====================================================================== */
-      function clearIslandTimers() {
-        clearTimeout(islandCollapseTimer);
-        islandCollapseTimer = null;
-      }
-
-      function expandDialogueIsland(speaker, text) {
-        clearIslandTimers();
-        state.activeSpeaker = speaker || 'nicha';
-        state.lastSpeakerText = String(text || '');
-        state.islandExpanded = true;
-        renderDialogueIsland();
-      }
-
-      function scheduleIslandAutoCollapse(delayMs) {
-        clearIslandTimers();
-        islandCollapseTimer = setTimeout(function () {
-          if (!state.speaking) {
-            state.islandExpanded = false;
-            renderDialogueIsland();
-          }
-        }, delayMs || 5200);
-      }
-
-      function updateFactLedgerFromClinician(text) {
-        var t = String(text || '').toLowerCase();
-        var fl = state.factLedger;
-        if (/(สวัสดี|ชื่อ|ดิฉัน|ผม|หมอ|พยาบาล|ประสานงาน|ทีม|hello|my name|nurse|doctor|coordinator)/i.test(t)) fl.clinicianIntroduced = true;
-        if (/(สมองตาย|ก้านสมอง|ถาวร|ไม่ใช่โคม่า|เครื่องช่วยหายใจ|brain\s*death|permanent|ventilator|not\s*a\s*coma)/i.test(t)) fl.brainDeathExplained = true;
-        if (/(ไม่รีบ|ใช้เวลา|เงียบ|อยู่เป็นเพื่อน|เคียงข้าง|take\s*your\s*time|no\s*rush|silence|here\s*with\s*you)/i.test(t)) fl.decoupledSilence = true;
-        if (/(ตกแต่งร่าง|เย็บ|สมเกียรติ|รดน้ำศพ|พิธีทางศาสนา|restore|dignity|funeral|casket)/i.test(t)) fl.dignifiedRestoration = true;
-        if (/(ไม่มีค่าใช้จ่าย|ฟรี|ไม่เสียเงิน|เกียรติบัตร|zero\s*cost|no\s*extra\s*cost|free)/i.test(t)) fl.zeroExtraCost = true;
-        if (/(สภากาชาด|โปร่งใส|จัดสรร|ไม่ซื้อขาย|red\s*cross|transparent|allocation)/i.test(t)) fl.redCrossTransparent = true;
-        if (/(เคารพ|ตัดสินใจ|ไม่บังคับ|สิทธิ์ของครอบครัว|respect|autonomy|your\s*choice|no\s*pressure)/i.test(t)) fl.autonomyRespected = true;
-        if (state.motherActive && /(คุณแม่|แม่มาลี|สวัสดี.*แม่|mother|mom|malee)/i.test(t)) fl.motherAddressed = true;
-
-        // Advance step smoothly based on achieved clinical milestones
-        var doneCount = Object.keys(fl).filter(function (k) { return fl[k]; }).length;
-        state.step = Math.max(state.step, Math.min(10, 1 + doneCount));
-      }
-
-      function buildFactLedgerPromptSummary() {
-        var fl = state.factLedger;
-        var explained = [];
-        var remaining = [];
-        var map = [
-          ['clinicianIntroduced', 'Clinician introduced name/role'],
-          ['brainDeathExplained', 'Brain death explained clearly'],
-          ['decoupledSilence', 'Compassionate pause/decoupling given'],
-          ['dignifiedRestoration', 'Dignified body restoration explained'],
-          ['zeroExtraCost', 'Zero extra surgical cost explained'],
-          ['redCrossTransparent', 'Thai Red Cross transparent allocation explained'],
-          ['autonomyRespected', 'Family autonomy explicitly respected'],
-          ['motherAddressed', 'Mother Malee directly acknowledged']
-        ];
-        map.forEach(function (pair) {
-          if (fl[pair[0]]) explained.push(pair[1]);
-          else remaining.push(pair[1]);
-        });
-        return 'EXPLAINED_ALREADY (DO NOT REPEAT): ' + (explained.join(', ') || 'None') +
-          '\nNOT_YET_ADDRESSED: ' + (remaining.join(', ') || 'All covered');
-      }
-
       // ======================================================================
-      // 2. PROCEDURAL RINGTONE, CINEMA RAIN AMBIENCE & 24kHz TTS + FFT LIP-SYNC
+      // 4. 24kHz TTS ENGINE, 4-BAND FFT LIP-SYNC, RINGTONE & RAIN AMBIENT
       // ======================================================================
-      function playPhoneRingtone5s() {
-        stopPhoneRingtone();
-        try {
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          ringAudioCtx = new AC();
-          var pulseRing = function () {
-            if (!ringAudioCtx || !state.phoneRinging) return;
-            if (ringAudioCtx.state === 'suspended') ringAudioCtx.resume().catch(function () {});
-            var t0 = ringAudioCtx.currentTime + 0.02;
-            [659.25, 880.0, 987.77].forEach(function (hz, idx) {
-              var osc = ringAudioCtx.createOscillator(), g = ringAudioCtx.createGain();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(hz, t0 + idx * 0.14);
-              g.gain.setValueAtTime(0.0001, t0 + idx * 0.14);
-              g.gain.linearRampToValueAtTime(0.06, t0 + idx * 0.14 + 0.02);
-              g.gain.exponentialRampToValueAtTime(0.0001, t0 + idx * 0.14 + 0.24);
-              osc.connect(g); g.connect(ringAudioCtx.destination);
-              osc.start(t0 + idx * 0.14); osc.stop(t0 + idx * 0.14 + 0.26);
-            });
-          };
-          pulseRing();
-          ringtoneTimer = setInterval(pulseRing, 1750);
-        } catch (_) {}
-      }
-
-      function stopPhoneRingtone() {
-        clearInterval(ringtoneTimer);
-        ringtoneTimer = null;
-        if (ringAudioCtx) {
-          try { ringAudioCtx.close(); } catch (_) {}
-          ringAudioCtx = null;
-        }
-      }
-
-      function syncCinemaRoomTone() {
-        if (state.weather !== 'rain' || state.view !== 'room' || window.__RJ_EMBED_CARD || !state.voiceEnabled) {
-          stopCinemaRoomTone();
-          return;
-        }
-        if (rainAudioCtx) return;
-        try {
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          rainAudioCtx = new AC();
-          var bufLen = rainAudioCtx.sampleRate * 2;
-          var buf = rainAudioCtx.createBuffer(1, bufLen, rainAudioCtx.sampleRate);
-          var out = buf.getChannelData(0);
-          var lastOut = 0;
-          for (var i = 0; i < bufLen; i++) {
-            var white = Math.random() * 2 - 1;
-            out[i] = (lastOut + 0.02 * white) / 1.02;
-            lastOut = out[i];
-            out[i] *= 1.8;
-          }
-          var src = rainAudioCtx.createBufferSource();
-          src.buffer = buf;
-          src.loop = true;
-          var filter = rainAudioCtx.createBiquadFilter();
-          filter.type = 'bandpass';
-          filter.frequency.value = 950;
-          filter.Q.value = 0.7;
-          rainGainNode = rainAudioCtx.createGain();
-          rainGainNode.gain.value = 0.032;
-          src.connect(filter); filter.connect(rainGainNode); rainGainNode.connect(rainAudioCtx.destination);
-          src.start();
-        } catch (_) {}
-      }
-
-      function stopCinemaRoomTone() {
-        if (rainAudioCtx) {
-          try { rainAudioCtx.close(); } catch (_) {}
-          rainAudioCtx = null;
-          rainGainNode = null;
-        }
-      }
-
       function pcmBase64ToWavUrl(b64, sr) {
         try {
           var clean = String(b64 || '')
@@ -873,42 +723,45 @@
           lipSourceNode = lipAudioCtx.createMediaElementSource(voiceEl);
           lipSourceNode.connect(lipAnalyser);
           lipAnalyser.connect(lipAudioCtx.destination);
-          prosodyTracker = new Uint8Array(lipAnalyser.frequencyBinCount);
-        } catch (_) {}
+          lipFreqBuf = new Uint8Array(lipAnalyser.frequencyBinCount);
+        } catch (_) {
+          lipAnalyser = null;
+        }
       }
 
       function startLipSyncLoop(isMother) {
         cancelAnimationFrame(lipRafId);
-        function tickLip() {
+        if (isMother || !state.fxController) return;
+        var tick = function () {
           if (!state.speaking) return;
-          lipRafId = requestAnimationFrame(tickLip);
-          if (!state.fxController || isMother) return;
-          if (lipAnalyser && prosodyTracker) {
+          lipRafId = requestAnimationFrame(tick);
+          if (lipAnalyser && lipFreqBuf) {
             try {
-              lipAnalyser.getByteFrequencyData(prosodyTracker);
-              var lo = 0, mid = 0, hi = 0, sib = 0;
-              for (var i = 0; i < prosodyTracker.length; i++) {
-                var v = prosodyTracker[i] / 255;
-                if (i < 6) lo += v;
-                else if (i < 20) mid += v;
-                else if (i < 42) hi += v;
-                else sib += v;
-              }
-              lo /= 6; mid /= 14; hi /= 22; sib /= Math.max(1, prosodyTracker.length - 42);
-              var rms = Math.min(1, lo * 0.45 + mid * 0.55 + hi * 0.25);
+              lipAnalyser.getByteFrequencyData(lipFreqBuf);
+              var avg = function (a, b) {
+                var sum = 0, cnt = Math.max(1, b - a);
+                for (var i = a; i < b && i < lipFreqBuf.length; i++) sum += lipFreqBuf[i];
+                return sum / (cnt * 255);
+              };
+              var low = avg(1, 6), mid = avg(6, 22), high = avg(22, 56), sib = avg(56, 96);
+              var rms = Math.min(1, low * 0.42 + mid * 0.46 + high * 0.25);
               if (typeof state.fxController.setAudioBands === 'function') {
-                state.fxController.setAudioBands({ rms: rms, low: lo, mid: mid, high: hi, sibilant: sib });
+                state.fxController.setAudioBands({ rms: rms, low: low, mid: mid, high: high, sibilant: sib });
               }
             } catch (_) {}
           }
-        }
-        lipRafId = requestAnimationFrame(tickLip);
+        };
+        lipRafId = requestAnimationFrame(tick);
       }
 
       function stopAllVoices() {
         voiceToken += 1;
         state.speaking = false;
+        state.briefingAudioPlaying = false;
         cancelAnimationFrame(lipRafId);
+        if (briefAudioEl) {
+          try { briefAudioEl.onended = null; briefAudioEl.onerror = null; briefAudioEl.pause(); briefAudioEl.currentTime = 0; } catch (_) {}
+        }
         if (voiceEl) {
           try { voiceEl.onended = null; voiceEl.onerror = null; voiceEl.pause(); voiceEl.currentTime = 0; } catch (_) {}
         }
@@ -924,7 +777,31 @@
         }
       }
 
-      async function speakTurn24k(speaker, text, styleHint) {
+      function clearIslandTimers() {
+        clearTimeout(islandCollapseTimer);
+        islandCollapseTimer = null;
+      }
+
+      function scheduleIslandAutoCollapse(ms) {
+        clearIslandTimers();
+        islandCollapseTimer = setTimeout(function () {
+          if (!state.speaking && !state.busy && state.view === 'room') {
+            state.islandExpanded = false;
+            renderDialogueIsland();
+          }
+        }, ms || 4800);
+      }
+
+      function expandDialogueIsland(speaker, text) {
+        clearIslandTimers();
+        state.activeSpeaker = speaker || 'nicha';
+        state.lastSpeakerText = String(text || '').trim();
+        state.islandExpanded = true;
+        renderDialogueIsland();
+      }
+
+      async function speakTurn24k(speaker, text, styleHint, opts) {
+        var o = opts || {};
         var clean = String(text || '').trim();
         if (!clean) return;
         stopAllVoices();
@@ -933,11 +810,12 @@
         expandDialogueIsland(speaker, clean);
 
         if (!state.voiceEnabled) {
-          scheduleIslandAutoCollapse(6000);
+          if (!o.keepOpenAfter) scheduleIslandAutoCollapse(6000);
           return;
         }
 
         state.speaking = true;
+        renderDialogueIsland();
         ensureLipAnalyser();
         if (lipAudioCtx && lipAudioCtx.state === 'suspended') lipAudioCtx.resume().catch(function () {});
         if (voiceEl) { try { voiceEl.src = SILENT_WAV; voiceEl.play().catch(function () {}); } catch (_) {} }
@@ -953,27 +831,38 @@
         }
 
         var wavUrl = '';
-        try {
-          var res = await fetch(WORKER_URL, {
-            method: 'POST', redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'callGeminiTTS',
-              task: 'skilllab_turn',
-              fast: true,
-              text: clean.slice(0, 480),
-              style: styleHint || (isMother
-                ? 'Emotional, concerned elderly Thai mother speaking over speakerphone'
-                : 'Soft, authentic, tearful young Thai wife in a hospital consultation room'),
-              voiceName: isMother ? 'Gacrux' : 'Sulafat'
-            })
-          });
-          if (res.ok) {
-            var d = JSON.parse((await res.text()) || '{}');
-            var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
-            if (b64) wavUrl = pcmBase64ToWavUrl(b64, 24000);
-          }
-        } catch (_) {}
+        if (o.staticFile && window.__RJ_IS_REAL_HOST) {
+          try {
+            var sr = await fetch('./audio/' + encodeURIComponent(o.staticFile) + '?v=2027359', { cache: 'force-cache' });
+            if (sr.ok && String(sr.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
+              var sb = await sr.blob();
+              if (sb && sb.size > 2000) wavUrl = URL.createObjectURL(sb);
+            }
+          } catch (_) {}
+        }
+        if (!wavUrl) {
+          try {
+            var res = await fetch(WORKER_URL, {
+              method: 'POST', redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'callGeminiTTS',
+                task: 'skilllab_turn',
+                fast: true,
+                text: clean.slice(0, 480),
+                style: styleHint || (isMother
+                  ? 'Emotional, concerned elderly Thai mother speaking over speakerphone'
+                  : 'Soft, authentic, tearful young Thai wife in a hospital consultation room'),
+                voiceName: isMother ? 'Gacrux' : 'Sulafat'
+              })
+            });
+            if (res.ok) {
+              var d = JSON.parse((await res.text()) || '{}');
+              var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
+              if (b64) wavUrl = pcmBase64ToWavUrl(b64, 24000);
+            }
+          } catch (_) {}
+        }
 
         if (voiceToken !== myTok) return;
         startLipSyncLoop(isMother);
@@ -1007,126 +896,307 @@
               state.fxController.setActiveSpeaker(null);
             } catch (_) {}
           }
-          scheduleIslandAutoCollapse(4800);
-          if (state.handsFree && state.view === 'room' && !state.busy) {
+          renderDialogueIsland();
+          if (!o.keepOpenAfter) scheduleIslandAutoCollapse(4800);
+          if (!o.skipHandsFree && state.handsFree && state.view === 'room' && !state.busy && !state.phoneRinging) {
             setTimeout(function () { startRoomMicOnce(); }, 420);
           }
         }
       }
 
+      async function toggleBriefingIntroAudio() {
+        if (state.briefingAudioPlaying) {
+          stopAllVoices();
+          renderBriefing();
+          return;
+        }
+        stopAllVoices();
+        var myTok = ++voiceToken;
+        state.briefingAudioPlaying = true;
+        renderBriefing();
+        var isEn = state.lang === 'en';
+        var file = isEn ? 'skilllab-brief-en.wav' : 'skilllab-brief-th.wav';
+        var text = isEn
+          ? 'Welcome to the 3D AI Skill Lab at Rajavithi Hospital. Select your clinical role, cultural context, challenge level, and baseline confidence—then enter the room to practice 10-step SPIKES and Decoupling with Khun Nicha and Mother Malee.'
+          : 'ยินดีต้อนรับสู่ห้องฝึกสื่อสารคลินิกสามมิติ เอไอ สกิล แล็บ โรงพยาบาลราชวิถีค่ะ กรุณาเลือกบทบาทวิชาชีพ บริบทวัฒนธรรม ระดับความท้าทาย และความมั่นใจตั้งต้น แล้วกดเข้าห้องรับรองญาติเพื่อฝึกสไปค์และดีคัปปลิ้งครบสิบขั้นตอนกับคุณฌิชาและคุณแม่มาลีค่ะ';
+
+        var url = '';
+        if (window.__RJ_IS_REAL_HOST) {
+          try {
+            var r = await fetch('./audio/' + file + '?v=2027359', { cache: 'force-cache' });
+            if (r.ok && String(r.headers.get('content-type') || '').toLowerCase().indexOf('text/html') === -1) {
+              var b = await r.blob();
+              if (b && b.size > 2000) url = URL.createObjectURL(b);
+            }
+          } catch (_) {}
+        }
+        if (!url) {
+          try {
+            var res = await fetch(WORKER_URL, {
+              method: 'POST', redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'callGeminiTTS', text: text, voiceName: 'Sulafat', fast: true })
+            });
+            if (res.ok) {
+              var d = JSON.parse((await res.text()) || '{}');
+              var b64 = (d.inlineData && d.inlineData.data) || d.audioBase64 || '';
+              if (b64) url = pcmBase64ToWavUrl(b64, 24000);
+            }
+          } catch (_) {}
+        }
+        if (voiceToken !== myTok || state.view !== 'briefing') return;
+        if (url && briefAudioEl) {
+          await new Promise(function (resolve) {
+            briefAudioEl.onended = resolve;
+            briefAudioEl.onerror = resolve;
+            briefAudioEl.src = url;
+            briefAudioEl.play().catch(resolve);
+          });
+        } else if ('speechSynthesis' in window) {
+          await new Promise(function (resolve) {
+            try {
+              var u = new SpeechSynthesisUtterance(text);
+              u.lang = isEn ? 'en-US' : 'th-TH';
+              u.onend = u.onerror = resolve;
+              window.speechSynthesis.speak(u);
+            } catch (_) { resolve(); }
+          });
+        }
+        if (voiceToken === myTok) {
+          state.briefingAudioPlaying = false;
+          if (state.view === 'briefing') renderBriefing();
+        }
+      }
+
+      // Procedural Smartphone Ringtone (1.6s cadence)
+      function stopPhoneRingtone() {
+        clearInterval(ringtoneTimer);
+        ringtoneTimer = null;
+        if (ringAudioCtx) {
+          try { ringAudioCtx.close(); } catch (_) {}
+          ringAudioCtx = null;
+        }
+      }
+
+      function playPhoneRingtone5s() {
+        stopPhoneRingtone();
+        if (!state.voiceEnabled) return;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try {
+          ringAudioCtx = new AC();
+          var playBurst = function () {
+            if (!ringAudioCtx || !state.phoneRinging) return;
+            var t0 = ringAudioCtx.currentTime + 0.02;
+            [784, 987.77, 1174.66, 1567.98].forEach(function (hz, i) {
+              var osc = ringAudioCtx.createOscillator();
+              var g = ringAudioCtx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(hz, t0 + i * 0.09);
+              g.gain.setValueAtTime(0.0001, t0 + i * 0.09);
+              g.gain.linearRampToValueAtTime(0.055, t0 + i * 0.09 + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.09 + 0.24);
+              osc.connect(g); g.connect(ringAudioCtx.destination);
+              osc.start(t0 + i * 0.09);
+              osc.stop(t0 + i * 0.09 + 0.26);
+            });
+          };
+          playBurst();
+          ringtoneTimer = setInterval(playBurst, 1550);
+        } catch (_) {}
+      }
+
+      // Gentle WebAudio Rain Ambient for Rainy Bangkok Mode
+      function stopCinemaRoomTone() {
+        if (rainAudioCtx) {
+          try { rainAudioCtx.close(); } catch (_) {}
+          rainAudioCtx = null;
+          rainGainNode = null;
+        }
+      }
+
+      function syncRainAudio() {
+        if (state.weather !== 'rain' || !state.voiceEnabled || state.view !== 'room') {
+          stopCinemaRoomTone();
+          return;
+        }
+        if (rainAudioCtx) return;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          rainAudioCtx = new AC();
+          var bufSize = rainAudioCtx.sampleRate * 2;
+          var noiseBuf = rainAudioCtx.createBuffer(1, bufSize, rainAudioCtx.sampleRate);
+          var out = noiseBuf.getChannelData(0);
+          for (var i = 0; i < bufSize; i++) out[i] = (Math.random() * 2 - 1) * 0.4;
+          var src = rainAudioCtx.createBufferSource();
+          src.buffer = noiseBuf;
+          src.loop = true;
+          var filter = rainAudioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 950;
+          filter.Q.value = 0.7;
+          rainGainNode = rainAudioCtx.createGain();
+          rainGainNode.gain.value = 0.032;
+          src.connect(filter);
+          filter.connect(rainGainNode);
+          rainGainNode.connect(rainAudioCtx.destination);
+          src.start();
+        } catch (_) {}
+      }
+
       // ======================================================================
-      // 3. SPEECH-TO-TEXT MICROPHONE & HANDS-FREE CONVERSATION LOOP
+      // 5. VOICE RECOGNITION (MIC & HANDS-FREE)
       // ======================================================================
-      function stopRoomMicInternal(disableHandsFree) {
-        if (disableHandsFree) state.handsFree = false;
+      function stopRoomMicInternal(silent) {
         state.micListening = false;
         if (speechRec) {
           try { speechRec.onresult = null; speechRec.onerror = null; speechRec.onend = null; speechRec.stop(); } catch (_) {}
           speechRec = null;
         }
-        if (state.fxController && typeof state.fxController.setListening === 'function') {
+        if (!silent && state.fxController && typeof state.fxController.setListening === 'function') {
           try { state.fxController.setListening(false); } catch (_) {}
         }
-        if (state.view === 'room') renderRoomDock();
+        if (!silent && state.view === 'room') renderRoomDock();
       }
 
       function startRoomMicOnce() {
+        if (state.micListening) { stopRoomMicInternal(false); return; }
         var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
-          showToast(state.lang === 'en' ? 'Voice mic unavailable in this browser—please type instead.' : 'เบราว์เซอร์นี้ไม่รองรับไมค์เสียง กรุณาพิมพ์ข้อความแทนค่ะ');
-          state.handsFree = false;
-          renderRoomDock();
+          showToast(state.lang === 'en' ? 'Speech recognition not supported on this browser.' : 'เบราว์เซอร์นี้ไม่รองรับการรับเสียงไมโครโฟนค่ะ');
           return;
         }
-        if (state.micListening || state.busy) return;
         stopAllVoices();
-        var rec = new SR();
-        speechRec = rec;
-        rec.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
-        rec.interimResults = false;
-        rec.onstart = function () {
+        try {
+          speechRec = new SR();
+          speechRec.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
+          speechRec.interimResults = false;
+          speechRec.maxAlternatives = 1;
           state.micListening = true;
           if (state.fxController && typeof state.fxController.setListening === 'function') {
             try { state.fxController.setListening(true); } catch (_) {}
           }
           renderRoomDock();
-        };
-        rec.onresult = function (ev) {
-          var txt = (ev.results && ev.results[0] && ev.results[0][0]) ? String(ev.results[0][0].transcript || '').trim() : '';
-          state.micListening = false;
-          if (state.fxController && typeof state.fxController.setListening === 'function') {
-            try { state.fxController.setListening(false); } catch (_) {}
-          }
-          renderRoomDock();
-          if (txt) sendClinicianMessage(txt);
-        };
-        rec.onerror = function () {
-          state.micListening = false;
-          renderRoomDock();
-        };
-        rec.onend = function () {
-          state.micListening = false;
-          if (speechRec === rec) speechRec = null;
-          renderRoomDock();
-        };
-        try { rec.start(); } catch (_) { state.micListening = false; renderRoomDock(); }
+
+          speechRec.onresult = function (ev) {
+            var txt = (ev && ev.results && ev.results[0] && ev.results[0][0]) ? String(ev.results[0][0].transcript || '').trim() : '';
+            stopRoomMicInternal(false);
+            if (txt) sendClinicianMessage(txt);
+          };
+          speechRec.onerror = function () { stopRoomMicInternal(false); };
+          speechRec.onend = function () { stopRoomMicInternal(false); };
+          speechRec.start();
+        } catch (_) {
+          stopRoomMicInternal(false);
+        }
       }
 
       // ======================================================================
-      // 4. GEMINI HELIUM LIVE CLINICAL SIMULATION TURN & MOTHER CALL ENGINE
+      // 6. GEN 9.5 BRAIN (GEMINI HELIUM + IDENTITY GATE + FACT LEDGER + COALITION)
       // ======================================================================
-      function parseJsonSafe(raw) {
-        try {
-          var clean = String(raw || '').replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-          var start = clean.indexOf('{');
-          var end = clean.lastIndexOf('}');
-          if (start !== -1 && end > start) return JSON.parse(clean.slice(start, end + 1));
-        } catch (_) {}
-        return null;
+      function updateFactLedgerFromUserText(text) {
+        var t = String(text || '').toLowerCase();
+        if (/(สวัสดี|ดิฉัน|ผมชื่อ|พยาบาล|หมอ|แพทย์|ผู้ประสานงาน|hello|i am|coordinator|doctor|nurse)/i.test(t)) state.factLedger.clinicianIntroduced = true;
+        if (/(สมองตาย|ก้านสมอง|เสียชีวิตถาวร|brain\s*death|permanent\s*death)/i.test(t)) state.factLedger.brainDeathExplained = true;
+        if (/(เงียบ|ไม่ต้องรีบ|อยู่เป็นเพื่อน|เวลา|silence|take your time|here with you)/i.test(t)) state.factLedger.decoupledSilence = true;
+        if (/(ตกแต่งร่าง|เย็บ|สมเกียรติ|รดน้ำศพ|พิธีศาสนา|restore|dignity|funeral)/i.test(t)) state.factLedger.dignifiedRestoration = true;
+        if (/(ไม่มีค่าใช้จ่าย|ไม่เสียเงิน|ฟรี|zero\s*cost|no\s*cost|no\s*fee)/i.test(t)) state.factLedger.zeroExtraCost = true;
+        if (/(สภากาชาด|โปร่งใส|จัดสรร|red\s*cross|transparent|allocat)/i.test(t)) state.factLedger.redCrossTransparent = true;
+        if (/(สิทธิ์|ตัดสินใจ|เคารพ|ไม่กดดัน|autonomy|your\s*choice|respect\s*your\s*decision)/i.test(t)) state.factLedger.autonomyRespected = true;
+        if (state.motherActive && /(คุณแม่|แม่มาลี|mother|mom|malee)/i.test(t)) state.factLedger.motherAddressed = true;
+      }
+
+      function buildLocalFallbackTurn(userText, isSilence) {
+        var isEn = state.lang === 'en';
+        var isMom = state.motherActive && (/(คุณแม่|แม่|mother|mom)/i.test(userText) || (state.history.length % 2 === 1));
+        if (isSilence) {
+          return {
+            speaker: 'nicha',
+            emotion: 'CALM',
+            trustDelta: 6,
+            nextStep: Math.min(10, state.step + 1),
+            reply: isEn
+              ? 'Thank you for sitting quietly with me... I think I am slowly beginning to accept that Pat is really gone.'
+              : 'ขอบคุณที่นั่งอยู่เป็นเพื่อนเงียบๆ นะคะ... ฌิชาเริ่มตั้งสติได้บ้างแล้วค่ะ พอจะรับรู้แล้วว่าพี่ภัทรคงไม่กลับมาแล้วจริงๆ...'
+          };
+        }
+        if (isMom) {
+          return {
+            speaker: 'mother',
+            emotion: state.trust >= 70 ? 'CALM' : 'SHOCK',
+            trustDelta: state.trust >= 65 ? 4 : 1,
+            nextStep: Math.min(10, state.step + 1),
+            reply: isEn
+              ? (state.trust >= 70
+                  ? 'Listening to you and Nicha makes me feel calmer... if this truly honors Pat and helps others live, I can accept it.'
+                  : 'Wait—are you completely sure my son is gone? Will his body be intact for the funeral?')
+              : (state.trust >= 70
+                  ? 'ฟังที่อธิบายกับที่ฌิชาช่วยเล่า แม่ก็เริ่มเข้าใจขึ้นค่ะ... ถ้าช่วยต่อชีวิตคนอื่นได้โดยไม่ให้ลูกลำบาก แม่ก็พอจะทำใจได้ค่ะ'
+                  : 'เดี๋ยวก่อนนะ แน่ใจจริงๆ เหรอว่าตาภัทรไปแล้ว? แล้วถ้าบริจาค ร่างกายลูกแม่จะสมบูรณ์จัดพิธีได้เหมือนเดิมไหม?')
+          };
+        }
+        return {
+          speaker: 'nicha',
+          emotion: state.trust >= 72 ? 'PEACEFUL' : 'GRIEF',
+          trustDelta: 4,
+          nextStep: Math.min(10, state.step + 1),
+          reply: isEn
+            ? 'I hear what you are saying... Pat was always so kind to everyone. Could you help me explain this clearly to his mother too?'
+            : 'ฌิชาเข้าใจมากขึ้นแล้วค่ะ... ปกติพี่ภัทรเป็นคนใจดีชอบช่วยเหลือคนอื่นอยู่เสมอ แต่ฌิชาเป็นห่วงความรู้สึกคุณแม่พี่ภัทรค่ะ'
+        };
       }
 
       async function sendClinicianMessage(rawText, isSilenceAction) {
-        var msg = String(rawText || '').trim();
-        if (!msg || state.busy) return;
-        stopAllVoices();
-        if (state.micListening) stopRoomMicInternal(false);
+        if (state.busy || state.view !== 'room') return;
+        var clean = String(rawText || '').trim();
+        if (!clean && !isSilenceAction) return;
 
-        state.history.push({ role: 'clinician', text: msg, ts: Date.now() });
+        if (state.openingActive) {
+          clearOpeningTimers();
+          state.openingActive = false;
+          renderOpeningSceneBanner();
+        }
+
+        stopAllVoices();
+        stopRoomMicInternal(true);
+
+        var isEn = state.lang === 'en';
+        var displayMsg = isSilenceAction
+          ? (isEn ? '(Holds warm, compassionate silence beside Khun Nicha)' : '(เว้นความเงียบเยียวยาอย่างอ่อนโยน อยู่เป็นเพื่อนคุณฌิชา)')
+          : clean;
+
+        state.history.push({ role: 'clinician', text: displayMsg, ts: Date.now() });
         state.inputDraft = '';
-        updateFactLedgerFromClinician(msg);
+        updateFactLedgerFromUserText(displayMsg);
+        if (isSilenceAction) state.factLedger.decoupledSilence = true;
+
         state.busy = true;
         if (state.fxController && typeof state.fxController.setThinking === 'function') {
           try { state.fxController.setThinking(true); } catch (_) {}
         }
         renderRoomTopHud();
+        renderDialogueIsland();
         renderRoomDock();
 
-        var isEn = state.lang === 'en';
-        var coalitionNote = state.motherActive
-          ? (state.trust >= 72
-              ? 'Mother Malee is on speakerphone. Because trust is HIGH (>=72%), Khun Nicha gently helps reassure Mother Malee alongside the clinician.'
-              : (state.trust < 40
-                  ? 'Mother Malee is on speakerphone. Because trust is LOW (<40%), Mother Malee is defensive and pulls Khun Nicha toward refusing donation.'
-                  : 'Mother Malee is on speakerphone and expresses worried cultural/practical questions while Khun Nicha listens closely.'))
-          : 'Currently speaking privately with Khun Nicha (wife of 32yo brain-dead patient Pat).';
-
-        var identityRule = state.factLedger.clinicianIntroduced
-          ? 'The clinician has introduced themselves; address them naturally.'
-          : 'IDENTITY GATE: The clinician has NOT introduced their role yet—DO NOT assume or call them "doctor" or "nurse" until they tell you who they are.';
+        var roleObj = ROLES.find(function (r) { return r.id === state.role; }) || ROLES[0];
+        var cultObj = CULTURES.find(function (c) { return c.id === state.culture; }) || CULTURES[0];
+        var recentLog = state.history.slice(-10).map(function (h) {
+          return '[' + h.role.toUpperCase() + ']: ' + h.text;
+        }).join('\n');
 
         var sysPrompt =
-          'You are roleplaying a realistic hospital family-approach clinical simulation (SPIKES & Decoupling) at Rajavithi Hospital, Thailand. ' +
-          'Cultural context: ' + state.culture + '. Difficulty: ' + state.challenge + '. Current Trust: ' + state.trust + '/100. Step: ' + state.step + '/10. ' +
-          identityRule + ' ' + coalitionNote + '\n' + buildFactLedgerPromptSummary() + '\n' +
-          'Respond strictly as JSON ONLY with keys: {"speaker":"nicha"|"mother","reply":"1-3 natural empathetic emotional sentences in ' + (isEn ? 'English' : 'Thai') + '","emotion":"GRIEF"|"SHOCK"|"CONFUSED"|"ANGRY"|"CALM"|"PEACEFUL","trustDelta":integer -12 to +12,"headGesture":"none"|"nod"|"nod_slow"|"shake"|"shake_slow"|"sigh_drop","triggerSob":boolean}. ' +
-          (isSilenceAction ? 'The clinician offered compassionate therapeutic silence. Respond softly and raise trust (+6 to +10).' : '');
-
-        var turnContents = state.history.slice(-10).map(function (h) {
-          return {
-            role: h.role === 'clinician' ? 'user' : 'model',
-            parts: [{ text: (h.role === 'clinician' ? '[Clinician]: ' : '[' + h.role + ']: ') + h.text }]
-          };
-        });
+          'You are simulating a realistic hospital family-approach conversation at Rajavithi Hospital ICU consultation room (organ cloud 2.0).\n' +
+          'Characters:\n' +
+          '1) Khun Nicha (nicha): 30yo loving wife of Pat (32yo brain-dead motorcycle accident victim). Speaks naturally, softly, emotionally.\n' +
+          '2) Mother Malee (mother): Pat’s elderly mother on speakerphone ONLY when motherActive=true.\n' +
+          'Rules:\n' +
+          '- Identity Gate: Do NOT call the clinician "doctor" or "nurse" unless factLedger.clinicianIntroduced is true.\n' +
+          '- Zero-Repeat Fact Ledger: Never repeat questions already answered in factLedger: ' + JSON.stringify(state.factLedger) + '\n' +
+          '- Coalition Dynamics: If motherActive=true and trust>=75, Nicha gently helps calm Mother Malee; if trust<50, Mother pressures Nicha to refuse.\n' +
+          '- Cultural Context: ' + cultObj.en + ' | Difficulty: ' + state.challenge + ' | Current Step: ' + state.step + '/10 | Trust: ' + state.trust + '%.\n' +
+          '- Reply concisely (1–3 natural spoken sentences) in ' + (isEn ? 'English' : 'Thai') + '.\n' +
+          'Return STRICT JSON ONLY: {"speaker":"nicha"|"mother","emotion":"GRIEF"|"SHOCK"|"CONFUSED"|"ANGRY"|"CALM"|"PEACEFUL","trustDelta":-8..10,"nextStep":1..10,"headGesture":"none"|"nod"|"nod_slow"|"shake"|"shake_slow"|"sigh_drop","reply":"..."}';
 
         var aiObj = null;
         try {
@@ -1138,62 +1208,163 @@
               task: 'skilllab_turn',
               fast: true,
               thinkingLevel: 'minimal',
-              contents: turnContents,
-              systemInstruction: sysPrompt,
               responseMimeType: 'application/json',
-              maxOutputTokens: 480
+              systemInstruction: sysPrompt,
+              prompt: 'motherActive=' + state.motherActive + ' | Clinician role=' + roleObj.en + '\nRecent Dialogue:\n' + recentLog
             })
           });
           if (res.ok) {
             var d = JSON.parse((await res.text()) || '{}');
-            aiObj = parseJsonSafe(d.reply || d.text || '');
+            var rawReply = String(d.reply || d.text || '').trim();
+            var m = rawReply.match(/\{[\s\S]*\}/);
+            if (m) aiObj = JSON.parse(m[0]);
           }
         } catch (_) {}
 
         if (!aiObj || !aiObj.reply) {
-          var fallbackSpeaker = state.motherActive ? 'mother' : 'nicha';
-          aiObj = {
-            speaker: fallbackSpeaker,
-            reply: isSilenceAction
-              ? (isEn ? 'Thank you for sitting quietly with me... it still feels unreal that Pat is gone.' : 'ขอบคุณที่นั่งอยู่เป็นเพื่อนนะคะ... ฌิชายังทำใจไม่ทันเลยค่ะว่าพี่ภัทรจะไม่ตื่นขึ้นมาอีกแล้ว...')
-              : (isEn ? 'I hear what you are saying... I just want to be sure Pat is not suffering and will be treated with respect.' : 'ฌิชาเข้าใจที่เล่ามานะคะ... แต่ฌิชาขอถามให้มั่นใจได้ไหมคะว่าพี่ภัทรจะไม่เจ็บ และร่างของพี่จะได้รับการดูแลอย่างดีที่สุดจริงๆ ใช่ไหมคะ?'),
-            emotion: isSilenceAction ? 'CALM' : 'GRIEF',
-            trustDelta: isSilenceAction ? 8 : 4,
-            headGesture: isSilenceAction ? 'nod_slow' : 'sigh_drop',
-            triggerSob: false
-          };
+          aiObj = buildLocalFallbackTurn(displayMsg, isSilenceAction);
         }
 
         var spk = (state.motherActive && aiObj.speaker === 'mother') ? 'mother' : 'nicha';
-        var delta = Math.max(-14, Math.min(14, Number(aiObj.trustDelta) || 0));
-        state.trust = Math.max(5, Math.min(100, state.trust + delta));
-        state.emotion = aiObj.emotion || state.emotion;
-        state.cognitiveLoad = state.emotion === 'ANGRY' || state.emotion === 'SHOCK' ? 0.78 : (state.trust >= 70 ? 0.18 : 0.40);
-        state.history.push({ role: spk, text: aiObj.reply, emotion: state.emotion, ts: Date.now() });
+        var emo = aiObj.emotion || 'GRIEF';
+        var delta = Number(aiObj.trustDelta);
+        if (!Number.isFinite(delta)) delta = isSilenceAction ? 5 : 2;
+        if (state.challenge === 'challenging' && delta > 0) delta = Math.max(1, Math.round(delta * 0.8));
+
+        state.trust = Math.max(0, Math.min(100, state.trust + delta));
+        state.emotion = emo;
+        state.step = Math.max(state.step, Math.min(10, Number(aiObj.nextStep) || (state.step + 1)));
         state.busy = false;
+        state.history.push({ role: spk, text: aiObj.reply, emotion: emo, ts: Date.now() });
 
         if (state.fxController) {
           try {
             state.fxController.setThinking(false);
             state.fxController.setTrust(state.trust);
-            state.fxController.setCognitiveLoad(state.cognitiveLoad);
             state.fxController.setAffectiveState({
-              emotion: state.emotion,
-              intensity: 0.92,
-              headGesture: aiObj.headGesture || 'none'
+              emotion: emo,
+              intensity: emo === 'GRIEF' ? 0.92 : 0.85,
+              headGesture: aiObj.headGesture || (isSilenceAction ? 'nod_slow' : 'none')
             });
-            if (aiObj.triggerSob) state.fxController.triggerSob(1.5);
+            if (emo === 'GRIEF' && delta < 0 && typeof state.fxController.triggerSob === 'function') {
+              state.fxController.triggerSob(1.6);
+            }
           } catch (_) {}
         }
 
-        emitSkillLabContext();
         renderRoomTopHud();
+        renderDialogueIsland();
         renderRoomDock();
-        speakTurn24k(spk, aiObj.reply);
+        await speakTurn24k(spk, aiObj.reply);
+
+        // Auto-trigger Mother Malee's 5-second incoming speakerphone call once clinician reaches Step 7+
+        if (
+          state.view === 'room' &&
+          !state.motherActive &&
+          !state.phoneRinging &&
+          !state.motherAutoTriggered &&
+          state.step >= 7
+        ) {
+          state.motherAutoTriggered = true;
+          setTimeout(function () {
+            if (state.view === 'room' && !state.motherActive && !state.phoneRinging && !state.busy) {
+              triggerMotherIncomingCall();
+            }
+          }, 1200);
+        }
+      }
+
+      // ======================================================================
+      // 7. 5-SECOND OPENING ESTABLISHING SCENE & 5-SECOND MOTHER AUTO-ANSWER
+      // ======================================================================
+      function clearOpeningTimers() {
+        clearInterval(openingCountdownTimer);
+        openingCountdownTimer = null;
+        clearTimeout(openingFallbackTimer);
+        openingFallbackTimer = null;
+        openingPendingOnLoad = false;
+      }
+
+      function renderOpeningSceneBanner() {
+        var el = document.getElementById('openingSceneBanner');
+        if (!el) return;
+        if (!state.openingActive || state.view !== 'room' || window.__RJ_EMBED_CARD) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        var isEn = state.lang === 'en';
+        el.classList.remove('hidden');
+        el.innerHTML =
+          '<div class="glass-card rounded-full px-4 py-2.5 flex items-center justify-between gap-3 border-sky-400/45">' +
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              '<span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse shrink-0"></span>' +
+              '<span class="text-xs font-semibold text-white truncate">' +
+                (isEn
+                  ? ('Entering Consultation Room... Khun Nicha greets in ' + state.openingSecLeft + 's')
+                  : ('กำลังก้าวเข้าห้องรับรองญาติ... คุณฌิชาจะทักทายใน ' + state.openingSecLeft + ' วิ')) +
+              '</span>' +
+            '</div>' +
+            '<button id="btnSkipOpening5s" type="button" class="hud-pill !min-h-[26px] !px-2.5 text-[10.5px] shrink-0">' + (isEn ? 'Skip →' : 'เริ่มคุยเลย →') + '</button>' +
+          '</div>';
+        var skipBtn = el.querySelector('#btnSkipOpening5s');
+        if (skipBtn) skipBtn.addEventListener('click', completeOpeningAndGreet);
+      }
+
+      function completeOpeningAndGreet() {
+        if (!state.openingActive) return;
+        clearOpeningTimers();
+        state.openingActive = false;
+        renderOpeningSceneBanner();
+        if (state.view !== 'room' || window.__RJ_EMBED_CARD) return;
+
+        var greeting = state.lang === 'en'
+          ? 'Excuse me... are you here about Pat? Please tell me how my husband is doing...'
+          : 'ขอโทษนะคะ... มาแจ้งอาการพี่ภัทรใช่ไหมคะ? ตอนนี้พี่ภัทรเป็นยังไงบ้างคะ...';
+        state.history.push({ role: 'nicha', text: greeting, emotion: 'GRIEF', ts: Date.now() });
+        renderRoomTopHud();
+        renderDialogueIsland();
+        renderRoomDock();
+        applyAllHudPanelPositions();
+        speakTurn24k('nicha', greeting);
+      }
+
+      function startOpening5sSequence() {
+        if (state.view !== 'room' || window.__RJ_EMBED_CARD) return;
+        clearOpeningTimers();
+        state.openingActive = true;
+        state.openingSecLeft = 5;
+        state.camIdx = 0; // Ensure 6-Shot Movie Auto-Director mode is active
+        if (state.fxController && typeof state.fxController.triggerOpeningShot === 'function') {
+          try { state.fxController.triggerOpeningShot(); } catch (_) {}
+        }
+        renderRoomTopHud();
+        renderOpeningSceneBanner();
+
+        openingCountdownTimer = setInterval(function () {
+          if (state.view !== 'room' || !state.openingActive) {
+            clearOpeningTimers();
+            return;
+          }
+          state.openingSecLeft = Math.max(0, state.openingSecLeft - 1);
+          if (state.openingSecLeft <= 0) {
+            completeOpeningAndGreet();
+          } else {
+            renderOpeningSceneBanner();
+          }
+        }, 1000);
+      }
+
+      function clearMotherRingTimers() {
+        clearInterval(motherRingInterval);
+        motherRingInterval = null;
+        clearTimeout(motherAutoAnswerTimer);
+        motherAutoAnswerTimer = null;
       }
 
       function triggerMotherIncomingCall() {
         if (state.motherActive) {
+          clearMotherRingTimers();
           state.motherActive = false;
           state.phoneRinging = false;
           stopPhoneRingtone();
@@ -1205,16 +1376,36 @@
           showToast(state.lang === 'en' ? 'Ended Mother Malee’s speakerphone call.' : 'วางสายคุณแม่มาลีแล้วค่ะ');
           return;
         }
+        if (state.phoneRinging) return;
+        clearMotherRingTimers();
+        state.motherAutoTriggered = true;
         state.phoneRinging = true;
+        state.motherRingSecLeft = 5;
         playPhoneRingtone5s();
         if (state.fxController) {
           try { state.fxController.setPhoneRinging(true); } catch (_) {}
         }
         renderMotherCallBanner();
         renderRoomTopHud();
+
+        motherRingInterval = setInterval(function () {
+          if (!state.phoneRinging || state.view !== 'room') {
+            clearMotherRingTimers();
+            return;
+          }
+          state.motherRingSecLeft = Math.max(0, state.motherRingSecLeft - 1);
+          renderMotherCallBanner();
+        }, 1000);
+
+        motherAutoAnswerTimer = setTimeout(function () {
+          if (state.phoneRinging && state.view === 'room') {
+            answerMotherSpeakerphone();
+          }
+        }, 5000);
       }
 
-      function answerMotherSpeakerphone() {
+      async function answerMotherSpeakerphone() {
+        clearMotherRingTimers();
         stopPhoneRingtone();
         state.phoneRinging = false;
         state.motherActive = true;
@@ -1223,17 +1414,38 @@
         }
         renderMotherCallBanner();
         renderRoomTopHud();
+
         var isEn = state.lang === 'en';
+        var nichaOpenLine = isEn
+          ? 'Mom, I’m putting you on speakerphone... I’m sitting with the Rajavithi Hospital care team right now.'
+          : 'แม่คะ... ฌิชาเปิดลำโพงนะคะ ตอนนี้ฌิชานั่งคุยอยู่กับทีมดูแลพี่ภัทรของโรงพยาบาลราชวิถีค่ะ';
         var momIntro = isEn
           ? 'Hello Nicha, it’s Mom! I just heard Pat was in an accident and is in the ICU—I’m rushing to the hospital right now. How is my son? Is he going to be okay?'
           : 'ฮัลโหลฌิชา! แม่เองนะลูก แม่เพิ่งได้ข่าวว่าตาภัทรประสบอุบัติเหตุอยู่ห้อง ICU แม่กำลังรีบเดินทางไปโรงพยาบาล... ตอนนี้ลูกแม่เป็นยังไงบ้างลูก ปลอดภัยแล้วใช่ไหม?';
+
+        state.history.push({ role: 'nicha', text: nichaOpenLine, emotion: 'GRIEF', ts: Date.now() });
+        renderRoomDock();
+        await speakTurn24k('nicha', nichaOpenLine, 'Soft tearful young Thai wife answering speakerphone gently', {
+          staticFile: isEn ? 'mother-call-2-nicha-en.wav' : 'mother-call-2-nicha.wav',
+          skipHandsFree: true,
+          keepOpenAfter: true
+        });
+        if (!state.motherActive || state.view !== 'room') return;
+
         state.history.push({ role: 'mother', text: momIntro, emotion: 'SHOCK', ts: Date.now() });
         renderRoomDock();
-        speakTurn24k('mother', momIntro, 'Shocked, anxious elderly Thai mother calling her daughter-in-law on speakerphone');
+        await speakTurn24k('mother', momIntro, 'Shocked, anxious elderly Thai mother calling her daughter-in-law on speakerphone', {
+          staticFile: isEn ? 'mother-call-1-mother-en.wav' : 'mother-call-1-mother.wav'
+        });
       }
 
+      // ======================================================================
+      // 8. 5-AXIS OSCE GRADING (GEMINI HELIUM + VERBATIM COACH)
+      // ======================================================================
       async function finishAndGradeSession() {
         releaseRoomWakeLock();
+        clearOpeningTimers();
+        clearMotherRingTimers();
         stopAllVoices();
         stopPhoneRingtone();
         stopCinemaRoomTone();
@@ -1251,10 +1463,11 @@
 
         var judgePrompt =
           'Evaluate this clinical organ-donation family-approach simulation (SPIKES & Decoupling) as an OSCE examiner at Rajavithi Hospital.\n' +
+          'Role: ' + state.role + ' | Culture: ' + state.culture + ' | Difficulty: ' + state.challenge + ' | Baseline Confidence: ' + state.confidence + '/5\n' +
           'Final Trust: ' + state.trust + '/100 | Fact Ledger: ' + JSON.stringify(state.factLedger) + '\n' +
           'Transcript:\n' + (transcriptStr || '(Brief session)') + '\n' +
           'Return JSON ONLY in ' + (isEn ? 'English' : 'Thai') + ':\n' +
-          '{"totalScore":0-100,"axes":{"empathy":0-20,"clarity":0-20,"decoupling":0-20,"ethics":0-20,"autonomy":0-20},"summary":"...","strengths":["quote or strength 1","strength 2"],"improvements":["specific SPIKES improvement 1","improvement 2"]}';
+          '{"totalScore":0-100,"axes":{"empathy":0-20,"clarity":0-20,"decoupling":0-20,"ethics":0-20,"autonomy":0-20},"summary":"...","strengths":["strength 1","strength 2"],"improvements":["improvement 1","improvement 2"],"verbatimCoach":{"goodQuotes":[{"quote":"exact clinician phrase","why":"why effective"}],"improveQuotes":[{"original":"phrase or missed step","suggested":"model SPIKES phrase","why":"coaching tip"}]}}';
 
         var result = null;
         try {
@@ -1265,33 +1478,45 @@
               action: 'callGemini',
               task: 'judge',
               thinkingLevel: 'medium',
-              prompt: judgePrompt,
               responseMimeType: 'application/json',
-              maxOutputTokens: 2560
+              prompt: judgePrompt
             })
           });
           if (res.ok) {
             var d = JSON.parse((await res.text()) || '{}');
-            result = parseJsonSafe(d.reply || d.text || '');
+            var raw = String(d.reply || d.text || '').trim();
+            var m = raw.match(/\{[\s\S]*\}/);
+            if (m) result = JSON.parse(m[0]);
           }
         } catch (_) {}
 
         if (!result || typeof result.totalScore !== 'number') {
           var flCnt = Object.keys(state.factLedger).filter(function (k) { return state.factLedger[k]; }).length;
-          var fallbackScore = Math.min(96, Math.max(55, Math.round(state.trust * 0.55 + flCnt * 5.5)));
+          var fallbackScore = Math.min(96, Math.max(58, Math.round(state.trust * 0.55 + flCnt * 5.5)));
           var perAxis = Math.round(fallbackScore / 5);
           result = {
             totalScore: fallbackScore,
             axes: { empathy: perAxis, clarity: perAxis, decoupling: perAxis, ethics: Math.min(20, perAxis + 1), autonomy: perAxis },
             summary: isEn
-              ? 'Strong empathetic foundation with respectful communication. Continue practicing clear plain-language brain death explanation and therapeutic silence before introducing donation.'
+              ? 'Strong empathetic foundation with respectful communication. Continue practicing plain-language brain death explanation and therapeutic silence before introducing donation.'
               : 'สื่อสารด้วยความอ่อนโยนและให้เกียรติครอบครัวได้ดีค่ะ แนะนำฝึกเน้นการเว้นความเงียบเยียวยา (Decoupling) และการอธิบายภาวะสมองตายด้วยภาษาคนทั่วไปให้ชัดเจนยิ่งขึ้นนะคะ',
             strengths: isEn
               ? ['Maintained calm, respectful bedside presence.', 'Protected family decision autonomy without pressure.']
               : ['รักษาท่าทีที่อ่อนโยนและให้เกียรติครอบครัวตลอดการสนทนา', 'เคารพสิทธิ์การตัดสินใจของญาติโดยไม่กดดัน'],
             improvements: isEn
               ? ['Introduce your name & role explicitly at the start.', 'Confirm brain death understanding before offering organ donation.']
-              : ['แนะนำชื่อ–ตำแหน่งให้ชัดเจนตั้งแต่ประโยคแรก', 'เว้นจังหวะเงียบเยียวยาให้ญาติรับรู้การสูญเสียก่อนเปิดประเด็นบริจาคอวัยวะ']
+              : ['แนะนำชื่อ–ตำแหน่งให้ชัดเจนตั้งแต่ประโยคแรก', 'เว้นจังหวะเงียบเยียวยาให้ญาติรับรู้การสูญเสียก่อนเปิดประเด็นบริจาคอวัยวะ'],
+            verbatimCoach: {
+              goodQuotes: [{
+                quote: isEn ? 'Respectful tone & presence throughout the consultation' : 'การสื่อสารด้วยน้ำเสียงอ่อนโยนและให้เกียรติความรู้สึกของครอบครัว',
+                why: isEn ? 'Helps stabilize emotional trust during acute grief.' : 'ช่วยประคองความไว้วางใจในช่วงที่ญาติกำลังเผชิญความสูญเสียเฉียบพลัน'
+              }],
+              improveQuotes: [{
+                original: isEn ? 'Transition between brain death news and donation option' : 'จังหวะเชื่อมระหว่างการแจ้งสมองตายกับการเปิดประเด็นบริจาค',
+                suggested: isEn ? 'Take all the time you need—I am right here with you.' : 'ไม่ต้องรีบนะคะคุณฌิชา ใช้เวลาอยู่กับความรู้สึกตรงนี้ได้เลย ดิฉันนั่งอยู่เป็นเพื่อนค่ะ',
+                why: isEn ? 'Decoupling silence allows the family to process death first.' : 'หลัก Decoupling ช่วยให้ญาติรับรู้การจากไปก่อน จึงพร้อมรับฟังทางเลือกด้วยความสบายใจ'
+              }]
+            }
           };
         }
 
@@ -1301,6 +1526,7 @@
           if (u && typeof u === 'object') {
             u.skillLabLastScore = result.totalScore;
             u.skillLabBestScore = Math.max(Number(u.skillLabBestScore || 0), result.totalScore);
+            u.skillLabConfidence = state.confidence;
             if (result.totalScore >= 70) u.skillLabPassed = true;
             localStorage.setItem('rjcloud_user_v2', JSON.stringify(u));
           }
@@ -1312,7 +1538,7 @@
       }
 
       // ======================================================================
-      // 5. 3D CINEMA STAGE MOUNTING (WITH SANDBOX 2D FALLBACK)
+      // 9. 3D CINEMA STAGE MOUNTING (WITH SMOOTH 2D PREVIEW FALLBACK)
       // ======================================================================
       function mount3DStageOnce() {
         var host = document.getElementById('stage3dHost');
@@ -1326,7 +1552,27 @@
               autoDirector: !window.__RJ_EMBED_CARD && CAM_PRESETS[state.camIdx].id === 'auto',
               isDark: true,
               timeOverrideHour: TIME_PRESETS[state.timeIdx].hour,
-              initialWeather: state.weather
+              initialWeather: state.weather,
+              onModelLoaded: function () {
+                modelLoadedOnce = true;
+                if (openingPendingOnLoad && state.view === 'room' && !window.__RJ_EMBED_CARD) {
+                  openingPendingOnLoad = false;
+                  startOpening5sSequence();
+                }
+              },
+              onAutoDirectorChange: function (isOn) {
+                var targetIdx = isOn ? 0 : (state.camIdx === 0 ? 1 : state.camIdx);
+                if (state.camIdx !== targetIdx) {
+                  state.camIdx = targetIdx;
+                  if (state.view === 'room') renderRoomTopHud();
+                }
+              },
+              onDirectorShotChange: function (shotMeta) {
+                if (shotMeta && shotMeta.id) {
+                  state.directorShot = shotMeta;
+                  if (state.view === 'room') renderDialogueIsland();
+                }
+              }
             });
             if (state.fxController && typeof state.fxController.setTrust === 'function') {
               state.fxController.setTrust(state.trust);
@@ -1337,140 +1583,197 @@
           }
         }
 
-        // Graceful 2D Animated Portrait Fallback (when previewed outside learn.coerj.com)
+        // Graceful 2D Interactive Preview Stage (when running inside isolated Editor Preview)
         fallbackCanvasMounted = true;
         var cv = document.createElement('canvas');
+        cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
         host.innerHTML = '';
         host.appendChild(cv);
         var ctx = cv.getContext('2d');
         if (!ctx) return;
+
+        var raindrops = [];
+        for (var r = 0; r < 65; r++) {
+          raindrops.push({ x: Math.random(), y: Math.random(), spd: 0.25 + Math.random() * 0.45, len: 10 + Math.random() * 14 });
+        }
+
         function drawFallback(now) {
           requestAnimationFrame(drawFallback);
           if (document.hidden || state.view !== 'room') return;
           var dpr = Math.min(window.devicePixelRatio || 1, 2);
-          var w = host.clientWidth || window.innerWidth;
-          var h = host.clientHeight || window.innerHeight;
+          var w = Math.max(320, host.clientWidth || window.innerWidth);
+          var h = Math.max(320, host.clientHeight || window.innerHeight);
           if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
             cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
           }
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           var t = (now || 0) * 0.001;
-          var bg = ctx.createLinearGradient(0, 0, w, h);
-          bg.addColorStop(0, '#1f1c19'); bg.addColorStop(0.5, '#2b241f'); bg.addColorStop(1, '#120f0d');
-          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-          var glow = ctx.createRadialGradient(w * 0.5, h * 0.42, 18, w * 0.5, h * 0.42, Math.max(w, h) * 0.52);
-          glow.addColorStop(0, 'rgba(56, 189, 248, 0.16)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+          var hr = TIME_PRESETS[state.timeIdx].hour;
+          if (hr === null) hr = new Date().getHours() + new Date().getMinutes() / 60;
+          var isNight = hr >= 19.0 || hr < 5.8;
+          var isSunset = !isNight && hr >= 16.6;
 
-          var cx = w * 0.5, cy = h * 0.48, br = Math.sin(t * 1.9) * 3;
+          // Wall backdrop
+          var wallG = ctx.createLinearGradient(0, 0, w, h);
+          wallG.addColorStop(0, isNight ? '#1b1614' : (isSunset ? '#6b4d42' : '#9b8d7e'));
+          wallG.addColorStop(1, isNight ? '#100d0c' : (isSunset ? '#3b2b27' : '#6c6054'));
+          ctx.fillStyle = wallG;
+          ctx.fillRect(0, 0, w, h);
+
+          // Left Bangkok Window Vista
+          var winW = w * 0.34, floorY = h * 0.78;
+          var skyG = ctx.createLinearGradient(0, 0, 0, floorY);
+          skyG.addColorStop(0, isNight ? '#061024' : (isSunset ? '#4c4c7a' : '#3b82f6'));
+          skyG.addColorStop(1, isNight ? '#172542' : (isSunset ? '#f59e0b' : '#dbeafe'));
+          ctx.fillStyle = skyG;
+          ctx.fillRect(0, 0, winW, floorY);
+
+          // Victory Monument Silhouette & Moving BTS Train
+          ctx.fillStyle = isNight ? '#273549' : '#cbd5e1';
+          ctx.fillRect(winW * 0.44, floorY * 0.38, 12, floorY * 0.40);
+          var trainX = ((t * 42) % (winW + 120)) - 90;
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(trainX, floorY * 0.72, 78, 9);
+          ctx.fillStyle = '#1d4ed8'; ctx.fillRect(trainX, floorY * 0.72 + 6, 78, 2);
+
+          if (state.weather === 'rain') {
+            ctx.strokeStyle = 'rgba(224,242,254,0.45)';
+            ctx.lineWidth = 1.2;
+            for (var i = 0; i < raindrops.length; i++) {
+              var rd = raindrops[i];
+              var rx = rd.x * winW;
+              var ry = ((rd.y + t * rd.spd) % 1) * floorY;
+              ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + rd.len); ctx.stroke();
+            }
+          }
+          ctx.fillStyle = '#231f1c'; ctx.fillRect(winW - 6, 0, 7, floorY);
+
+          // Oak floor
+          ctx.fillStyle = isNight ? '#2a1f18' : '#6e523a';
+          ctx.fillRect(0, floorY, w, h - floorY);
+
+          // Stylized Khun Nicha silhouette seated calmly
+          var nx = w * 0.52, ny = h * 0.56;
+          var breath = Math.sin(t * 1.9) * 2;
           ctx.fillStyle = '#473327';
-          ctx.beginPath(); ctx.ellipse(cx, cy + 56, 86, 118, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#e5e7eb';
-          ctx.beginPath(); ctx.ellipse(cx, cy + 92 + br, 58, 76, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(nx - 66, ny - 54, 132, 165, 24); ctx.fill();
+          ctx.fillStyle = '#f4f0eb';
+          ctx.beginPath(); ctx.ellipse(nx, ny + 48 + breath, 44, 64, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#14171f';
-          ctx.beginPath(); ctx.ellipse(cx, cy - 34 + br, 54, 62, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#f3d0be';
-          ctx.beginPath(); ctx.ellipse(cx, cy - 26 + br, 40, 48, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(nx, ny - 32 + breath, 38, 42, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f5d5c5';
+          ctx.beginPath(); ctx.ellipse(nx, ny - 28 + breath, 29, 34, 0, 0, Math.PI * 2); ctx.fill();
+          // Eyes & mouth pulse when speaking
           ctx.fillStyle = '#1e293b';
-          ctx.beginPath(); ctx.arc(cx - 14, cy - 30 + br, 5.5, 0, Math.PI * 2); ctx.arc(cx + 14, cy - 30 + br, 5.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(cx - 12, cy - 32 + br, 2, 0, Math.PI * 2); ctx.arc(cx + 16, cy - 32 + br, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(nx - 10, ny - 30 + breath, 3.2, 0, Math.PI * 2); ctx.arc(nx + 10, ny - 30 + breath, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#be5964';
+          var mOpen = state.speaking ? (2.5 + Math.abs(Math.sin(t * 14)) * 4.5) : 1.5;
+          ctx.beginPath(); ctx.ellipse(nx, ny - 13 + breath, 6, mOpen, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Table + Glowing Smartphone when ringing / Mother Active
+          ctx.fillStyle = '#cfc5b5';
+          ctx.beginPath(); ctx.roundRect(nx - 95, floorY - 38, 190, 26, 10); ctx.fill();
+          var phX = nx + 42 + (state.phoneRinging ? Math.sin(t * 58) * 2.5 : 0);
+          ctx.fillStyle = (state.phoneRinging || state.motherActive) ? '#34d399' : '#1e293b';
+          ctx.beginPath(); ctx.roundRect(phX, floorY - 42, 24, 10, 3); ctx.fill();
         }
         requestAnimationFrame(drawFallback);
       }
 
       // ======================================================================
-      // 6. DRAGGABLE HUD POSITIONING ENGINE
+      // 10. DRAGGABLE HUD POSITIONING (ZERO OVERLAP ON MOBILE & DESKTOP)
       // ======================================================================
-      function getDefaultHudPositions() {
+      function getDefaultHudPosition(id) {
         var vw = window.innerWidth || 1024;
         var vh = window.innerHeight || 768;
-        var isMob = vw < 768;
-        var topSafe = state.cinemaBars ? Math.max(26, Math.round(vh * 0.056)) : 12;
-        var botSafe = state.cinemaBars ? Math.max(28, Math.round(vh * 0.058)) : 14;
-        var dockW = Math.min(vw - 16, 540);
-        return {
-          hudTopLeft: { left: 10, top: topSafe },
-          hudTopRight: isMob
-            ? { left: 10, top: topSafe + 48 }
-            : { left: Math.max(260, vw - 440), top: topSafe },
-          dialogueIsland: isMob
-            ? { left: 16, top: Math.max(topSafe + 160, vh - botSafe - 175) }
-            : { left: 22, top: Math.max(120, vh - botSafe - 160) },
-          roomDock: { left: Math.round((vw - dockW) * 0.5), top: Math.max(160, vh - botSafe - 112) }
-        };
+        var barOff = state.cinemaBars ? 32 : 12;
+        var isMob = vw < 640;
+        var el = document.getElementById(id);
+        var w = el ? (el.offsetWidth || 200) : 200;
+        var h = el ? (el.offsetHeight || 44) : 44;
+
+        if (id === 'hudTopLeft') return { x: 12, y: barOff };
+        if (id === 'hudTopRight') {
+          return isMob ? { x: 12, y: barOff + 48 } : { x: Math.max(12, vw - w - 12), y: barOff };
+        }
+        if (id === 'hudBottomDock') {
+          return { x: Math.max(8, (vw - w) * 0.5), y: Math.max(120, vh - h - barOff - 6) };
+        }
+        if (id === 'dialogueIsland') {
+          var dockEl = document.getElementById('hudBottomDock');
+          var dockH = dockEl ? (dockEl.offsetHeight || 100) : 100;
+          if (isMob) {
+            return { x: Math.max(8, (vw - w) * 0.5), y: Math.max(130, vh - dockH - h - barOff - 16) };
+          }
+          return { x: Math.max(12, vw - w - 18), y: Math.max(88, vh - dockH - h - barOff - 18) };
+        }
+        return { x: 12, y: barOff };
+      }
+
+      function applyHudPanelPosition(id) {
+        var el = document.getElementById(id);
+        if (!el || el.classList.contains('hidden')) return;
+        var vw = window.innerWidth || 1024;
+        var vh = window.innerHeight || 768;
+        var w = el.offsetWidth || 160;
+        var h = el.offsetHeight || 42;
+        var p = hudPositions[id] || getDefaultHudPosition(id);
+        var cx = Math.max(6, Math.min(Math.max(6, vw - w - 6), p.x));
+        var cy = Math.max(6, Math.min(Math.max(6, vh - h - 6), p.y));
+        el.style.transform = 'translate3d(' + Math.round(cx) + 'px, ' + Math.round(cy) + 'px, 0)';
       }
 
       function applyAllHudPanelPositions() {
-        if (window.__RJ_EMBED_CARD) return;
-        var defs = getDefaultHudPositions();
-        var vw = window.innerWidth || 1024;
-        var vh = window.innerHeight || 768;
-        Object.keys(defs).forEach(function (id) {
-          var el = document.getElementById(id);
-          if (!el) return;
-          var pos = hudPositions[id] || defs[id];
-          var rect = el.getBoundingClientRect();
-          var maxL = Math.max(6, vw - Math.max(80, rect.width) - 6);
-          var maxT = Math.max(6, vh - Math.max(40, rect.height) - 6);
-          var clampedL = Math.max(6, Math.min(maxL, pos.left));
-          var clampedT = Math.max(6, Math.min(maxT, pos.top));
-          el.style.left = Math.round(clampedL) + 'px';
-          el.style.top = Math.round(clampedT) + 'px';
-        });
+        ['hudTopLeft', 'hudTopRight', 'hudBottomDock', 'dialogueIsland'].forEach(applyHudPanelPosition);
       }
 
       function bindDragHandle(panelId) {
         var panel = document.getElementById(panelId);
         if (!panel) return;
         var grip = panel.querySelector('[data-drag-grip]');
-        if (!grip || grip.dataset.bound === '1') return;
-        grip.dataset.bound = '1';
+        if (!grip || grip.dataset.dragBound === '1') return;
+        grip.dataset.dragBound = '1';
 
         grip.addEventListener('pointerdown', function (ev) {
           ev.preventDefault();
-          var startX = ev.clientX, startY = ev.clientY;
-          var r = panel.getBoundingClientRect();
-          var origL = r.left, origT = r.top;
-          panel.classList.add('is-dragging');
+          var cur = hudPositions[panelId] || getDefaultHudPosition(panelId);
+          var sx = ev.clientX, sy = ev.clientY;
+          var ox = cur.x, oy = cur.y;
           try { grip.setPointerCapture(ev.pointerId); } catch (_) {}
-
           var onMove = function (mv) {
-            var vw = window.innerWidth || 1024, vh = window.innerHeight || 768;
-            var nL = Math.max(6, Math.min(vw - r.width - 6, origL + (mv.clientX - startX)));
-            var nT = Math.max(6, Math.min(vh - r.height - 6, origT + (mv.clientY - startY)));
-            hudPositions[panelId] = { left: nL, top: nT };
-            panel.style.left = Math.round(nL) + 'px';
-            panel.style.top = Math.round(nT) + 'px';
+            hudPositions[panelId] = { x: ox + (mv.clientX - sx), y: oy + (mv.clientY - sy) };
+            applyHudPanelPosition(panelId);
           };
           var onUp = function () {
-            panel.classList.remove('is-dragging');
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
-            window.removeEventListener('pointercancel', onUp);
           };
           window.addEventListener('pointermove', onMove);
           window.addEventListener('pointerup', onUp);
-          window.addEventListener('pointercancel', onUp);
         });
       }
 
+      // ======================================================================
+      // 11. VIEW RENDERERS (BRIEFING / 3D ROOM HUD / OSCE DEBRIEF)
+      // ======================================================================
       function syncCinemaLetterboxBars() {
-        document.body.classList.toggle('is-cinema-bars', Boolean(state.view === 'room' && state.cinemaBars && !window.__RJ_EMBED_CARD));
+        document.body.classList.toggle('has-cinema-bars', Boolean(state.view === 'room' && state.cinemaBars && !window.__RJ_EMBED_CARD));
       }
 
-      // ======================================================================
-      // 7. RENDERERS: BRIEFING, ROOM HUD, ISLAND, DOCK, DRAWERS & DEBRIEF
-      // ======================================================================
       function renderBriefing() {
         var el = document.getElementById('briefingView');
         if (!el) return;
         var isEn = state.lang === 'en';
+        var challenges = [
+          { id: 'standard', th: '🎯 มาตรฐาน OSCE', en: '🎯 Standard OSCE' },
+          { id: 'challenging', th: '🔥 ท้าทายสูง (อารมณ์เข้มข้น)', en: '🔥 High-Emotion Challenge' }
+        ];
+
         el.innerHTML =
           '<div class="w-full max-w-2xl space-y-5">' +
             '<div class="flex items-center justify-between gap-2">' +
               '<a href="./index.html?return=classroom" class="hud-pill no-underline">← ' + (isEn ? 'Back to Academy' : 'กลับห้องเรียน') + '</a>' +
               '<div class="flex items-center gap-2">' +
+                '<button id="btnBriefVoice" type="button" class="hud-pill ' + (state.briefingAudioPlaying ? 'is-active' : '') + '">' + (state.briefingAudioPlaying ? (isEn ? '■ Stop Guide' : '■ หยุดเสียงแนะนำ') : (isEn ? '🔊 Audio Briefing' : '🔊 เสียงแนะนำห้องฝึก')) + '</button>' +
                 '<button id="btnBriefLang" type="button" class="hud-pill font-mono">' + (isEn ? 'TH / EN' : 'EN / TH') + '</button>' +
               '</div>' +
             '</div>' +
@@ -1480,8 +1783,8 @@
                 '<h1 class="font-display text-3xl sm:text-4xl font-semibold m-0 text-white">AI Skill Lab — ' + (isEn ? 'Khun Nicha 3D' : 'ห้องฝึก 3 มิติ คุณฌิชา') + '</h1>' +
                 '<p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">' +
                   (isEn
-                    ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (wife of 32yo brain-dead patient Pat) and a live speakerphone call from Mother Malee. Mobile screen stays awake automatically during simulation.'
-                    : 'ฝึกทักษะการสื่อสาร SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี ภาวะสมองตาย) พร้อมสายโทรเข้าเปิดลำโพงจากคุณแม่มาลี และระบบกันหน้าจอมือถือดับอัตโนมัติระหว่างฝึกค่ะ') +
+                    ? 'Practice 10-step SPIKES & Decoupling with Khun Nicha (wife of 32yo brain-dead patient Pat) and an automatic 5-second speakerphone call from Mother Malee. Mobile screen stays awake automatically during simulation.'
+                    : 'ฝึกทักษะการสื่อสาร SPIKES & Decoupling ครบ 10 ขั้นตอนกับคุณฌิชา (ภรรยาคุณภัทร อายุ 32 ปี ภาวะสมองตาย) เริ่มด้วยซีนเปิด 5 วินาที พร้อมสายโทรเข้าดัง 5 วิแล้วรับสายอัตโนมัติจากคุณแม่มาลี และระบบกันหน้าจอมือถือดับค่ะ') +
                 '</p>' +
               '</div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">' +
@@ -1501,15 +1804,33 @@
                     }).join('') +
                   '</div>' +
                 '</div>' +
+                '<div class="space-y-1.5">' +
+                  '<label class="block text-slate-300 font-semibold">' + (isEn ? 'Simulation Difficulty' : 'ระดับความท้าทายของเคส') + '</label>' +
+                  '<div class="flex flex-wrap gap-1.5">' +
+                    challenges.map(function (ch) {
+                      return '<button type="button" data-pick-chal="' + ch.id + '" class="hud-pill ' + (state.challenge === ch.id ? 'is-active' : '') + '">' + esc(isEn ? ch.en : ch.th) + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+                '<div class="space-y-1.5">' +
+                  '<label class="block text-slate-300 font-semibold">' + (isEn ? 'Baseline Confidence (1–5)' : 'ประเมินความมั่นใจตั้งต้น (1–5)') + '</label>' +
+                  '<div class="flex items-center gap-1.5">' +
+                    [1, 2, 3, 4, 5].map(function (n) {
+                      return '<button type="button" data-pick-conf="' + n + '" class="hud-pill !min-w-[36px] stat-num ' + (state.confidence === n ? 'is-active' : '') + '">' + n + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
               '</div>' +
               '<div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10">' +
-                '<div class="text-[11px] text-teal-300 font-mono">✓ Screen Wake Lock • ✓ 24kHz TTS • ✓ 5-Axis OSCE</div>' +
+                '<div class="text-[11px] text-teal-300 font-mono">✓ 6-Shot Director • ✓ 5s Intro &amp; Mom Call • ✓ Wake Lock</div>' +
                 '<button id="btnEnter3DRoom" type="button" class="ocean-cta w-full sm:w-auto">🎭 ' + (isEn ? 'Enter 3D Consultation Room →' : 'เข้าห้องรับรองญาติ 3 มิติ →') + '</button>' +
               '</div>' +
             '</div>' +
           '</div>';
 
+        el.querySelector('#btnBriefVoice').addEventListener('click', toggleBriefingIntroAudio);
         el.querySelector('#btnBriefLang').addEventListener('click', function () {
+          stopAllVoices();
           state.lang = state.lang === 'en' ? 'th' : 'en';
           document.documentElement.setAttribute('lang', state.lang);
           try { localStorage.setItem('rjcloud_lang_v2', state.lang); } catch (_) {}
@@ -1521,24 +1842,49 @@
         el.querySelectorAll('[data-pick-cult]').forEach(function (b) {
           b.addEventListener('click', function () { state.culture = b.getAttribute('data-pick-cult'); renderBriefing(); });
         });
+        el.querySelectorAll('[data-pick-chal]').forEach(function (b) {
+          b.addEventListener('click', function () { state.challenge = b.getAttribute('data-pick-chal'); renderBriefing(); });
+        });
+        el.querySelectorAll('[data-pick-conf]').forEach(function (b) {
+          b.addEventListener('click', function () { state.confidence = parseInt(b.getAttribute('data-pick-conf'), 10) || 3; renderBriefing(); });
+        });
+
         el.querySelector('#btnEnter3DRoom').addEventListener('click', function () {
+          stopAllVoices();
+          clearOpeningTimers();
+          clearMotherRingTimers();
           state.view = 'room';
           state.step = 1;
-          state.trust = 43;
+          state.trust = state.challenge === 'challenging' ? 35 : 43;
           state.emotion = 'GRIEF';
+          state.camIdx = 0; // Start in 6-Shot Auto-Director Cinema Mode
           state.history = [];
           state.motherActive = false;
           state.phoneRinging = false;
+          state.motherAutoTriggered = false;
+          state.lastSpeakerText = '';
+          state.islandExpanded = false;
+          state.activeDrawer = null;
           Object.keys(state.factLedger).forEach(function (k) { state.factLedger[k] = false; });
+
           renderActiveView();
           mount3DStageOnce();
           requestRoomWakeLock();
-          var greeting = state.lang === 'en'
-            ? 'Excuse me... are you here about Pat? Please tell me how my husband is doing...'
-            : 'ขอโทษนะคะ... มาแจ้งอาการพี่ภัทรใช่ไหมคะ? ตอนนี้พี่ภัทรเป็นยังไงบ้างคะ...';
-          state.history.push({ role: 'nicha', text: greeting, emotion: 'GRIEF', ts: Date.now() });
-          renderRoomDock();
-          speakTurn24k('nicha', greeting);
+
+          if (modelLoadedOnce || fallbackCanvasMounted) {
+            startOpening5sSequence();
+          } else {
+            openingPendingOnLoad = true;
+            state.openingActive = true;
+            state.openingSecLeft = 5;
+            renderOpeningSceneBanner();
+            openingFallbackTimer = setTimeout(function () {
+              if (openingPendingOnLoad && state.view === 'room') {
+                openingPendingOnLoad = false;
+                startOpening5sSequence();
+              }
+            }, 2400);
+          }
         });
       }
 
@@ -1559,29 +1905,28 @@
         var curCam = CAM_PRESETS[state.camIdx];
 
         leftEl.innerHTML =
-          '<span data-drag-grip="1" class="hud-drag-grip" title="ลากย้ายตำแหน่ง">⋮⋮</span>' +
-          '<button id="btnRoomExit" type="button" class="hud-pill">← ' + (isEn ? 'Exit' : 'ออก') + '</button>' +
+          '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
+          '<button id="btnRoomExit" type="button" class="hud-pill !min-h-[30px] !px-2.5 text-[11px]">← ' + (isEn ? 'Exit' : 'ออก') + '</button>' +
           '<span class="font-mono text-[11px] font-semibold text-slate-200 px-1.5 stat-num">STEP ' + state.step + '/10</span>' +
-          '<span class="px-2.5 py-1 rounded-full bg-teal-500/15 border border-teal-400/35 font-mono text-[11px] font-semibold text-teal-300 stat-num">Trust ' + state.trust + '%</span>';
+          '<span class="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full stat-num" style="background:rgba(45,212,191,0.16);color:#5eead4;border:1px solid rgba(45,212,191,0.34);">Trust ' + state.trust + '%</span>';
 
         rightEl.innerHTML =
-          '<div class="flex flex-wrap items-center gap-1.5">' +
-            '<span data-drag-grip="1" class="hud-drag-grip" title="ลากย้ายตำแหน่ง">⋮⋮</span>' +
-            '<button id="btnCycleTime" type="button" class="hud-pill">' + esc(isEn ? curTime.en : curTime.th) + '</button>' +
-            '<button id="btnToggleWeather" type="button" class="hud-pill ' + (state.weather === 'rain' ? 'is-active' : '') + '">' + (state.weather === 'rain' ? (isEn ? '🌧️ Rain' : '🌧️ ฝนปรอย') : (isEn ? '☀️ Clear' : '☀️ ฟ้าใส')) + '</button>' +
-            '<button id="btnCycleCam" type="button" class="hud-pill">' + esc(isEn ? curCam.en : curCam.th) + '</button>' +
-            '<button id="btnToggleCinema" type="button" class="hud-pill ' + (state.cinemaBars ? 'is-active' : '') + '">🎞️ ' + (isEn ? 'Cinema' : 'จอหนัง') + '</button>' +
-          '</div>' +
-          '<div class="flex flex-wrap items-center gap-1.5">' +
-            '<button id="btnToggleVoice" type="button" class="hud-pill ' + (state.voiceEnabled ? 'is-active' : '') + '" title="เปิด/ปิดเสียง AI">' + (state.voiceEnabled ? '🔊' : '🔇') + '</button>' +
-            '<button id="btnMotherCall" type="button" class="hud-pill ' + (state.phoneRinging ? 'is-ringing' : (state.motherActive ? 'is-active' : '')) + '">📞 ' + (isEn ? (state.motherActive ? 'End Mom' : 'Mom Call') : (state.motherActive ? 'วางสายแม่' : 'สายคุณแม่')) + '</button>' +
-            '<button id="btnSilenceAct" type="button" class="hud-pill" ' + (state.busy ? 'disabled' : '') + '>🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
-            '<button id="btnResetHud" type="button" class="hud-pill !px-2.5" title="จัดวางปุ่มกลับตำแหน่งเดิม">⊞</button>' +
-            '<button id="btnFinishOsce" type="button" class="hud-pill is-active">✓ ' + (isEn ? 'Grade' : 'ประเมินผล') + '</button>' +
-          '</div>';
+          '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
+          '<button id="btnTimeCycle" type="button" class="hud-pill">' + esc(isEn ? curTime.en : curTime.th) + '</button>' +
+          '<button id="btnWeatherToggle" type="button" class="hud-pill ' + (state.weather === 'rain' ? 'is-active' : '') + '">' + (state.weather === 'rain' ? (isEn ? '🌧️ Rain' : '🌧️ ฝนปรอย') : (isEn ? '☀️ Clear' : '☀️ ฟ้าใส')) + '</button>' +
+          '<button id="btnCamCycle" type="button" class="hud-pill ' + (curCam.id === 'auto' ? 'is-active' : '') + '">' + esc(isEn ? curCam.en : curCam.th) + '</button>' +
+          '<button id="btnCinemaToggle" type="button" class="hud-pill ' + (state.cinemaBars ? 'is-active' : '') + '">🎞️ ' + (isEn ? 'Cinema' : 'จอหนัง') + '</button>' +
+          '<button id="btnVoiceToggle" type="button" class="hud-pill ' + (state.voiceEnabled ? 'is-active' : '') + '">' + (state.voiceEnabled ? '🔊' : '🔇') + '</button>' +
+          '<button id="btnMotherCall" type="button" class="hud-pill ' + (state.phoneRinging ? 'is-ringing' : (state.motherActive ? 'is-active' : '')) + '">📞 ' + (state.motherActive ? (isEn ? 'End Mom' : 'วางสายแม่') : (isEn ? 'Mom Call' : 'สายคุณแม่')) + '</button>' +
+          '<button id="btnSilenceAct" type="button" class="hud-pill" ' + (state.busy ? 'disabled' : '') + '>🤫 ' + (isEn ? 'Silence' : 'เงียบ') + '</button>' +
+          '<button id="btnResetHudPos" type="button" class="hud-pill !px-2" title="จัดตำแหน่งปุ่มกลับค่าเริ่มต้น">⊞</button>' +
+          '<button id="btnFinishEval" type="button" class="hud-pill is-active">✓ ' + (isEn ? 'Evaluate' : 'ประเมินผล') + '</button>';
 
         leftEl.querySelector('#btnRoomExit').addEventListener('click', function () {
           releaseRoomWakeLock();
+          clearOpeningTimers();
+          clearMotherRingTimers();
+          state.openingActive = false;
           stopAllVoices(); stopPhoneRingtone(); stopCinemaRoomTone(); stopRoomMicInternal(true); clearIslandTimers();
           if (state.fxController && typeof state.fxController.setPhoneRinging === 'function') {
             try { state.fxController.setPhoneRinging(false); } catch (_) {}
@@ -1590,61 +1935,49 @@
           renderActiveView();
         });
 
-        rightEl.querySelector('#btnCycleTime').addEventListener('click', function () {
+        rightEl.querySelector('#btnTimeCycle').addEventListener('click', function () {
           state.timeIdx = (state.timeIdx + 1) % TIME_PRESETS.length;
           if (state.fxController && typeof state.fxController.setTimeOfDay === 'function') {
-            try { state.fxController.setTimeOfDay(TIME_PRESETS[state.timeIdx].hour); } catch (_) {}
+            state.fxController.setTimeOfDay(TIME_PRESETS[state.timeIdx].hour);
           }
           renderRoomTopHud();
         });
-
-        rightEl.querySelector('#btnToggleWeather').addEventListener('click', function () {
+        rightEl.querySelector('#btnWeatherToggle').addEventListener('click', function () {
           state.weather = state.weather === 'rain' ? 'clear' : 'rain';
           if (state.fxController && typeof state.fxController.setWeather === 'function') {
-            try { state.fxController.setWeather(state.weather); } catch (_) {}
+            state.fxController.setWeather(state.weather);
           }
-          syncCinemaRoomTone();
+          syncRainAudio();
           renderRoomTopHud();
         });
-
-        rightEl.querySelector('#btnCycleCam').addEventListener('click', function () {
+        rightEl.querySelector('#btnCamCycle').addEventListener('click', function () {
           state.camIdx = (state.camIdx + 1) % CAM_PRESETS.length;
+          var preset = CAM_PRESETS[state.camIdx].id;
           if (state.fxController && typeof state.fxController.setCameraPreset === 'function') {
-            try { state.fxController.setCameraPreset(CAM_PRESETS[state.camIdx].id); } catch (_) {}
+            state.fxController.setCameraPreset(preset);
           }
           renderRoomTopHud();
         });
-
-        rightEl.querySelector('#btnToggleCinema').addEventListener('click', function () {
+        rightEl.querySelector('#btnCinemaToggle').addEventListener('click', function () {
           state.cinemaBars = !state.cinemaBars;
           syncCinemaLetterboxBars();
           renderRoomTopHud();
           applyAllHudPanelPositions();
         });
-
-        rightEl.querySelector('#btnToggleVoice').addEventListener('click', function () {
+        rightEl.querySelector('#btnVoiceToggle').addEventListener('click', function () {
           state.voiceEnabled = !state.voiceEnabled;
-          if (!state.voiceEnabled) stopAllVoices();
-          syncCinemaRoomTone();
+          if (!state.voiceEnabled) { stopAllVoices(); stopCinemaRoomTone(); }
+          else syncRainAudio();
           renderRoomTopHud();
         });
-
         rightEl.querySelector('#btnMotherCall').addEventListener('click', triggerMotherIncomingCall);
-
-        rightEl.querySelector('#btnSilenceAct').addEventListener('click', function () {
-          sendClinicianMessage(state.lang === 'en' ? '(Offers gentle therapeutic silence and stays quietly beside Khun Nicha)' : '(นั่งเงียบอยู่เคียงข้างอย่างสงบ ให้เวลาคุณฌิชาได้พักใจ)', true);
-        });
-
-        rightEl.querySelector('#btnResetHud').addEventListener('click', function () {
-          hudPositions.hudTopLeft = null;
-          hudPositions.hudTopRight = null;
-          hudPositions.dialogueIsland = null;
-          hudPositions.roomDock = null;
+        rightEl.querySelector('#btnSilenceAct').addEventListener('click', function () { sendClinicianMessage('', true); });
+        rightEl.querySelector('#btnResetHudPos').addEventListener('click', function () {
+          hudPositions = {};
           applyAllHudPanelPositions();
-          showToast(isEn ? 'Reset HUD panel positions.' : 'จัดวางปุ่มกลับตำแหน่งเริ่มต้นแล้วค่ะ');
+          showToast(isEn ? 'Reset HUD layout.' : 'จัดตำแหน่งปุ่มกลับค่าเริ่มต้นแล้วค่ะ');
         });
-
-        rightEl.querySelector('#btnFinishOsce').addEventListener('click', finishAndGradeSession);
+        rightEl.querySelector('#btnFinishEval').addEventListener('click', finishAndGradeSession);
 
         bindDragHandle('hudTopLeft');
         bindDragHandle('hudTopRight');
@@ -1659,14 +1992,16 @@
           return;
         }
         var isEn = state.lang === 'en';
+        var sec = Math.max(0, state.motherRingSecLeft);
         el.classList.remove('hidden');
         el.innerHTML =
           '<div class="glass-card rounded-3xl p-4 flex items-center justify-between gap-3 border-emerald-400/55">' +
             '<div class="min-w-0">' +
-              '<div class="font-mono text-[10px] text-emerald-300 uppercase tracking-wider">📞 INCOMING SPEAKERPHONE</div>' +
+              '<div class="font-mono text-[10px] text-emerald-300 uppercase tracking-wider">📞 INCOMING SPEAKERPHONE • AUTO-ANSWER IN ' + sec + 'S</div>' +
               '<div class="text-sm font-bold text-white truncate">' + (isEn ? 'Mother Malee (Pat’s Mother)' : 'คุณแม่มาลี (คุณแม่พี่ภัทร)') + '</div>' +
+              '<div class="text-[11px] text-emerald-200/85">' + (isEn ? ('Auto-answering on speakerphone in ' + sec + 's...') : ('กำลังดัง — รับสายเปิดลำโพงอัตโนมัติใน ' + sec + ' วิ...')) + '</div>' +
             '</div>' +
-            '<button id="btnAnswerMother" type="button" class="hud-pill is-ringing shrink-0">📞 ' + (isEn ? 'Answer' : 'รับสายเปิดลำโพง') + '</button>' +
+            '<button id="btnAnswerMother" type="button" class="hud-pill is-ringing shrink-0">📞 ' + (isEn ? 'Answer Now' : 'รับสายทันที') + '</button>' +
           '</div>';
         el.querySelector('#btnAnswerMother').addEventListener('click', answerMotherSpeakerphone);
       }
@@ -1680,6 +2015,12 @@
         var isMom = state.activeSpeaker === 'mother';
         el.classList.toggle('is-mother', isMom);
         var spkLabel = isMom ? (isEn ? '📞 Mother Malee' : '📞 คุณแม่มาลี') : (isEn ? '👩 Khun Nicha' : '👩 คุณฌิชา');
+        var shotLens = (state.directorShot && state.directorShot.lens) ? state.directorShot.lens : '45mm';
+        var statusTag = state.busy
+          ? '<span class="text-[10px] text-sky-200 animate-pulse">' + (isEn ? 'Thinking...' : 'กำลังคิด...') + '</span>'
+          : (state.speaking
+              ? '<span class="island-eq" aria-hidden="true"><span></span><span></span><span></span></span>'
+              : '<span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded-full bg-white/15 text-sky-100">' + esc(shotLens) + '</span>');
 
         el.innerHTML =
           '<div class="px-2.5 py-1.5 flex items-center justify-between gap-2">' +
@@ -1687,6 +2028,7 @@
               '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
               '<button id="btnToggleIsland" type="button" class="bg-transparent border-0 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">' +
                 '<span>' + spkLabel + '</span>' +
+                statusTag +
                 '<span class="text-[10px] opacity-80">' + (state.islandExpanded ? '▲' : '▼') + '</span>' +
               '</button>' +
             '</div>' +
@@ -1703,156 +2045,136 @@
         el.querySelector('#btnToggleIsland').addEventListener('click', function () {
           state.islandExpanded = !state.islandExpanded;
           renderDialogueIsland();
-          applyAllHudPanelPositions();
+          requestAnimationFrame(applyAllHudPanelPositions);
         });
         var rep = el.querySelector('#btnReplayIsland');
         if (rep) rep.addEventListener('click', function () { speakTurn24k(state.activeSpeaker, state.lastSpeakerText); });
         bindDragHandle('dialogueIsland');
+        requestAnimationFrame(applyAllHudPanelPositions);
+      }
+
+      function renderDrawer() {
+        var el = document.getElementById('roomDrawerOverlay');
+        if (!el) return;
+        if (!state.activeDrawer || state.view !== 'room' || window.__RJ_EMBED_CARD) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        el.classList.remove('hidden');
+        var isEn = state.lang === 'en';
+
+        if (state.activeDrawer === 'hints') {
+          var hints = isEn ? STEP_HINTS.en : STEP_HINTS.th;
+          var idx = Math.max(0, Math.min(hints.length - 1, state.step - 1));
+          var picks = [hints[idx]];
+          if (idx + 1 < hints.length) picks.push(hints[idx + 1]);
+          el.innerHTML =
+            '<div class="space-y-2.5">' +
+              '<div class="flex items-center justify-between"><span class="text-xs font-bold text-amber-300">💡 ' + (isEn ? ('SPIKES Suggested Phrases (Step ' + state.step + ')') : ('ตัวอย่างคำพูด SPIKES (Step ' + state.step + ')')) + '</span><button id="btnCloseDrawer" type="button" class="hud-pill !min-h-[26px] !px-2 text-xs">✕</button></div>' +
+              picks.map(function (p, i) {
+                return '<button type="button" data-use-hint="' + i + '" class="w-full text-left p-3 rounded-2xl bg-white/5 hover:bg-sky-500/20 border border-white/15 text-xs text-slate-100 leading-relaxed cursor-pointer transition-colors">' + esc(p) + '</button>';
+              }).join('') +
+            '</div>';
+          el.querySelectorAll('[data-use-hint]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var chosen = picks[parseInt(b.getAttribute('data-use-hint'), 10)];
+              state.activeDrawer = null;
+              renderDrawer();
+              if (chosen) sendClinicianMessage(chosen);
+            });
+          });
+        } else if (state.activeDrawer === 'mind') {
+          var fl = state.factLedger;
+          var items = [
+            [isEn ? 'Introduced Name & Role' : 'แนะนำชื่อ–ตำแหน่งชัดเจน', fl.clinicianIntroduced],
+            [isEn ? 'Plain-Language Brain Death' : 'อธิบายสมองตายด้วยภาษาเข้าใจง่าย', fl.brainDeathExplained],
+            [isEn ? 'Decoupling / Therapeutic Silence' : 'เว้นความเงียบเยียวยา (Decoupling)', fl.decoupledSilence],
+            [isEn ? 'Dignified Body Restoration' : 'ยืนยันตกแต่งร่างสมเกียรติ', fl.dignifiedRestoration],
+            [isEn ? 'Zero Extra Cost Clarified' : 'ยืนยันไม่มีค่าผ่าตัดเพิ่มเติม', fl.zeroExtraCost],
+            [isEn ? 'Thai Red Cross Transparency' : 'ยืนยันจัดสรรโปร่งใส สภากาชาดไทย', fl.redCrossTransparent],
+            [isEn ? 'Family Autonomy Respected' : 'เคารพสิทธิ์การตัดสินใจไม่กดดัน', fl.autonomyRespected],
+            [isEn ? 'Engaged Mother Malee' : 'สื่อสารดูแลความรู้สึกคุณแม่มาลี', fl.motherAddressed]
+          ];
+          el.innerHTML =
+            '<div class="space-y-2.5">' +
+              '<div class="flex items-center justify-between"><span class="text-xs font-bold text-teal-300">🧠 ' + (isEn ? 'Relative Affect & Fact Ledger' : 'สภาวะจิตใจญาติ & Fact Ledger 8 ข้อ') + '</span><button id="btnCloseDrawer" type="button" class="hud-pill !min-h-[26px] !px-2 text-xs">✕</button></div>' +
+              '<div class="text-xs text-slate-300">Emotion: <strong class="text-sky-300">' + esc(state.emotion) + '</strong> • Trust: <strong class="text-teal-300">' + state.trust + '%</strong></div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">' +
+                items.map(function (it) {
+                  return '<div class="px-2.5 py-1.5 rounded-xl border ' + (it[1] ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-white/5 border-white/10 text-slate-400') + '">' + (it[1] ? '✓ ' : '○ ') + esc(it[0]) + '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>';
+        } else {
+          el.innerHTML =
+            '<div class="space-y-2">' +
+              '<div class="flex items-center justify-between"><span class="text-xs font-bold text-sky-300">💬 ' + (isEn ? 'Conversation Transcript' : 'บันทึกบทสนทนาทั้งหมด') + ' (' + state.history.length + ')</span><button id="btnCloseDrawer" type="button" class="hud-pill !min-h-[26px] !px-2 text-xs">✕</button></div>' +
+              (state.history.length === 0
+                ? '<div class="text-xs text-slate-400 text-center py-4">' + (isEn ? 'No messages yet.' : 'ยังไม่มีข้อความสนทนาค่ะ') + '</div>'
+                : state.history.map(function (h) {
+                    var who = h.role === 'clinician' ? (isEn ? 'You' : 'ผู้เรียน') : (h.role === 'mother' ? (isEn ? 'Mother Malee' : 'คุณแม่มาลี') : (isEn ? 'Khun Nicha' : 'คุณฌิชา'));
+                    return '<div class="p-2.5 rounded-2xl text-xs ' + (h.role === 'clinician' ? 'bg-sky-500/20 border border-sky-400/30 ml-6' : 'bg-white/5 border border-white/10 mr-6') + '"><div class="text-[10px] font-bold text-sky-300 mb-0.5">' + who + '</div><div class="text-slate-100 leading-relaxed">' + esc(h.text) + '</div></div>';
+                  }).join('')) +
+            '</div>';
+        }
+
+        var cb = el.querySelector('#btnCloseDrawer');
+        if (cb) cb.addEventListener('click', function () { state.activeDrawer = null; renderDrawer(); renderRoomDock(); });
       }
 
       function renderRoomDock() {
-        var el = document.getElementById('roomDock');
+        var el = document.getElementById('hudBottomDock');
         if (!el) return;
         if (window.__RJ_EMBED_CARD) { el.classList.add('hidden'); return; }
         el.classList.remove('hidden');
         var isEn = state.lang === 'en';
 
         el.innerHTML =
-          '<div class="flex flex-wrap items-center gap-1.5 pb-2 border-b border-white/10">' +
-            '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
-            '<button id="btnDrawerHints" type="button" class="hud-pill ' + (state.activeDrawer === 'hints' ? 'is-active' : '') + '">💡 ' + (isEn ? 'Phrases' : 'ตัวอย่างคำพูด') + '</button>' +
-            '<button id="btnHandsFree" type="button" class="hud-pill ' + (state.handsFree ? 'is-active' : '') + '">🎧 Hands-Free</button>' +
-            '<button id="btnDrawerMind" type="button" class="hud-pill ' + (state.activeDrawer === 'mind' ? 'is-active' : '') + '">🧠 ' + (isEn ? 'Family Mind' : 'ใจญาติ') + '</button>' +
-            '<button id="btnDrawerHist" type="button" class="hud-pill ' + (state.activeDrawer === 'history' ? 'is-active' : '') + '">💬 ' + state.history.length + '</button>' +
-          '</div>' +
-          '<form id="roomChatForm" class="flex items-center gap-2 pt-2">' +
-            '<button id="btnRoomMic" type="button" class="mic-circle-btn ' + (state.micListening ? 'is-listening' : '') + '" aria-label="พูดผ่านไมโครโฟน">' +
-              '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>' +
-            '</button>' +
-            '<input id="roomChatInput" type="text" class="room-text-input" value="' + esc(state.inputDraft) + '" placeholder="' +
-              (state.micListening
-                ? (isEn ? 'Listening to your voice...' : 'กำลังฟังเสียงของท่าน...')
-                : (isEn ? 'Introduce yourself or tap mic / Hands-Free...' : 'แนะนำชื่อ/ตำแหน่ง หรือแตะไมค์ขาว / Hands-Free...')) +
-            '" autocomplete="off" />' +
-            '<button type="submit" class="send-circle-btn" ' + (state.busy ? 'disabled' : '') + ' aria-label="ส่งข้อความ">' +
-              (state.busy ? '⏳' : '➤') +
-            '</button>' +
-          '</form>';
+          '<div class="space-y-2">' +
+            '<div class="flex items-center justify-between gap-1.5 overflow-x-auto pb-0.5">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
+                '<button id="btnTabHints" type="button" class="hud-pill !min-h-[28px] text-[11px] ' + (state.activeDrawer === 'hints' ? 'is-active' : '') + '">💡 ' + (isEn ? 'Hints' : 'ตัวอย่างคำพูด') + '</button>' +
+                '<button id="btnHandsFree" type="button" class="hud-pill !min-h-[28px] text-[11px] ' + (state.handsFree ? 'is-active' : '') + '">🎧 Hands-Free</button>' +
+                '<button id="btnTabMind" type="button" class="hud-pill !min-h-[28px] text-[11px] ' + (state.activeDrawer === 'mind' ? 'is-active' : '') + '">🧠 ' + (isEn ? 'Mind' : 'ใจญาติ') + '</button>' +
+              '</div>' +
+              '<button id="btnTabHist" type="button" class="hud-pill !min-h-[28px] text-[11px] ' + (state.activeDrawer === 'history' ? 'is-active' : '') + '">💬 ' + state.history.length + '</button>' +
+            '</div>' +
+            '<form id="roomChatForm" class="flex items-center gap-2">' +
+              '<button id="btnRoomMic" type="button" class="mic-white-btn ' + (state.micListening ? 'is-live' : '') + '" aria-label="พูดผ่านไมโครโฟน">' + (state.micListening ? '■' : '🎙️') + '</button>' +
+              '<input id="roomChatInput" type="text" class="dock-input" value="' + esc(state.inputDraft) + '" placeholder="' + (isEn ? 'Introduce yourself or tap mic / Hands-Free...' : 'แนะนำชื่อ/ตำแหน่ง หรือแตะไมค์ขาว / Hands-Free...') + '" autocomplete="off" />' +
+              '<button type="submit" class="ocean-cta !min-h-[42px] !w-[42px] !p-0 shrink-0" ' + (state.busy ? 'disabled' : '') + '>➤</button>' +
+            '</form>' +
+          '</div>';
 
-        el.querySelector('#btnDrawerHints').addEventListener('click', function () { toggleDrawer('hints'); });
-        el.querySelector('#btnDrawerMind').addEventListener('click', function () { toggleDrawer('mind'); });
-        el.querySelector('#btnDrawerHist').addEventListener('click', function () { toggleDrawer('history'); });
+        var toggleDr = function (name) {
+          state.activeDrawer = state.activeDrawer === name ? null : name;
+          renderDrawer();
+          renderRoomDock();
+        };
+        el.querySelector('#btnTabHints').addEventListener('click', function () { toggleDr('hints'); });
+        el.querySelector('#btnTabMind').addEventListener('click', function () { toggleDr('mind'); });
+        el.querySelector('#btnTabHist').addEventListener('click', function () { toggleDr('history'); });
         el.querySelector('#btnHandsFree').addEventListener('click', function () {
           state.handsFree = !state.handsFree;
-          if (state.handsFree) {
-            showToast(isEn ? '🎧 Hands-Free ON — speak naturally!' : '🎧 เปิดโหมด Hands-Free แล้ว พูดคุยต่อเนื่องได้เลยค่ะ');
-            startRoomMicOnce();
-          } else {
-            stopRoomMicInternal(true);
-          }
           renderRoomDock();
+          showToast(state.handsFree
+            ? (isEn ? '🎧 Hands-Free ON — mic opens automatically after reply.' : '🎧 เปิด Hands-Free แล้ว — ไมค์จะเปิดรับเสียงอัตโนมัติหลังคุณฌิชาพูดจบค่ะ')
+            : (isEn ? '🎧 Hands-Free OFF.' : '🎧 ปิดโหมด Hands-Free แล้วค่ะ'));
         });
-        el.querySelector('#btnRoomMic').addEventListener('click', function () {
-          if (state.micListening) stopRoomMicInternal(false);
-          else startRoomMicOnce();
-        });
+        el.querySelector('#btnRoomMic').addEventListener('click', startRoomMicOnce);
 
         var inp = el.querySelector('#roomChatInput');
         if (inp) inp.addEventListener('input', function () { state.inputDraft = inp.value; });
-        el.querySelector('#roomChatForm').addEventListener('submit', function (ev) {
+        var form = el.querySelector('#roomChatForm');
+        if (form) form.addEventListener('submit', function (ev) {
           ev.preventDefault();
           var v = inp ? inp.value.trim() : '';
           if (v) sendClinicianMessage(v, false);
         });
-        bindDragHandle('roomDock');
-      }
 
-      function toggleDrawer(kind) {
-        state.activeDrawer = state.activeDrawer === kind ? null : kind;
-        renderRoomDrawer();
-        renderRoomDock();
-      }
-
-      function renderRoomDrawer() {
-        var bd = document.getElementById('roomDrawerBackdrop');
-        var dr = document.getElementById('roomDrawer');
-        if (!bd || !dr) return;
-        if (!state.activeDrawer) {
-          bd.classList.add('hidden');
-          dr.classList.add('hidden');
-          return;
-        }
-        bd.classList.remove('hidden');
-        dr.classList.remove('hidden');
-        var isEn = state.lang === 'en';
-        var closeBtnHtml = '<button id="btnCloseDrawer" type="button" class="hud-pill !px-2.5">✕</button>';
-
-        if (state.activeDrawer === 'hints') {
-          var stepObj = SPIKES_STEPS[Math.max(0, Math.min(9, state.step - 1))];
-          dr.innerHTML =
-            '<div class="flex items-center justify-between pb-3 border-b border-white/10">' +
-              '<div class="text-sm font-bold text-sky-300">💡 ' + (isEn ? ('Step ' + stepObj.n + '/10 Suggested Phrase') : ('แนวคำพูดขั้นที่ ' + stepObj.n + '/10')) + '</div>' +
-              closeBtnHtml +
-            '</div>' +
-            '<div class="pt-3 space-y-3">' +
-              '<div class="text-xs text-teal-300 font-semibold">' + esc(isEn ? stepObj.en : stepObj.th) + '</div>' +
-              '<div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs sm:text-sm leading-relaxed text-slate-100">' + esc(isEn ? stepObj.hintEN : stepObj.hintTH) + '</div>' +
-              '<button id="btnUseHintPhrase" type="button" class="ocean-cta w-full text-xs">➤ ' + (isEn ? 'Use This Phrase Now' : 'ส่งประโยคตัวอย่างนี้ทันที') + '</button>' +
-            '</div>';
-          dr.querySelector('#btnUseHintPhrase').addEventListener('click', function () {
-            var phrase = isEn ? stepObj.hintEN : stepObj.hintTH;
-            state.activeDrawer = null;
-            renderRoomDrawer();
-            sendClinicianMessage(phrase, false);
-          });
-        } else if (state.activeDrawer === 'mind') {
-          var fl = state.factLedger;
-          var rows = [
-            ['clinicianIntroduced', isEn ? 'Introduced Name & Role' : 'แนะนำชื่อและตำแหน่งแล้ว'],
-            ['brainDeathExplained', isEn ? 'Brain Death Explained Clearly' : 'อธิบายสมองตายชัดเจนแล้ว'],
-            ['decoupledSilence', isEn ? 'Therapeutic Silence / Decoupling' : 'เว้นความเงียบเยียวยาแล้ว'],
-            ['dignifiedRestoration', isEn ? 'Dignified Body Restoration' : 'ชี้แจงการตกแต่งร่างสมเกียรติ'],
-            ['zeroExtraCost', isEn ? 'Zero Extra Cost Clarified' : 'ชี้แจงไม่มีค่าผ่าตัดเพิ่มเติม'],
-            ['redCrossTransparent', isEn ? 'Thai Red Cross Transparency' : 'ชี้แจงความโปร่งใสสภากาชาดฯ'],
-            ['autonomyRespected', isEn ? 'Family Autonomy Honored' : 'ยืนยันเคารพการตัดสินใจญาติ'],
-            ['motherAddressed', isEn ? 'Mother Malee Supported' : 'สื่อสารดูแลคุณแม่มาลีแล้ว']
-          ];
-          dr.innerHTML =
-            '<div class="flex items-center justify-between pb-3 border-b border-white/10">' +
-              '<div class="text-sm font-bold text-teal-300">🧠 ' + (isEn ? 'Family Mind & Zero-Repeat Fact Ledger' : 'ใจญาติ & สถานะข้อเท็จจริงที่อธิบายแล้ว') + '</div>' +
-              closeBtnHtml +
-            '</div>' +
-            '<div class="pt-3 space-y-2 text-xs">' +
-              '<div class="flex justify-between"><span>Emotion: <strong>' + esc(state.emotion) + '</strong></span><span>Trust: <strong class="text-teal-300">' + state.trust + '%</strong></span></div>' +
-              '<div class="text-[11px] font-mono text-sky-300">Wake Lock: ' + (state.wakeLockActive ? 'ACTIVE ✓' : 'Keepalive Mode') + '</div>' +
-              '<div class="grid grid-cols-1 gap-1.5 pt-1">' +
-                rows.map(function (r) {
-                  var ok = Boolean(fl[r[0]]);
-                  return '<div class="px-3 py-1.5 rounded-xl border ' + (ok ? 'bg-teal-500/15 border-teal-400/40 text-teal-200' : 'bg-white/5 border-white/10 text-slate-400') + '">' + (ok ? '✓ ' : '○ ') + esc(r[1]) + '</div>';
-                }).join('') +
-              '</div>' +
-            '</div>';
-        } else {
-          dr.innerHTML =
-            '<div class="flex items-center justify-between pb-3 border-b border-white/10">' +
-              '<div class="text-sm font-bold text-sky-300">💬 ' + (isEn ? 'Conversation Transcript' : 'ประวัติการสนทนา') + ' (' + state.history.length + ')</div>' +
-              closeBtnHtml +
-            '</div>' +
-            '<div class="pt-3 space-y-2 text-xs">' +
-              (state.history.length === 0
-                ? '<div class="text-slate-400 text-center py-6">ยังไม่มีข้อความสนทนาค่ะ</div>'
-                : state.history.map(function (m) {
-                    var isClin = m.role === 'clinician';
-                    return '<div class="p-2.5 rounded-2xl ' + (isClin ? 'bg-sky-500/20 border border-sky-400/35 ml-6' : 'bg-white/10 border border-white/15 mr-6') + '">' +
-                      '<div class="font-mono text-[10px] opacity-75 mb-0.5">' + (isClin ? (isEn ? 'CLINICIAN' : 'ผู้เรียน') : (m.role === 'mother' ? '📞 คุณแม่มาลี' : '👩 คุณฌิชา')) + '</div>' +
-                      '<div class="leading-relaxed">' + esc(m.text) + '</div>' +
-                    '</div>';
-                  }).join('')) +
-            '</div>';
-        }
-
-        dr.querySelector('#btnCloseDrawer').addEventListener('click', function () { toggleDrawer(null); });
-        bd.onclick = function () { toggleDrawer(null); };
+        bindDragHandle('hudBottomDock');
       }
 
       function renderDebrief() {
@@ -1861,15 +2183,20 @@
         var isEn = state.lang === 'en';
         if (state.grading || !state.debrief) {
           el.innerHTML =
-            '<div class="glass-card rounded-3xl p-8 max-w-md w-full text-center space-y-3">' +
-              '<div class="text-3xl animate-pulse">🧠</div>' +
-              '<div class="text-base font-bold text-white">' + (isEn ? 'Gemini Helium is grading your 5-Axis OSCE...' : 'อาจารย์ AI (Gemini Helium) กำลังตรวจผล OSCE 5 แกน...') + '</div>' +
-              '<div class="text-xs text-slate-300">' + (isEn ? 'Analyzing Empathy, Clarity, Decoupling, Ethics & Autonomy' : 'กำลังวิเคราะห์ประโยคคำพูดจริงตามมาตรฐาน SPIKES & Decoupling ค่ะ') + '</div>' +
+            '<div class="glass-card rounded-3xl p-8 max-w-md w-full text-center space-y-4">' +
+              '<div class="text-4xl animate-pulse">🧠</div>' +
+              '<h2 class="font-display text-xl font-bold m-0 text-white">' + (isEn ? 'Evaluating OSCE Performance...' : 'อาจารย์ AI (Gemini Helium) กำลังตรวจคะแนน OSCE...') + '</h2>' +
+              '<p class="text-xs text-slate-300 m-0">' + (isEn ? 'Reviewing empathy, clarity, decoupling, ethics, autonomy & verbatim quotes.' : 'กำลังวิเคราะห์คะแนน 5 แกน และคัดประโยคคำพูดจริงเพื่อแนะนำ SPIKES ค่ะ') + '</p>' +
             '</div>';
           return;
         }
+
         var d = state.debrief;
         var ax = d.axes || {};
+        var vc = d.verbatimCoach || {};
+        var goodQuotes = Array.isArray(vc.goodQuotes) ? vc.goodQuotes : [];
+        var improveQuotes = Array.isArray(vc.improveQuotes) ? vc.improveQuotes : [];
+
         el.innerHTML =
           '<div class="glass-card rounded-3xl p-6 sm:p-8 max-w-2xl w-full space-y-5">' +
             '<div class="flex flex-wrap items-center justify-between gap-3">' +
@@ -1882,9 +2209,15 @@
               '</div>' +
             '</div>' +
             '<p class="text-xs sm:text-sm text-slate-200 leading-relaxed m-0">' + esc(d.summary) + '</p>' +
-            '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center font-mono text-xs">' +
+            '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center font-mono text-xs">' +
               [['Empathy', ax.empathy], ['Clarity', ax.clarity], ['Decoupling', ax.decoupling], ['Ethics', ax.ethics], ['Autonomy', ax.autonomy]].map(function (it) {
-                return '<div class="p-2.5 rounded-2xl bg-white/5 border border-white/10"><div class="text-[10px] text-slate-400">' + it[0] + '</div><div class="text-base font-bold text-sky-300 mt-0.5">' + (it[1] || 0) + '/20</div></div>';
+                var val = Math.max(0, Math.min(20, Number(it[1]) || 0));
+                var pct = Math.round((val / 20) * 100);
+                return '<div class="p-2.5 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">' +
+                  '<div class="text-[10px] text-slate-400">' + it[0] + '</div>' +
+                  '<div class="text-base font-bold text-sky-300 stat-num">' + val + '/20</div>' +
+                  '<div class="osce-bar-track"><div class="osce-bar-fill" style="width:' + pct + '%;"></div></div>' +
+                '</div>';
               }).join('') +
             '</div>' +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
@@ -1897,6 +2230,24 @@
                 '<ul class="m-0 pl-4 space-y-1 text-slate-200">' + (d.improvements || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' +
               '</div>' +
             '</div>' +
+            ((goodQuotes.length > 0 || improveQuotes.length > 0)
+              ? '<div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-400/30 space-y-2.5 text-xs">' +
+                  '<div class="font-bold text-sky-300">💬 ' + (isEn ? 'Verbatim Transcript Coach (Actual Quotes)' : 'รีวิวประโยคคำพูดจริง (Verbatim Coach)') + '</div>' +
+                  goodQuotes.slice(0, 2).map(function (g) {
+                    return '<div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 space-y-0.5">' +
+                      '<div class="text-emerald-200 font-semibold">🌟 “' + esc(g.quote || '') + '”</div>' +
+                      '<div class="text-slate-300 text-[11px]">' + esc(g.why || '') + '</div>' +
+                    '</div>';
+                  }).join('') +
+                  improveQuotes.slice(0, 2).map(function (im) {
+                    return '<div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/25 space-y-1">' +
+                      '<div class="text-amber-200 font-semibold">↺ ' + esc(im.original || '') + '</div>' +
+                      '<div class="text-teal-200">💡 <strong>' + (isEn ? 'Suggested SPIKES Phrase: ' : 'ประโยคแนะนำ SPIKES: ') + '</strong>“' + esc(im.suggested || '') + '”</div>' +
+                      (im.why ? '<div class="text-slate-300 text-[11px]">' + esc(im.why) + '</div>' : '') +
+                    '</div>';
+                  }).join('') +
+                '</div>'
+              : '') +
             '<div class="flex flex-wrap gap-2.5 pt-2">' +
               '<button id="btnPracticeAgain" type="button" class="ocean-cta flex-1">↺ ' + (isEn ? 'Practice Again' : 'ฝึกสนทนาใหม่อีกครั้ง') + '</button>' +
               '<a href="./index.html?return=classroom" class="hud-pill !min-h-[46px] px-5 no-underline">📚 ' + (isEn ? 'Back to Classroom' : 'กลับห้องเรียน') + '</a>' +
@@ -1904,6 +2255,7 @@
           '</div>';
 
         el.querySelector('#btnPracticeAgain').addEventListener('click', function () {
+          state.debrief = null;
           state.view = 'briefing';
           renderActiveView();
         });
@@ -1927,11 +2279,13 @@
             requestRoomWakeLock();
           }
           syncCinemaLetterboxBars();
+          renderOpeningSceneBanner();
           renderRoomTopHud();
           renderMotherCallBanner();
           renderDialogueIsland();
+          renderDrawer();
           renderRoomDock();
-          applyAllHudPanelPositions();
+          requestAnimationFrame(applyAllHudPanelPositions);
         } else if (state.view === 'debrief') {
           releaseRoomWakeLock();
           syncCinemaLetterboxBars();
@@ -1940,12 +2294,20 @@
       }
 
       // ======================================================================
-      // 8. BOOTSTRAP
+      // 12. BOOTSTRAP
       // ======================================================================
+      window.addEventListener('resize', function () {
+        if (state.view === 'room') applyAllHudPanelPositions();
+      }, { passive: true });
+
+      window.addEventListener('pagehide', function () {
+        releaseRoomWakeLock();
+        stopAllVoices();
+        stopPhoneRingtone();
+        stopCinemaRoomTone();
+      });
+
       function boot() {
-        window.addEventListener('resize', function () {
-          if (state.view === 'room') applyAllHudPanelPositions();
-        }, { passive: true });
         renderActiveView();
         if (window.__RJ_EMBED_CARD) {
           mount3DStageOnce();
