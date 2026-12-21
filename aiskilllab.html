@@ -6,7 +6,7 @@
   All Rights Reserved.
 
   Project: organ cloud 2.0 — 3D AI Skill Lab (learn.coerj.com/aiskilllab.html)
-  Version: v2027.365 (100% Complete Polish — 0s Parallel Mother Pickup + Cloud OSCE Sync)
+  Version: v2027.366 (Locked 3-Way Shared-Emotion Two-Shot Camera + 0s Mother Pickup)
   Features:
     1. Audio-First Lip-Sync Lock: Mouth stays closed while fetching 24kHz TTS;
        triggerSpeech() & 4-Band FFT Lip-Sync fire strictly on audio `onplaying`
@@ -37,7 +37,7 @@
   <!-- 1. Instant Language, Embed Card Detection & Real-Host 3D Engine Loader -->
   <script>
     (function () {
-      window.__RJ_SKILLLAB_VER = '2027.365';
+      window.__RJ_SKILLLAB_VER = '2027.366';
       try {
         var qp = new URLSearchParams(window.location.search);
         var pLang = String(qp.get('lang') || '').toLowerCase();
@@ -529,7 +529,8 @@
         { id: 'auto', th: '🎬 ผู้กำกับ', en: '🎬 Director' },
         { id: 'sit', th: '🪑 เต็มตัว', en: '🪑 Medium' },
         { id: 'face', th: '👩 โคลสอัป', en: '👩 Close-Up' },
-        { id: 'room', th: '🏛️ กว้าง', en: '🏛️ Wide' }
+        { id: 'room', th: '🏛️ กว้าง', en: '🏛️ Wide' },
+        { id: 'threeway', th: '📞 มุม 3 คน', en: '📞 3-Way Shot' }
       ];
 
       var STEP_HINTS = {
@@ -576,6 +577,7 @@
         timeIdx: 0,
         weather: 'clear',
         camIdx: 0,
+        prevCamIdxBeforeMother: 0,
         directorShot: { id: 'opening', lens: '35mm', th: 'เปิดฉากห้องรับรอง', en: 'Establishing Push-In' },
         openingActive: false,
         openingSecLeft: 5,
@@ -864,7 +866,7 @@
         if (state.fxController) {
           try {
             state.fxController.setSpeaking(false);
-            state.fxController.setMotherSpeaking(false);
+            if (!state.motherActive) state.fxController.setMotherSpeaking(false);
             state.fxController.setActiveSpeaker(null);
           } catch (_) {}
         }
@@ -975,7 +977,7 @@
         if (state.fxController) {
           try {
             state.fxController.setSpeaking(false);
-            state.fxController.setMotherSpeaking(false);
+            if (!state.motherActive) state.fxController.setMotherSpeaking(false);
           } catch (_) {}
         }
         renderDialogueIsland();
@@ -996,7 +998,7 @@
           if (state.fxController) {
             try {
               state.fxController.setActiveSpeaker(speaker);
-              state.fxController.setMotherSpeaking(isMother);
+              state.fxController.setMotherSpeaking(Boolean(isMother || state.motherActive));
               if (!isMother && typeof state.fxController.triggerSpeech === 'function') {
                 var dur = (typeof exactDurationMs === 'number' && Number.isFinite(exactDurationMs) && exactDurationMs > 300)
                   ? exactDurationMs
@@ -1068,7 +1070,7 @@
           if (state.fxController) {
             try {
               state.fxController.setSpeaking(false);
-              state.fxController.setMotherSpeaking(false);
+              if (!state.motherActive) state.fxController.setMotherSpeaking(false);
               state.fxController.setActiveSpeaker(null);
             } catch (_) {}
           }
@@ -1939,6 +1941,40 @@
         motherAutoAnswerTimer = null;
       }
 
+      // Lock 3-Way Shared-Emotion Two-Shot Camera (Smartphone foreground-left + Khun Nicha right-center)
+      function applyThreeWayCameraPose(enable) {
+        if (!state.fxController) return;
+        try {
+          if (enable) {
+            state.directorShot = {
+              id: 'phone_twoshot',
+              lens: '38mm',
+              th: 'มุมคุย 3 คน (คุณฌิชา + สายคุณแม่)',
+              en: '3-Way Shared Two-Shot'
+            };
+            if (typeof state.fxController.setCameraPreset === 'function') {
+              state.fxController.setCameraPreset('auto');
+            }
+            if (typeof state.fxController.setMotherSpeaking === 'function') {
+              state.fxController.setMotherSpeaking(true);
+            }
+            if (typeof state.fxController.setDirectorShot === 'function') {
+              state.fxController.setDirectorShot('phone_twoshot');
+            }
+          } else {
+            if (typeof state.fxController.setMotherSpeaking === 'function') {
+              state.fxController.setMotherSpeaking(false);
+            }
+            var restorePreset = (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id !== 'threeway')
+              ? CAM_PRESETS[state.camIdx].id
+              : 'auto';
+            if (typeof state.fxController.setCameraPreset === 'function') {
+              state.fxController.setCameraPreset(restorePreset);
+            }
+          }
+        } catch (_) {}
+      }
+
       function triggerMotherIncomingCall() {
         unlockVoiceAudioOnGesture();
         if (state.motherActive) {
@@ -1947,10 +1983,12 @@
           state.motherActive = false;
           state.phoneRinging = false;
           state.addressTarget = 'both';
+          state.camIdx = state.prevCamIdxBeforeMother || 0;
           stopPhoneRingtone();
           if (state.fxController) {
-            try { state.fxController.setPhoneRinging(false); state.fxController.setMotherSpeaking(false); } catch (_) {}
+            try { state.fxController.setPhoneRinging(false); } catch (_) {}
           }
+          applyThreeWayCameraPose(false);
           renderMotherCallBanner();
           renderRoomTopHud();
           renderDialogueIsland();
@@ -1998,9 +2036,12 @@
         state.phoneRinging = false;
         state.motherActive = true;
         state.addressTarget = 'both';
+        state.prevCamIdxBeforeMother = (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id === 'threeway') ? 0 : state.camIdx;
+        state.camIdx = 4; // Switch to 📞 มุม 3 คน (Two-Shot)
         if (state.fxController) {
           try { state.fxController.setPhoneRinging(false); } catch (_) {}
         }
+        applyThreeWayCameraPose(true);
         renderMotherCallBanner();
         renderRoomTopHud();
         renderRoomDock();
@@ -2278,6 +2319,7 @@
                 }
               },
               onAutoDirectorChange: function (isOn) {
+                if (isOn && CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id === 'threeway') return;
                 var targetIdx = isOn ? 0 : (state.camIdx === 0 ? 1 : state.camIdx);
                 if (state.camIdx !== targetIdx) {
                   state.camIdx = targetIdx;
@@ -2363,7 +2405,9 @@
           ctx.fillStyle = isNight ? '#2a1f18' : '#6e523a';
           ctx.fillRect(0, floorY, w, h - floorY);
 
-          var nx = w * 0.50, ny = h * 0.56;
+          var isThreeWayView = Boolean(state.motherActive || (CAM_PRESETS[state.camIdx] && CAM_PRESETS[state.camIdx].id === 'threeway'));
+          var nx = isThreeWayView ? (w * 0.64) : (w * 0.50);
+          var ny = isThreeWayView ? (h * 0.52) : (h * 0.56);
           var breath = Math.sin(t * 1.9) * 2;
           ctx.fillStyle = '#473327';
           ctx.beginPath(); ctx.roundRect(nx - 66, ny - 54, 132, 165, 24); ctx.fill();
@@ -2379,11 +2423,25 @@
           var mOpen = (state.speaking && state.activeSpeaker === 'nicha') ? (2.5 + Math.abs(Math.sin(t * 14)) * 4.5) : 1.5;
           ctx.beginPath(); ctx.ellipse(nx, ny - 13 + breath, 6, mOpen, 0, 0, Math.PI * 2); ctx.fill();
 
-          ctx.fillStyle = '#cfc5b5';
-          ctx.beginPath(); ctx.roundRect(nx - 95, floorY - 38, 190, 26, 10); ctx.fill();
-          var phX = nx + 42 + (state.phoneRinging ? Math.sin(t * 58) * 2.5 : 0);
-          ctx.fillStyle = (state.phoneRinging || state.motherActive) ? '#34d399' : '#1e293b';
-          ctx.beginPath(); ctx.roundRect(phX, floorY - 42, 24, 10, 3); ctx.fill();
+          if (isThreeWayView) {
+            // Foreground-left coffee table with glowing speakerphone & tissue box (3-way two-shot)
+            ctx.fillStyle = '#e5dfd5';
+            ctx.beginPath(); ctx.ellipse(w * 0.22, h * 0.88, w * 0.26, h * 0.16, -0.08, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath(); ctx.roundRect(w * 0.22, h * 0.72, 64, 42, 8); ctx.fill();
+            var phPulse = 1 + Math.sin(t * 6) * 0.14;
+            ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(w * 0.11, h * 0.87, 46 * phPulse, 18 * phPulse, -0.1, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#0284c7';
+            ctx.beginPath(); ctx.roundRect(w * 0.06, h * 0.84, 72, 22, 6); ctx.fill();
+          } else {
+            ctx.fillStyle = '#cfc5b5';
+            ctx.beginPath(); ctx.roundRect(nx - 95, floorY - 38, 190, 26, 10); ctx.fill();
+            var phX = nx + 42 + (state.phoneRinging ? Math.sin(t * 58) * 2.5 : 0);
+            ctx.fillStyle = (state.phoneRinging || state.motherActive) ? '#34d399' : '#1e293b';
+            ctx.beginPath(); ctx.roundRect(phX, floorY - 42, 24, 10, 3); ctx.fill();
+          }
         }
         requestAnimationFrame(drawFallback);
       }
@@ -2628,7 +2686,7 @@
           '<span data-drag-grip="1" class="hud-drag-grip">⋮⋮</span>' +
           '<button id="btnTimeCycle" type="button" class="hud-pill">' + esc(isEn ? curTime.en : curTime.th) + '</button>' +
           '<button id="btnWeatherToggle" type="button" class="hud-pill ' + (state.weather === 'rain' ? 'is-active' : '') + '">' + (state.weather === 'rain' ? (isEn ? '🌧️ Rain' : '🌧️ ฝนปรอย') : (isEn ? '☀️ Clear' : '☀️ ฟ้าใส')) + '</button>' +
-          '<button id="btnCamCycle" type="button" class="hud-pill ' + (curCam.id === 'auto' ? 'is-active' : '') + '">' + esc(isEn ? curCam.en : curCam.th) + '</button>' +
+          '<button id="btnCamCycle" type="button" class="hud-pill ' + ((curCam.id === 'auto' || curCam.id === 'threeway') ? 'is-active' : '') + '">' + esc(isEn ? curCam.en : curCam.th) + '</button>' +
           '<button id="btnCinemaToggle" type="button" class="hud-pill ' + (state.cinemaBars ? 'is-active' : '') + '">🎞️ ' + (isEn ? 'Cinema' : 'จอหนัง') + '</button>' +
           '<button id="btnVoiceToggle" type="button" class="hud-pill ' + (state.voiceEnabled ? 'is-active' : '') + '">' + (state.voiceEnabled ? '🔊' : '🔇') + '</button>' +
           '<button id="btnMotherCall" type="button" class="hud-pill ' + (state.phoneRinging ? 'is-ringing' : (state.motherActive ? 'is-active' : '')) + '">📞 ' + (state.motherActive ? (isEn ? 'End Mom' : 'วางสายแม่') : (isEn ? 'Mom Call' : 'สายคุณแม่')) + '</button>' +
@@ -2668,10 +2726,18 @@
         rightEl.querySelector('#btnCamCycle').addEventListener('click', function () {
           state.camIdx = (state.camIdx + 1) % CAM_PRESETS.length;
           var preset = CAM_PRESETS[state.camIdx].id;
-          if (state.fxController && typeof state.fxController.setCameraPreset === 'function') {
-            state.fxController.setCameraPreset(preset);
+          if (preset === 'threeway') {
+            applyThreeWayCameraPose(true);
+          } else {
+            if (!state.motherActive && state.fxController && typeof state.fxController.setMotherSpeaking === 'function') {
+              try { state.fxController.setMotherSpeaking(false); } catch (_) {}
+            }
+            if (state.fxController && typeof state.fxController.setCameraPreset === 'function') {
+              state.fxController.setCameraPreset(preset);
+            }
           }
           renderRoomTopHud();
+          renderDialogueIsland();
         });
         rightEl.querySelector('#btnCinemaToggle').addEventListener('click', function () {
           state.cinemaBars = !state.cinemaBars;
