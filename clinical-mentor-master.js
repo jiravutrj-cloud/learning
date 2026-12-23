@@ -5,17 +5,17 @@
  * All Rights Reserved.
  *
  * Project : organ cloud 2.0 — Nong Nam 3D Living Crystal AI Companion
- * File    : clinical-mentor-master.js (100% Full Standalone Build • v2027.360)
+ * File    : clinical-mentor-master.js (100% Full Standalone Build • v2027.361)
  * Export  : window.RJCLOUD_MENTOR_MASTER / window.RJMentorMaster
  * Features:
  *   1. Disabled automatically inside aiskilllab.html (Khun Nicha 3D Room)
- *   2. See-Through 3D Crystal Water Droplet Body + Clear Frosted Glass Chat UI
- *   3. Autonomous Free-Roaming & Auto Cinema Animations across the whole screen:
- *      - Mist-to-Crystal Coalescence & Mist-Vortex Teleport Dash
- *      - 3D Through-Screen Water Spray + Refractive Glass Drops Sliding Down
- *      - 360° Spin-Splash Trick, Playful Bouncy Hops & Drag-Fling 4-Wall Bounce
- *   4. Polite Auto-Pause whenever the user is typing + Header 🐾 Toggle Button
- *   5. Gemini Helium Clinical AI Chat (+ Optional Web Search & 24kHz TTS),
+ *   2. Permanently purges legacy "AI Master" / "Mentor & Ask AI" / "พี่เลี้ยง & ถาม AI"
+ *      floating buttons in BOTH TH & EN modes (including TH/EN re-renders),
+ *      while keeping Nong Nam 3D Crystal Companion 100% intact
+ *   3. See-Through 3D Crystal Water Droplet Body + Clear Frosted Glass Chat UI
+ *   4. Autonomous Free-Roaming & Auto Cinema Animations across the whole screen
+ *   5. Polite Auto-Pause whenever the user is typing + Header 🐾 Toggle Button
+ *   6. Gemini Helium Clinical AI Chat (+ Optional Web Search & 24kHz TTS),
  *      10-Step Navigator, Clinical Flash Quiz & Bedside ICU Calculators
  * ============================================================================
  */
@@ -34,7 +34,8 @@
   } catch (_) {}
 
   // 2. Singleton Guard (Notifies index.html watchdog to hide fallback orb)
-  if (global.__RJ_AI_MASTER_SLIME_V360) return;
+  if (global.__RJ_AI_MASTER_SLIME_V361) return;
+  global.__RJ_AI_MASTER_SLIME_V361 = true;
   global.__RJ_AI_MASTER_SLIME_V360 = true;
   global.__RJ_AI_MASTER_SLIME_V359 = true;
   global.__RJ_AI_MASTER_SLIME_V358 = true;
@@ -50,7 +51,7 @@
   global.__RJ_AI_MASTER_SLIME_V330 = true;
   global.__RJ_AI_MASTER_SLIME_V272 = true;
 
-  var VERSION = '2027.360-nong-nam-3d-free-roam-cinema-water';
+  var VERSION = '2027.361-nong-nam-3d-bilingual-purge';
   var WORKER_URL = (global.RJCLOUD_CONFIG && global.RJCLOUD_CONFIG.gatewayUrl)
     ? String(global.RJCLOUD_CONFIG.gatewayUrl).replace(/\/+$/, '')
     : 'https://organ-cloud-api.jiravut-rj.workers.dev';
@@ -216,10 +217,11 @@
   var voiceAudio = null;
   var voiceToken = 0;
   var citInterval = null;
+  var purgeRafScheduled = false;
   try { voiceAudio = new Audio(); voiceAudio.playsInline = true; } catch (_) {}
 
   // ==========================================================================
-  // 5. CORE HELPERS (LANGUAGE, THEME, TYPING GUARD & LEGACY BUTTON PURGE)
+  // 5. CORE HELPERS (LANGUAGE, THEME, TYPING GUARD & BILINGUAL LEGACY PURGE)
   // ==========================================================================
   function getLang() {
     try {
@@ -302,26 +304,90 @@
     if (wEl && wEl.classList.contains('is-show')) positionWhisperNearFab();
   }
 
-  // Sweep away any legacy "พี่เลี้ยง & ถาม AI" buttons injected by older cached scripts
+  // Strictly protect Nong Nam 3D elements from ever being hidden
+  function isNongNamElement(nd) {
+    if (!nd || nd.nodeType !== 1) return true;
+    var id = nd.id || '';
+    if (
+      id === 'rjmFab' ||
+      id === 'rjmLiquidChat' ||
+      id === 'rjmWhisper' ||
+      id === 'rjmFxStage' ||
+      id === 'rjmBackdrop' ||
+      id === 'rjmMiniToast' ||
+      id === 'appRoot'
+    ) {
+      return true;
+    }
+    if (nd.closest && (nd.closest('#rjmLiquidChat') || nd.closest('#rjmFab'))) {
+      return true;
+    }
+    var fab = document.getElementById('rjmFab');
+    if (fab && nd.contains && nd.contains(fab)) return true;
+    return false;
+  }
+
+  // Permanently hide/remove legacy "AI Master" / "Mentor & Ask AI" / "พี่เลี้ยง & ถาม AI"
+  // buttons in BOTH TH & EN modes (including inside #appRoot after TH/EN switch)
+  var LEGACY_MENTOR_BTN_RE = /(พี่เลี้ยง\s*(&|และ)?\s*ถาม\s*AI|mentor\s*(&|and)?\s*ask\s*ai|^\s*(?:✨|🤖|💬|💧|🟣|🔵|●)?\s*ai\s*master\s*$)/i;
+
+  function hideLegacyNode(el) {
+    if (!el || isNongNamElement(el)) return;
+    el.style.setProperty('display', 'none', 'important');
+    el.style.setProperty('visibility', 'hidden', 'important');
+    el.style.setProperty('opacity', '0', 'important');
+    el.style.setProperty('pointer-events', 'none', 'important');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
   function purgeLegacyMentorButtons() {
     try {
-      var badIds = ['rjAiMasterOrb', 'rjAiMasterBackdrop', 'rjmLauncher', 'rjMentorFab', 'clinicalMentorFab', 'rjMentorLauncher', 'rjmEdgeAura'];
+      // 1. Known legacy launcher IDs
+      var badIds = [
+        'rjAiMasterOrb',
+        'rjAiMasterBackdrop',
+        'rjmLauncher',
+        'rjMentorFab',
+        'clinicalMentorFab',
+        'rjMentorLauncher',
+        'rjmEdgeAura',
+        'aiMasterBtn',
+        'aiMasterFab',
+        'mentorAskAiBtn'
+      ];
       for (var i = 0; i < badIds.length; i++) {
         var el = document.getElementById(badIds[i]);
-        if (el) el.style.setProperty('display', 'none', 'important');
+        if (el) hideLegacyNode(el);
       }
-      var nodes = document.querySelectorAll('button, a, div');
+
+      // 2. Bilingual TH/EN text & aria-label sweep (also catches buttons inside #appRoot)
+      var nodes = document.querySelectorAll('button, a, [role="button"], div');
       for (var j = 0; j < nodes.length; j++) {
         var nd = nodes[j];
-        if (!nd || nd.id === 'rjmFab' || nd.id === 'rjmLiquidChat' || nd.closest('#rjmLiquidChat') || nd.closest('#appRoot')) continue;
-        var txt = String(nd.textContent || '').trim();
-        if (txt.length > 0 && txt.length < 36 && /พี่เลี้ยง\s*&\s*ถาม\s*AI/i.test(txt)) {
-          nd.style.setProperty('display', 'none', 'important');
-          nd.style.setProperty('visibility', 'hidden', 'important');
-          nd.style.setProperty('pointer-events', 'none', 'important');
+        if (!nd || isNongNamElement(nd)) continue;
+        // Skip structural wrapper containers so real page UI is never affected
+        if (nd.children && nd.children.length > 6) continue;
+
+        var txt = String(nd.textContent || '').replace(/\s+/g, ' ').trim();
+        var aria = String(nd.getAttribute('aria-label') || nd.getAttribute('title') || '').trim();
+
+        var matchTxt = txt.length > 0 && txt.length < 44 && LEGACY_MENTOR_BTN_RE.test(txt);
+        var matchAria = aria.length > 0 && aria.length < 60 && LEGACY_MENTOR_BTN_RE.test(aria);
+
+        if (matchTxt || matchAria) {
+          hideLegacyNode(nd);
         }
       }
     } catch (_) {}
+  }
+
+  function schedulePurgeLegacyButtons() {
+    if (purgeRafScheduled) return;
+    purgeRafScheduled = true;
+    requestAnimationFrame(function () {
+      purgeRafScheduled = false;
+      purgeLegacyMentorButtons();
+    });
   }
 
   // ==========================================================================
@@ -332,6 +398,11 @@
     var style = document.createElement('style');
     style.id = 'rjmCrystalStyles';
     style.textContent = [
+      /* Pre-paint suppression for legacy AI Master / Mentor buttons (Nong Nam #rjmFab stays active) */
+      '#rjAiMasterOrb, #rjAiMasterBackdrop, #rjmLauncher, #rjMentorFab, #clinicalMentorFab, #rjMentorLauncher, #rjmEdgeAura, #aiMasterBtn, #aiMasterFab, #mentorAskAiBtn {',
+      '  display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;',
+      '}',
+
       '#rjmFab {',
       '  position: fixed; left: 0; top: 0; width: ' + HOST_SIZE + 'px; height: ' + HOST_SIZE + 'px;',
       '  z-index: 148; cursor: grab; user-select: none; touch-action: none;',
@@ -483,7 +554,6 @@
     }
   }
 
-  // 7A. Mist-to-Crystal Coalescence (Swirling water mist gathers into Nong Nam)
   function triggerMistCoalescence() {
     var vw = global.innerWidth || 1024;
     var vh = global.innerHeight || 768;
@@ -514,7 +584,6 @@
     }
   }
 
-  // 7B. Autonomous Mist-Vortex Teleport Dash (Dissolves to mist -> glides across screen -> reforms!)
   function triggerMistTeleportDash(destX, destY) {
     state.coalescing = true;
     state.coalesceMode = 'teleport';
@@ -547,7 +616,6 @@
     }
   }
 
-  // 7C. Refractive Water Drop Clinging to Viewer's Glass Screen
   function spawnGlassImpactDrop(x, y, radius) {
     var r = Math.max(4.5, Math.min(20, radius || (7 + Math.random() * 9)));
     state.glassDrops.push({
@@ -582,7 +650,6 @@
     }
   }
 
-  // 7D. 3D Through-Screen Water Spray (Water jets fly out toward viewer & splash on glass!)
   function triggerThroughScreenSpray(jetCount) {
     var vw = global.innerWidth || 1024;
     var vh = global.innerHeight || 768;
@@ -622,7 +689,6 @@
     }
   }
 
-  // 7E. 2D Fountain / Spin / Wall-Bounce Splash Particles
   function spawnScreenWaterSpray(originX, originY, mode, nx, ny) {
     var count = mode === 'spin' ? 26 : (mode === 'fountain' ? 18 : 14);
     for (var i = 0; i < count; i++) {
@@ -679,7 +745,6 @@
     spawnScreenWaterSpray(state.posX + HOST_SIZE * 0.5, state.posY + HOST_SIZE * 0.42, sprayMode || 'spin', 0, -1);
   }
 
-  // Render All Fullscreen Cinema Water FX Layers (60 FPS)
   function renderFxStage(fxCtx, dt, now) {
     if (!fxCtx) return;
     var vw = global.innerWidth || 1024;
@@ -721,7 +786,6 @@
       var pAll = state.coalesceProg;
 
       if (state.coalesceMode === 'teleport') {
-        // Move FAB quietly to destination midway while dissolved in mist
         if (pAll >= 0.45 && state.posX !== state.roamTargetX) {
           state.posX = state.roamTargetX;
           state.posY = state.roamTargetY;
@@ -732,7 +796,6 @@
         var coreX = state.coalesceFromX + (state.coalesceToX - state.coalesceFromX) * tSmooth;
         var coreY = state.coalesceFromY + (state.coalesceToY - state.coalesceFromY) * tSmooth - Math.sin(pAll * Math.PI) * 54;
 
-        // Luminous traveling mist core halo
         var tHalo = Math.sin(pAll * Math.PI) * 0.55;
         if (tHalo > 0.01) {
           var thg = fxCtx.createRadialGradient(coreX, coreY, 2, coreX, coreY, 52);
@@ -779,7 +842,6 @@
           spawnScreenWaterSpray(state.coalesceToX, state.coalesceToY, 'fountain', 0, -1);
         }
       } else {
-        // Coalesce-In Mode (Mist spirals inward from across screen to form Nong Nam)
         var targetX = state.posX + HOST_SIZE * 0.5;
         var targetY = state.posY + HOST_SIZE * 0.5;
         var haloAlpha = Math.sin(pAll * Math.PI) * 0.65;
@@ -1031,7 +1093,6 @@
     var minY = 66, maxY = Math.max(80, vh - HOST_SIZE - 18);
     var tx = minX + Math.random() * (maxX - minX);
     var ty = minY + Math.random() * (maxY - minY);
-    // Prefer moving at least 140px away so roaming feels lively and wide across the viewport
     if (Math.hypot(tx - state.posX, ty - state.posY) < 140 && (maxX - minX) > 220) {
       tx = state.posX > vw * 0.5 ? (minX + Math.random() * (vw * 0.35)) : (vw * 0.55 + Math.random() * Math.max(40, maxX - vw * 0.55));
     }
@@ -1143,7 +1204,6 @@
           state.roamMoving = false;
           state.roamTimer = 2.8 + Math.random() * 3.4;
           state.tiltAngle *= 0.8;
-          // Joyful arrival trick
           var arriveRoll = Math.random();
           if (arriveRoll < 0.30) {
             triggerThroughScreenSpray(15);
@@ -1171,26 +1231,21 @@
         if (state.roamTimer <= 0) {
           var roll = Math.random();
           if (roll < 0.46) {
-            // Hop-explore to a new spot anywhere on screen
             var spot = pickRandomScreenSpot();
             state.roamTargetX = spot.x;
             state.roamTargetY = spot.y;
             state.roamMoving = true;
           } else if (roll < 0.66) {
-            // Automatic 3D Through-Screen Spray + Glass Drops
             triggerThroughScreenSpray(18);
             state.roamTimer = 4.2 + Math.random() * 3.4;
           } else if (roll < 0.82) {
-            // Automatic Mist-Vortex Teleport Dash across the screen!
             var teleSpot = pickRandomScreenSpot();
             triggerMistTeleportDash(teleSpot.x, teleSpot.y);
             state.roamTimer = 3.8 + Math.random() * 3.2;
           } else if (roll < 0.92) {
-            // Automatic 360° Spin-Splash Trick
             triggerWaterSplashTrick('spin');
             state.roamTimer = 3.2 + Math.random() * 2.6;
           } else {
-            // Happy hop + friendly clinical tip whisper
             state.hopVel = 0.85;
             state.happyUntil = performance.now() + 2000;
             jiggleSurfaceNodes(3.5);
@@ -1221,11 +1276,9 @@
     var dt = lastFrameTs ? Math.min(0.05, (now - lastFrameTs) * 0.001) : 0.016;
     lastFrameTs = now;
 
-    // 1. Update Free-Roaming, Fling Bounce & Fullscreen Cinema Water FX
     updatePlayfulMovement(dt);
     renderFxStage(fxCtx, dt, now);
 
-    // 2. Local Hop, Squish, Blink & Spin Physics
     state.hopY += state.hopVel * dt * 3.8;
     state.hopVel -= 3.2 * dt;
     if (state.hopY < 0) {
@@ -1255,7 +1308,6 @@
     var w = HOST_SIZE, h = HOST_SIZE;
     ctx.clearRect(0, 0, w, h);
 
-    // Visibility Envelope during Coalescence / Mist Teleport
     var cVis = 1.0;
     var cScale = 1.0;
     if (state.coalescing) {
@@ -1291,7 +1343,7 @@
     ctx.scale(cScale, cScale);
     ctx.translate(-cx, -cy);
 
-    // 3. Soft Contact Shadow
+    // Contact Shadow
     var shScale = Math.max(0.45, 1.0 - state.hopY * 0.18);
     var shG = ctx.createRadialGradient(cx, HOST_SIZE * 0.85, 2, cx, HOST_SIZE * 0.85, 27 * shScale);
     shG.addColorStop(0, dark ? 'rgba(56,189,248,0.30)' : 'rgba(2,132,199,0.22)');
@@ -1301,7 +1353,7 @@
     ctx.ellipse(cx, HOST_SIZE * 0.85, 27 * shScale, 7.5 * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4. Orbiting Crystal Splash Droplets (during 360° spin trick)
+    // Orbiting Crystal Splash Droplets
     for (var d = state.droplets.length - 1; d >= 0; d--) {
       var dr = state.droplets[d];
       dr.r += dr.vr * dt;
@@ -1319,7 +1371,7 @@
       ctx.restore();
     }
 
-    // 5. Organic Teardrop Crystal Water Contour
+    // Organic Teardrop Crystal Water Contour
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(state.tiltAngle);
@@ -1355,7 +1407,6 @@
       ctx.closePath();
     }
 
-    // 6. Transparent See-Through Fresnel Glass Fill (Clear Center + Luminous Rim)
     traceContour();
     var bodyG = ctx.createRadialGradient(cx - 7, cy - 9, 3, cx, cy, baseR * 1.28);
     if (dark) {
@@ -1372,7 +1423,6 @@
     ctx.fillStyle = bodyG;
     ctx.fill();
 
-    // 7. Bottom Caustic Glow & Floating Internal Micro-Bubbles (Clipped Inside Droplet)
     ctx.save();
     traceContour();
     ctx.clip();
@@ -1393,7 +1443,6 @@
     }
     ctx.restore();
 
-    // 8. Crisp Refractive Fresnel Rim & Top-Left Glass Specular Highlight
     traceContour();
     ctx.strokeStyle = dark ? 'rgba(186, 230, 253, 0.74)' : 'rgba(2, 132, 199, 0.46)';
     ctx.lineWidth = 1.65;
@@ -1408,7 +1457,7 @@
     ctx.arc(cx - 16, cy - 4, 2.0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 9. Expressive Face (Tracks Cursor or Movement Direction, Blinks, Smiles & Speaks)
+    // Expressive Face
     var spinCos = Math.cos(state.spinAngle);
     if (spinCos > -0.15) {
       var faceOffX = Math.sin(state.spinAngle) * 10;
@@ -1426,14 +1475,12 @@
       ctx.save();
       ctx.globalAlpha *= Math.min(1, (spinCos + 0.15) * 1.15);
 
-      // Soft translucent blush cheeks
       ctx.fillStyle = dark ? 'rgba(244, 114, 182, 0.32)' : 'rgba(244, 114, 182, 0.28)';
       ctx.beginPath();
       ctx.ellipse(fx - 12, fy + 4.5, 4.2, 2.4, 0, 0, Math.PI * 2);
       ctx.ellipse(fx + 12, fy + 4.5, 4.2, 2.4, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Eyes
       ctx.strokeStyle = eyeColor;
       ctx.fillStyle = eyeColor;
       ctx.lineCap = 'round';
@@ -1460,7 +1507,6 @@
         }
       }
 
-      // Smile / Speaking Mouth
       ctx.beginPath();
       if (state.speaking) {
         var mouthOpen = 2.2 + Math.abs(Math.sin(t * 14)) * 2.8;
@@ -1793,7 +1839,6 @@
       '<div id="rjmBodyScroll" class="rjm-body">' + bodyHtml + '</div>' +
       footHtml;
 
-    // Bind Header Actions
     chatEl.querySelector('#rjmCloseBtn').addEventListener('click', closeModal);
     chatEl.querySelector('#rjmCoalesceBtn').addEventListener('click', function () {
       closeModal();
@@ -1816,7 +1861,6 @@
       showMiniToast(isEn ? '💦 3D Through-Screen Water Splash!' : '💦 น้องน้ำพ่นน้ำทะลุจอให้ดูค่ะ!');
     });
 
-    // Tabs
     chatEl.querySelectorAll('[data-rjm-tab]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.activeTab = b.getAttribute('data-rjm-tab');
@@ -1824,7 +1868,6 @@
       });
     });
 
-    // Tab-specific bindings
     var scrollEl = chatEl.querySelector('#rjmBodyScroll');
     if (state.activeTab === 'chat') {
       if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
@@ -1920,21 +1963,29 @@
   }
 
   // ==========================================================================
-  // 12. DOM MOUNTING, DRAG-FLING PHYSICS & BOOTSTRAP
+  // 12. DOM MOUNTING, CONTINUOUS BILINGUAL PURGE WATCHER & DRAG-FLING PHYSICS
   // ==========================================================================
   function mountNongNam() {
     if (!document.body || document.getElementById('rjmFab')) return;
     injectStyles();
     purgeLegacyMentorButtons();
 
-    // Watch for any late-injected legacy mentor buttons
+    // Continuous lightweight DOM & TH/EN language watcher:
+    // Re-purges any re-rendered "Mentor & Ask AI" / "พี่เลี้ยง & ถาม AI" / "AI Master" button
+    // even after toggling TH <-> EN or navigating views later in the session.
     try {
-      var obs = new MutationObserver(function () { purgeLegacyMentorButtons(); });
-      obs.observe(document.body, { childList: true, subtree: false });
-      setTimeout(function () { try { obs.disconnect(); } catch (_) {} }, 9000);
+      var bodyObs = new MutationObserver(function () {
+        schedulePurgeLegacyButtons();
+      });
+      bodyObs.observe(document.body, { childList: true, subtree: true });
+
+      var langObs = new MutationObserver(function () {
+        schedulePurgeLegacyButtons();
+        if (state.open) renderModalContent();
+      });
+      langObs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     } catch (_) {}
 
-    // Track pointer & typing globally so Nong Nam looks toward cursor and pauses politely when user types
     global.addEventListener('pointermove', function (ev) {
       state.pointerX = ev.clientX;
       state.pointerY = ev.clientY;
@@ -1958,7 +2009,7 @@
     fxCv.className = 'no-print';
     document.body.appendChild(fxCv);
 
-    // 1. Floating Transparent 3D Crystal Water Droplet Button
+    // 1. Floating Transparent 3D Crystal Water Droplet Button (Nong Nam 3D)
     var fab = document.createElement('button');
     fab.id = 'rjmFab';
     fab.type = 'button';
@@ -2084,7 +2135,6 @@
       global.addEventListener('pointercancel', onUp);
     });
 
-    // Keep inside viewport on window resize
     global.addEventListener('resize', function () {
       clampFabPosition();
       applyFabTransform();
@@ -2105,6 +2155,7 @@
 
     // Cinema Entrance: Swirling Mist Coalesces into 3D Nong Nam -> Playful Screen Splash!
     setTimeout(function () {
+      purgeLegacyMentorButtons();
       triggerMistCoalescence();
     }, 360);
 
