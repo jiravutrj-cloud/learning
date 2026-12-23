@@ -505,6 +505,11 @@
       color: #6ee7b7;
       border: 1px solid rgba(52, 211, 153, 0.34);
     }
+    .turn-badge.is-mic {
+      background: rgba(244, 63, 94, 0.20);
+      color: #fecdd3;
+      border: 1px solid rgba(251, 113, 133, 0.48);
+    }
 
     /* Drawer Overlay (Hints / Mind / History) */
     #roomDrawerOverlay {
@@ -772,6 +777,7 @@
         voiceEnabled: true,
         handsFree: false,
         micListening: false,
+        micAutoSendSec: 0,
         busy: false,
         preparingVoice: false,
         speaking: false,
@@ -832,6 +838,13 @@
       var lipRafId = 0;
 
       var speechRec = null;
+      var micAutoSendTimer = null;
+      var micCountdownInterval = null;
+      var micRestartTimer = null;
+      var micFinalText = '';
+      var micInterimText = '';
+      var micManualStop = false;
+      var MIC_AUTOSEND_DELAY_MS = 1800;
       var ringtoneTimer = null;
       var ringAudioCtx = null;
       var rainAudioCtx = null;
@@ -978,7 +991,7 @@
       }
 
       // ======================================================================
-      // 4. PRO CINEMA CAMERA SUITE (3D CAMERA HEADROOM — ZERO BOTTOM CROP!)
+      // 4. PRO CINEMA CAMERA SUITE (3D HEADROOM WITHOUT CSS BOTTOM CROP)
       // ======================================================================
       function applyStageFramingEffects() {
         var stage = document.getElementById('stage3dHost');
@@ -986,23 +999,21 @@
         var grid = document.getElementById('proGridOverlay');
         var curCam = CAM_PRESETS[state.camIdx] || CAM_PRESETS[0];
 
-        var has3dHeadroom = Boolean(state.fxController && typeof state.fxController.setHeadroomOffset === 'function');
-        if (has3dHeadroom) {
+        // Delegate headroom directly to the 3D camera so the angled smartphone on the
+        // foreground table is NEVER cropped off by CSS zoom/translate!
+        if (state.fxController && typeof state.fxController.setHeadroomOffset === 'function') {
           try { state.fxController.setHeadroomOffset((Number(state.headroomPct) || 0) / 100); } catch (_) {}
-        }
-
-        // Let the 3D camera shift headroom naturally so the foreground smartphone is NEVER cropped by CSS scale!
-        if (stage) {
-          if (has3dHeadroom) {
-            stage.style.transform = 'none';
+          if (stage) stage.style.transform = '';
+        } else if (stage) {
+          var hr = Math.max(-6, Math.min(14, Number(state.headroomPct) || 0));
+          if (Math.abs(hr) < 0.1) {
+            stage.style.transform = '';
           } else {
-            var hr = Math.max(-6, Math.min(14, Number(state.headroomPct) || 0));
-            var compScale = 1 + Math.abs(hr) * 0.014;
-            stage.style.transform = hr === 0
-              ? 'none'
-              : ('translate3d(0, ' + hr.toFixed(1) + '%, 0) scale(' + compScale.toFixed(4) + ')');
+            var compScale = 1 + Math.abs(hr) * 0.0155;
+            stage.style.transform = 'translate3d(0, ' + hr.toFixed(1) + '%, 0) scale(' + compScale.toFixed(4) + ')';
           }
         }
+
         if (vig) {
           vig.classList.toggle('is-portrait', curCam.id === 'face');
         }
@@ -1031,7 +1042,7 @@
 
         if (state.fxController) {
           try {
-            // IMPORTANT: Selecting 3-Way camera NEVER forces motherSpeaking=true (preserves Nicha's lip-sync!)
+            // Keep motherCallActive synced cleanly without falsely locking motherSpeaking=true
             if (typeof state.fxController.setMotherCallActive === 'function') {
               state.fxController.setMotherCallActive(Boolean(state.motherActive));
             }
@@ -1138,6 +1149,7 @@
 
       // ======================================================================
       // 5. AUDIO-LOCKED 24kHz TTS ENGINE, PREFETCHER & 4-BAND FFT LIP-SYNC
+      //    (FIXED 3-WAY LIP-SYNC: setMotherSpeaking ONLY WHEN isMother === true)
       // ======================================================================
       function pcmBase64ToWavUrl(b64, sr) {
         try {
@@ -1333,25 +1345,7 @@
 
         if (!state.voiceEnabled) {
           expandDialogueIsland(speaker, clean);
-          // Even in muted mode, animate Nicha's mouth cleanly for natural reading feedback
-          if (!isMother && state.fxController && typeof state.fxController.triggerSpeech === 'function') {
-            var muteDur = Math.min(4600, Math.max(1900, clean.length * 46));
-            try {
-              state.fxController.setActiveSpeaker('nicha');
-              state.fxController.setMotherSpeaking(false);
-              if (typeof state.fxController.setMotherCallActive === 'function') {
-                state.fxController.setMotherCallActive(Boolean(state.motherActive));
-              }
-              state.fxController.triggerSpeech(clean, muteDur);
-            } catch (_) {}
-            await waitMs(muteDur);
-            if (voiceToken === myTok && state.fxController) {
-              try {
-                state.fxController.setSpeaking(false);
-                state.fxController.setActiveSpeaker(null);
-              } catch (_) {}
-            }
-          } else if (o.inQueue) {
+          if (o.inQueue) {
             await waitMs(Math.min(4600, Math.max(1900, clean.length * 46)));
           } else if (!o.keepOpenAfter) {
             scheduleIslandAutoCollapse(6000);
@@ -1388,9 +1382,11 @@
 
           if (state.fxController) {
             try {
-              // Strictly separate call status vs active speaker so Nicha's lips ALWAYS move when speaking to Mom!
               state.fxController.setActiveSpeaker(speaker);
-              state.fxController.setMotherSpeaking(isMother);
+              // CRITICAL 3-WAY LIP-SYNC FIX:
+              // setMotherSpeaking(isMother) is ONLY true when Mother Malee is actively talking,
+              // while setMotherCallActive(state.motherActive) keeps the speakerphone glow & 3-way shot alive!
+              state.fxController.setMotherSpeaking(Boolean(isMother));
               if (typeof state.fxController.setMotherCallActive === 'function') {
                 state.fxController.setMotherCallActive(Boolean(state.motherActive));
               }
@@ -1713,9 +1709,75 @@
       }
 
       // ======================================================================
-      // 6. VOICE RECOGNITION (MIC & HANDS-FREE WITH TURN-LOCK GUARD)
+      // 6. VOICE RECOGNITION (LIVE TRANSCRIPT + AUTO-SEND DELAY & HANDS-FREE)
       // ======================================================================
+      function clearMicAutoSendTimers() {
+        clearTimeout(micAutoSendTimer);
+        micAutoSendTimer = null;
+        clearInterval(micCountdownInterval);
+        micCountdownInterval = null;
+        state.micAutoSendSec = 0;
+      }
+
+      function updateMicLiveUi() {
+        var inp = document.getElementById('roomChatInput');
+        if (inp && document.activeElement !== inp) {
+          inp.value = state.inputDraft;
+        }
+        var badge = document.getElementById('roomTurnBadge');
+        if (!badge || isInputBlocked()) return;
+        var isEn = state.lang === 'en';
+        if (state.micAutoSendSec > 0) {
+          badge.className = 'turn-badge is-mic';
+          badge.textContent = isEn
+            ? ('● ⏱️ Auto-send in ' + state.micAutoSendSec.toFixed(1) + 's')
+            : ('● ⏱️ ส่งอัตโนมัติใน ' + state.micAutoSendSec.toFixed(1) + ' วิ');
+        } else if (state.micListening) {
+          badge.className = 'turn-badge is-mic';
+          badge.textContent = isEn ? '● 🎙️ Listening...' : '● 🎙️ กำลังฟังเสียง...';
+        } else {
+          badge.className = 'turn-badge is-ready';
+          badge.textContent = isEn ? '● Your Turn' : '● ตาของคุณ';
+        }
+      }
+
+      function scheduleMicAutoSend(delayMs) {
+        clearMicAutoSendTimers();
+        var ms = Math.max(600, Number(delayMs) || MIC_AUTOSEND_DELAY_MS);
+        var deadline = Date.now() + ms;
+        state.micAutoSendSec = ms / 1000;
+        updateMicLiveUi();
+
+        micCountdownInterval = setInterval(function () {
+          var rem = Math.max(0, (deadline - Date.now()) / 1000);
+          state.micAutoSendSec = rem;
+          updateMicLiveUi();
+          if (rem <= 0) {
+            clearInterval(micCountdownInterval);
+            micCountdownInterval = null;
+          }
+        }, 150);
+
+        micAutoSendTimer = setTimeout(function () {
+          clearMicAutoSendTimers();
+          if (state.view !== 'room' || isInputBlocked()) return;
+          var composed = (micFinalText + (micFinalText && micInterimText ? ' ' : '') + micInterimText).trim() || String(state.inputDraft || '').trim();
+          stopRoomMicInternal(true);
+          if (composed) {
+            sendClinicianMessage(composed, false);
+          } else if (state.view === 'room') {
+            renderRoomDock();
+          }
+        }, ms);
+      }
+
       function stopRoomMicInternal(silent) {
+        clearMicAutoSendTimers();
+        clearTimeout(micRestartTimer);
+        micRestartTimer = null;
+        micManualStop = true;
+        micFinalText = '';
+        micInterimText = '';
         state.micListening = false;
         if (speechRec) {
           try { speechRec.onresult = null; speechRec.onerror = null; speechRec.onend = null; speechRec.stop(); } catch (_) {}
@@ -1729,35 +1791,120 @@
 
       function startRoomMicOnce() {
         unlockVoiceAudioOnGesture();
-        if (state.micListening) { stopRoomMicInternal(false); return; }
+        var isEn = state.lang === 'en';
+        if (state.micListening) {
+          // Stop listening manually while keeping any transcribed text in the input box for editing/sending
+          stopRoomMicInternal(false);
+          if (state.inputDraft) {
+            showToast(isEn ? 'Paused mic — edit text or tap ➤ to send.' : 'หยุดรับเสียงแล้ว สามารถแก้ไขข้อความหรือกด ➤ เพื่อส่งได้เลยค่ะ');
+          }
+          return;
+        }
         if (isInputBlocked()) {
-          showToast(state.lang === 'en' ? 'Please wait until they finish speaking.' : 'รอให้คุณฌิชาหรือคุณแม่พูดจบก่อนนะคะ เพื่อไม่ขัดจังหวะกัน');
+          showToast(isEn ? 'Please wait until they finish speaking.' : 'รอให้คุณฌิชาหรือคุณแม่พูดจบก่อนนะคะ เพื่อไม่ขัดจังหวะกัน');
           return;
         }
         var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
-          showToast(state.lang === 'en' ? 'Speech recognition not supported on this browser.' : 'เบราว์เซอร์นี้ไม่รองรับการรับเสียงไมโครโฟนค่ะ');
+          showToast(isEn ? 'Speech recognition not supported on this browser.' : 'เบราว์เซอร์นี้ไม่รองรับการรับเสียงไมโครโฟนค่ะ');
           return;
         }
+
+        clearMicAutoSendTimers();
+        clearTimeout(micRestartTimer);
+        micRestartTimer = null;
+        micManualStop = false;
+        micFinalText = '';
+        micInterimText = '';
+
         try {
-          speechRec = new SR();
-          speechRec.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
-          speechRec.interimResults = false;
-          speechRec.maxAlternatives = 1;
+          var rec = new SR();
+          speechRec = rec;
+          rec.lang = isEn ? 'en-US' : 'th-TH';
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.maxAlternatives = 1;
           state.micListening = true;
           if (state.fxController && typeof state.fxController.setListening === 'function') {
             try { state.fxController.setListening(true); } catch (_) {}
           }
           renderRoomDock();
 
-          speechRec.onresult = function (ev) {
-            var txt = (ev && ev.results && ev.results[0] && ev.results[0][0]) ? String(ev.results[0][0].transcript || '').trim() : '';
-            stopRoomMicInternal(false);
-            if (txt) sendClinicianMessage(txt);
+          rec.onresult = function (ev) {
+            if (speechRec !== rec || isInputBlocked() || state.view !== 'room') return;
+            var finalParts = [];
+            var interimParts = [];
+            for (var i = 0; i < ev.results.length; i++) {
+              var resItem = ev.results[i];
+              var alt = resItem && resItem[0] ? String(resItem[0].transcript || '').trim() : '';
+              if (!alt) continue;
+              if (resItem.isFinal) finalParts.push(alt);
+              else interimParts.push(alt);
+            }
+            micFinalText = finalParts.join(' ').trim();
+            micInterimText = interimParts.join(' ').trim();
+            var liveCombined = (micFinalText + (micFinalText && micInterimText ? ' ' : '') + micInterimText).trim();
+            if (liveCombined) {
+              state.inputDraft = liveCombined;
+              // Reset delayed auto-send timer every time the user speaks another word/phrase
+              scheduleMicAutoSend(MIC_AUTOSEND_DELAY_MS);
+            }
           };
-          speechRec.onerror = function () { stopRoomMicInternal(false); };
-          speechRec.onend = function () { stopRoomMicInternal(false); };
-          speechRec.start();
+
+          rec.onerror = function (ev) {
+            var errCode = ev && ev.error ? String(ev.error) : '';
+            if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+              state.handsFree = false;
+              stopRoomMicInternal(false);
+              showToast(isEn ? 'Microphone access denied. Please allow mic in browser settings.' : 'ไม่ได้รับสิทธิ์ใช้ไมโครโฟน กรุณากดอนุญาตไมค์ที่แถบที่อยู่เบราว์เซอร์ค่ะ');
+              return;
+            }
+            if (errCode === 'no-speech') return;
+            if (speechRec === rec) {
+              state.micListening = false;
+              speechRec = null;
+              if (state.fxController && typeof state.fxController.setListening === 'function') {
+                try { state.fxController.setListening(false); } catch (_) {}
+              }
+              if (state.view === 'room') renderRoomDock();
+            }
+          };
+
+          rec.onend = function () {
+            if (speechRec === rec) speechRec = null;
+            state.micListening = false;
+            if (state.fxController && typeof state.fxController.setListening === 'function') {
+              try { state.fxController.setListening(false); } catch (_) {}
+            }
+            if (micManualStop) {
+              if (state.view === 'room') renderRoomDock();
+              return;
+            }
+
+            var captured = (micFinalText + (micFinalText && micInterimText ? ' ' : '') + micInterimText).trim() || String(state.inputDraft || '').trim();
+            if (captured && !isInputBlocked() && state.view === 'room') {
+              // If the browser auto-stopped recognition right after speaking, keep a brief delay then send automatically
+              if (!micAutoSendTimer) {
+                scheduleMicAutoSend(950);
+              }
+              renderRoomDock();
+              return;
+            }
+
+            if (state.view === 'room') renderRoomDock();
+
+            // In Hands-Free mode, gently resume listening if browser timed out during silence
+            if (state.handsFree && state.view === 'room' && !isInputBlocked() && !state.phoneRinging) {
+              clearTimeout(micRestartTimer);
+              micRestartTimer = setTimeout(function () {
+                if (state.handsFree && state.view === 'room' && !state.micListening && !isInputBlocked() && !state.phoneRinging) {
+                  startRoomMicOnce();
+                }
+              }, 650);
+            }
+          };
+
+          rec.start();
         } catch (_) {
           stopRoomMicInternal(false);
         }
@@ -3611,8 +3758,12 @@
               : (isEn ? ('Listening to ' + activeName + '...') : ('รอ' + activeName + 'พูดจบ...')));
 
         var turnBadgeHtml = locked
-          ? '<span class="turn-badge is-waiting">● ' + waitLabel + '</span>'
-          : '<span class="turn-badge is-ready">● ' + (isEn ? 'Your Turn' : 'ตาของคุณ') + '</span>';
+          ? '<span id="roomTurnBadge" class="turn-badge is-waiting">● ' + waitLabel + '</span>'
+          : (state.micAutoSendSec > 0
+              ? '<span id="roomTurnBadge" class="turn-badge is-mic">● ' + (isEn ? ('⏱️ Auto-send in ' + state.micAutoSendSec.toFixed(1) + 's') : ('⏱️ ส่งอัตโนมัติใน ' + state.micAutoSendSec.toFixed(1) + ' วิ')) + '</span>'
+              : (state.micListening
+                  ? '<span id="roomTurnBadge" class="turn-badge is-mic">● ' + (isEn ? '🎙️ Listening...' : '🎙️ กำลังฟังเสียง...') + '</span>'
+                  : '<span id="roomTurnBadge" class="turn-badge is-ready">● ' + (isEn ? 'Your Turn' : 'ตาของคุณ') + '</span>'));
 
         var targetPickerHtml = state.motherActive
           ? '<div class="flex items-center gap-1 pt-0.5 overflow-x-auto">' +
@@ -3662,11 +3813,22 @@
         if (bHi) bHi.addEventListener('click', function () { toggleDr('history'); });
         var bHF = el.querySelector('#btnHandsFree');
         if (bHF) bHF.addEventListener('click', function () {
+          unlockVoiceAudioOnGesture();
           state.handsFree = !state.handsFree;
-          renderRoomDock();
-          showToast(state.handsFree
-            ? (isEn ? '🎧 Hands-Free ON — mic opens automatically after everyone finishes speaking.' : '🎧 เปิด Hands-Free แล้ว — ไมค์จะเปิดรับเสียงอัตโนมัติหลังทุกคนพูดจบค่ะ')
-            : (isEn ? '🎧 Hands-Free OFF.' : '🎧 ปิดโหมด Hands-Free แล้วค่ะ'));
+          if (state.handsFree) {
+            renderRoomDock();
+            showToast(isEn ? '🎧 Hands-Free ON — speak naturally, message auto-sends after a short pause.' : '🎧 เปิด Hands-Free แล้ว — พูดได้เลย ข้อความจะขึ้นอัตโนมัติและส่งหลังหยุดพูดค่ะ');
+            if (!isInputBlocked() && !state.micListening && !state.phoneRinging && state.view === 'room') {
+              setTimeout(function () {
+                if (state.handsFree && !state.micListening && !isInputBlocked() && !state.phoneRinging && state.view === 'room') {
+                  startRoomMicOnce();
+                }
+              }, 220);
+            }
+          } else {
+            stopRoomMicInternal(false);
+            showToast(isEn ? '🎧 Hands-Free OFF.' : '🎧 ปิดโหมด Hands-Free แล้วค่ะ');
+          }
         });
         el.querySelectorAll('[data-addr-target]').forEach(function (b) {
           b.addEventListener('click', function () {
@@ -3678,7 +3840,14 @@
         if (bMic) bMic.addEventListener('click', startRoomMicOnce);
 
         var inp = el.querySelector('#roomChatInput');
-        if (inp) inp.addEventListener('input', function () { state.inputDraft = inp.value; });
+        if (inp) inp.addEventListener('input', function () {
+          state.inputDraft = inp.value;
+          // If the user edits the text manually, cancel auto-send countdown so they can finish typing
+          if (micAutoSendTimer) {
+            clearMicAutoSendTimers();
+            updateMicLiveUi();
+          }
+        });
         var form = el.querySelector('#roomChatForm');
         if (form) form.addEventListener('submit', function (ev) {
           ev.preventDefault();
@@ -3687,7 +3856,10 @@
             return;
           }
           var v = inp ? inp.value.trim() : '';
-          if (v) sendClinicianMessage(v, false);
+          if (v) {
+            stopRoomMicInternal(true);
+            sendClinicianMessage(v, false);
+          }
         });
 
         bindDragHandle('hudBottomDock');
