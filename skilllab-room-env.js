@@ -6,7 +6,7 @@
  *
  * ORGAN CLOUD 2.0 — AI SKILL LAB 3D CINEMATIC ARCHVIZ & 24H BANGKOK ENVIRONMENT
  * ----------------------------------------------------------------------------
- * File   : skilllab-room-env.js (Full Standalone Build • v2027.349)
+ * File   : skilllab-room-env.js (Full Standalone Build • v2027.369)
  * Export : window.RJCLOUD_SKILLLAB_ENV
  * Role   : Complete Cinematic ArchViz 3D interior & exterior builder (0 MB extra assets):
  *          1. Official Rajavithi Hospital Emblem on Wall Plaque (Live Cloudinary Load)
@@ -17,14 +17,14 @@
  *          4. Multi-Depth Bangkok Skyline, Victory Monument, Moving BTS Trains,
  *             Roundabout Traffic & Baiyoke II with 24-Hour Real-Time Lighting Sync
  *          5. Animated Rain-on-Glass Shader (Clear / Rainy Bangkok)
- *          6. Living Props (Vibrating Smartphone + Dynamic Table Bounce Light) &
- *             Swaying Foliage Window Gobo Light Dapples on Walls & Oak Floor
+ *          6. 3-Way Hero Angled Smartphone Cradle (Unobstructed Left-Table Placement
+ *             with Glowing "คุณแม่มาลี • Speakerphone" Screen & Dual Acoustic Waves)
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  const ENV_VERSION = '2027.349-full-rajavithi-logo-archviz-polish';
+  const ENV_VERSION = '2027.369-threeway-phone-cradle-archviz';
   const RAJAVITHI_LOGO_URL = 'https://res.cloudinary.com/djwclucoz/image/upload/v1796870258/loko-rachw-th-s-chmph_krpflo.png';
 
   function lerpHexColor(cA, cB, t) {
@@ -47,22 +47,29 @@
 
     const treeLeafPivots = [];
     const treeWorldPos = new THREE.Vector3(-1.68, 1.02, -1.36);
+
+    // Calibrated world prop anchors matching the uncluttered 3-way coffee table layout
     const propTargets = {
-      tissuePos: new THREE.Vector3(0.22, 0.60, 0.88),
-      coffeePos: new THREE.Vector3(-0.10, 0.58, 0.95),
-      waterPos: new THREE.Vector3(-0.10, 0.58, 0.95),
-      phonePos: new THREE.Vector3(0.18, 0.52, 1.04)
+      tissuePos: new THREE.Vector3(0.30, 0.60, 0.80),
+      coffeePos: new THREE.Vector3(0.10, 0.58, 1.02),
+      waterPos: new THREE.Vector3(0.10, 0.58, 1.02),
+      phonePos: new THREE.Vector3(-0.22, 0.585, 0.86)
     };
+
     const phoneRig = {
       group: null,
       basePos: null,
-      baseRotY: -0.34,
+      baseRotY: 0.42,
       screenMat: null,
       ringMat: null,
+      ringMesh: null,
+      waveMat: null,
+      waveMesh: null,
       tableLight: null,
       callActive: false,
       ringing: false
     };
+
     const weatherState = {
       mode: opts.initialWeather === 'rain' ? 'rain' : 'clear',
       rainAmount: opts.initialWeather === 'rain' ? 1.0 : 0.0,
@@ -137,10 +144,6 @@
       return s;
     }
 
-    /**
-     * Builds a horizontally oriented, centered slab with rounded corners and
-     * smooth chamfered bevel edges that catch cinematic specular highlights.
-     */
     function createBeveledSlabGeo(width, height, depth, cornerRadius, bevelSize) {
       const b = Math.min(bevelSize || 0.012, height * 0.42);
       const coreH = Math.max(0.002, height - b * 2);
@@ -182,7 +185,6 @@
       return new THREE.CanvasTexture(c);
     }
 
-    // Feathered double-cone IES light wash strictly fading to 0.0 before canvas borders (zero seam)
     function makeIesWallWashTexture() {
       const c = document.createElement('canvas'); c.width = 256; c.height = 512;
       const g = c.getContext('2d');
@@ -202,7 +204,6 @@
       dnG.addColorStop(1.0, 'rgba(255, 188, 110, 0.0)');
       g.fillStyle = dnG; g.fillRect(0, 220, 256, 292);
 
-      // Smooth elliptical alpha fade guard to guarantee zero visible rectangle border
       g.globalCompositeOperation = 'destination-in';
       const edgeMask = g.createRadialGradient(128, 256, 20, 128, 256, 122);
       edgeMask.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
@@ -222,7 +223,6 @@
       return tx;
     }
 
-    // Soft feathered steam wisp texture (replaces solid gray spheres above coffee cup)
     function makeSoftSteamTexture() {
       const c = document.createElement('canvas'); c.width = 128; c.height = 128;
       const g = c.getContext('2d');
@@ -238,13 +238,11 @@
       return tx;
     }
 
-    // Procedural Window & Fiddle-Leaf Foliage Gobo Texture (Soft dappled sunlight patches)
     function makeFoliageGoboTexture() {
       const c = document.createElement('canvas'); c.width = 512; c.height = 512;
       const g = c.getContext('2d');
       g.clearRect(0, 0, 512, 512);
 
-      // Soft warm window-pane light wash strictly feathered inside bounds
       const paneGrad = g.createRadialGradient(256, 256, 20, 256, 256, 215);
       paneGrad.addColorStop(0.00, 'rgba(255, 240, 212, 0.65)');
       paneGrad.addColorStop(0.55, 'rgba(255, 224, 178, 0.26)');
@@ -252,7 +250,6 @@
       g.fillStyle = paneGrad;
       g.fillRect(0, 0, 512, 512);
 
-      // Cut soft window mullion bars & organic drifting leaf silhouettes out of the light patch
       g.globalCompositeOperation = 'destination-out';
       g.fillStyle = 'rgba(0, 0, 0, 0.58)';
       g.fillRect(244, 0, 22, 512);
@@ -420,7 +417,7 @@
       for (let i = 0; i < 4800; i++) {
         const x = Math.random() * w, y = Math.random() * h, r = 1.2 + Math.random() * 2.4, v = Math.random() > 0.5;
         ctx.fillStyle = v ? 'rgba(132,98,78,0.16)' : 'rgba(38,24,16,0.18)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        bCtx.fillStyle = v ? 'rgba(212,212,212,0.28)' : 'rgba(56,56,56,0.28)'; bCtx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); bCtx.fill();
+        bCtx.fillStyle = v ? 'rgba(212,212,212,0.28)' : 'rgba(56,56,56,0.28)'; bCtx.beginPath(); bCtx.arc(x, y, r, 0, Math.PI * 2); bCtx.fill();
       }
       for (let sx = 64; sx < w; sx += 128) {
         ctx.fillStyle = 'rgba(34,20,14,0.48)'; ctx.fillRect(sx - 1.5, 0, 3, h);
@@ -489,29 +486,61 @@
       return tex;
     }
 
+    // High-contrast Mother Malee Speakerphone Screen Texture (Crisp & Readable in 3-Way Camera!)
     function makeSmartphoneScreenTexture() {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+      const c = document.createElement('canvas'); c.width = 320; c.height = 640;
       const ctx = c.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 256, 512);
-      g.addColorStop(0, '#0a1f36'); g.addColorStop(0.55, '#0c3b5c'); g.addColorStop(1, '#0d5e66');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 512);
-      ctx.fillStyle = '#040911';
-      ctx.beginPath(); ctx.roundRect(84, 18, 88, 22, 11); ctx.fill();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-      ctx.beginPath(); ctx.arc(128, 168, 44, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.78)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(128, 168, 34, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#e0f2fe'; ctx.font = '600 22px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Mom', 128, 248);
-      ctx.fillStyle = '#7dd3fc'; ctx.font = '500 13px Inter, sans-serif';
-      ctx.fillText('Speakerphone', 128, 274);
-      ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(82, 412, 24, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(174, 412, 24, 0, Math.PI * 2); ctx.fill();
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const g = ctx.createLinearGradient(0, 0, 320, 640);
+      g.addColorStop(0, '#061a2e'); g.addColorStop(0.50, '#0a3a58'); g.addColorStop(1, '#095c5e');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 640);
+
+      // Dynamic Island notch
+      ctx.fillStyle = '#03070f';
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath(); ctx.roundRect(104, 22, 112, 26, 13); ctx.fill();
+      } else {
+        ctx.fillRect(104, 22, 112, 26);
+      }
+
+      // Live Speakerphone Badge
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+      ctx.beginPath(); ctx.arc(160, 200, 74, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.88)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(160, 200, 56, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ecfdf5';
+      ctx.font = '700 44px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('📞', 160, 202);
+
+      // Caller Name & Speakerphone Indicator
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 32px Anuphan, Inter, sans-serif';
+      ctx.fillText('คุณแม่มาลี', 160, 316);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '600 18px Inter, sans-serif';
+      ctx.fillText('SPEAKERPHONE • ON', 160, 354);
+
+      // Equalizer waveform bars
+      const bars = [18, 34, 52, 28, 60, 38, 22];
+      ctx.fillStyle = '#5eead4';
+      for (let i = 0; i < bars.length; i++) {
+        const bx = 92 + i * 22;
+        const bh = bars[i];
+        ctx.fillRect(bx, 424 - bh * 0.5, 10, bh);
+      }
+
+      // Bottom Call Controls
+      ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(98, 540, 32, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(222, 540, 32, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 22px Inter, sans-serif';
+      ctx.fillText('🔊', 98, 542);
+      ctx.fillText('🎙️', 222, 542);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
       return tex;
     }
 
-    // Official Rajavithi Hospital Plaque with Real Hospital Emblem Loaded Live
     function makeRajavithiCopyrightPlaqueTexture() {
       const w = 1024, h = 640;
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -530,7 +559,6 @@
         ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 8; ctx.strokeRect(24, 24, w - 48, h - 48);
         ctx.strokeStyle = '#b58d3d'; ctx.lineWidth = 3; ctx.strokeRect(40, 40, w - 80, h - 80);
 
-        // Official Rajavithi Hospital Emblem at top center (lotus fallback while image loads)
         ctx.save();
         ctx.translate(w * 0.5, 114);
         if (logoImg && logoImg.naturalWidth > 16) {
@@ -965,7 +993,6 @@
     addWallMoldingRect(2.74, 0.58, -2.172, 1.75, 0.72, 0);
     addWallMoldingRect(windowX + floorW - 0.075, 1.62, -0.35, 1.48, 1.65, -Math.PI / 2);
 
-    // Warm Minimalist Framed Artwork centered cleanly to the right of the floor lamp
     const backArtGrp = new THREE.Group();
     const backArtFrame = new THREE.Mesh(createBeveledSlabGeo(1.12, 0.88, 0.036, 0.016, 0.006), brassMat);
     backArtFrame.castShadow = true; backArtGrp.add(backArtFrame);
@@ -976,18 +1003,15 @@
     backArtGrp.position.set(2.74, 1.84, -2.148);
     room.add(backArtGrp);
 
-    // Travertine Feature Wall + 7 Non-Overlapping Vertical Walnut Slats (Zero Z-Fighting!)
     const travPanel = new THREE.Mesh(createBeveledSlabGeo(1.78, 0.04, 2.86, 0.02, 0.008), travMat);
     travPanel.rotation.x = Math.PI / 2; travPanel.position.set(-0.45, 1.48, -2.16); travPanel.receiveShadow = true; room.add(travPanel);
 
-    // 7 walnut slats strictly left of travPanel (x = -2.14 to -1.43, completely clear of travPanel edge at x = -1.34)
     for (let i = 0; i < 7; i++) {
       const slat = new THREE.Mesh(createBeveledSlabGeo(0.056, 2.94, 0.046, 0.010, 0.006), walnutMat);
       slat.position.set(-2.14 + i * 0.118, 1.49, -2.155); slat.castShadow = true; slat.receiveShadow = true; room.add(slat);
     }
     const wallLed = new THREE.Mesh(new THREE.BoxGeometry(0.018, 2.84, 0.015), ledWarmMat); wallLed.position.set(-1.355, 1.48, -2.152); room.add(wallLed);
 
-    // Framed Serene Art + Brass Picture Light + Official Rajavithi COE Copyright Plaque
     const artGrp = new THREE.Group();
     const artFrame = new THREE.Mesh(createBeveledSlabGeo(0.05, 1.18, 0.94, 0.018, 0.008), brassMat); artFrame.castShadow = true; artGrp.add(artFrame);
     artGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.052, 1.10, 0.86), new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.9 })));
@@ -1059,7 +1083,7 @@
     credGrp.position.set(-0.45, 0, -1.94); room.add(credGrp);
     addContactShadow(room, -0.45, -1.94, 1.48, 0.62, 0.72, 0.004);
 
-    // 3.5 Architectural Paneled Consultation Door (Unobstructed Frosted Glass + Brass Lever)
+    // 3.5 Architectural Paneled Consultation Door
     const doorGrp = new THREE.Group();
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b3129, roughness: 0.48 });
     const doorLeafMat = new THREE.MeshPhysicalMaterial({ color: 0x7c5c43, roughness: 0.52, metalness: 0.04, clearcoat: 0.14 });
@@ -1069,12 +1093,10 @@
     const headerBar = new THREE.Mesh(new THREE.BoxGeometry(1.13, 0.095, 0.12), frameMat); headerBar.position.set(0, 2.30, 0); doorGrp.add(headerBar);
     const doorLeaf = new THREE.Mesh(createBeveledSlabGeo(0.95, 2.24, 0.052, 0.014, 0.006), doorLeafMat);
     doorLeaf.position.set(0, 1.12, 0.004); doorLeaf.castShadow = true; doorLeaf.receiveShadow = true; doorGrp.add(doorLeaf);
-    // Upper & lower recessed door panels shifted cleanly right of the frosted glass sidelight
     const panelUpper = new THREE.Mesh(createBeveledSlabGeo(0.54, 0.94, 0.016, 0.014, 0.004), doorInsetMat);
     panelUpper.position.set(0.11, 1.56, 0.032); doorGrp.add(panelUpper);
     const panelLower = new THREE.Mesh(createBeveledSlabGeo(0.54, 0.64, 0.016, 0.014, 0.004), doorInsetMat);
     panelLower.position.set(0.11, 0.58, 0.032); doorGrp.add(panelLower);
-    // Frosted sidelight vision panel (100% unobstructed) + brass lever handle
     const doorGlass = new THREE.Mesh(
       new THREE.PlaneGeometry(0.13, 1.62),
       new THREE.MeshPhysicalMaterial({ color: 0xdfe8f0, roughness: 0.24, metalness: 0.05, clearcoat: 0.6, transparent: true, opacity: 0.72 })
@@ -1125,7 +1147,7 @@
     iesPlane.position.set(1.88, 1.62, -2.165);
     room.add(iesPlane);
 
-    // 3.7 Sculpted Bouclé Barrel Accent Chair (Solid Seamless Curved Back + Pillow)
+    // 3.7 Sculpted Bouclé Barrel Accent Chair + Side Table
     const accentChairGrp = new THREE.Group();
     const acApron = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.036, 28), walnutMat);
     acApron.position.y = 0.325; acApron.castShadow = true; accentChairGrp.add(acApron);
@@ -1179,7 +1201,6 @@
     room.add(accentChairGrp);
     addContactShadow(room, 2.46, -0.52, 0.88, 0.88, 0.62, 0.004);
 
-    // Small Round Travertine & Brass Side Table + Ceramic Candle next to Bouclé Chair
     const sideTblGrp = new THREE.Group();
     const stBase = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.155, 0.024, 28), brassMat);
     stBase.position.y = 0.012; stBase.castShadow = true; stBase.receiveShadow = true; sideTblGrp.add(stBase);
@@ -1197,7 +1218,7 @@
     room.add(sideTblGrp);
     addContactShadow(room, 2.74, -1.30, 0.54, 0.54, 0.52, 0.004);
 
-    // 3.8 Botanical Fiddle-Leaf Fig Tree + Contact AO
+    // 3.8 Botanical Fiddle-Leaf Fig Tree
     const realTree = buildBotanicalTree(brassMat);
     realTree.position.set(treeWorldPos.x, 0, treeWorldPos.z); room.add(realTree);
     addContactShadow(room, treeWorldPos.x, treeWorldPos.z, 0.68, 0.68, 0.68, 0.004);
@@ -1210,7 +1231,6 @@
     );
     glassPane.rotation.y = Math.PI / 2; glassPane.position.set(windowX, 1.53, 0.3); room.add(glassPane);
 
-    // Animated Glass Raindrops & Rolling Water Streaks Shader (0 KB Procedural)
     const rainUniforms = {
       uTime: { value: 0.0 },
       uRainAmount: { value: weatherState.rainAmount },
@@ -1275,7 +1295,6 @@
     weatherState.rainUniforms = rainUniforms;
     weatherState.rainGlassMesh = rainGlassMesh;
 
-    // Soft Animated Foliage & Window Mullion Gobo Light Patches on Plaster Wall & Oak Floor
     const addGoboPatch = function (w, h, pos, rot, baseOp) {
       const mat = new THREE.MeshBasicMaterial({
         map: foliageGoboTex,
@@ -1375,7 +1394,7 @@
     room.add(chairGrp);
     chairRig.group = chairGrp; chairRig.seatGroup = seatGrp; chairRig.stemMesh = stemMesh;
 
-    // 3.11 Organic Rounded-Edge Pebble Coffee Table + Curved Props + Feathered Coffee Steam
+    // 3.11 Organic Rounded-Edge Pebble Coffee Table + Unobstructed 3-Way Speakerphone Layout
     const tableGrp = new THREE.Group();
     const tTop = new THREE.Mesh(createBeveledSlabGeo(0.88, 0.036, 0.52, 0.16, 0.012), travMat);
     tTop.position.y = 0.485; tTop.castShadow = true; tTop.receiveShadow = true; tableGrp.add(tTop);
@@ -1386,68 +1405,121 @@
       tl.position.set(p[0], 0.235, p[1]); tl.castShadow = true; tableGrp.add(tl);
     });
 
-    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.158, 0.012, 32), brassMat); tray.position.set(-0.16, 0.509, 0.02); tray.receiveShadow = true; tableGrp.add(tray);
-    const trayRim = new THREE.Mesh(new THREE.TorusGeometry(0.168, 0.007, 10, 32), brassMat); trayRim.rotation.x = Math.PI / 2; trayRim.position.set(-0.16, 0.517, 0.02); tableGrp.add(trayRim);
+    // Brass Coffee Tray positioned cleanly in center-front (clear of phone on left & tissue on right)
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.145, 0.012, 32), brassMat); tray.position.set(0.05, 0.509, 0.09); tray.receiveShadow = true; tableGrp.add(tray);
+    const trayRim = new THREE.Mesh(new THREE.TorusGeometry(0.153, 0.006, 10, 32), brassMat); trayRim.rotation.x = Math.PI / 2; trayRim.position.set(0.05, 0.516, 0.09); tableGrp.add(trayRim);
 
-    const tBox = new THREE.Mesh(createBeveledSlabGeo(0.215, 0.088, 0.120, 0.024, 0.012), new THREE.MeshPhysicalMaterial({ color: 0xebe4d8, roughness: 0.48, clearcoat: 0.28 }));
-    tBox.position.set(0.20, 0.547, -0.02); tBox.rotation.y = -0.18; tBox.castShadow = true; tableGrp.add(tBox);
-    const tSlot = new THREE.Mesh(createBeveledSlabGeo(0.085, 0.008, 0.022, 0.008, 0.002), bronzeMat);
-    tSlot.position.set(0.20, 0.592, -0.02); tSlot.rotation.y = -0.18; tableGrp.add(tSlot);
-    const tPlume = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.088, 12), new THREE.MeshStandardMaterial({ color: 0xfdfcf9, roughness: 0.92, side: THREE.DoubleSide }));
-    tPlume.position.set(0.20, 0.622, -0.02); tPlume.rotation.set(0.14, 0.32, 0.22); tableGrp.add(tPlume);
+    // Ceramic Tissue Box moved cleanly to right-back so it NEVER blocks the smartphone in 3-Way Two-Shot
+    const tBox = new THREE.Mesh(createBeveledSlabGeo(0.205, 0.084, 0.114, 0.024, 0.012), new THREE.MeshPhysicalMaterial({ color: 0xebe4d8, roughness: 0.48, clearcoat: 0.28 }));
+    tBox.position.set(0.28, 0.545, -0.10); tBox.rotation.y = -0.22; tBox.castShadow = true; tableGrp.add(tBox);
+    const tSlot = new THREE.Mesh(createBeveledSlabGeo(0.082, 0.008, 0.020, 0.008, 0.002), bronzeMat);
+    tSlot.position.set(0.28, 0.588, -0.10); tSlot.rotation.y = -0.22; tableGrp.add(tSlot);
+    const tPlume = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.082, 12), new THREE.MeshStandardMaterial({ color: 0xfdfcf9, roughness: 0.92, side: THREE.DoubleSide }));
+    tPlume.position.set(0.28, 0.616, -0.10); tPlume.rotation.set(0.14, 0.32, 0.22); tableGrp.add(tPlume);
 
     const ceramicMat = new THREE.MeshPhysicalMaterial({ color: 0xf6f0e8, roughness: 0.22, clearcoat: 0.68, clearcoatRoughness: 0.16 });
     const coffeeLiqMat = new THREE.MeshPhysicalMaterial({ color: 0x3a2012, roughness: 0.12, clearcoat: 0.90 });
-    const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.010, 26), ceramicMat); saucer.position.set(-0.12, 0.520, 0.05); saucer.castShadow = true; tableGrp.add(saucer);
-    const coffeeMug = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.031, 0.076, 24), ceramicMat); coffeeMug.position.set(-0.12, 0.560, 0.05); coffeeMug.castShadow = true; tableGrp.add(coffeeMug);
-    const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.005, 10, 20, Math.PI * 1.15), ceramicMat); mugHandle.position.set(-0.082, 0.560, 0.05); mugHandle.rotation.z = -Math.PI * 0.58; tableGrp.add(mugHandle);
-    const coffeeTop = new THREE.Mesh(new THREE.CircleGeometry(0.036, 22), coffeeLiqMat); coffeeTop.rotation.x = -Math.PI / 2; coffeeTop.position.set(-0.12, 0.596, 0.05); tableGrp.add(coffeeTop);
+    const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.045, 0.010, 26), ceramicMat); saucer.position.set(0.08, 0.520, 0.12); saucer.castShadow = true; tableGrp.add(saucer);
+    const coffeeMug = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.030, 0.072, 24), ceramicMat); coffeeMug.position.set(0.08, 0.558, 0.12); coffeeMug.castShadow = true; tableGrp.add(coffeeMug);
+    const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.005, 10, 20, Math.PI * 1.15), ceramicMat); mugHandle.position.set(0.116, 0.558, 0.12); mugHandle.rotation.z = -Math.PI * 0.58; tableGrp.add(mugHandle);
+    const coffeeTop = new THREE.Mesh(new THREE.CircleGeometry(0.034, 22), coffeeLiqMat); coffeeTop.rotation.x = -Math.PI / 2; coffeeTop.position.set(0.08, 0.592, 0.12); tableGrp.add(coffeeTop);
 
     const serverGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xe6ddd2, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.44, side: THREE.DoubleSide });
     const coffeeServer = new THREE.Mesh(new THREE.LatheGeometry([
-      new THREE.Vector2(0.0, 0), new THREE.Vector2(0.046, 0.004), new THREE.Vector2(0.050, 0.052),
-      new THREE.Vector2(0.034, 0.110), new THREE.Vector2(0.038, 0.126)
+      new THREE.Vector2(0.0, 0), new THREE.Vector2(0.044, 0.004), new THREE.Vector2(0.048, 0.050),
+      new THREE.Vector2(0.032, 0.106), new THREE.Vector2(0.036, 0.122)
     ], 22), serverGlassMat);
-    coffeeServer.position.set(-0.23, 0.515, -0.04); coffeeServer.castShadow = true; tableGrp.add(coffeeServer);
-    const serverFill = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.046, 0.056, 18), coffeeLiqMat); serverFill.position.set(-0.23, 0.545, -0.04); tableGrp.add(serverFill);
-    const serverLid = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.034, 0.012, 18), bronzeMat); serverLid.position.set(-0.23, 0.642, -0.04); tableGrp.add(serverLid);
+    coffeeServer.position.set(-0.02, 0.515, 0.04); coffeeServer.castShadow = true; tableGrp.add(coffeeServer);
+    const serverFill = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.044, 0.054, 18), coffeeLiqMat); serverFill.position.set(-0.02, 0.543, 0.04); tableGrp.add(serverFill);
+    const serverLid = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.032, 0.012, 18), bronzeMat); serverLid.position.set(-0.02, 0.638, 0.04); tableGrp.add(serverLid);
 
-    // Khun Nicha's Smartphone on Coffee Table + Dynamic Bounce Light
+    // -------------------------------------------------------------------------
+    // HERO 3-WAY SPEAKERPHONE ON SLEEK ANGLED BRASS DESK CRADLE
+    // Placed on left-mid of table (world: x = -0.22, y = 0.585, z = 0.86)
+    // Tilted upward toward the 3-way camera so Mother Malee's screen & glowing
+    // speakerphone soundwaves are 100% visible above the bottom HUD dock!
+    // -------------------------------------------------------------------------
     const phoneGrp = new THREE.Group();
-    const phoneBodyMat = new THREE.MeshPhysicalMaterial({ color: 0x22272f, roughness: 0.24, metalness: 0.82, clearcoat: 0.45 });
-    const phoneChassis = new THREE.Mesh(createBeveledSlabGeo(0.074, 0.009, 0.150, 0.012, 0.0025), phoneBodyMat);
-    phoneChassis.castShadow = true; phoneChassis.receiveShadow = true; phoneGrp.add(phoneChassis);
+
+    // Minimalist brushed-brass cradle base + angled support lip
+    const cradleBase = new THREE.Mesh(createBeveledSlabGeo(0.092, 0.010, 0.088, 0.014, 0.0025), brassMat);
+    cradleBase.position.set(0, 0.005, 0);
+    cradleBase.castShadow = true; cradleBase.receiveShadow = true;
+    phoneGrp.add(cradleBase);
+
+    const cradleBackLeg = new THREE.Mesh(createBeveledSlabGeo(0.054, 0.098, 0.008, 0.010, 0.002), brassMat);
+    cradleBackLeg.position.set(0, 0.052, -0.022);
+    cradleBackLeg.rotation.x = -0.44;
+    cradleBackLeg.castShadow = true;
+    phoneGrp.add(cradleBackLeg);
+
+    // Tilted Smartphone Assembly (0.088m x 0.174m) facing both camera & Khun Nicha
+    const phoneTiltPivot = new THREE.Group();
+    phoneTiltPivot.position.set(0, 0.082, 0.006);
+    phoneTiltPivot.rotation.x = -0.56; // Tilted ~32 deg back so screen faces camera clearly
+
+    const phoneBodyMat = new THREE.MeshPhysicalMaterial({ color: 0x1d232c, roughness: 0.22, metalness: 0.86, clearcoat: 0.48 });
+    const phoneChassis = new THREE.Mesh(createBeveledSlabGeo(0.088, 0.010, 0.174, 0.014, 0.0028), phoneBodyMat);
+    phoneChassis.rotation.x = Math.PI / 2;
+    phoneChassis.castShadow = true; phoneChassis.receiveShadow = true;
+    phoneTiltPivot.add(phoneChassis);
+
+    const phoneBezelRing = new THREE.Mesh(createBeveledSlabGeo(0.091, 0.006, 0.177, 0.015, 0.002), brassMat);
+    phoneBezelRing.rotation.x = Math.PI / 2;
+    phoneBezelRing.position.z = -0.002;
+    phoneTiltPivot.add(phoneBezelRing);
+
     const phoneScreenTex = makeSmartphoneScreenTexture();
     const phoneScreenMat = new THREE.MeshStandardMaterial({
       map: phoneScreenTex,
-      emissive: new THREE.Color(0x38bdf8),
+      emissive: new THREE.Color(0x5eead4),
       emissiveMap: phoneScreenTex,
-      emissiveIntensity: 0.24,
-      roughness: 0.10,
-      metalness: 0.08
+      emissiveIntensity: 0.36,
+      roughness: 0.08,
+      metalness: 0.05
     });
     phoneRig.screenMat = phoneScreenMat;
-    const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.140), phoneScreenMat);
-    phoneScreen.rotation.x = -Math.PI / 2;
-    phoneScreen.position.y = 0.0052;
-    phoneGrp.add(phoneScreen);
+
+    const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.079, 0.162), phoneScreenMat);
+    phoneScreen.position.z = 0.0058;
+    phoneTiltPivot.add(phoneScreen);
+    phoneGrp.add(phoneTiltPivot);
+
+    // Glowing Desk Halo Ring around Cradle + Floating Speakerphone Soundwave Ring
     const phoneRingMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
       opacity: 0.0,
+      side: THREE.DoubleSide,
       depthWrite: false
     });
     phoneRig.ringMat = phoneRingMat;
-    const phoneGlowRing = new THREE.Mesh(new THREE.RingGeometry(0.088, 0.108, 32), phoneRingMat);
+    const phoneGlowRing = new THREE.Mesh(new THREE.RingGeometry(0.068, 0.092, 36), phoneRingMat);
     phoneGlowRing.rotation.x = -Math.PI / 2;
-    phoneGlowRing.position.y = 0.0025;
+    phoneGlowRing.position.y = 0.0035;
+    phoneRig.ringMesh = phoneGlowRing;
     phoneGrp.add(phoneGlowRing);
-    const phoneTableLight = new THREE.PointLight(0x38bdf8, 0.0, 1.45, 2.0);
-    phoneTableLight.position.set(0, 0.095, 0);
+
+    const phoneWaveMat = new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    phoneRig.waveMat = phoneWaveMat;
+    const phoneWaveRing = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.098, 36), phoneWaveMat);
+    phoneWaveRing.rotation.x = -Math.PI / 2;
+    phoneWaveRing.position.y = 0.042;
+    phoneRig.waveMesh = phoneWaveRing;
+    phoneGrp.add(phoneWaveRing);
+
+    const phoneTableLight = new THREE.PointLight(0x38bdf8, 0.0, 1.55, 2.0);
+    phoneTableLight.position.set(0, 0.14, 0.05);
     phoneGrp.add(phoneTableLight);
     phoneRig.tableLight = phoneTableLight;
 
-    phoneGrp.position.set(0.16, 0.509, 0.14);
+    phoneGrp.position.set(-0.24, 0.503, -0.04); // World: (-0.22, 0.503, 0.86)
     phoneGrp.rotation.y = phoneRig.baseRotY;
     phoneRig.group = phoneGrp;
     phoneRig.basePos = phoneGrp.position.clone();
@@ -1456,14 +1528,14 @@
     tableGrp.position.set(0.02, 0, 0.90); room.add(tableGrp);
     addContactShadow(room, 0.02, 0.90, 1.05, 0.68, 0.58, 0.018);
 
-    // Soft Feathered Wispy Coffee Vapor Planes (Replaces solid gray spheres)
+    // Soft Feathered Wispy Coffee Vapor Planes (aligned above moved coffee mug)
     const steamGeo = new THREE.PlaneGeometry(0.088, 0.088);
     for (let i = 0; i < 4; i++) {
       const sm = new THREE.Mesh(
         steamGeo,
         new THREE.MeshBasicMaterial({ map: softSteamTex, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide })
       );
-      sm.position.set(-0.10, 0.62, 0.95);
+      sm.position.set(0.10, 0.62, 1.02);
       sm.rotation.y = (i * Math.PI) / 4;
       sm.userData.phase = i * 0.25;
       room.add(sm); bkkAnim.steam.push(sm);
@@ -1798,7 +1870,7 @@
         applyTimeOfDayAtmosphere(effHr);
       }
 
-      // Smooth Rain-on-Glass Weather Transition & Atmospheric Mist Sync
+      // Smooth Rain-on-Glass Weather Transition
       const rainLerp = 1 - Math.exp(-dt * 1.45);
       weatherState.rainAmount += (weatherState.targetRain - weatherState.rainAmount) * rainLerp;
       if (Math.abs(weatherState.targetRain - weatherState.rainAmount) < 0.002) {
@@ -1822,7 +1894,7 @@
       }
       lights.sunLight.intensity = dayNight.baseSunIntensity * (1.0 - weatherState.rainAmount * 0.34);
 
-      // Gently Swaying Foliage & Window Gobo Light Dapples
+      // Swaying Foliage Gobo Light Dapples
       if (goboRig.meshes.length) {
         const goboVis = Math.max(0.0, (dayNight.dayAmt * 0.85 + dayNight.goldenAmt * 0.55) * (1.0 - weatherState.rainAmount * 0.72));
         for (let gi = 0; gi < goboRig.meshes.length; gi++) {
@@ -1840,56 +1912,73 @@
       // Feathered Wispy Coffee Vapor Drift
       for (let i = 0; i < bkkAnim.steam.length; i++) {
         const st = bkkAnim.steam[i], ph = (t * 0.48 + st.userData.phase) % 1.0;
-        st.position.y = 0.63 + ph * 0.16;
-        st.position.x = -0.10 + Math.sin(t * 1.6 + st.userData.phase * 6.28) * 0.016;
+        st.position.y = 0.62 + ph * 0.16;
+        st.position.x = 0.10 + Math.sin(t * 1.6 + st.userData.phase * 6.28) * 0.016;
         st.rotation.z = Math.sin(t * 1.1 + i) * 0.35;
         st.scale.setScalar(0.65 + ph * 1.15);
         st.material.opacity = Math.sin(ph * Math.PI) * 0.32;
       }
 
-      // Living Smartphone Vibration + Dynamic Emerald-Cyan Table Bounce Light
+      // Living Smartphone Vibration, Screen Glow & Dual Speakerphone Soundwave Rings
       if (phoneRig.screenMat) {
         if (phoneRig.ringing) {
           const buzzPhase = t % 1.8;
           const isBuzzing = buzzPhase < 0.58;
           const pulse = 0.5 + 0.5 * Math.sin(t * 9.5);
-          phoneRig.screenMat.emissiveIntensity = 0.95 + pulse * 0.85;
-          if (phoneRig.ringMat) {
+          const waveProg = (t * 1.65) % 1.0;
+          phoneRig.screenMat.emissiveIntensity = 1.15 + pulse * 0.90;
+          if (phoneRig.ringMat && phoneRig.ringMesh) {
             phoneRig.ringMat.color.setHex(0x34d399).lerp(new THREE.Color(0x38bdf8), pulse);
-            phoneRig.ringMat.opacity = 0.35 + pulse * 0.55;
+            phoneRig.ringMat.opacity = 0.45 + pulse * 0.50;
+            phoneRig.ringMesh.scale.setScalar(1.0 + pulse * 0.24);
+          }
+          if (phoneRig.waveMat && phoneRig.waveMesh) {
+            phoneRig.waveMat.color.setHex(0x34d399);
+            phoneRig.waveMat.opacity = Math.sin(waveProg * Math.PI) * 0.72;
+            phoneRig.waveMesh.scale.setScalar(0.85 + waveProg * 1.45);
+            phoneRig.waveMesh.position.y = 0.025 + waveProg * 0.14;
           }
           if (phoneRig.tableLight) {
             phoneRig.tableLight.color.setHex(0x34d399).lerp(new THREE.Color(0x38bdf8), pulse);
-            phoneRig.tableLight.intensity = 0.32 + pulse * 0.95 + (isBuzzing ? 0.25 : 0.0);
+            phoneRig.tableLight.intensity = 0.42 + pulse * 0.95 + (isBuzzing ? 0.25 : 0.0);
           }
           if (phoneRig.group && phoneRig.basePos) {
             if (isBuzzing) {
-              phoneRig.group.position.x = phoneRig.basePos.x + Math.sin(t * 68.0) * 0.0026;
-              phoneRig.group.position.z = phoneRig.basePos.z + Math.cos(t * 59.0) * 0.0022;
-              phoneRig.group.rotation.y = phoneRig.baseRotY + Math.sin(t * 52.0) * 0.018;
+              phoneRig.group.position.x = phoneRig.basePos.x + Math.sin(t * 68.0) * 0.0024;
+              phoneRig.group.position.z = phoneRig.basePos.z + Math.cos(t * 59.0) * 0.0020;
+              phoneRig.group.rotation.y = phoneRig.baseRotY + Math.sin(t * 52.0) * 0.016;
             } else {
               phoneRig.group.position.copy(phoneRig.basePos);
               phoneRig.group.rotation.y = phoneRig.baseRotY;
             }
           }
         } else if (phoneRig.callActive) {
-          const pulse = 0.5 + 0.5 * Math.sin(t * 5.4);
-          phoneRig.screenMat.emissiveIntensity = 0.72 + pulse * 0.55;
-          if (phoneRig.ringMat) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
+          const waveProg = (t * 0.95) % 1.0;
+          phoneRig.screenMat.emissiveIntensity = 0.92 + pulse * 0.55;
+          if (phoneRig.ringMat && phoneRig.ringMesh) {
             phoneRig.ringMat.color.setHex(0x38bdf8);
-            phoneRig.ringMat.opacity = 0.22 + pulse * 0.38;
+            phoneRig.ringMat.opacity = 0.34 + pulse * 0.42;
+            phoneRig.ringMesh.scale.setScalar(1.0 + pulse * 0.18);
+          }
+          if (phoneRig.waveMat && phoneRig.waveMesh) {
+            phoneRig.waveMat.color.setHex(0x5eead4);
+            phoneRig.waveMat.opacity = Math.sin(waveProg * Math.PI) * 0.58;
+            phoneRig.waveMesh.scale.setScalar(0.85 + waveProg * 1.25);
+            phoneRig.waveMesh.position.y = 0.030 + waveProg * 0.12;
           }
           if (phoneRig.tableLight) {
             phoneRig.tableLight.color.setHex(0x38bdf8);
-            phoneRig.tableLight.intensity = 0.26 + pulse * 0.34;
+            phoneRig.tableLight.intensity = 0.34 + pulse * 0.36;
           }
           if (phoneRig.group && phoneRig.basePos) {
             phoneRig.group.position.copy(phoneRig.basePos);
             phoneRig.group.rotation.y = phoneRig.baseRotY;
           }
         } else {
-          phoneRig.screenMat.emissiveIntensity = 0.18 + 0.06 * Math.sin(t * 1.6);
+          phoneRig.screenMat.emissiveIntensity = 0.24 + 0.06 * Math.sin(t * 1.6);
           if (phoneRig.ringMat) phoneRig.ringMat.opacity = 0.0;
+          if (phoneRig.waveMat) phoneRig.waveMat.opacity = 0.0;
           if (phoneRig.tableLight) phoneRig.tableLight.intensity = 0.0;
           if (phoneRig.group && phoneRig.basePos) {
             phoneRig.group.position.copy(phoneRig.basePos);
